@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@(ViewData["Title"] ?? "Gather")</title>
+    <script src="~/assets/app-state.js" asp-append-version="true"></script>
+    @if (ViewData["PageMotion"] as bool? ?? true)
+    {
+        <link rel="stylesheet" href="~/assets/page-motion.css" asp-append-version="true">
+        <script src="~/assets/page-motion.js" asp-append-version="true" defer></script>
+    }
+    @await RenderSectionAsync("Head", required: false)
+</head>
+@* The "!" lets a plain body tag hold page attributes from the view. *@
+<!body @Html.Raw(ViewData["BodyAttributes"])>
+@RenderBody()
+</!body>
+</html>

@@ -1,0 +1,302 @@
+{
+    "schemaVersion": 1,
+    "albums": [
+        {
+            "id": "a1",
+            "name": "Strike Night",
+            "type": "activity",
+            "place": "Strike Bowling Lounge",
+            "location": "Abdoun, Amman",
+            "date": "19 Sep 2026",
+            "mon": "Sep 2026",
+            "ph": "bowl1",
+            "members": [
+                "omar",
+                "dana",
+                "tarek",
+                "me"
+            ],
+            "note": "Tarek bowled a 41 and still claimed victory.",
+            "photos": [
+                {
+                    "id": "p1",
+                    "k": "bowl1",
+                    "cap": "Opening frame",
+                    "people": [
+                        "Omar Khalil",
+                        "Tarek Nabil"
+                    ],
+                    "loc": "Abdoun",
+                    "lay": "t"
+                },
+                {
+                    "id": "p2",
+                    "k": "bowl2",
+                    "cap": "Gutter ball era",
+                    "people": [
+                        "Dana Fares"
+                    ],
+                    "loc": "Abdoun",
+                    "lay": "ls"
+                },
+                {
+                    "id": "p3",
+                    "k": "friends3",
+                    "cap": "Winners (self-declared)",
+                    "people": [
+                        "Tarek Nabil",
+                        "Lina Haddad"
+                    ],
+                    "loc": "Abdoun",
+                    "lay": "p"
+                },
+                {
+                    "id": "p4",
+                    "k": "bowl3",
+                    "cap": "Round two",
+                    "people": [
+                        "Omar Khalil"
+                    ],
+                    "loc": "Abdoun",
+                    "lay": "t"
+                }
+            ]
+        },
+        {
+            "id": "a2",
+            "name": "Girls’ Day in Ajloun",
+            "type": "tourism",
+            "place": "Ajloun Castle",
+            "location": "Ajloun",
+            "date": "23 Aug 2026",
+            "mon": "Aug 2026",
+            "ph": "castle",
+            "members": [
+                "mariam",
+                "sara",
+                "yasmeen",
+                "me"
+            ],
+            "note": "We climbed every single tower.",
+            "photos": [
+                {
+                    "id": "p5",
+                    "k": "castle",
+                    "cap": "The top tower, worth every step",
+                    "people": [
+                        "Mariam Odeh",
+                        "Sara Nimri"
+                    ],
+                    "loc": "Ajloun Castle",
+                    "lay": "ls"
+                },
+                {
+                    "id": "p6",
+                    "k": "hike4",
+                    "cap": "Forest shortcut (not a shortcut)",
+                    "people": [
+                        "Yasmeen Tahboub"
+                    ],
+                    "loc": "Ajloun",
+                    "lay": "p"
+                },
+                {
+                    "id": "p7",
+                    "k": "picnic",
+                    "cap": "Lunch in the shade",
+                    "people": [
+                        "Sara Nimri",
+                        "Yasmeen Tahboub"
+                    ],
+                    "loc": "Ajloun",
+                    "lay": "t"
+                },
+                {
+                    "id": "p8",
+                    "k": "friends2",
+                    "cap": "Group photo at the gate",
+                    "people": [
+                        "Mariam Odeh",
+                        "Sara Nimri",
+                        "Yasmeen Tahboub"
+                    ],
+                    "loc": "Ajloun Castle",
+                    "lay": "t"
+                },
+                {
+                    "id": "p9",
+                    "k": "valley",
+                    "cap": "Green, so green",
+                    "people": [],
+                    "loc": "Ajloun",
+                    "lay": "ls"
+                }
+            ]
+        },
+        {
+            "id": "a3",
+            "name": "Rainbow Street Food Crawl",
+            "type": "restaurant",
+            "place": "Rainbow Street",
+            "location": "Downtown Amman",
+            "date": "11 Jul 2026",
+            "mon": "Jul 2026",
+            "ph": "mezze",
+            "members": [
+                "omar",
+                "rana",
+                "yousef",
+                "me"
+            ],
+            "note": "Four stops, one very full group.",
+            "photos": [
+                {
+                    "id": "p10",
+                    "k": "mezze",
+                    "cap": "Stop one: all the dips",
+                    "people": [
+                        "Omar Khalil"
+                    ],
+                    "loc": "Rainbow Street",
+                    "lay": "t"
+                },
+                {
+                    "id": "p11",
+                    "k": "falafel",
+                    "cap": "Stop two: the good falafel",
+                    "people": [
+                        "Rana Saeed",
+                        "Yousef Amin"
+                    ],
+                    "loc": "Rainbow Street",
+                    "lay": "ls"
+                },
+                {
+                    "id": "p12",
+                    "k": "lanterns",
+                    "cap": "Golden hour on the steps",
+                    "people": [
+                        "Rana Saeed"
+                    ],
+                    "loc": "Rainbow Street",
+                    "lay": "p"
+                },
+                {
+                    "id": "p13",
+                    "k": "coffee2",
+                    "cap": "Closing coffee",
+                    "people": [
+                        "Lina Haddad",
+                        "Omar Khalil"
+                    ],
+                    "loc": "Downtown",
+                    "lay": "t"
+                }
+            ]
+        },
+        {
+            "id": "a5",
+            "name": "Jerash Morning",
+            "type": "tourism",
+            "place": "Jerash Archaeological Site",
+            "location": "Jerash",
+            "date": "2 May 2026",
+            "mon": "May 2026",
+            "ph": "ruins2",
+            "members": [
+                "mariam",
+                "dana",
+                "me"
+            ],
+            "note": "Early start, empty columns, no regrets.",
+            "photos": [
+                {
+                    "id": "p18",
+                    "k": "ruins2",
+                    "cap": "The oval plaza before the crowds",
+                    "people": [
+                        "Mariam Odeh"
+                    ],
+                    "loc": "Jerash",
+                    "lay": "ls"
+                },
+                {
+                    "id": "p19",
+                    "k": "ruins3",
+                    "cap": "Columns for days",
+                    "people": [
+                        "Dana Fares"
+                    ],
+                    "loc": "Jerash",
+                    "lay": "p"
+                },
+                {
+                    "id": "p20",
+                    "k": "ruins1",
+                    "cap": "The theatre",
+                    "people": [],
+                    "loc": "Jerash",
+                    "lay": "t"
+                }
+            ]
+        },
+        {
+            "id": "a4",
+            "name": "Wadi Rum Weekend",
+            "type": "tourism",
+            "place": "Wadi Rum Protected Area",
+            "location": "Wadi Rum",
+            "date": "18 Apr 2026",
+            "mon": "Apr 2026",
+            "ph": "desert1",
+            "members": [
+                "mariam",
+                "dana",
+                "yousef",
+                "me"
+            ],
+            "note": "Slept under more stars than we could count.",
+            "photos": [
+                {
+                    "id": "p14",
+                    "k": "desert1",
+                    "cap": "Red sand, no signal",
+                    "people": [
+                        "Dana Fares"
+                    ],
+                    "loc": "Wadi Rum",
+                    "lay": "ls"
+                },
+                {
+                    "id": "p15",
+                    "k": "desertnight",
+                    "cap": "3 AM sky",
+                    "people": [],
+                    "loc": "Wadi Rum",
+                    "lay": "p"
+                },
+                {
+                    "id": "p16",
+                    "k": "desert2",
+                    "cap": "Camp, home for a night",
+                    "people": [
+                        "Mariam Odeh",
+                        "Yousef Amin"
+                    ],
+                    "loc": "Wadi Rum",
+                    "lay": "t"
+                },
+                {
+                    "id": "p17",
+                    "k": "hike2",
+                    "cap": "Climb to the sunset rock",
+                    "people": [
+                        "Lina Haddad"
+                    ],
+                    "loc": "Wadi Rum",
+                    "lay": "t"
+                }
+            ]
+        }
+    ]
+}

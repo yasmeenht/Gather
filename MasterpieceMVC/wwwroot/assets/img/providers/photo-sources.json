@@ -1,0 +1,170 @@
+[
+    {
+        "key": "terrace",
+        "local": "img/providers/terrace.jpg",
+        "result": 166063,
+        "source": "https://images.unsplash.com/photo-1789758489863-025070bc5b75"
+    },
+    {
+        "key": "platter",
+        "local": "img/providers/platter.jpg",
+        "result": 162598,
+        "source": "https://images.unsplash.com/photo-1743674453093-592bed88018e"
+    },
+    {
+        "key": "cafe",
+        "local": "img/providers/cafe.jpg",
+        "result": 111708,
+        "source": "https://images.unsplash.com/photo-1710880694444-970aaf7e7f97"
+    },
+    {
+        "key": "hike1",
+        "local": "img/providers/hike1.jpg",
+        "result": 315605,
+        "source": "https://images.unsplash.com/photo-1599828586134-fbaff96c63d5"
+    },
+    {
+        "key": "bowl1",
+        "local": "img/providers/bowl1.jpg",
+        "result": 123656,
+        "source": "https://images.unsplash.com/photo-1545056453-f0359c3df6db"
+    },
+    {
+        "key": "games2",
+        "local": "img/providers/games2.jpg",
+        "result": 83921,
+        "source": "https://images.unsplash.com/photo-1677094365560-9f88ce594e7c"
+    },
+    {
+        "key": "castle",
+        "local": "img/providers/castle.jpg",
+        "result": 153252,
+        "source": "https://images.unsplash.com/photo-1689423685716-89f5e25eaed6"
+    },
+    {
+        "key": "hike4",
+        "local": "img/providers/hike4.jpg",
+        "result": 247475,
+        "source": "https://images.unsplash.com/photo-1461870083782-4d7b4f364728"
+    },
+    {
+        "key": "ruins4",
+        "local": "img/providers/ruins4.jpg",
+        "result": 290474,
+        "source": "https://images.unsplash.com/photo-1633788408868-72d2e22c5449"
+    },
+    {
+        "key": "sunset",
+        "local": "img/sunset.jpg",
+        "result": "bundled reference image",
+        "source": "assets/img/sunset.jpg (existing project photo)"
+    },
+    {
+        "key": "deadsea",
+        "local": "img/providers/deadsea.jpg",
+        "result": 71337,
+        "source": "https://images.unsplash.com/photo-1529066516367-36973222c957"
+    },
+    {
+        "key": "mezze",
+        "local": "img/providers/mezze.jpg",
+        "result": 105792,
+        "source": "https://images.unsplash.com/photo-1542528180-0c79567c66de"
+    },
+    {
+        "key": "falafel",
+        "local": "img/providers/falafel.jpg",
+        "result": 125300,
+        "source": "https://images.unsplash.com/photo-1768812910769-d037b90aee77"
+    },
+    {
+        "key": "coffee2",
+        "local": "img/providers/coffee2.jpg",
+        "result": 74526,
+        "source": "https://images.unsplash.com/photo-1702234844718-5f4f77a93baa"
+    },
+    {
+        "key": "market1",
+        "local": "img/providers/market1.jpg",
+        "result": 279220,
+        "source": "https://images.unsplash.com/photo-1759250452675-030ce474d9db"
+    },
+    {
+        "key": "friends1",
+        "local": "img/providers/friends1.jpg",
+        "result": 314896,
+        "source": "https://images.unsplash.com/photo-1582298538104-fe2e74c27f59"
+    },
+    {
+        "key": "friends2",
+        "local": "img/providers/friends2.jpg",
+        "result": 89862,
+        "source": "https://images.unsplash.com/photo-1511988617509-a57c8a288659"
+    },
+    {
+        "key": "picnic",
+        "local": "img/providers/picnic.jpg",
+        "result": 322772,
+        "source": "https://images.unsplash.com/photo-1625283518288-00362afc8663"
+    },
+    {
+        "key": "forest",
+        "local": "img/providers/forest.jpg",
+        "result": 648614,
+        "source": "https://images.unsplash.com/photo-1603657714969-5d9d77a4a4f9"
+    },
+    {
+        "key": "ruins2",
+        "local": "img/providers/ruins2.jpg",
+        "result": 187859,
+        "source": "https://images.unsplash.com/photo-1680423139832-49a9b706fb00"
+    },
+    {
+        "key": "games1",
+        "local": "img/providers/games1.jpg",
+        "result": 107006,
+        "source": "https://images.unsplash.com/photo-1629760946220-5693ee4c46ac"
+    },
+    {
+        "key": "museum3",
+        "local": "img/providers/museum3.jpg",
+        "result": 93101,
+        "source": "https://images.unsplash.com/photo-1569783721854-33a99b4c0bae"
+    },
+    {
+        "key": "hike3",
+        "local": "img/providers/hike3.jpg",
+        "result": 133832,
+        "source": "https://images.unsplash.com/photo-1608972601286-f8efa720c1d4"
+    },
+    {
+        "key": "museum2",
+        "local": "img/providers/museum2.jpg",
+        "result": 85686,
+        "source": "https://images.unsplash.com/photo-1518998053901-5348d3961a04"
+    },
+    {
+        "key": "desert1",
+        "local": "img/providers/desert1.jpg",
+        "result": 97223,
+        "source": "https://images.unsplash.com/photo-1558985040-ed4d5029dd50"
+    },
+    {
+        "key": "mural",
+        "local": "img/providers/mural.jpg",
+        "result": 266667,
+        "source": "https://images.unsplash.com/photo-1635326666604-a724593f3468"
+    },
+    {
+        "key": "friends4",
+        "local": "img/providers/friends4.jpg",
+        "result": 126027,
+        "source": "https://images.unsplash.com/photo-1681641095463-b4d3693a0ee3"
+    },
+    {
+        "key": "skyline",
+        "local": "img/providers/skyline.jpg",
+        "result": 172278,
+        "source": "https://images.unsplash.com/photo-1627734633024-867b54f26e1f"
+    }
+]

@@ -1,0 +1,61 @@
+@{
+    ViewData["Title"] = "Pricing | Gather";
+    ViewData["BodyAttributes"] = "data-page=\"pricing\"";
+}
+@section Head {
+    <link rel="stylesheet" href="~/assets/public/public.css" asp-append-version="true">
+    <script src="~/assets/public/public.js" asp-append-version="true" defer></script>
+    <script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
+}
+
+<main id="app">
+@await Html.PartialAsync("_PublicNavbar")
+<div class="page flush">
+    <section class="sec" style="padding:150px 0 70px;background:linear-gradient(180deg,var(--lil) 0,var(--fog) 100%)">
+        <div class="wide">
+            <div class="cap" style="color:var(--cob)">Pricing</div>
+            <h1 class="rv mt16" style="max-width:11ch">Free for every group.</h1>
+            <p class="rv mt24" style="--i:1;font-size:1.25rem;max-width:44ch">Planning together costs nothing. Restaurants, activities, guides and event organizers pay to be found by groups who are ready to go out.</p>
+        </div>
+    </section>
+    <section class="sec" style="padding:30px 0 100px">
+        <div class="wide">
+            <div class="grid g2" style="gap:30px;align-items:stretch">
+                <div class="plan rv l"><span class="chip mint" style="width:max-content">Groups</span>
+                    <h3 style="font-size:2.4rem">Free</h3>
+                    <p class="mut">Everything you need to decide.</p>
+                    <b class="d" style="font-size:3.6rem">0 JD</b>
+                    <ul><li>Unlimited Gathers and friends</li><li>Availability, budget and taste</li><li>Top 3 matches and sealed voting</li><li>Final plan and online call</li><li>Shared gallery and archive</li></ul>
+                    <a class="btn k blk" href="#/register" style="margin-top:auto">Start a Gather</a></div>
+                <div class="plan hot rv r"><span class="chip but" style="width:max-content;color:var(--ink)">Partners</span>
+                    <h3 style="font-size:2.4rem">Subscription</h3>
+                    <p style="opacity:.85">First month free.</p>
+                    <b class="d" style="font-size:3.6rem">15 JD <span style="opacity:.6;font-size:1.4rem">/ month</span></b>
+                    <p style="opacity:.85">or 150 JD for a full year</p>
+                    <ul><li>Your public listing and gallery</li><li>A place in group recommendations</li><li>Requests straight from planning rooms</li><li>Messages with every group</li><li>No commission on bookings</li></ul>
+                    <a class="btn y blk" asp-controller="Partners" asp-action="Index" style="margin-top:auto">Become a partner</a></div>
+            </div>
+            <p class="center mut mt32 sm">Paying never changes a match score or a vote. Prices are examples and may change.</p>
+        </div>
+    </section>
+    @await Html.PartialAsync("_PublicFooter")
+</div>
+</main>
+<div class="drawer">
+    <button class="dock-btn" type="button" aria-expanded="false" aria-controls="publicPageDirectory"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>All screens</button>
+    <nav class="dock-panel" id="publicPageDirectory" hidden aria-label="Gather public pages">
+        <div class="row sp"><b class="d" style="font-size:1.3rem">Every screen</b><span class="xs mut">tap to jump</span></div>
+        <h5>Public</h5>
+        <a href="#/home"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b>Homepage</a>
+        <a href="#/how"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b>How Gather works</a>
+        <a href="#/features"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b>Features</a>
+        <a href="#/town"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b>New to Town</a>
+        <a href="#/pricing"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b>Pricing</a>
+        <a href="#/404"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b>404</a>
+        <h5>Account</h5>
+        <a href="#/verify">Verify email</a>
+        <a href="#/forgot">Forgot password</a>
+        <a href="#/reset">Reset password</a>
+    </nav>
+</div>
+<noscript>Enable JavaScript to use Gather's interactive features.</noscript>

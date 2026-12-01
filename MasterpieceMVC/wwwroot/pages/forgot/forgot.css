@@ -1,0 +1,26 @@
+/* A calm recovery illustration replaces the overlapping outing collage. */
+.auth .recoveryPanel{
+    padding:36px clamp(30px,4vw,72px) 36px;
+    justify-content:space-between;
+    gap:36px;
+    background:radial-gradient(ellipse at 12% 0%,#5261ff 0,transparent 52%),linear-gradient(150deg,#3347ff,#1b2ab0);
+    min-height:100vh;
+}
+.recoveryPanel::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#ffffff22 1px,transparent 1px);background-size:24px 24px;mask-image:linear-gradient(to bottom,black,transparent 65%)}
+.recoveryPanel>*{position:relative;z-index:1}
+.recoveryBrand{text-decoration:none;align-self:flex-start;color:white;font-size:26px}
+.recoveryBrand .mark i{mix-blend-mode:screen}
+.recoveryCopy{margin-top:clamp(16px,4vh,48px)}
+.recoveryEyebrow{display:inline-flex;gap:9px;align-items:center;font-size:11px;font-weight:700;letter-spacing:.16em;color:#DADFFF}
+.recoveryEyebrow span{width:6px;height:6px;border-radius:50%;background:var(--mint)}
+.recoveryCopy h2{font-size:clamp(42px,4.5vw,76px);line-height:1.03;letter-spacing:-.045em;margin:24px 0 20px}
+.recoveryCopy h2 em{color:var(--but);font-style:normal}
+.recoveryCopy p{max-width:30ch;font-size:18px;line-height:1.65;color:#DFE3FF}
+.recoveryArtwork{width:min(100%,500px);margin:0 auto;flex-shrink:0}
+.recoveryArtwork svg{width:100%;height:auto;display:block}
+.recoveryEnvelope{animation:recoveryFloat 6s ease-in-out infinite}
+@keyframes recoveryFloat{50%{transform:translateY(-4px)}}
+@media(min-width:901px) and (max-height:760px){.auth .recoveryPanel{gap:20px;padding-bottom:20px}.recoveryCopy{margin-top:0}.recoveryCopy h2{font-size:clamp(40px,4vw,64px)}.recoveryArtwork{width:min(70%,360px)}}
+@media(max-width:900px){.auth .recoveryPanel{min-height:0;padding:28px 32px 26px;gap:22px}.recoveryCopy{margin-top:0}.recoveryCopy h2{font-size:44px;margin:16px 0 12px}.recoveryCopy p{font-size:16px}.recoveryArtwork{position:absolute;width:230px;right:24px;bottom:10px;opacity:.8}.recoveryCopy{max-width:65%;padding-bottom:12px}}
+@media(max-width:560px){.auth .recoveryPanel{padding:26px 28px 24px;gap:26px}.recoveryCopy{max-width:100%;padding-bottom:0}.recoveryCopy h2{font-size:40px}.recoveryArtwork{position:relative;width:220px;right:auto;bottom:auto;margin:-4px auto -12px;opacity:1}.recoveryEyebrow{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.recoveryEnvelope{animation:none}}

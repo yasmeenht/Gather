@@ -1,0 +1,1119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gather · 10-day build roadmap</title>
+<style>
+:root{
+  --ink:#0E1630;--ink2:#1B2552;--mut:#5B6585;--fog:#EEF1F7;--fog2:#E3E8F4;--card:#FFFFFF;--line:#D6DCEC;
+  --cob:#3347FF;--cob-d:#1B2AB0;--cob-l:#E6E9FF;--mint:#8CE7C0;--mint-d:#2E9A71;--mint-l:#DDF7EC;
+  --but:#FFE17A;--but-d:#A47F07;--but-l:#FFF4CC;--cor:#FF6A4D;--cor-d:#C43D22;--cor-l:#FFE5DF;--vio:#8E82F0;--vio-d:#5B4DC9;--vio-l:#ECE9FF;
+  --code-bg:#0B1226;--code-ink:#E5EAF7;
+  --ph:var(--cob);--ph-l:var(--cob-l);
+  --display:"Bricolage Grotesque","Avenir Next","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+  --body:"Instrument Sans","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,"Liberation Mono",monospace;
+  --r:16px;--sb:300px;
+}
+@media (prefers-color-scheme:dark){:root{
+  --ink:#E8ECF8;--ink2:#C9D1EA;--mut:#98A3C3;--fog:#0B1020;--fog2:#121a31;--card:#131B33;--line:#26304F;
+  --cob:#7D8BFF;--cob-d:#B4BCFF;--cob-l:#1C2456;--mint-d:#6FDCAE;--mint-l:#123326;--but-d:#F3CF55;--but-l:#33290A;
+  --cor:#FF8A73;--cor-d:#FFB2A3;--cor-l:#3A1810;--vio:#A99FFF;--vio-d:#C9C2FF;--vio-l:#221C4A;--code-bg:#070B18}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--fog);color:var(--ink);font:16px/1.6 var(--body);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:var(--cob)}a:hover{color:var(--cob-d)}
+code{font-family:var(--mono);font-size:.86em;background:var(--fog2);border:1px solid var(--line);padding:.05em .35em;border-radius:6px;overflow-wrap:anywhere}
+h1,h2,h3{font-family:var(--display);line-height:1.1;letter-spacing:-.02em;margin:0}
+h2{font-size:clamp(1.7rem,3.2vw,2.5rem);font-weight:750}
+h3{font-size:1.15rem;font-weight:700}
+p{margin:.5em 0}
+ul,ol{padding-left:1.2em}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:-999px;top:8px;z-index:99;background:var(--cob);color:#fff;padding:8px 14px;border-radius:10px}
+.skip:focus{left:12px}
+:focus-visible{outline:3px solid var(--cob);outline-offset:2px;border-radius:6px}
+.eyebrow{font:600 .78rem/1.3 var(--body);letter-spacing:.09em;text-transform:uppercase;color:var(--mut);margin:0 0 .6em}
+.eyebrow code{text-transform:none;letter-spacing:0}
+.k{font:600 .74rem/1.3 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:.2em 0 .4em}
+.sub{color:var(--mut);max-width:72ch}
+/* ---------- shell ---------- */
+.shell{display:grid;grid-template-columns:var(--sb) minmax(0,1fr);min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;overflow-y:auto;background:#0E1630;color:#DCE2F4;padding:22px 16px 40px;
+  background-image:radial-gradient(600px 300px at -10% -5%,rgba(51,71,255,.45),transparent 60%),radial-gradient(420px 260px at 120% 105%,rgba(255,106,77,.22),transparent 60%);scrollbar-width:thin;scrollbar-color:#2b3768 transparent}
+.brand{display:flex;gap:12px;align-items:center;padding:0 8px 18px}
+.logo{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font:800 1.35rem var(--display);color:#0E1630;text-shadow:none;-webkit-text-fill-color:#0E1630;background:linear-gradient(135deg,#8CE7C0,#FFE17A 55%,#FF6A4D)}
+.brand b{display:block;font:750 1.15rem var(--display);color:#fff}.brand span{font-size:.82rem;color:#9AA6CC}
+.ring-wrap{display:flex;gap:12px;align-items:center;margin:0 6px 18px;padding:12px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
+.ring{width:52px;height:52px;transform:rotate(-90deg);flex:none}.ring circle{fill:none;stroke-width:5}.ring .bg{stroke:rgba(255,255,255,.14)}.ring .fg{stroke:#8CE7C0;stroke-linecap:round;transition:stroke-dasharray .5s}
+.ring-wrap b{display:block;color:#fff;font-size:.95rem}.ring-wrap span{font-size:.8rem;color:#9AA6CC}
+.nav-g{font:700 .7rem/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:#7F8BB3;margin:18px 10px 6px}
+.nav ul{list-style:none;margin:0;padding:0}
+.nav a{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:10px;color:#C9D1EA;text-decoration:none;font-size:.92rem;line-height:1.3}
+.nav a:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav a[aria-current="true"]{background:rgba(125,139,255,.2);color:#fff;box-shadow:inset 3px 0 0 #8C98FF}
+.nd .num{font:700 .78rem var(--mono);color:#7F8BB3;width:20px}.nd .t{flex:1;min-width:0}
+.dot{width:9px;height:9px;border-radius:50%;border:2px solid #56628c;flex:none}
+.dot.done{background:#8CE7C0;border-color:#8CE7C0}.dot.next{border-color:#FFE17A;box-shadow:0 0 0 3px rgba(255,225,122,.2)}
+.main{min-width:0;padding:28px clamp(16px,4vw,56px) 80px;outline:none}
+.main>section{max-width:1180px;margin:0 auto 72px}
+.topbar{display:none}
+.scrim{position:fixed;inset:0;background:rgba(5,9,20,.5);z-index:40}
+@media (max-width:980px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .topbar{display:flex;position:sticky;top:0;z-index:30;gap:12px;align-items:center;padding:10px 14px;background:rgba(14,22,48,.96);color:#fff;backdrop-filter:blur(8px)}
+  .topbar b{flex:1;font-family:var(--display)}.topbar button{font:inherit;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:6px 12px;cursor:pointer}
+  .pill{font:600 .8rem var(--mono);background:#8CE7C0;color:#0E1630;border-radius:20px;padding:2px 10px}
+  .sidebar{position:fixed;left:0;top:0;z-index:50;width:min(86vw,320px);transform:translateX(-102%);transition:transform .25s}
+  .sidebar.open{transform:none}
+  html{scroll-padding-top:64px}
+}
+/* ---------- badges, chips ---------- */
+.badge{display:inline-block;font:700 .7rem/1.5 var(--body);letter-spacing:.05em;text-transform:uppercase;padding:.15em .6em;border-radius:20px;border:1px solid;white-space:nowrap;vertical-align:.1em}
+.b-ok{color:var(--mint-d);background:var(--mint-l);border-color:color-mix(in srgb,var(--mint-d) 40%,transparent)}
+.b-warn{color:var(--cor-d);background:var(--cor-l);border-color:color-mix(in srgb,var(--cor-d) 40%,transparent)}
+.b-violet{color:var(--vio-d);background:var(--vio-l);border-color:color-mix(in srgb,var(--vio-d) 40%,transparent)}
+.b-butter{color:var(--but-d);background:var(--but-l);border-color:color-mix(in srgb,var(--but-d) 40%,transparent)}
+.b-slate{color:var(--mut);background:var(--fog2);border-color:var(--line)}
+.chip{display:inline-block;font:500 .8rem/1.4 var(--mono);padding:.2em .6em;margin:0 .3em .35em 0;border-radius:8px;background:var(--card);border:1px solid var(--line);color:var(--ink2);text-decoration:none}
+.chip.in{background:var(--cob-l);border-color:color-mix(in srgb,var(--cob) 35%,transparent);color:var(--cob-d)}
+.chip.out{color:var(--mut);border-style:dashed}
+.chips{margin:10px 0}.chips.tight{margin:6px 0 0}
+.owner{display:inline-block;font:700 .68rem/1.5 var(--body);letter-spacing:.06em;text-transform:uppercase;padding:.1em .55em;border-radius:6px;margin-right:4px;vertical-align:.1em;white-space:nowrap}
+.o-you{background:var(--cob);color:#fff}.o-ai{background:var(--vio-l);color:var(--vio-d);border:1px solid color-mix(in srgb,var(--vio) 45%,transparent)}.o-pair{background:transparent;color:var(--ink2);border:1px dashed var(--mut)}
+/* ---------- hero ---------- */
+.hero{position:relative;border-radius:28px;overflow:hidden;background:var(--card);border:1px solid var(--line);padding:clamp(24px,4vw,52px);margin-top:4px!important}
+.hero-art i{position:absolute;border-radius:50%;filter:blur(2px);opacity:.9}
+.hero-art i:nth-child(1){width:420px;height:420px;right:-120px;top:-180px;background:radial-gradient(circle at 30% 30%,var(--cob-l),transparent 70%)}
+.hero-art i:nth-child(2){width:260px;height:260px;right:180px;bottom:-150px;background:radial-gradient(circle,var(--mint-l),transparent 70%)}
+.hero-art i:nth-child(3){width:200px;height:200px;left:-80px;bottom:-90px;background:radial-gradient(circle,var(--cor-l),transparent 70%)}
+.hero-grid{position:relative;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+@media (max-width:1100px){.hero-grid{grid-template-columns:minmax(0,1fr)}}
+.hero h1{font-size:clamp(2.3rem,5.2vw,4.4rem);font-weight:800;letter-spacing:-.035em}
+.hero h1 span{background:linear-gradient(90deg,var(--cob),var(--vio) 55%,var(--cor));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{font-size:1.08rem;color:var(--ink2);max-width:62ch;margin:18px 0 22px}
+.stats{display:flex;flex-wrap:wrap;gap:10px}
+.stat{min-width:110px;padding:12px 14px;border-radius:14px;background:var(--fog);border:1px solid var(--line)}
+.stat b{display:block;font:800 1.6rem/1 var(--display);letter-spacing:-.02em}.stat span{font-size:.8rem;color:var(--mut)}
+.stat.sm b{font-size:1.35rem}
+.stats.db{margin:8px 0 22px}
+.today{background:var(--ink);color:#E8ECF8;border-radius:22px;padding:20px;box-shadow:0 20px 40px -24px rgba(14,22,48,.6)}
+@media (prefers-color-scheme:dark){.today{background:#1B2552}}
+.today-top{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.today-top label{font-weight:600;font-size:.9rem}
+.today input{font:inherit;color:#0E1630;background:#fff;border:0;border-radius:10px;padding:6px 10px}
+.today-when{color:#AFB9DA;font-size:.9rem;margin:10px 0 14px}
+.next{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px}
+.next .k{color:#9AA6CC}.next b{display:block;font:750 1.3rem/1.2 var(--display);color:#fff;margin:2px 0 10px}
+.meter{height:8px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden;margin-bottom:6px}.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8CE7C0,#FFE17A);transition:width .4s}
+.btn{display:inline-flex;align-items:center;gap:6px;font:600 .92rem var(--body);padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none}
+.btn:hover{border-color:var(--cob)}
+.btn.primary{background:#8CE7C0;color:#0E1630;border:0;margin-top:10px}.btn.primary:hover{background:#FFE17A;color:#0E1630}
+.btn.danger{color:var(--cor-d)}
+.view-toggle{display:flex;margin-top:14px;background:rgba(255,255,255,.07);border-radius:12px;padding:3px}
+.view-toggle button{flex:1;font:600 .82rem var(--body);color:#C9D1EA;background:transparent;border:0;border-radius:9px;padding:7px 8px;cursor:pointer}
+.view-toggle button[aria-pressed="true"]{background:#fff;color:#0E1630}
+/* ---------- generic blocks ---------- */
+.sh{margin-bottom:22px}.sh h2{margin-bottom:.25em}
+.h3{margin:34px 0 12px}.h4{font:700 .95rem var(--display);margin:0 0 10px;letter-spacing:0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;margin:0 0 16px;min-width:0}
+.panel>h3{margin-bottom:10px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+.two.wide-l{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}.two.wide-r{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
+@media (max-width:860px){.two,.two.wide-l,.two.wide-r{grid-template-columns:minmax(0,1fr)}}
+ul.ticks{list-style:none;padding:0;margin:0}
+ul.ticks li{position:relative;padding:6px 0 6px 26px;border-bottom:1px dashed var(--line)}ul.ticks li:last-child{border:0}
+ul.ticks li::before{content:"";position:absolute;left:4px;top:13px;width:10px;height:6px;border-left:2px solid var(--mint-d);border-bottom:2px solid var(--mint-d);transform:rotate(-45deg)}
+.never ul.ticks li::before{border-color:var(--cor-d)}
+ol.num{padding-left:1.3em;margin:0}ol.num li{padding:4px 0}
+.callout{display:flex;gap:16px;padding:18px 20px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);margin:16px 0}
+.callout-ic{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font:800 1.1rem var(--display);background:var(--cob-l);color:var(--cob-d)}
+.callout.warn{background:linear-gradient(0deg,var(--card),var(--card)) padding-box;border:1.5px solid color-mix(in srgb,var(--cor) 55%,transparent)}
+.callout.warn .callout-ic{background:var(--cor);color:#fff}
+.callout>div:last-child{min-width:0}.callout p:first-child{margin-top:0}.callout ul{margin:.3em 0}
+/* tables */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--card);margin:0 0 16px}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th{text-align:left;font:700 .74rem var(--body);letter-spacing:.07em;text-transform:uppercase;color:var(--mut);background:var(--fog);padding:10px 14px;border-bottom:1px solid var(--line)}
+td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top;min-width:140px}
+tr:last-child td{border-bottom:0}td.ev{color:var(--mut);font-size:.86rem}
+.verb{font:700 .72rem var(--mono);color:var(--vio-d);white-space:nowrap}
+/* code */
+figure.code{margin:0 0 16px;border-radius:14px;overflow:hidden;background:var(--code-bg);border:1px solid #1d2747;min-width:0}
+figure.code figcaption{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 10px 8px 14px;background:#141d3b;color:#B9C3E3;font-size:.82rem}
+figure.code figcaption code{background:transparent;border:0;color:#DDE3F7}
+pre{margin:0;padding:14px 16px;overflow:auto;font:.82rem/1.55 var(--mono);color:var(--code-ink);background:var(--code-bg);tab-size:4;max-height:520px}
+pre code{background:none;border:0;padding:0;font-size:inherit;color:inherit;overflow-wrap:normal}
+.copy{font:600 .76rem var(--body);color:#DDE3F7;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:4px 10px;cursor:pointer;flex:none}
+.copy:hover{background:rgba(255,255,255,.16)}
+.copy.solid{color:var(--ink);background:var(--card);border-color:var(--line);margin:10px 0 2px}
+/* changes */
+.chg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.chg{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;position:relative;min-width:0}
+.chg .n{font:800 2.2rem/1 var(--display);color:transparent;-webkit-text-stroke:1.2px var(--cob);display:block;margin-bottom:10px}
+.chg h3{margin-bottom:6px}.chg p{color:var(--ink2);font-size:.95rem}
+/* db issues */
+.issues{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+.issue{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;min-width:0}
+.issue-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.dayref{font:700 .78rem var(--mono);text-decoration:none;background:var(--fog);border:1px solid var(--line);padding:2px 8px;border-radius:8px}
+.issue h3{font-size:1.02rem;margin-bottom:4px}.issue p{font-size:.92rem;color:var(--ink2)}.issue .act{color:var(--ink)}
+/* architecture */
+.arch{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;margin-bottom:16px}
+@media (max-width:860px){.arch{grid-template-columns:minmax(0,1fr)}}
+.stack,.side{display:flex;flex-direction:column;gap:0}.side{gap:14px}
+.layer{border-radius:14px;padding:14px 16px;border:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;gap:2px}
+.layer b{font:750 1.02rem var(--display)}.layer span{font-size:.9rem;color:var(--ink2)}
+.layer.l1{border-left:5px solid var(--cor)}.layer.l2{border-left:5px solid var(--cob)}.layer.l3{border-left:5px solid var(--vio)}.layer.l4{border-left:5px solid var(--mint-d)}.layer.l5{border-left:5px solid var(--but-d)}
+.layer.ai{background:var(--vio-l);border-color:color-mix(in srgb,var(--vio) 40%,transparent)}
+.layer.proto{border-style:dashed;background:transparent}
+.arrow{text-align:center;color:var(--mut);line-height:1.4;font-size:1rem}
+/* AI flow */
+.flow{list-style:none;padding:0;margin:0 0 20px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;counter-reset:f}
+@media (max-width:1100px){.flow{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (max-width:600px){.flow{grid-template-columns:minmax(0,1fr)}}
+.flow li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.flow li:nth-child(5){background:var(--cob);color:#fff;border-color:var(--cob)}.flow li:nth-child(5) span:last-child{color:#E6E9FF}
+.flow .step{font:800 .8rem var(--mono);width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--fog);color:var(--ink)}
+.flow b{font:750 1rem var(--display)}.flow span:last-child{font-size:.86rem;color:var(--ink2)}
+/* plan tiles */
+.legend{display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:.85rem;color:var(--mut);margin-bottom:14px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px;background:var(--ph)}
+.legend .sep{width:1px;height:18px;background:var(--line)}
+.ph-a{--ph:var(--cob);--ph-l:var(--cob-l)}.ph-b{--ph:var(--cor);--ph-l:var(--cor-l)}.ph-c{--ph:var(--vio);--ph-l:var(--vio-l)}.ph-d{--ph:var(--mint-d);--ph-l:var(--mint-l)}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+@media (max-width:1100px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{position:relative;display:flex;flex-direction:column;gap:3px;padding:14px 14px 18px;border-radius:16px;background:var(--card);border:1px solid var(--line);text-decoration:none;color:var(--ink);min-height:132px;overflow:hidden;transition:transform .15s,box-shadow .15s}
+.tile:hover{transform:translateY(-2px);box-shadow:0 12px 24px -16px rgba(14,22,48,.4);color:var(--ink)}
+.tile::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--ph)}
+.tile .num{font:800 1.8rem/1 var(--display);color:var(--ph)}.tile .ph{font:600 .7rem var(--body);text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+.tile b{font:700 .98rem/1.25 var(--display)}
+.tile-bar{position:absolute;left:14px;right:14px;bottom:10px;height:4px;border-radius:4px;background:var(--fog2)}.tile-bar i{display:block;height:100%;width:0;border-radius:4px;background:var(--ph);transition:width .4s}
+.tile.done{background:var(--ph-l)}.tile.done .num::after{content:" ✓";font-size:1.1rem}
+.tile.next{outline:3px solid var(--ph);outline-offset:2px}
+/* day */
+.day{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:clamp(18px,3vw,34px);position:relative;overflow:hidden}
+.day::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--ph)}
+.day-h{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:clamp(14px,2.4vw,28px);align-items:start;margin-bottom:18px}
+.day-num{font:800 clamp(3.4rem,7vw,5.6rem)/.85 var(--display);letter-spacing:-.05em;color:transparent;-webkit-text-stroke:2px var(--ph)}
+.day.is-done .day-num{color:var(--ph)}
+.phase{color:var(--ph);font-weight:800}
+.date{color:var(--ink2);text-transform:none;letter-spacing:0;font-weight:600}
+.day-h h2{font-size:clamp(1.6rem,3vw,2.3rem)}
+.goal{font-size:1.04rem;color:var(--ink2);max-width:70ch;margin-top:8px}
+.day-prog{text-align:right}.pct{display:block;font:800 1.6rem/1 var(--display);color:var(--ph)}
+@media (max-width:640px){.day-h{grid-template-columns:minmax(0,1fr)}.day-prog{text-align:left;display:flex;gap:8px;align-items:baseline}.day-num{font-size:3rem}}
+.timebar{display:flex;gap:4px;margin:0 0 18px;border-radius:12px;overflow:hidden}
+.seg{min-width:0;padding:8px 10px;display:flex;flex-direction:column;line-height:1.2;color:#fff;background:var(--ph)}
+.seg b{font-size:.8rem}.seg span{font-size:.72rem;opacity:.85}
+.seg.s-learn,.seg.s-buffer{background:color-mix(in srgb,var(--ph) 55%,#0E1630)}
+.seg.s-build,.seg.s-publish{background:var(--ph)}
+.seg.s-test,.seg.s-write{background:color-mix(in srgb,var(--ph) 60%,#ffffff);color:#0E1630}
+.seg.s-wrap,.seg.s-rehearse{background:var(--fog2);color:var(--ink)}
+.exrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 18px;padding:12px 14px;border-radius:14px;background:var(--ph-l)}
+.exrow .k{margin:0 6px 0 0;color:var(--ink2)}
+.exlink{display:flex;flex-direction:column;padding:8px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:650;font-size:.92rem;line-height:1.25}
+.exlink span{font:700 .68rem var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--ph)}
+.day-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:1060px){.day-grid{grid-template-columns:minmax(0,1fr)}}
+.col-side .panel{background:var(--fog);border-color:transparent}
+.col-side .panel.done{background:var(--ph-l)}
+.panel.mvp p{margin:.2em 0 .8em}
+ul.cks{list-style:none;padding:0;margin:0 0 18px}
+.ck{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}
+.ck:last-child{border-bottom:0}
+.ck input{appearance:none;-webkit-appearance:none;flex:none;width:22px;height:22px;margin:1px 0 0;border:2px solid var(--mut);border-radius:7px;background:var(--card);cursor:pointer;display:grid;place-items:center;transition:background .15s,border-color .15s}
+.ck input::after{content:"";width:9px;height:5px;border-left:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:rotate(-45deg) translate(1px,-1px);opacity:0}
+.ck input:checked{background:var(--ph,var(--cob));border-color:var(--ph,var(--cob))}.ck input:checked::after{opacity:1}
+.ck label{cursor:pointer;min-width:0}
+.ck input:checked+label{color:var(--mut)}
+.files{list-style:none;padding:0;margin:0}.files li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line)}.files li:last-child{border:0}
+.fs{font:700 .66rem var(--body);text-transform:uppercase;letter-spacing:.07em;padding:.15em .5em;border-radius:6px;flex:none}
+.f-exists{background:var(--mint-l);color:var(--mint-d)}.f-edit{background:var(--but-l);color:var(--but-d)}.f-new{background:var(--cob-l);color:var(--cob-d)}
+details{border:1px solid var(--line);border-radius:14px;background:var(--card);margin:0 0 10px;padding:0 14px}
+details>summary{cursor:pointer;padding:11px 0;font-weight:650;list-style:none;display:flex;gap:8px;align-items:center}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"+";margin-left:auto;font:600 1.2rem var(--mono);color:var(--mut)}
+details[open]>summary::after{content:"–"}
+details[open]{padding-bottom:12px}
+details.prompt pre{border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.pi{color:var(--vio)}
+details.stuck{background:var(--fog);border-color:transparent;margin-top:6px}
+.day-foot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:end;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+@media (max-width:700px){.day-foot{grid-template-columns:minmax(0,1fr)}}
+.q{font:600 1.15rem/1.35 var(--display);margin:.2em 0 .6em}
+textarea{width:100%;min-height:84px;font:inherit;font-size:.95rem;color:var(--ink);background:var(--fog);border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical}
+.done-btn{background:var(--ph);color:#fff;border:0;padding:12px 18px;font-size:.95rem}
+.done-btn:hover{filter:brightness(1.08);color:#fff}
+.done-btn[aria-pressed="true"]{background:var(--card);color:var(--ph);border:2px solid var(--ph)}
+body.focus .day:not(.is-focus){display:none}
+/* exercises */
+.ex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px}
+@media (max-width:520px){.ex-grid{grid-template-columns:minmax(0,1fr)}}
+.ex{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 20px;min-width:0}
+.ex header{display:flex;gap:14px;align-items:flex-start;margin-bottom:10px}
+.exn{font:800 2rem/1 var(--display);color:var(--cob);flex:none}
+.ex .eyebrow{margin:0 0 2px}.ex .eyebrow a{text-decoration:none}
+.spec{margin:0 0 12px;font-size:.93rem}.spec li{padding:2px 0}
+.ex details{background:var(--fog);border-color:transparent}
+.ex .ref pre{margin-bottom:8px;border-radius:10px}.ex .ref .copy{color:var(--ink);background:var(--card);border-color:var(--line)}
+.ex ul.cks{margin:8px 0 0}
+.cutlist{margin:0;padding-left:1.4em}.cutlist li{padding:6px 0}.cutlist li span{display:block;color:var(--mut);font-size:.9rem}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.foot{max-width:1180px;margin:0 auto;color:var(--mut);font-size:.85rem;border-top:1px solid var(--line);padding-top:18px}
+@media print{
+  .sidebar,.topbar,.view-toggle,.copy,.done-btn,.data-tools,textarea{display:none!important}
+  .shell{display:block}.main{padding:0}body{background:#fff;color:#000}
+  .day,.panel,.hero,.ex{break-inside:avoid-page;border-color:#bbb}
+  details{border:0}details>*{display:block}pre{max-height:none;white-space:pre-wrap}
+}
+
+</style>
+<style>.tbl{max-width:100%;overflow-x:auto;margin:14px 0}.tbl td{vertical-align:top;min-width:90px}.tbl td code{white-space:normal}.panel{margin-bottom:14px}.day .col-main .prompt pre{max-height:340px;overflow:auto}.two{align-items:start}</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><button type="button" id="menu" aria-controls="sidebar" aria-expanded="false"><span aria-hidden="true">☰</span> Menu</button><b>Gather roadmap</b><span class="pill" id="top-pill">0/10</span></header>
+<div class="shell">
+<aside id="sidebar" class="sidebar">
+  <div class="brand"><span class="logo" aria-hidden="true">G</span><div><b>Gather</b><span>10-day build roadmap</span></div></div>
+  <div class="ring-wrap"><svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" class="bg"/><circle cx="22" cy="22" r="18" class="fg" id="ring-fg" pathLength="100" stroke-dasharray="0 100"/></svg>
+    <div><b id="ring-days">0 of 10 days</b><span id="ring-steps">0 steps checked</span></div></div>
+  <nav class="nav" aria-label="Roadmap"><p class="nav-g">Start</p><ul><li><a href="#start" data-nav="start">Start here</a></li><li><a href="#status" data-nav="status">Where you are</a></li><li><a href="#changes" data-nav="changes">What changed</a></li></ul><p class="nav-g">Evidence</p><ul><li><a href="#controllers" data-nav="controllers">Controllers</a></li><li><a href="#database" data-nav="database">Database, code first</a></li></ul><p class="nav-g">Design</p><ul><li><a href="#auth" data-nav="auth">Identity</a></li><li><a href="#money" data-nav="money">How Gather earns</a></li><li><a href="#seam" data-nav="seam">The seam</a></li><li><a href="#migration" data-nav="migration">Page map</a></li><li><a href="#static" data-nav="static">Static data</a></li><li><a href="#features" data-nav="features">Features</a></li><li><a href="#ai" data-nav="ai">AI</a></li><li><a href="#testing" data-nav="testing">Testing</a></li></ul><p class="nav-g">10-day plan</p><ul class="nav-days"><li><a href="#plan" data-nav="plan">Overview</a></li><li><a href="#day-1" data-nav="day-1" class="nd ph-a"><span class="dot" data-dot="1" aria-hidden="true"></span><span class="num">01</span><span class="t">Safe start and real accounts</span></a></li><li><a href="#day-2" data-nav="day-2" class="nd ph-b"><span class="dot" data-dot="2" aria-hidden="true"></span><span class="num">02</span><span class="t">Rooms and invitations</span></a></li><li><a href="#day-3" data-nav="day-3" class="nd ph-b"><span class="dot" data-dot="3" aria-hidden="true"></span><span class="num">03</span><span class="t">Preferences and rule-based top 3</span></a></li><li><a href="#day-4" data-nav="day-4" class="nd ph-b"><span class="dot" data-dot="4" aria-hidden="true"></span><span class="num">04</span><span class="t">Voting and final plan: first full journey</span></a></li><li><a href="#day-5" data-nav="day-5" class="nd ph-c"><span class="dot" data-dot="5" aria-hidden="true"></span><span class="num">05</span><span class="t">Real AI and partner applications</span></a></li><li><a href="#day-6" data-nav="day-6" class="nd ph-c"><span class="dot" data-dot="6" aria-hidden="true"></span><span class="num">06</span><span class="t">Partner hub and subscriptions</span></a></li><li><a href="#day-7" data-nav="day-7" class="nd ph-c"><span class="dot" data-dot="7" aria-hidden="true"></span><span class="num">07</span><span class="t">Requests, messages and notifications</span></a></li><li><a href="#day-8" data-nav="day-8" class="nd ph-c"><span class="dot" data-dot="8" aria-hidden="true"></span><span class="num">08</span><span class="t">Admin, profile, gallery and cleanup</span></a></li><li><a href="#day-9" data-nav="day-9" class="nd ph-d"><span class="dot" data-dot="9" aria-hidden="true"></span><span class="num">09</span><span class="t">Test, secure and finish</span></a></li><li><a href="#day-10" data-nav="day-10" class="nd ph-d"><span class="dot" data-dot="10" aria-hidden="true"></span><span class="num">10</span><span class="t">Demo day preparation</span></a></li></ul><p class="nav-g">Toolkit</p><ul><li><a href="#exercises" data-nav="exercises">12 exercises</a></li><li><a href="#prompts" data-nav="prompts">Prompt library</a></li><li><a href="#cut" data-nav="cut">If you fall behind</a></li></ul></nav>
+</aside>
+<div class="scrim" id="scrim" hidden></div>
+<main id="main" class="main" tabindex="-1">
+
+<section id="start" class="hero" data-spy><div class="hero-art" aria-hidden="true"><i></i><i></i><i></i></div><div class="hero-grid"><div><p class="eyebrow">Gather · ASP.NET Core MVC · code first</p><h1>The base is ready.<br><span>Now make it real.</span></h1><p class="lede">Your structure, database and designed pages are in place. These ten days connect them. No second site and no simplified copies: AI writes most of the code, and you type 12 short exercises.</p><div class="stats"><div class="stat"><b>10</b><span>days</span></div><div class="stat"><b>4 h</b><span>per day max</span></div><div class="stat"><b>12</b><span>exercises you type</span></div><div class="stat"><b>Day 4</b><span>first full journey</span></div><div class="stat"><b>112</b><span>checkable steps</span></div></div></div>
+<aside class="today" aria-live="polite"><div class="today-top"><label for="start-date">I start on</label><input type="date" id="start-date"></div><p class="today-when" id="today-when">Set a start date to see your calendar.</p><div class="next" id="next-card"><span class="k">Next unfinished day</span><b id="next-title">Day 1</b><div class="meter"><i id="next-meter"></i></div><span class="k" id="next-count"></span><a class="btn primary" id="next-link" href="#day-1">Open the day →</a></div><div class="view-toggle" role="group" aria-label="Day view"><button type="button" id="view-all" aria-pressed="true">All days</button><button type="button" id="view-focus" aria-pressed="false">Focus: next day only</button></div></aside></div></section>
+<section id="status" data-spy><header class="sh"><p class="eyebrow">Where you are</p><h2>Done, ready and not started</h2><p class="sub">Checked in your project on 30 Nov 2026.</p></header><div class="tbl"><table><thead><tr><th>Part</th><th>State</th><th>Detail</th></tr></thead><tbody><tr><td>Controllers and areas</td><td><b>Done</b></td><td>14 site controllers, 9 admin controllers and 1 shared admin base</td></tr><tr><td>Layout, routing, errors</td><td><b>Done</b></td><td>One layout, real 404, tag helpers and antiforgery on</td></tr><tr><td>Iframe preview</td><td><b>Removed</b></td><td><code>app-state.js</code> keeps temporary data until a page is connected</td></tr><tr><td>Code-first database</td><td><b>Done</b></td><td>51 tables, 3 migrations, <code>Gather</code> on LocalDB, no rooms or users</td></tr><tr><td>Database docs</td><td><b>Match</b></td><td>Compared with the migrations: no differences</td></tr><tr><td>Partner subscriptions</td><td><b>Front end + tables</b></td><td>Pages work in the browser; not saved to SQL yet</td></tr><tr><td>Login</td><td><b>Not started</b></td><td>Identity is configured, but the pages accept anything</td></tr><tr><td>Protected pages</td><td><b>Not started</b></td><td>Admin pages are open to everyone</td></tr><tr><td>Pages reading SQL</td><td><b>Not started</b></td><td>13 scripts still read sample JSON files</td></tr><tr><td>Git and tests</td><td><b>Not started</b></td><td>First step of Day 1</td></tr></tbody></table></div></section>
+<section id="changes" data-spy><header class="sh"><p class="eyebrow">Compared with your last roadmap</p><h2>What changed</h2><p class="sub">The old file was written before the fixes.</p></header><div class="tbl"><table><thead><tr><th>Before</th><th>Now</th><th>Why</th></tr></thead><tbody><tr><td>Day 1: controllers and database</td><td>Already done; Day 1 is Git and login</td><td>You asked for the base first</td></tr><tr><td>First full journey on Day 5</td><td><b>Day 4</b></td><td>One day saved</td></tr><tr><td>Hub, requests and messages in one day</td><td>Two days (6 and 7)</td><td>The saved day goes to the heaviest part</td></tr><tr><td>45 tables</td><td>51 tables</td><td>Identity tables + subscriptions, minus the old token table</td></tr><tr><td>2 free tries and Plus for users</td><td>Free for users</td><td>Your business decision</td></tr><tr><td>Payments postponed</td><td>Partner subscriptions, activated by admin</td><td>Simple, real and no gateway needed</td></tr><tr><td>Paid promotions</td><td>Hidden; table kept</td><td>One way to pay is enough</td></tr><tr><td>Remove the iframe on Day 2</td><td>Done</td><td></td></tr><tr><td>Exercise 12: suspend a user</td><td>Activate a subscription</td><td>It teaches dates, state and admin rules</td></tr></tbody></table></div></section>
+<section id="controllers" data-spy><header class="sh"><p class="eyebrow">Evidence</p><h2>Controllers today</h2><p class="sub">URLs of your real pages did not change.</p></header><div class="tbl"><table><thead><tr><th>Controller</th><th>Pages</th><th>Day</th></tr></thead><tbody><tr><td>Home</td><td>Index, How, Features, Town</td><td>7 (Town)</td></tr><tr><td>Pricing</td><td>Public pricing</td><td>6</td></tr><tr><td>Account</td><td>Login, Register, Verify, Forgot, Reset</td><td>1</td></tr><tr><td>Dashboard</td><td>Member home</td><td>2</td></tr><tr><td>Rooms</td><td>Index, Create, Details, Invite</td><td>2</td></tr><tr><td>Preferences</td><td>Index, Combine</td><td>3</td></tr><tr><td>Recommendations</td><td>Index</td><td>3, 5</td></tr><tr><td>Voting</td><td>Index</td><td>4</td></tr><tr><td>FinalPlan</td><td>Index</td><td>4</td></tr><tr><td>Memories</td><td>Archive, Gallery</td><td>8</td></tr><tr><td>Messages</td><td>Index</td><td>7</td></tr><tr><td>Profile</td><td>Index</td><td>8</td></tr><tr><td>Partners</td><td>Index, Login, Subscription</td><td>5, 6</td></tr><tr><td>Error</td><td>404 and problems</td><td>done</td></tr><tr><td>Areas/Admin (9)</td><td>Dashboard, Users, Rooms, Places, Partners, Reports, Statistics, Settings, Gallery</td><td>5, 6, 8</td></tr></tbody></table></div><div class="panel"><h3 class="h4">Rules to keep it clean</h3><ul><li>Every admin controller inherits <code>AdminControllerBase</code>.</li><li>Pages return views; <code>/api</code> controllers return JSON.</li><li>Business rules live in services, not controllers.</li><li>Views link with <code>asp-controller</code> and <code>asp-action</code>; 24 scripts still use <code>.html</code> links, so the URLs stay.</li></ul></div></section>
+<section id="database" data-spy><header class="sh"><p class="eyebrow">Evidence</p><h2>Database and code first</h2><p class="sub">C# classes own the schema. The docs describe it.</p></header><div class="tbl"><table><thead><tr><th>Check</th><th>Result</th></tr></thead><tbody><tr><td>Migrations</td><td>InitialCreate, PartnerSubscriptions, LookupIndexes: all applied</td></tr><tr><td>Docs compared with migrations</td><td>Same columns, 116 foreign keys, 111 checks, indexes, defaults and seed rows</td></tr><tr><td>Reference rows</td><td>8 cities, 54 tags, 62 options, 51 option tags, 1 settings row, 1 Admin role</td></tr><tr><td>Save and rule tests</td><td>19 + 12 passed</td></tr></tbody></table></div><div class="panel"><h3 class="h4">Good to know</h3><ul><li><code>ApplicationUser</code> is the <code>users</code> table. <code>Handle</code> is the public username; <code>UserName</code> is the sign-in name (the email).</li><li>Email confirmed is Identity's column; <code>Status</code> is active, inactive or suspended.</li><li><code>Room</code> and <code>ActivitySession</code> have <code>RowVersion</code>.</li><li>Store UTC; show Amman time.</li><li>Preferences need a budget even as a draft.</li></ul></div><figure class="code"><figcaption><span>When you change the schema</span><button type="button" class="copy" data-copy="c1">Copy</button></figcaption><pre id="c1" tabindex="0"><code># 1. change the class and its configuration
+dotnet ef migrations add DescribeTheChange --project MasterpieceMVC -o Data/Migrations
+# 2. read the migration file, then
+dotnet ef database update --project MasterpieceMVC
+# 3. update docs/claudeDatabase/database-data.js, then
+node docs/validate-claudeDatabase.js</code></pre></figure></section>
+<section id="auth" data-spy><header class="sh"><p class="eyebrow">Design</p><h2>Identity</h2><p class="sub">Already chosen and configured.</p></header><div class="two"><div class="panel"><h3 class="h4">Why Identity</h3><ul><li>You studied it, and examiners ask about it.</li><li>Verification, reset and lockout are included.</li><li>Security code is easy to get wrong alone.</li><li>Custom cookies would save 6 tables but cost days.</li></ul></div><div class="panel"><h3 class="h4">Rules</h3><ul><li>One role: Admin. A partner is a user who owns a partners row.</li><li>Room rights come from <code>room_members</code> on each request.</li><li>Use your pages, not the default Identity UI.</li><li>Logout is POST.</li><li>Check <code>Status</code> yourself; Identity does not.</li></ul></div></div></section>
+<section id="money" data-spy><header class="sh"><p class="eyebrow">Design</p><h2>How Gather earns</h2><p class="sub">Groups are free. Partners pay to be found.</p></header><div class="two"><div class="panel"><h3 class="h4">Flow</h3><ul><li>Partner is <b>approved</b> (the business is real).</li><li>Chooses free month, monthly or yearly.</li><li>Pays by CliQ or bank and enters the reference.</li><li>Admin checks and <b>activates</b>.</li><li>Visible until the end date; then hidden, nothing deleted.</li></ul></div><div class="panel"><h3 class="h4">Protections</h3><ul><li>Price comes from <code>site_settings</code>, never the browser.</li><li>One waiting request and one free month: database rules.</li><li>No card data anywhere.</li><li>Paying never changes a score or a vote.</li><li>Expiry is checked by date, so nothing runs at night.</li></ul></div></div><div class="panel"><h3 class="h4">Still sample today</h3><ul><li>CliQ and bank details on the page.</li><li>15 and 150 JD are example prices; the Pricing page has them as fixed text until Day 6.</li><li>Sample partners have a fake yearly subscription so pages are not empty.</li></ul></div></section>
+<section id="seam" data-spy><header class="sh"><p class="eyebrow">Design</p><h2>The seam: how a page becomes real</h2><p class="sub">Most pages have one load function. The real data enters there.</p></header><div class="two"><div class="panel"><h3 class="h4">Today</h3><ul><li>Script calls <code>fetch(rooms.json)</code>.</li><li><code>GatherRoomStore.merge</code> adds sample members.</li><li>Actions change memory with <code>store.update(room)</code>.</li></ul></div><div class="panel"><h3 class="h4">Target</h3><ul><li>Script calls <code>fetch(/api/rooms)</code>, <b>same JSON shape</b>.</li><li>No sample merging.</li><li>Each action is a small POST.</li><li>HTML, CSS and animation code stay.</li></ul></div></div><div class="panel"><h3 class="h4">Four traps</h3><ul><li>Scripts call the current user <code>me</code>: the server maps your id.</li><li>Never accept a whole room: anyone could edit votes.</li><li><code>vote.js</code> counts in the browser; the sealed result must come from the server.</li><li><code>vote.js</code> and <code>final.js</code> hold old and new versions of functions; change the later ones.</li></ul></div><figure class="code"><figcaption><span>One page, one change</span><button type="button" class="copy" data-copy="c2">Copy</button></figcaption><pre id="c2" tabindex="0"><code>// before
+const response = await fetch(new URL('../../rooms.json', scriptURL));
+return window.GatherRoomStore.merge(await response.json());
+
+// after
+const response = await fetch('/api/rooms', { headers: { Accept: 'application/json' } });
+if (response.status === 401) { location.href = '/pages/login/login.html'; return; }
+return response.json();</code></pre></figure></section>
+<section id="migration" data-spy><header class="sh"><p class="eyebrow">Design</p><h2>Page by page map</h2><p class="sub">Keep markup, styles and animation; change only the listed parts. Verify with screenshots, a clean console and a SQL query.</p></header><div class="tbl"><table><thead><tr><th>View</th><th>Scripts and data now</th><th>Simulated now</th><th>Change</th><th>Endpoints</th><th>Tables</th><th>Day</th></tr></thead><tbody><tr><td>Account (5)</td><td><code>auth.js</code> + page script</td><td>Any password; code 482915</td><td>Real form POST</td><td>POST same URLs</td><td>users, roles</td><td>1</td></tr><tr><td>Dashboard/Index</td><td><code>dashboard.js</code>; rooms.json</td><td>Fixed person and rooms</td><td>load source</td><td>GET /api/rooms</td><td>rooms, notifications</td><td>2</td></tr><tr><td>Rooms/Index</td><td><code>rooms.js</code>; rooms.json</td><td>Six sample rooms</td><td>load source</td><td>GET /api/rooms</td><td>rooms</td><td>2</td></tr><tr><td>Rooms/Create</td><td><code>create.js</code>; rooms.json, draft</td><td>Adds sample friends</td><td>submit</td><td>POST create</td><td>rooms, room_members</td><td>2</td></tr><tr><td>Rooms/Details</td><td><code>room.js</code>; rooms.json</td><td>Memory edits</td><td>load + saves</td><td>GET + POSTs</td><td>rooms, room_members</td><td>2</td></tr><tr><td>Rooms/Invite</td><td><code>invite.js</code>; rooms.json, users.json</td><td>Sample contacts</td><td>load + invite</td><td>POST invites, join</td><td>room_members</td><td>2</td></tr><tr><td>Preferences/Index</td><td><code>preferences.js</code>; rooms.json, recommendations.json, draft</td><td>Submits for everyone</td><td>load, submit</td><td>GET/PUT preferences</td><td>preferences + 2</td><td>3</td></tr><tr><td>Preferences/Combine</td><td><code>combine.js</code>; two JSON files</td><td>Sample progress</td><td>load source</td><td>GET progress</td><td>preferences</td><td>3</td></tr><tr><td>Recommendations/Index</td><td><code>recommendations.js</code>, <code>plan-context.js</code></td><td>Mostly preset lists</td><td>read saved rows</td><td>GET/POST</td><td>recommendations</td><td>3, 5</td></tr><tr><td>Voting/Index</td><td><code>vote.js</code>; two JSON files</td><td>Sample friends vote</td><td>server status</td><td>POST votes</td><td>vote tables</td><td>4</td></tr><tr><td>FinalPlan/Index</td><td><code>final.js</code>; two JSON files</td><td>Memory lock</td><td>lock, complete</td><td>POST lock</td><td>recommendations, rooms</td><td>4</td></tr><tr><td>Partners/Index, Login</td><td><code>provider-hub.js</code>, <code>partners-store.js</code></td><td>Demo password, memory</td><td>store functions</td><td>/api/hub/*</td><td>partners, listings…</td><td>5, 6</td></tr><tr><td>Partners/Subscription</td><td><code>subscription.js</code>; <code>providers-store.js</code></td><td>Browser only</td><td>submit, status</td><td>POST subscription</td><td>partner_subscriptions</td><td>6</td></tr><tr><td>Pricing/Index</td><td>none</td><td>Fixed prices</td><td>Model from settings</td><td>none</td><td>site_settings</td><td>6</td></tr><tr><td>Messages/Index</td><td><code>plan-messages.js</code></td><td>Memory messages</td><td>state functions</td><td>GET/POST messages</td><td>request_messages</td><td>7</td></tr><tr><td>Home/Town, Home cards</td><td><code>providers-store.js</code>; providers-data.js</td><td>Static providers</td><td>store source</td><td>GET /api/providers</td><td>partners, places</td><td>3, 7</td></tr><tr><td>Admin (9)</td><td><code>prototype.js</code>, <code>admin-state.js</code></td><td>Memory, open to all</td><td>fill globals</td><td>/admin/api/*</td><td>moderated tables</td><td>5, 6, 8</td></tr><tr><td>Profile/Index</td><td><code>profile.js</code>; three JSON files</td><td>Fixed profile</td><td>load, save</td><td>/api/me</td><td>users, photos</td><td>8</td></tr><tr><td>Memories (2)</td><td><code>archive.js</code>, <code>gallery.js</code>; three JSON files</td><td>Fixed album</td><td>load, upload</td><td>/api/albums</td><td>albums, photos</td><td>8</td></tr><tr><td>Home, How, Features, Error</td><td>Story scripts</td><td>Illustration (fine)</td><td>nothing</td><td>none</td><td>none</td><td>-</td></tr></tbody></table></div></section>
+<section id="static" data-spy><header class="sh"><p class="eyebrow">Design</p><h2>Static data deletion schedule</h2><p class="sub">Delete a file only when its last reader is connected. One file per commit.</p></header><div class="tbl"><table><thead><tr><th>Data</th><th>Read by</th><th>Delete after</th></tr></thead><tbody><tr><td>Sample login values, code 482915</td><td>Auth pages</td><td>Day 1</td></tr><tr><td><code>users.json</code></td><td>invite</td><td>Day 2</td></tr><tr><td><code>recommendations.json</code></td><td>preferences, combine, recommendations, vote, final</td><td>Day 4</td></tr><tr><td>Password <code>gatherdemo</code></td><td>Partner login</td><td>Day 5</td></tr><tr><td><code>sampleSubscription</code></td><td>providers-store</td><td>Day 6</td></tr><tr><td><code>providers-data.js</code></td><td>Store, hub, matching, admin</td><td>Day 7–8 (imported on Day 3)</td></tr><tr><td><code>rooms.json</code></td><td>13 scripts</td><td>Day 8 (keep types, stages and photo keys)</td></tr><tr><td><code>archive.json</code>, <code>profile.json</code></td><td>archive, gallery, profile</td><td>Day 8</td></tr><tr><td>Admin globals in <code>prototype.js</code></td><td>Admin</td><td>Day 8</td></tr><tr><td><code>app-state.js</code></td><td>10 other scripts</td><td>Day 8, when only drafts remain</td></tr><tr><td>People on public pages</td><td>Home, How, Features</td><td>Never: illustration</td></tr></tbody></table></div></section>
+<section id="features" data-spy><header class="sh"><p class="eyebrow">Scope</p><h2>Feature inventory</h2><p class="sub">Nothing is removed silently. “Simple but real” still saves and reads real data.</p></header><div class="tbl"><table><thead><tr><th>Feature</th><th>Today</th><th>Simple but real</th><th>Depends on</th><th>Size</th><th>Essential</th><th>AI share</th><th>Day</th></tr></thead><tbody><tr><td>Authentication</td><td>UI + Identity configured</td><td>Email file in development</td><td>Base</td><td>M</td><td>Yes</td><td>High</td><td>1</td></tr><tr><td>Rooms</td><td>UI + tables</td><td>Create, edit, list</td><td>Auth</td><td>M</td><td>Yes</td><td>High</td><td>2</td></tr><tr><td>Invitations</td><td>UI + tables</td><td>Link + email match</td><td>Rooms</td><td>M</td><td>Yes</td><td>High</td><td>2</td></tr><tr><td>Preferences</td><td>UI + tables</td><td>Full form</td><td>Rooms</td><td>M</td><td>Yes</td><td>High</td><td>3</td></tr><tr><td>Recommendations</td><td>Mostly preset</td><td>Rules, then AI</td><td>Preferences, providers</td><td>L</td><td>Yes</td><td>Medium</td><td>3, 5</td></tr><tr><td>Voting and ties</td><td>Browser only</td><td>Sealed, 2 rounds</td><td>Recommendations</td><td>M</td><td>Yes</td><td>Medium</td><td>4</td></tr><tr><td>Final plan</td><td>Browser only</td><td>Lock and complete</td><td>Voting</td><td>S</td><td>Yes</td><td>High</td><td>4</td></tr><tr><td>Partner application</td><td>Browser only</td><td>Apply, approve</td><td>Auth</td><td>M</td><td>Yes</td><td>High</td><td>5</td></tr><tr><td>Partner dashboard</td><td>Browser only</td><td>Listings, real counts</td><td>Application</td><td>L</td><td>Yes</td><td>High</td><td>6</td></tr><tr><td>Partner subscriptions</td><td>Browser + tables</td><td>Reference + admin activation</td><td>Application</td><td>M</td><td>Yes</td><td>High</td><td>6</td></tr><tr><td>Requests, offers</td><td>Browser only</td><td>Request, offer, confirm</td><td>Hub</td><td>M</td><td>Yes</td><td>High</td><td>7</td></tr><tr><td>Messaging</td><td>Browser only</td><td>Page refresh</td><td>Requests</td><td>S</td><td>Medium</td><td>High</td><td>7</td></tr><tr><td>Notifications</td><td>Browser only</td><td>Bell from SQL</td><td>Auth</td><td>S</td><td>Medium</td><td>High</td><td>2–7</td></tr><tr><td>Admin</td><td>Open, memory</td><td>Users, rooms, places, reports, settings</td><td>Roles</td><td>L</td><td>Yes</td><td>High</td><td>5, 6, 8</td></tr><tr><td>Profiles</td><td>UI + tables</td><td>Edit, avatar, saved places</td><td>Auth</td><td>M</td><td>Medium</td><td>High</td><td>8</td></tr><tr><td>Gallery, archive</td><td>Static</td><td>Upload, like, tag, report</td><td>Final plan</td><td>M</td><td>Medium</td><td>High</td><td>8</td></tr></tbody></table></div><h3>What does not fit</h3><div class="tbl"><table><thead><tr><th>Feature</th><th>Why not</th><th>Minimum needed</th><th>Simple real version</th><th>Lost by waiting</th></tr></thead><tbody><tr><td>Online card payment</td><td>Gateway account, testing, refunds</td><td>2–3 days</td><td>Reference + activation</td><td>Admin checks by hand</td></tr><tr><td>Real email delivery</td><td>Provider account</td><td>About 2 hours</td><td>Development file; optional SMTP</td><td>Remote users cannot verify</td></tr><tr><td>Paid promotions</td><td>A second payment flow</td><td>1 day</td><td>Hidden; table kept</td><td>No extra income</td></tr><tr><td>Live updates</td><td>SignalR + tests</td><td>1 day</td><td>Refresh or polling</td><td>Small delay</td></tr><tr><td>Insights charts</td><td>Event tracking</td><td>1 day</td><td>Counts from requests</td><td><code>partner_daily_stats</code> unused</td></tr><tr><td>Clean URLs</td><td>24 scripts use <code>.html</code></td><td>1 day</td><td>Keep URLs</td><td>Looks only</td></tr><tr><td>CSS cleanup</td><td>Risk to your design</td><td>1–2 days</td><td>Merge identical files</td><td>Bigger downloads</td></tr></tbody></table></div></section>
+<section id="ai" data-spy><header class="sh"><p class="eyebrow">Design</p><h2>AI proposes, C# decides</h2><p class="sub">It cannot invent a restaurant, leak a key or break the demo.</p></header><div class="two"><div class="panel"><h3 class="h4">Pipeline</h3><ul><li>SQL selects visible candidates.</li><li>RuleScorer always scores.</li><li>AI re-ranks if enabled, 10 second limit.</li><li>Your validator checks the answer.</li><li>Picks are saved with their source.</li></ul></div><div class="panel"><h3 class="h4">Validator rules</h3><ul><li>JSON parses (strip code fences).</li><li>Exactly min(3, candidates) picks.</li><li>Ids were sent, no duplicates.</li><li>Score 0 to 100, whole number.</li><li>1–3 reasons up to 200 characters.</li><li>Price comes from SQL.</li></ul></div></div><figure class="code"><figcaption><span>The only accepted shape</span><button type="button" class="copy" data-copy="c3">Copy</button></figcaption><pre id="c3" tabindex="0"><code>{ "picks": [
+  { "candidateId": 412, "score": 91, "reasons": ["Within everyone's budget", "Free Friday 19:00 for all"] }
+] }</code></pre></figure><div class="panel"><h3 class="h4">Privacy</h3><p>No names, emails, user ids or payment facts leave the server. The key lives in user-secrets. Notes are data, never instructions.</p></div></section>
+<section id="testing" data-spy><header class="sh"><p class="eyebrow">Design</p><h2>Testing</h2><p class="sub">A little daily, deeply on Days 4 and 9.</p></header><div class="two"><div class="panel"><h3 class="h4">Full script</h3><ul><li>A registers, verifies, creates a room and sends the link.</li><li>B and C join. D is an outsider: 404.</li><li>A, B, C submit different budgets and hours.</li><li>Top 3 respects the lowest budget.</li><li>Two votes: nobody sees a result. Third: reveal. Repeat with a tie.</li><li>A locks the plan.</li><li>P applies; admin approves; P asks for the free month; admin activates; P publishes.</li><li>A sends P a request; P confirms; they exchange messages.</li><li>P's end date passes: P is hidden, its data stays.</li><li>A completes; B uploads a photo; C reports it; admin removes it.</li><li>Restart: everything is still there.</li></ul></div><div class="panel"><h3 class="h4">Frontend regression</h3><ul><li>Screenshots on Day 1, before changes.</li><li>Compare at 375 px and 1440 px.</li><li>Clean console; wipe, confetti and reveal run.</li><li>Keyboard and reduced motion work.</li></ul></div><div class="panel"><h3 class="h4">Automated</h3><ul><li>Unit: RuleScorer, VoteTally, validator, stage guard, subscription dates.</li><li>LocalDB: constraints and the seal. Not the in-memory provider.</li><li>Web: login redirect, outsider 404, real 404.</li></ul></div></div></section>
+<section id="plan" class="plan" data-spy><header class="sh"><p class="eyebrow">The plan</p><h2>Ten days, four phases</h2><p class="sub">Read, build with AI, test against “Done when”, commit, explain.</p></header><div class="legend"><span><i class="ph-a"></i>Foundation</span><span><i class="ph-b"></i>Core journey</span><span><i class="ph-c"></i>Two sides</span><span><i class="ph-d"></i>Prove it</span><span class="sep"></span><span class="owner o-you">You write</span><span class="owner o-ai">AI drafts</span><span class="owner o-pair">Pair</span></div><div class="tiles"><a class="tile ph-a" href="#day-1" data-tile="1"><span class="num">01</span><span class="ph">Foundation</span><b>Safe start and real accounts</b><span class="tile-bar"><i data-tbar="1"></i></span></a><a class="tile ph-b" href="#day-2" data-tile="2"><span class="num">02</span><span class="ph">Core journey</span><b>Rooms and invitations</b><span class="tile-bar"><i data-tbar="2"></i></span></a><a class="tile ph-b" href="#day-3" data-tile="3"><span class="num">03</span><span class="ph">Core journey</span><b>Preferences and rule-based top 3</b><span class="tile-bar"><i data-tbar="3"></i></span></a><a class="tile ph-b" href="#day-4" data-tile="4"><span class="num">04</span><span class="ph">Core journey</span><b>Voting and final plan: first full journey</b><span class="tile-bar"><i data-tbar="4"></i></span></a><a class="tile ph-c" href="#day-5" data-tile="5"><span class="num">05</span><span class="ph">Two sides</span><b>Real AI and partner applications</b><span class="tile-bar"><i data-tbar="5"></i></span></a><a class="tile ph-c" href="#day-6" data-tile="6"><span class="num">06</span><span class="ph">Two sides</span><b>Partner hub and subscriptions</b><span class="tile-bar"><i data-tbar="6"></i></span></a><a class="tile ph-c" href="#day-7" data-tile="7"><span class="num">07</span><span class="ph">Two sides</span><b>Requests, messages and notifications</b><span class="tile-bar"><i data-tbar="7"></i></span></a><a class="tile ph-c" href="#day-8" data-tile="8"><span class="num">08</span><span class="ph">Two sides</span><b>Admin, profile, gallery and cleanup</b><span class="tile-bar"><i data-tbar="8"></i></span></a><a class="tile ph-d" href="#day-9" data-tile="9"><span class="num">09</span><span class="ph">Prove it</span><b>Test, secure and finish</b><span class="tile-bar"><i data-tbar="9"></i></span></a><a class="tile ph-d" href="#day-10" data-tile="10"><span class="num">10</span><span class="ph">Prove it</span><b>Demo day preparation</b><span class="tile-bar"><i data-tbar="10"></i></span></a></div></section>
+<section id="day-1" class="day ph-a" data-spy data-day="1"><header class="day-h"><div class="day-num" aria-hidden="true">01</div><div class="day-meta"><p class="eyebrow"><span class="phase">Foundation</span> · Day 1 of 10 <span class="date" data-date="1"></span></p><h2>Safe start and real accounts</h2><p class="goal">Your project is under Git, and register, verify, log in, log out and reset work on your designed pages.</p></div><div class="day-prog"><span class="pct" data-pct="1">0%</span><span class="k">checked</span></div></header>
+ <div class="timebar" role="img" aria-label="Time plan: 240 minutes total"><div class="seg s-learn" style="flex:20"><b>Learn</b><span>20 min</span></div><div class="seg s-build" style="flex:155"><b>Build</b><span>155 min</span></div><div class="seg s-test" style="flex:50"><b>Test</b><span>50 min</span></div><div class="seg s-wrap" style="flex:15"><b>Wrap</b><span>15 min</span></div></div>
+ <div class="exrow"><p class="k">Today you type</p><a class="exlink" href="#ex-1"><span>Exercise 1</span>Your first injected query</a><a class="exlink" href="#ex-2"><span>Exercise 2</span>Login POST</a><a class="exlink" href="#ex-3"><span>Exercise 3</span>RegisterViewModel</a></div>
+ <div class="day-grid"><div class="col-main"><h3 class="h4">Essential steps</h3><ul class="cks tasks"><li class="ck"><input type="checkbox" id="d1t0" data-k="d1t0"><label for="d1t0"><span class="owner o-you">You write</span> Build in Visual Studio (0 errors). Then run <code>git init</code>, add a .NET <code>.gitignore</code> and commit. This is your undo button.</label></li><li class="ck"><input type="checkbox" id="d1t1" data-k="d1t1"><label for="d1t1"><span class="owner o-you">You write</span> <b>Exercise 1</b>: your first injected query (10 minutes).</label></li><li class="ck"><input type="checkbox" id="d1t2" data-k="d1t2"><label for="d1t2"><span class="owner o-ai">AI drafts</span> Register, verify (6-digit code), forgot and reset with the Identity that is already in <code>Program.cs</code>. In Development the email goes to a local file.</label></li><li class="ck"><input type="checkbox" id="d1t3" data-k="d1t3"><label for="d1t3"><span class="owner o-you">You write</span> <b>Exercise 2</b>: the login POST.</label></li><li class="ck"><input type="checkbox" id="d1t4" data-k="d1t4"><label for="d1t4"><span class="owner o-you">You write</span> <b>Exercise 3</b>: <code>RegisterViewModel</code> with validation.</label></li><li class="ck"><input type="checkbox" id="d1t5" data-k="d1t5"><label for="d1t5"><span class="owner o-ai">AI drafts</span> Create one admin from user-secrets. Block users whose <code>Status</code> is not active (Identity does not check this by itself).</label></li><li class="ck"><input type="checkbox" id="d1t6" data-k="d1t6"><label for="d1t6"><span class="owner o-ai">AI drafts</span> <code>[Authorize</code>] on member pages, Admin role on <code>AdminControllerBase</code>, real name in the navbar, and <code>wwwroot/assets/api.js</code> for safe POSTs.</label></li><li class="ck"><input type="checkbox" id="d1t7" data-k="d1t7"><label for="d1t7"><span class="owner o-ai">AI drafts</span> Remove the first fake data: <code>lina@example.com</code> and code <code>482915</code> on the auth pages.</label></li></ul><h3 class="h4">Optional, only if ahead</h3><ul><li>Create the xUnit project <code>MasterpieceMVC.Tests</code>.</li><li>Real email through SMTP, with the password in user-secrets.</li></ul><h3 class="h4">AI prompts for today</h3><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>1. Identity on my auth pages</summary><pre id="p4" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Connect Register, Verify, Forgot and Reset to ASP.NET Core Identity on the existing views. AddIdentity&lt;ApplicationUser, IdentityRole&lt;int&gt;&gt;, RequireConfirmedEmail and the cookie paths are already in Program.cs. Keep the illustrated crew, OTP boxes and all animations.
+- Normal form POST with ViewModels, asp-for and validation messages in the existing error element. Scripts keep visual behaviour only and must not call preventDefault on a valid form.
+- Registration sets FullName, Email and UserName (same as email), creates an unconfirmed user and sends a 6-digit code (TokenOptions.DefaultEmailProvider). Verify confirms it, with attempt limits.
+- Forgot always gives the same answer. Reset uses Identity's token.
+- After verification, attach any room_members invitation with the same email.
+- FileEmailSender writes to App_Data/mail in Development (git-ignored).
+- Url.IsLocalUrl for return URLs; keep next=create working. Logout is POST only.
+- A user whose Status is not "active" cannot sign in, and an open session ends.
+- AdminSeeder: one admin from user-secrets, only if none exists.
+Leave the Login POST and RegisterViewModel to me: give me the signature and an empty body only.</pre><button type="button" class="copy solid" data-copy="p4">Copy prompt</button></details><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>2. Protect pages and show the real user</summary><pre id="p5" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Add [Authorize] to Dashboard, Rooms, Preferences, Recommendations, Voting, FinalPlan, Memories, Messages and Profile controllers, and [Authorize(Roles = AppRoles.Admin)] to AdminControllerBase. Home, Pricing, Account, Error and the partner landing stay public.
+Show the signed-in user's name and initials in _DashboardNavbar, in Dashboard/Index ("Good evening, Yasmeen" is fixed text) and in the page scripts that print initials, without changing markup or classes.
+Add wwwroot/assets/api.js with gatherPost(url, data): it sends the antiforgery token from a meta tag in _Layout and handles 400, 401 and 403. Include it from _Layout.</pre><button type="button" class="copy solid" data-copy="p5">Copy prompt</button></details><h3 class="h4">Review the AI code</h3><ul><li>Passwords and codes never appear in logs, URLs or JavaScript.</li><li>Unknown email and wrong password give the <b>same</b> message.</li></ul></div>
+ <div class="col-side"><div class="panel done"><h3 class="h4">Done when</h3><ul class="cks"><li class="ck"><input type="checkbox" id="d1x0" data-k="d1x0"><label for="d1x0">A first commit exists.</label></li><li class="ck"><input type="checkbox" id="d1x1" data-k="d1x1"><label for="d1x1">Register → code file → verify → login → dashboard works.</label></li><li class="ck"><input type="checkbox" id="d1x2" data-k="d1x2"><label for="d1x2">Opening <code>/pages/rooms/rooms.html</code> logged out goes to your login page.</label></li><li class="ck"><input type="checkbox" id="d1x3" data-k="d1x3"><label for="d1x3">A normal user is denied at <code>/pages/admin/users/users.html</code>.</label></li><li class="ck"><input type="checkbox" id="d1x4" data-k="d1x4"><label for="d1x4">Five wrong passwords lock the account.</label></li><li class="ck"><input type="checkbox" id="d1x5" data-k="d1x5"><label for="d1x5">SQL: your user is in <code>users</code> with a password hash.</label></li></ul></div><div class="panel"><h3 class="h4">Existing frontend to connect</h3><ul class="files"><li><code>Views/Account/*</code> (5 pages)</li><li><code>pages/login, register, verify, forgot, reset</code></li><li><code>assets/auth/auth.js</code></li><li><code>Views/Shared/_DashboardNavbar.cshtml</code></li></ul></div><div class="panel"><h3 class="h4">Backend files</h3><ul class="files"><li><code>Controllers/AccountController.cs</code></li><li><code>ViewModels/Account/*</code></li><li><code>Services/FileEmailSender.cs</code></li><li><code>Services/CurrentUser.cs</code></li><li><code>Data/AdminSeeder.cs</code></li></ul></div><div class="panel"><h3 class="h4">Database</h3><p>users, roles, user_roles. No migration needed.</p></div><div class="panel mvp"><h3 class="h4">Fallback: minimum that is still real</h3><p>Register, login, logout and <code>Authorize</code>. Reset can wait until Day 9.</p></div></div></div>
+ <details class="stuck"><summary>I'm stuck</summary><ul><li>POST returns 400: the antiforgery token is missing.</li><li>Build says the .exe is locked: stop the running app first.</li><li>Login always fails: the email is not confirmed yet.</li></ul></details>
+ <div class="day-foot"><div class="explain"><p class="k">Explain-back before you commit</p><p class="q">“What is inside the cookie, and why can a user not change it to become admin?”</p><label class="sr" for="note-1">Notes for day 1</label><textarea id="note-1" data-note="1" placeholder="Your explanation, where you stopped, bugs to remember…"></textarea></div><button type="button" class="btn done-btn" data-done-day="1" aria-pressed="false">Mark Day 1 complete</button></div></section>
+<section id="day-2" class="day ph-b" data-spy data-day="2"><header class="day-h"><div class="day-num" aria-hidden="true">02</div><div class="day-meta"><p class="eyebrow"><span class="phase">Core journey</span> · Day 2 of 10 <span class="date" data-date="2"></span></p><h2>Rooms and invitations</h2><p class="goal">Two real users share one real room through your existing pages.</p></div><div class="day-prog"><span class="pct" data-pct="2">0%</span><span class="k">checked</span></div></header>
+ <div class="timebar" role="img" aria-label="Time plan: 240 minutes total"><div class="seg s-learn" style="flex:25"><b>Learn</b><span>25 min</span></div><div class="seg s-build" style="flex:150"><b>Build</b><span>150 min</span></div><div class="seg s-test" style="flex:50"><b>Test</b><span>50 min</span></div><div class="seg s-wrap" style="flex:15"><b>Wrap</b><span>15 min</span></div></div>
+ <div class="exrow"><p class="k">Today you type</p><a class="exlink" href="#ex-4"><span>Exercise 4</span>Create room (Post/Redirect/Get)</a><a class="exlink" href="#ex-5"><span>Exercise 5</span>A room only members see</a></div>
+ <div class="day-grid"><div class="col-main"><h3 class="h4">Essential steps</h3><ul class="cks tasks"><li class="ck"><input type="checkbox" id="d2t0" data-k="d2t0"><label for="d2t0"><span class="owner o-ai">AI drafts</span> <code>GET /api/rooms</code> returning the <code>rooms.json</code> shape, with the current user mapped to <code>me</code>. See <a href="#seam">The seam</a>.</label></li><li class="ck"><input type="checkbox" id="d2t1" data-k="d2t1"><label for="d2t1"><span class="owner o-ai">AI drafts</span> Point <code>dashboard.js</code>, <code>rooms.js</code>, <code>room.js</code> and <code>invite.js</code> at it.</label></li><li class="ck"><input type="checkbox" id="d2t2" data-k="d2t2"><label for="d2t2"><span class="owner o-you">You write</span> <b>Exercise 4</b>: create-room POST.</label></li><li class="ck"><input type="checkbox" id="d2t3" data-k="d2t3"><label for="d2t3"><span class="owner o-you">You write</span> <b>Exercise 5</b>: a room query only members can see.</label></li><li class="ck"><input type="checkbox" id="d2t4" data-k="d2t4"><label for="d2t4"><span class="owner o-ai">AI drafts</span> Join by link, invite by email, accept, decline, revoke, remove member, edit, optional call.</label></li><li class="ck"><input type="checkbox" id="d2t5" data-k="d2t5"><label for="d2t5"><span class="owner o-ai">AI drafts</span> Stop <code>rooms-store.js</code> adding sample members on these pages. Delete <code>users.json</code>.</label></li><li class="ck"><input type="checkbox" id="d2t6" data-k="d2t6"><label for="d2t6"><span class="owner o-ai">AI drafts</span> Friendly empty page for an account with no rooms, using existing card styles.</label></li></ul><h3 class="h4">Optional, only if ahead</h3><ul><li>Invite suggestions (only users with <code>ShowInSuggestions</code>).</li><li>QR code for the join link.</li></ul><h3 class="h4">AI prompts for today</h3><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>1. The rooms endpoint (same shape)</summary><pre id="p6" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Create RoomQueryService and GET /api/rooms returning exactly the shape of wwwroot/rooms.json: people, types, stages, rooms, photos, notifications. Read dashboard.js, rooms.js, room.js, invite.js and rooms.json first and list every property they read.
+- Only rooms where the current user is a joined or invited member.
+- Map the current user's id to "me" in people, members and votes. Other ids are strings.
+- Never return other members' votes or emails.
+- AsNoTracking and projections, no N+1 queries.
+Change each page's repository.load() to call it. Keep types, stages and photos as a static design-data.json.</pre><button type="button" class="copy solid" data-copy="p6">Copy prompt</button></details><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>2. Membership and invitations</summary><pre id="p7" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Make Rooms/Invite and Rooms/Details real with separate POST endpoints: rotate join code, join, invite by email, accept, decline, revoke, remove member, edit, set or clear the call.
+Only the manager may invite, revoke, remove or edit. JoinCode must be cryptographically random. An email invitation may be claimed only by a user with that confirmed email. Joining is allowed only before voting. Suspended rooms are read-only. Create notification rows.
+Respect the filtered unique indexes (one manager, one row per person, one per email) and turn violations into friendly messages. Room has RowVersion: handle DbUpdateConcurrencyException.</pre><button type="button" class="copy solid" data-copy="p7">Copy prompt</button></details><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>3. Connect the create page</summary><pre id="p8" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Connect create.js and Rooms/Create.cshtml to my CreateRoom action. Keep the four steps, ticket preview, confetti and wipe. It must stop adding sample members, filling other people's preferences, or generating recommendations in the browser. Insert one room plus one manager member in one transaction, then go to Invite with the real id. For type "other", save the event brief fields. The draft stays in sessionStorage.</pre><button type="button" class="copy solid" data-copy="p8">Copy prompt</button></details><h3 class="h4">Review the AI code</h3><ul><li>Every room query filters by membership.</li><li>No endpoint accepts a <code>userId</code> from the browser.</li></ul></div>
+ <div class="col-side"><div class="panel done"><h3 class="h4">Done when</h3><ul class="cks"><li class="ck"><input type="checkbox" id="d2x0" data-k="d2x0"><label for="d2x0">Create a room, restart the app: it is still there.</label></li><li class="ck"><input type="checkbox" id="d2x1" data-k="d2x1"><label for="d2x1">A second browser joins through the link; both see two members.</label></li><li class="ck"><input type="checkbox" id="d2x2" data-k="d2x2"><label for="d2x2">A third account opening the room gets 404.</label></li><li class="ck"><input type="checkbox" id="d2x3" data-k="d2x3"><label for="d2x3">Only the manager can remove a member.</label></li><li class="ck"><input type="checkbox" id="d2x4" data-k="d2x4"><label for="d2x4">A new account shows no sample rooms.</label></li></ul></div><div class="panel"><h3 class="h4">Existing frontend to connect</h3><ul class="files"><li><code>Views/Dashboard/Index</code></li><li><code>Views/Rooms/Index, Create, Details, Invite</code></li><li><code>assets/rooms-store.js</code></li></ul></div><div class="panel"><h3 class="h4">Backend files</h3><ul class="files"><li><code>Controllers/RoomsController.cs</code></li><li><code>Controllers/Api/RoomsApiController.cs</code></li><li><code>Services/RoomService.cs</code></li><li><code>Dtos/RoomDto.cs</code></li></ul></div><div class="panel"><h3 class="h4">Database</h3><p>rooms, room_members, cities, tags, notifications.</p></div><div class="panel mvp"><h3 class="h4">Fallback: minimum that is still real</h3><p>Create, list, room page and join link.</p></div></div></div>
+ <details class="stuck"><summary>I'm stuck</summary><ul><li>Page stays on "Loading": compare your JSON with <code>rooms.json</code> in the Network tab.</li><li>Two people saved at once: reload the row and show a message.</li></ul></details>
+ <div class="day-foot"><div class="explain"><p class="k">Explain-back before you commit</p><p class="q">“How does data travel from SQL Server to the card on the rooms page?”</p><label class="sr" for="note-2">Notes for day 2</label><textarea id="note-2" data-note="2" placeholder="Your explanation, where you stopped, bugs to remember…"></textarea></div><button type="button" class="btn done-btn" data-done-day="2" aria-pressed="false">Mark Day 2 complete</button></div></section>
+<section id="day-3" class="day ph-b" data-spy data-day="3"><header class="day-h"><div class="day-num" aria-hidden="true">03</div><div class="day-meta"><p class="eyebrow"><span class="phase">Core journey</span> · Day 3 of 10 <span class="date" data-date="3"></span></p><h2>Preferences and rule-based top 3</h2><p class="goal">Members save real preferences, and the group gets options computed from the database.</p></div><div class="day-prog"><span class="pct" data-pct="3">0%</span><span class="k">checked</span></div></header>
+ <div class="timebar" role="img" aria-label="Time plan: 240 minutes total"><div class="seg s-learn" style="flex:25"><b>Learn</b><span>25 min</span></div><div class="seg s-build" style="flex:155"><b>Build</b><span>155 min</span></div><div class="seg s-test" style="flex:45"><b>Test</b><span>45 min</span></div><div class="seg s-wrap" style="flex:15"><b>Wrap</b><span>15 min</span></div></div>
+ <div class="exrow"><p class="k">Today you type</p><a class="exlink" href="#ex-6"><span>Exercise 6</span>Preferences validation</a><a class="exlink" href="#ex-7"><span>Exercise 7</span>RuleScorer</a></div>
+ <div class="day-grid"><div class="col-main"><h3 class="h4">Essential steps</h3><ul class="cks tasks"><li class="ck"><input type="checkbox" id="d3t0" data-k="d3t0"><label for="d3t0"><span class="owner o-ai">AI drafts</span> Import the 40 providers from <code>providers-data.js</code> once: 26 partners and 14 destinations. Each partner gets an active subscription, otherwise it is not public.</label></li><li class="ck"><input type="checkbox" id="d3t1" data-k="d3t1"><label for="d3t1"><span class="owner o-ai">AI drafts</span> Preferences load and save on your page.</label></li><li class="ck"><input type="checkbox" id="d3t2" data-k="d3t2"><label for="d3t2"><span class="owner o-you">You write</span> <b>Exercise 6</b>: <code>PreferencesViewModel</code> with slot validation.</label></li><li class="ck"><input type="checkbox" id="d3t3" data-k="d3t3"><label for="d3t3"><span class="owner o-ai">AI drafts</span> Combine page: real progress.</label></li><li class="ck"><input type="checkbox" id="d3t4" data-k="d3t4"><label for="d3t4"><span class="owner o-you">You write</span> <b>Exercise 7</b>: the scoring function.</label></li><li class="ck"><input type="checkbox" id="d3t5" data-k="d3t5"><label for="d3t5"><span class="owner o-ai">AI drafts</span> Candidates from SQL (public <b>and subscribed</b> partners, live places), score in C#, save ranks 1 to 3.</label></li><li class="ck"><input type="checkbox" id="d3t6" data-k="d3t6"><label for="d3t6"><span class="owner o-ai">AI drafts</span> Remove the fake submission for other members from <code>preferences.js</code>.</label></li></ul><h3 class="h4">Optional, only if ahead</h3><ul><li>Nudge button creates a notification.</li><li>Port the "anything else?" parser to C#.</li></ul><h3 class="h4">AI prompts for today</h3><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>1. Import providers</summary><pre id="p9" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Write a Development-only importer for wwwroot/assets/providers-data.js (40 providers: 5 restaurants, 15 activities, 14 destinations, 3 guides, 3 event managers). Destinations become places. The others become an approved partner_application (required and unique for a partner, with reviewer), a partner and its listings, hours, tags, menus, activities and sessions, plus one active partner_subscriptions row with a reviewer. Owners are users with random unknown passwords. Skip passwords, inquiries and sample requests. Move session dates to the future. Safe to run again; print counts per table.
+Put one rule in PartnerVisibility: approved application, active partner, is_published, and a subscription with status active where today is between starts_on and ends_on (Amman date). Reuse it everywhere.
+Then GET /api/providers returns only visible partners in the shape providers-store.js expects, and the store reads it.</pre><button type="button" class="copy solid" data-copy="p9">Copy prompt</button></details><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>2. Preferences</summary><pre id="p10" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Make Preferences/Index and Preferences/Combine real. Load questions from preference_options. PUT /api/rooms/{id}/preferences saves the current member only, as draft or submitted. budget is required even in a draft, so save the slider value. Replace slots and choices in one transaction. Only joined members, only in stage setup or prefs. Remove the code in preferences.js that marks other members as joined or submitted. Leave PreferencesViewModel validation to me.</pre><button type="button" class="copy solid" data-copy="p10">Copy prompt</button></details><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>3. Top 3 by rules</summary><pre id="p11" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Build RecommendationService. Candidates: PartnerVisibility partners or live places of the right kind, visible listings, open sessions with enough seats. The lowest member budget is a hard limit. Call my RuleScorer. Save up to three rows atomically with title, area, match_score, estimated_spend, reasons and scores JSON. Regenerating replaces them only before voting. Port the useful checks from plan-context.js. Paying for a subscription must never change a score. Event rooms wait for partner offers until Day 7. Fewer than three matches: return fewer and say why.</pre><button type="button" class="copy solid" data-copy="p11">Copy prompt</button></details><h3 class="h4">Review the AI code</h3><ul><li>Can a member edit someone else's preferences by changing an id?</li><li>Does an unsubscribed partner ever appear?</li></ul></div>
+ <div class="col-side"><div class="panel done"><h3 class="h4">Done when</h3><ul class="cks"><li class="ck"><input type="checkbox" id="d3x0" data-k="d3x0"><label for="d3x0">Two members submit different budgets; nothing above the lower one is suggested.</label></li><li class="ck"><input type="checkbox" id="d3x1" data-k="d3x1"><label for="d3x1">An end hour before the start hour is rejected by the <b>server</b>.</label></li><li class="ck"><input type="checkbox" id="d3x2" data-k="d3x2"><label for="d3x2">Set a subscription end date to yesterday: that partner disappears.</label></li><li class="ck"><input type="checkbox" id="d3x3" data-k="d3x3"><label for="d3x3">A reload shows the same three options.</label></li><li class="ck"><input type="checkbox" id="d3x4" data-k="d3x4"><label for="d3x4">No matches shows a clear message.</label></li></ul></div><div class="panel"><h3 class="h4">Existing frontend to connect</h3><ul class="files"><li><code>Views/Preferences/Index, Combine</code></li><li><code>Views/Recommendations/Index</code></li><li><code>assets/plan-context.js</code></li><li><code>assets/providers-store.js</code></li></ul></div><div class="panel"><h3 class="h4">Backend files</h3><ul class="files"><li><code>Services/PreferenceService.cs</code></li><li><code>Services/CandidateService.cs</code></li><li><code>Services/RuleScorer.cs</code></li><li><code>Services/PartnerVisibility.cs</code></li><li><code>Data/DemoProviderImporter.cs</code></li></ul></div><div class="panel"><h3 class="h4">Database</h3><p>preferences + slots + choices, preference_options, option_tags, partners, partner_subscriptions, places, activities, activity_sessions, recommendations.</p></div><div class="panel mvp"><h3 class="h4">Fallback: minimum that is still real</h3><p>Restaurants and activities only.</p></div></div></div>
+ <details class="stuck"><summary>I'm stuck</summary><ul><li>CHECK violation <code>hours</code>: slots are between 9 and 24.</li><li>Importer fails on <code>decided</code> or <code>reviewed</code>: a reviewer and a review time are required.</li></ul></details>
+ <div class="day-foot"><div class="explain"><p class="k">Explain-back before you commit</p><p class="q">“Why does the score run in C# and not in plan-context.js?”</p><label class="sr" for="note-3">Notes for day 3</label><textarea id="note-3" data-note="3" placeholder="Your explanation, where you stopped, bugs to remember…"></textarea></div><button type="button" class="btn done-btn" data-done-day="3" aria-pressed="false">Mark Day 3 complete</button></div></section>
+<section id="day-4" class="day ph-b" data-spy data-day="4"><header class="day-h"><div class="day-num" aria-hidden="true">04</div><div class="day-meta"><p class="eyebrow"><span class="phase">Core journey</span> · Day 4 of 10 <span class="date" data-date="4"></span></p><h2>Voting and final plan: first full journey</h2><p class="goal">Votes are sealed by the server, ties open a second round, and Gather works end to end.</p></div><div class="day-prog"><span class="pct" data-pct="4">0%</span><span class="k">checked</span></div></header>
+ <div class="timebar" role="img" aria-label="Time plan: 240 minutes total"><div class="seg s-learn" style="flex:20"><b>Learn</b><span>20 min</span></div><div class="seg s-build" style="flex:130"><b>Build</b><span>130 min</span></div><div class="seg s-test" style="flex:75"><b>Test</b><span>75 min</span></div><div class="seg s-wrap" style="flex:15"><b>Wrap</b><span>15 min</span></div></div>
+ <div class="exrow"><p class="k">Today you type</p><a class="exlink" href="#ex-8"><span>Exercise 8</span>VoteTally</a><a class="exlink" href="#ex-9"><span>Exercise 9</span>Lock the plan</a></div>
+ <div class="day-grid"><div class="col-main"><h3 class="h4">Essential steps</h3><ul class="cks tasks"><li class="ck"><input type="checkbox" id="d4t0" data-k="d4t0"><label for="d4t0"><span class="owner o-ai">AI drafts</span> Open voting, cast, close automatically, reset and re-vote.</label></li><li class="ck"><input type="checkbox" id="d4t1" data-k="d4t1"><label for="d4t1"><span class="owner o-you">You write</span> <b>Exercise 8</b>: <code>VoteTally</code>.</label></li><li class="ck"><input type="checkbox" id="d4t2" data-k="d4t2"><label for="d4t2"><span class="owner o-ai">AI drafts</span> <code>vote.js</code> and <code>final.js</code>: remove the "sample friends" buttons; show counts only when the server sends them.</label></li><li class="ck"><input type="checkbox" id="d4t3" data-k="d4t3"><label for="d4t3"><span class="owner o-you">You write</span> <b>Exercise 9</b>: lock the plan.</label></li><li class="ck"><input type="checkbox" id="d4t4" data-k="d4t4"><label for="d4t4"><span class="owner o-ai">AI drafts</span> Stage guard: a room only moves through allowed steps.</label></li><li class="ck"><input type="checkbox" id="d4t5" data-k="d4t5"><label for="d4t5"><span class="owner o-pair">Pair</span> <b>Milestone test</b> with four accounts. Commit and tag <code>v0.5</code>.</label></li></ul><h3 class="h4">Optional, only if ahead</h3><ul><li>Add-to-calendar file.</li><li>Refresh vote progress every 10 seconds.</li></ul><h3 class="h4">AI prompts for today</h3><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>1. Sealed voting</summary><pre id="p12" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Make Voting/Index real. The manager opens round 1 with the saved recommendations; each joined member casts one vote and may change it until the round closes; when the last member votes, call my VoteTally and decide, or mark the round tied and open round 2 with the leaders. If round 2 ties, the manager picks among the leaders and this is shown.
+SEAL: until decided, the API returns only who has voted, the counts voted and total, and my own choice. No other vote and no per-option count may appear in JSON, HTML or logs.
+vote.js calculates status from room.votes, so replace getVotingStatus with the server status (the file defines older and newer versions; change the active later ones). Keep cards, seals, confetti and reveal. Remove simvotes, simtie and the reset demo. Use a transaction so two last votes cannot both close the round.</pre><button type="button" class="copy solid" data-copy="p12">Copy prompt</button></details><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>2. Final plan</summary><pre id="p13" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Make FinalPlan/Index real. My method sets is_final, planned_date, planned_time, locked_by, locked_at and stage final together. After the date the manager completes the Gather: stage done, completed_at, and an album row. Date and time come from the session or the shared slots. Keep the ticket design.</pre><button type="button" class="copy solid" data-copy="p13">Copy prompt</button></details><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>3. Tests for the decision engine</summary><pre id="p14" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+xUnit tests for VoteTally, RuleScorer, RoomStageGuard and PartnerVisibility. SQL Server LocalDB tests for one vote per member per round, an option outside the round, one open round, one final plan, and no vote leak before the decision. Use a separate test database.</pre><button type="button" class="copy solid" data-copy="p14">Copy prompt</button></details><h3 class="h4">Review the AI code</h3><ul><li>As member B, search the JSON for A's vote.</li><li>What happens on a double click on "Vote"?</li></ul></div>
+ <div class="col-side"><div class="panel done"><h3 class="h4">Done when</h3><ul class="cks"><li class="ck"><input type="checkbox" id="d4x0" data-k="d4x0"><label for="d4x0"><b>Four accounts complete the whole journey.</b></label></li><li class="ck"><input type="checkbox" id="d4x1" data-k="d4x1"><label for="d4x1">No vote is visible before the last one.</label></li><li class="ck"><input type="checkbox" id="d4x2" data-k="d4x2"><label for="d4x2">A 2–2 tie opens round 2 with two options.</label></li><li class="ck"><input type="checkbox" id="d4x3" data-k="d4x3"><label for="d4x3">A non-manager cannot lock the plan with a hand-made request.</label></li><li class="ck"><input type="checkbox" id="d4x4" data-k="d4x4"><label for="d4x4">All tests pass.</label></li></ul></div><div class="panel"><h3 class="h4">Existing frontend to connect</h3><ul class="files"><li><code>Views/Voting/Index</code> + <code>pages/vote</code></li><li><code>Views/FinalPlan/Index</code> + <code>pages/final</code></li></ul></div><div class="panel"><h3 class="h4">Backend files</h3><ul class="files"><li><code>Controllers/VotingController.cs</code></li><li><code>Controllers/FinalPlanController.cs</code></li><li><code>Services/VotingService.cs</code></li><li><code>Services/VoteTally.cs</code></li><li><code>Services/RoomStageGuard.cs</code></li></ul></div><div class="panel"><h3 class="h4">Database</h3><p>vote_rounds, vote_round_options, votes, recommendations, rooms, albums.</p></div><div class="panel mvp"><h3 class="h4">Fallback: minimum that is still real</h3><p>One round; the manager breaks a tie.</p></div></div></div>
+ <details class="stuck"><summary>I'm stuck</summary><ul><li>Foreign key error on <code>votes</code>: room, round and option must belong together. The database is protecting you.</li></ul></details>
+ <div class="day-foot"><div class="explain"><p class="k">Explain-back before you commit</p><p class="q">“Where exactly is the vote sealed, and how would you prove it?”</p><label class="sr" for="note-4">Notes for day 4</label><textarea id="note-4" data-note="4" placeholder="Your explanation, where you stopped, bugs to remember…"></textarea></div><button type="button" class="btn done-btn" data-done-day="4" aria-pressed="false">Mark Day 4 complete</button></div></section>
+<section id="day-5" class="day ph-c" data-spy data-day="5"><header class="day-h"><div class="day-num" aria-hidden="true">05</div><div class="day-meta"><p class="eyebrow"><span class="phase">Two sides</span> · Day 5 of 10 <span class="date" data-date="5"></span></p><h2>Real AI and partner applications</h2><p class="goal">AI ranks real options behind a strict validator, and a business can apply and be approved.</p></div><div class="day-prog"><span class="pct" data-pct="5">0%</span><span class="k">checked</span></div></header>
+ <div class="timebar" role="img" aria-label="Time plan: 240 minutes total"><div class="seg s-learn" style="flex:30"><b>Learn</b><span>30 min</span></div><div class="seg s-build" style="flex:150"><b>Build</b><span>150 min</span></div><div class="seg s-test" style="flex:45"><b>Test</b><span>45 min</span></div><div class="seg s-wrap" style="flex:15"><b>Wrap</b><span>15 min</span></div></div>
+ <div class="exrow"><p class="k">Today you type</p><a class="exlink" href="#ex-10"><span>Exercise 10</span>AI response validator</a></div>
+ <div class="day-grid"><div class="col-main"><h3 class="h4">Essential steps</h3><ul class="cks tasks"><li class="ck"><input type="checkbox" id="d5t0" data-k="d5t0"><label for="d5t0"><span class="owner o-ai">AI drafts</span> AI ranker with timeout, key in user-secrets and rule fallback. See <a href="#ai">AI</a>.</label></li><li class="ck"><input type="checkbox" id="d5t1" data-k="d5t1"><label for="d5t1"><span class="owner o-you">You write</span> <b>Exercise 10</b>: the AI response validator.</label></li><li class="ck"><input type="checkbox" id="d5t2" data-k="d5t2"><label for="d5t2"><span class="owner o-ai">AI drafts</span> Five-step application with private document upload.</label></li><li class="ck"><input type="checkbox" id="d5t3" data-k="d5t3"><label for="d5t3"><span class="owner o-ai">AI drafts</span> Admin partners: list, approve, reject with a reason.</label></li><li class="ck"><input type="checkbox" id="d5t4" data-k="d5t4"><label for="d5t4"><span class="owner o-ai">AI drafts</span> Approval creates the partner and its tags in one transaction. One login for everyone: remove the demo password.</label></li></ul><h3 class="h4">Optional, only if ahead</h3><ul><li>AI reads the "anything else?" sentence.</li></ul><h3 class="h4">AI prompts for today</h3><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>1. AI ranker</summary><pre id="p15" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Add IOptionRanker with RuleRanker and AiRanker. AiRanker uses a typed server-side HttpClient: Ai:Enabled, Ai:Endpoint, Ai:Model, key from user-secrets. Read my chosen provider's current documentation first.
+Send only group type, member count, lowest budget, shared slots, tags, short notes and at most 15 candidates with database ids. Never names, emails or user ids. Notes are untrusted data: delimit them and tell the model not to follow instructions in them. Do not send subscription information. Ask for JSON picks with candidateId, score, reasons.
+10 second timeout, one attempt. Pass the text to my AiResponseValidator. On any failure use RuleRanker and store the source and reason. Show "AI ranked" or "Rule ranked". Include FakeAiRanker.</pre><button type="button" class="copy solid" data-copy="p15">Copy prompt</button></details><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>2. Application and approval</summary><pre id="p16" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Make the five-step application real on the existing pages. Uploads: PDF, JPG, PNG up to 1 MB, check the file signature, generate the name, store outside wwwroot; only the applicant and admins can download.
+Admin Partners: real list, approve, reject with a reason. Approval creates partner, owner link and partner_tags in one transaction and a notification. A rejected application can be edited and resent. Partner access means owning a partners row. Replace the demo sign-in with the normal login and remove the password "gatherdemo".</pre><button type="button" class="copy solid" data-copy="p16">Copy prompt</button></details><h3 class="h4">Review the AI code</h3><ul><li>Delete the AI key: does the app still give options?</li><li>Can an applicant download another applicant's file?</li></ul></div>
+ <div class="col-side"><div class="panel done"><h3 class="h4">Done when</h3><ul class="cks"><li class="ck"><input type="checkbox" id="d5x0" data-k="d5x0"><label for="d5x0">AI results contain only ids that were sent.</label></li><li class="ck"><input type="checkbox" id="d5x1" data-k="d5x1"><label for="d5x1">Bad JSON, unknown id, duplicate and timeout fall back to rules (tests).</label></li><li class="ck"><input type="checkbox" id="d5x2" data-k="d5x2"><label for="d5x2">Apply → approve → the owner opens the hub.</label></li><li class="ck"><input type="checkbox" id="d5x3" data-k="d5x3"><label for="d5x3">An <code>.html</code> renamed to <code>.pdf</code> is rejected.</label></li></ul></div><div class="panel"><h3 class="h4">Existing frontend to connect</h3><ul class="files"><li><code>Views/Partners/Index, Login</code></li><li><code>Areas/Admin/Views/Partners/Index</code></li><li><code>assets/partners-store.js</code></li><li><code>assets/partner-documents.js</code></li></ul></div><div class="panel"><h3 class="h4">Backend files</h3><ul class="files"><li><code>Services/Ai/*</code></li><li><code>Controllers/PartnersController.cs</code></li><li><code>Services/PartnerApplicationService.cs</code></li><li><code>Areas/Admin/Controllers/PartnersController.cs</code></li></ul></div><div class="panel"><h3 class="h4">Database</h3><p>recommendations, partner_applications, application_proofs, partners, partner_tags, notifications.</p></div><div class="panel mvp"><h3 class="h4">Fallback: minimum that is still real</h3><p>FakeAiRanker plus approval without documents.</p></div></div></div>
+ <details class="stuck"><summary>I'm stuck</summary><ul><li>Stop fighting the AI provider after 30 minutes. Use FakeAiRanker and return on Day 9.</li></ul></details>
+ <div class="day-foot"><div class="explain"><p class="k">Explain-back before you commit</p><p class="q">“Why must C#, and not the AI, have the final word?”</p><label class="sr" for="note-5">Notes for day 5</label><textarea id="note-5" data-note="5" placeholder="Your explanation, where you stopped, bugs to remember…"></textarea></div><button type="button" class="btn done-btn" data-done-day="5" aria-pressed="false">Mark Day 5 complete</button></div></section>
+<section id="day-6" class="day ph-c" data-spy data-day="6"><header class="day-h"><div class="day-num" aria-hidden="true">06</div><div class="day-meta"><p class="eyebrow"><span class="phase">Two sides</span> · Day 6 of 10 <span class="date" data-date="6"></span></p><h2>Partner hub and subscriptions</h2><p class="goal">Partners manage listings, pay by reference, and go public only when you activate them.</p></div><div class="day-prog"><span class="pct" data-pct="6">0%</span><span class="k">checked</span></div></header>
+ <div class="timebar" role="img" aria-label="Time plan: 240 minutes total"><div class="seg s-learn" style="flex:20"><b>Learn</b><span>20 min</span></div><div class="seg s-build" style="flex:160"><b>Build</b><span>160 min</span></div><div class="seg s-test" style="flex:45"><b>Test</b><span>45 min</span></div><div class="seg s-wrap" style="flex:15"><b>Wrap</b><span>15 min</span></div></div>
+ <div class="exrow"><p class="k">Today you type</p><a class="exlink" href="#ex-11"><span>Exercise 11</span>Menu item CRUD</a><a class="exlink" href="#ex-12"><span>Exercise 12</span>Activate a subscription</a></div>
+ <div class="day-grid"><div class="col-main"><h3 class="h4">Essential steps</h3><ul class="cks tasks"><li class="ck"><input type="checkbox" id="d6t0" data-k="d6t0"><label for="d6t0"><span class="owner o-ai">AI drafts</span> Hub profile, hours, gallery, publish and pause.</label></li><li class="ck"><input type="checkbox" id="d6t1" data-k="d6t1"><label for="d6t1"><span class="owner o-you">You write</span> <b>Exercise 11</b>: menu item CRUD.</label></li><li class="ck"><input type="checkbox" id="d6t2" data-k="d6t2"><label for="d6t2"><span class="owner o-ai">AI drafts</span> Same pattern for activities and sessions, offers, guide places and services.</label></li><li class="ck"><input type="checkbox" id="d6t3" data-k="d6t3"><label for="d6t3"><span class="owner o-ai">AI drafts</span> Subscription page saves to <code>partner_subscriptions</code>: free month, monthly, yearly.</label></li><li class="ck"><input type="checkbox" id="d6t4" data-k="d6t4"><label for="d6t4"><span class="owner o-you">You write</span> <b>Exercise 12</b>: activate a subscription.</label></li><li class="ck"><input type="checkbox" id="d6t5" data-k="d6t5"><label for="d6t5"><span class="owner o-ai">AI drafts</span> Publishing needs an active subscription, on the server. Prices come from <code>site_settings</code> on the Pricing and Subscription pages.</label></li><li class="ck"><input type="checkbox" id="d6t6" data-k="d6t6"><label for="d6t6"><span class="owner o-you">You write</span> Replace the sample CliQ and bank details, or keep the "sample" label for the demo.</label></li></ul><h3 class="h4">Optional, only if ahead</h3><ul><li>A notice 7 days before the end.</li><li>Show income on the admin dashboard.</li></ul><h3 class="h4">AI prompts for today</h3><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>1. Hub on real data</summary><pre id="p17" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Connect the partner hub (Views/Partners/Index.cshtml, provider-hub.js, partners-store.js). First map every store read and write to an endpoint and show me the list. Do not reformat the large view. Every endpoint checks that the current user owns that partner. Cover profile, hours, gallery, publish, accept_groups, activities with sessions, offers, guide places and services. I write menu item CRUD. A listing used by a request is hidden, not deleted. Show simple real counts; hide invented charts. Promotions stay hidden.</pre><button type="button" class="copy solid" data-copy="p17">Copy prompt</button></details><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>2. Subscriptions</summary><pre id="p18" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Connect Partners/Subscription and the admin Subscriptions tab. The rules are in GatherProviders.subscriptions in providers-store.js; move them to SubscriptionService and make the pages call it, keeping the design.
+- POST plan and payment reference. Price is read from site_settings on the server, never from the browser; trial is 0 and once only.
+- One pending request per partner; friendly messages for the filtered unique indexes.
+- I write Activate. Reject needs a reason. Both create a notification.
+- An early renewal starts the day after the current last day. 31 Jan + 1 month ends on 27 Feb.
+- Publish is refused on the server without an active subscription.
+- Pricing and Subscription pages read prices from site_settings. Admin Settings saves them.
+- No card data anywhere. Tests: date rules, double activation, trial twice, expired partner hidden.</pre><button type="button" class="copy solid" data-copy="p18">Copy prompt</button></details><h3 class="h4">Review the AI code</h3><ul><li>Post a price of 1 JD with dev tools. It must be ignored.</li><li>Change the partner id in a request. It must fail.</li></ul></div>
+ <div class="col-side"><div class="panel done"><h3 class="h4">Done when</h3><ul class="cks"><li class="ck"><input type="checkbox" id="d6x0" data-k="d6x0"><label for="d6x0">A price changed in the hub is visible to a group.</label></li><li class="ck"><input type="checkbox" id="d6x1" data-k="d6x1"><label for="d6x1">Free month → admin activates → partner can publish.</label></li><li class="ck"><input type="checkbox" id="d6x2" data-k="d6x2"><label for="d6x2">End date in the past → hidden everywhere, nothing deleted.</label></li><li class="ck"><input type="checkbox" id="d6x3" data-k="d6x3"><label for="d6x3">A second free month is refused.</label></li><li class="ck"><input type="checkbox" id="d6x4" data-k="d6x4"><label for="d6x4">A paid plan without a reference is refused.</label></li></ul></div><div class="panel"><h3 class="h4">Existing frontend to connect</h3><ul class="files"><li><code>Views/Partners/Index</code> (663 KB: change data calls only)</li><li><code>Views/Partners/Subscription</code> + <code>pages/partners/subscription.js</code></li><li><code>Views/Pricing/Index</code></li><li><code>pages/admin/shared/admin-workspace.js</code></li><li><code>assets/provider-hub.js</code></li></ul></div><div class="panel"><h3 class="h4">Backend files</h3><ul class="files"><li><code>Controllers/Api/HubApiController.cs</code></li><li><code>Services/ListingService.cs</code></li><li><code>Services/SubscriptionService.cs</code></li><li><code>Areas/Admin/Controllers/PartnersController.cs</code></li></ul></div><div class="panel"><h3 class="h4">Database</h3><p>partner_subscriptions, site_settings, listings, menu_categories, menu_items, activities, activity_sessions, group_offers, guide_places, partner_services, partner_hours, gallery_photos.</p></div><div class="panel mvp"><h3 class="h4">Fallback: minimum that is still real</h3><p>Profile, menu, activities, and the full subscription flow. Guides and events share one service form.</p></div></div></div>
+ <details class="stuck"><summary>I'm stuck</summary><ul><li>CHECK <code>period</code>: dates are set only when the status is active.</li><li>The hub view is too large for AI: ask it to search function names.</li></ul></details>
+ <div class="day-foot"><div class="explain"><p class="k">Explain-back before you commit</p><p class="q">“How does a partner become visible? Name every condition.”</p><label class="sr" for="note-6">Notes for day 6</label><textarea id="note-6" data-note="6" placeholder="Your explanation, where you stopped, bugs to remember…"></textarea></div><button type="button" class="btn done-btn" data-done-day="6" aria-pressed="false">Mark Day 6 complete</button></div></section>
+<section id="day-7" class="day ph-c" data-spy data-day="7"><header class="day-h"><div class="day-num" aria-hidden="true">07</div><div class="day-meta"><p class="eyebrow"><span class="phase">Two sides</span> · Day 7 of 10 <span class="date" data-date="7"></span></p><h2>Requests, messages and notifications</h2><p class="goal">Groups and partners talk, and event offers can be voted on.</p></div><div class="day-prog"><span class="pct" data-pct="7">0%</span><span class="k">checked</span></div></header>
+ <div class="timebar" role="img" aria-label="Time plan: 240 minutes total"><div class="seg s-learn" style="flex:20"><b>Learn</b><span>20 min</span></div><div class="seg s-build" style="flex:150"><b>Build</b><span>150 min</span></div><div class="seg s-test" style="flex:55"><b>Test</b><span>55 min</span></div><div class="seg s-wrap" style="flex:15"><b>Wrap</b><span>15 min</span></div></div>
+ 
+ <div class="day-grid"><div class="col-main"><h3 class="h4">Essential steps</h3><ul class="cks tasks"><li class="ck"><input type="checkbox" id="d7t0" data-k="d7t0"><label for="d7t0"><span class="owner o-ai">AI drafts</span> Group sends a reservation or event brief; partner confirms, declines or offers a price.</label></li><li class="ck"><input type="checkbox" id="d7t1" data-k="d7t1"><label for="d7t1"><span class="owner o-ai">AI drafts</span> Confirming a session books seats in one transaction.</label></li><li class="ck"><input type="checkbox" id="d7t2" data-k="d7t2"><label for="d7t2"><span class="owner o-ai">AI drafts</span> Messages page between group and partner.</label></li><li class="ck"><input type="checkbox" id="d7t3" data-k="d7t3"><label for="d7t3"><span class="owner o-ai">AI drafts</span> The bell reads <code>notifications</code>.</label></li><li class="ck"><input type="checkbox" id="d7t4" data-k="d7t4"><label for="d7t4"><span class="owner o-ai">AI drafts</span> Event rooms: offers become recommendations and go to a vote.</label></li><li class="ck"><input type="checkbox" id="d7t5" data-k="d7t5"><label for="d7t5"><span class="owner o-ai">AI drafts</span> New to town and home cards read real providers.</label></li><li class="ck"><input type="checkbox" id="d7t6" data-k="d7t6"><label for="d7t6"><span class="owner o-you">You write</span> Read <code>RequestService</code> and draw its status changes on paper.</label></li></ul><h3 class="h4">Optional, only if ahead</h3><ul><li>Refresh messages every 15 seconds.</li></ul><h3 class="h4">AI prompts for today</h3><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>1. Requests and bookings</summary><pre id="p19" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Connect requests between a room and a partner. The manager sends a reservation or event brief. The partner moves it to in_progress, confirms, declines or adds an offer. One live request per room and partner; only PartnerVisibility partners receive new ones.
+Confirming a session checks seats, inserts session_bookings and updates seats_booked in one transaction, using RowVersion. Undoing releases seats. Offers become recommendations for event rooms and the vote uses them.</pre><button type="button" class="copy solid" data-copy="p19">Copy prompt</button></details><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>2. Messages and bell</summary><pre id="p20" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Connect Messages and plan-messages.js to request_messages: only joined room members and the partner owner, with read_at. Encode text on output. Connect the bell to notifications: list, count and mark read. Connect Home/Town and the public cards to GET /api/providers.</pre><button type="button" class="copy solid" data-copy="p20">Copy prompt</button></details><h3 class="h4">Review the AI code</h3><ul><li>Two confirmations for the last seats: only one may succeed.</li><li>Send <code>&lt;script&gt;</code> as a message: it must show as text.</li></ul></div>
+ <div class="col-side"><div class="panel done"><h3 class="h4">Done when</h3><ul class="cks"><li class="ck"><input type="checkbox" id="d7x0" data-k="d7x0"><label for="d7x0">Request → offer → reply → confirm works in two browsers.</label></li><li class="ck"><input type="checkbox" id="d7x1" data-k="d7x1"><label for="d7x1">An outsider cannot read a conversation.</label></li><li class="ck"><input type="checkbox" id="d7x2" data-k="d7x2"><label for="d7x2">An event room reaches a vote on real offers.</label></li><li class="ck"><input type="checkbox" id="d7x3" data-k="d7x3"><label for="d7x3">The bell count falls after reading.</label></li></ul></div><div class="panel"><h3 class="h4">Existing frontend to connect</h3><ul class="files"><li><code>Views/Messages/Index</code> + <code>assets/plan-messages.js</code></li><li><code>assets/providers-ui.js</code></li><li><code>Views/Home/Town</code></li></ul></div><div class="panel"><h3 class="h4">Backend files</h3><ul class="files"><li><code>Services/RequestService.cs</code></li><li><code>Controllers/MessagesController.cs</code></li><li><code>Services/NotificationService.cs</code></li></ul></div><div class="panel"><h3 class="h4">Database</h3><p>partner_requests, request_messages, session_bookings, activity_sessions, notifications.</p></div><div class="panel mvp"><h3 class="h4">Fallback: minimum that is still real</h3><p>Reservation, confirm, decline and messages.</p></div></div></div>
+ <details class="stuck"><summary>I'm stuck</summary><ul><li>Concurrency error: reload the session and check the seats again.</li></ul></details>
+ <div class="day-foot"><div class="explain"><p class="k">Explain-back before you commit</p><p class="q">“How do you stop overbooking when two people click at once?”</p><label class="sr" for="note-7">Notes for day 7</label><textarea id="note-7" data-note="7" placeholder="Your explanation, where you stopped, bugs to remember…"></textarea></div><button type="button" class="btn done-btn" data-done-day="7" aria-pressed="false">Mark Day 7 complete</button></div></section>
+<section id="day-8" class="day ph-c" data-spy data-day="8"><header class="day-h"><div class="day-num" aria-hidden="true">08</div><div class="day-meta"><p class="eyebrow"><span class="phase">Two sides</span> · Day 8 of 10 <span class="date" data-date="8"></span></p><h2>Admin, profile, gallery and cleanup</h2><p class="goal">Remaining pages use real data, and the last static rooms and accounts are deleted.</p></div><div class="day-prog"><span class="pct" data-pct="8">0%</span><span class="k">checked</span></div></header>
+ <div class="timebar" role="img" aria-label="Time plan: 240 minutes total"><div class="seg s-learn" style="flex:15"><b>Learn</b><span>15 min</span></div><div class="seg s-build" style="flex:165"><b>Build</b><span>165 min</span></div><div class="seg s-test" style="flex:45"><b>Test</b><span>45 min</span></div><div class="seg s-wrap" style="flex:15"><b>Wrap</b><span>15 min</span></div></div>
+ 
+ <div class="day-grid"><div class="col-main"><h3 class="h4">Essential steps</h3><ul class="cks tasks"><li class="ck"><input type="checkbox" id="d8t0" data-k="d8t0"><label for="d8t0"><span class="owner o-ai">AI drafts</span> Admin users (suspend with a reason), rooms, places, reports, settings and real dashboard counts.</label></li><li class="ck"><input type="checkbox" id="d8t1" data-k="d8t1"><label for="d8t1"><span class="owner o-ai">AI drafts</span> Profile edit, saved places, photo posts.</label></li><li class="ck"><input type="checkbox" id="d8t2" data-k="d8t2"><label for="d8t2"><span class="owner o-ai">AI drafts</span> Archive and gallery: upload, caption, tag, like, style and report.</label></li><li class="ck"><input type="checkbox" id="d8t3" data-k="d8t3"><label for="d8t3"><span class="owner o-pair">Pair</span> <b>Final static data deletion</b> from the <a href="#static">schedule</a>.</label></li><li class="ck"><input type="checkbox" id="d8t4" data-k="d8t4"><label for="d8t4"><span class="owner o-you">You write</span> Write one LINQ query yourself: active subscriptions per plan for the admin dashboard.</label></li></ul><h3 class="h4">Optional, only if ahead</h3><ul><li>Admin statistics charts from real data.</li></ul><h3 class="h4">AI prompts for today</h3><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>1. Admin on real data</summary><pre id="p21" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Connect the admin pages. They use globals in admin/shared/prototype.js and admin-state.js (USERS, ROOMS, ARCHIVE, REPORTS, APLACES, siteSettings): fill them from admin endpoints before the first render. Keep the design. Actions: suspend and restore a user (reason; update the security stamp) and a room, create, edit, publish and hide a place, resolve a report, save settings. An admin cannot suspend themselves or the last admin. Server-side paging and search. Remove the demo session and the gallery-demo page.</pre><button type="button" class="copy solid" data-copy="p21">Copy prompt</button></details><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>2. Profile and memories</summary><pre id="p22" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Connect profile.js, archive.js and gallery.js. Profile: own details, Handle, avatar, interests, saved places, photo posts. Archive: my completed rooms. Gallery: one album per completed room, members only; JPG, PNG or WebP up to 5 MB with signature check and generated name; caption, tag members, like, reorder, style. Reports create rows. Removed photos return 404. Remove the fixed sample album.</pre><button type="button" class="copy solid" data-copy="p22">Copy prompt</button></details><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>3. Delete the static data</summary><pre id="p23" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Delete the remaining sample rooms and accounts. Search for rooms.json, users.json, archive.json, profile.json, recommendations.json, providers-data.js, GatherPreviewState, rooms-store.js, sampleSubscription, Lina Haddad, lina@example.com, Yasmeen, 482915, gatherdemo, GATHER-SAMPLE. For each hit say whether it is fake application data or marketing illustration. Keep illustration on public pages. Delete data only when no page reads it, one file per commit, testing between. Finish with the remaining hits and why each stays.</pre><button type="button" class="copy solid" data-copy="p23">Copy prompt</button></details><h3 class="h4">Review the AI code</h3><ul><li>Try an admin endpoint as a normal user.</li><li>Open a gallery image URL logged out.</li></ul></div>
+ <div class="col-side"><div class="panel done"><h3 class="h4">Done when</h3><ul class="cks"><li class="ck"><input type="checkbox" id="d8x0" data-k="d8x0"><label for="d8x0">A suspended user is logged out.</label></li><li class="ck"><input type="checkbox" id="d8x1" data-k="d8x1"><label for="d8x1">A new account shows friendly empty pages; no sample person.</label></li><li class="ck"><input type="checkbox" id="d8x2" data-k="d8x2"><label for="d8x2">A photo appears for all members of the room.</label></li><li class="ck"><input type="checkbox" id="d8x3" data-k="d8x3"><label for="d8x3">No application page reads <code>rooms.json</code>.</label></li><li class="ck"><input type="checkbox" id="d8x4" data-k="d8x4"><label for="d8x4"><code>app-state.js</code> is used only for drafts, or deleted.</label></li></ul></div><div class="panel"><h3 class="h4">Existing frontend to connect</h3><ul class="files"><li><code>Areas/Admin/Views/*</code> (9 pages)</li><li><code>pages/admin/shared/*</code></li><li><code>Views/Profile/Index</code></li><li><code>Views/Memories/Archive, Gallery</code></li></ul></div><div class="panel"><h3 class="h4">Backend files</h3><ul class="files"><li><code>Areas/Admin/Controllers/*</code></li><li><code>Services/PhotoService.cs</code></li><li><code>Controllers/ProfileController.cs</code></li><li><code>Controllers/MemoriesController.cs</code></li></ul></div><div class="panel"><h3 class="h4">Database</h3><p>users, places, reports, site_settings, saved_places, albums, photos, photo_tags, photo_likes.</p></div><div class="panel mvp"><h3 class="h4">Fallback: minimum that is still real</h3><p>Admin users, partners and reports; profile edit; gallery upload.</p></div></div></div>
+ <details class="stuck"><summary>I'm stuck</summary><ul><li>A page breaks after a deletion: <code>git revert</code> that commit and finish that page first.</li></ul></details>
+ <div class="day-foot"><div class="explain"><p class="k">Explain-back before you commit</p><p class="q">“Which pages read the database now, and which do not?”</p><label class="sr" for="note-8">Notes for day 8</label><textarea id="note-8" data-note="8" placeholder="Your explanation, where you stopped, bugs to remember…"></textarea></div><button type="button" class="btn done-btn" data-done-day="8" aria-pressed="false">Mark Day 8 complete</button></div></section>
+<section id="day-9" class="day ph-d" data-spy data-day="9"><header class="day-h"><div class="day-num" aria-hidden="true">09</div><div class="day-meta"><p class="eyebrow"><span class="phase">Prove it</span> · Day 9 of 10 <span class="date" data-date="9"></span></p><h2>Test, secure and finish</h2><p class="goal">Everything essential works on a fresh database. No new features.</p></div><div class="day-prog"><span class="pct" data-pct="9">0%</span><span class="k">checked</span></div></header>
+ <div class="timebar" role="img" aria-label="Time plan: 240 minutes total"><div class="seg s-learn" style="flex:10"><b>Learn</b><span>10 min</span></div><div class="seg s-build" style="flex:110"><b>Build</b><span>110 min</span></div><div class="seg s-test" style="flex:105"><b>Test</b><span>105 min</span></div><div class="seg s-wrap" style="flex:15"><b>Wrap</b><span>15 min</span></div></div>
+ 
+ <div class="day-grid"><div class="col-main"><h3 class="h4">Essential steps</h3><ul class="cks tasks"><li class="ck"><input type="checkbox" id="d9t0" data-k="d9t0"><label for="d9t0"><span class="owner o-pair">Pair</span> Run the script in <a href="#testing">Testing</a> on a new database made from the migrations.</label></li><li class="ck"><input type="checkbox" id="d9t1" data-k="d9t1"><label for="d9t1"><span class="owner o-ai">AI drafts</span> Fix in order: broken journey, security, wrong data, visual problems.</label></li><li class="ck"><input type="checkbox" id="d9t2" data-k="d9t2"><label for="d9t2"><span class="owner o-ai">AI drafts</span> Security review: authorization, uploads, antiforgery, secrets, XSS.</label></li><li class="ck"><input type="checkbox" id="d9t3" data-k="d9t3"><label for="d9t3"><span class="owner o-you">You write</span> Check every page at 375 px and 1440 px. Compare with your Day 1 commit.</label></li><li class="ck"><input type="checkbox" id="d9t4" data-k="d9t4"><label for="d9t4"><span class="owner o-ai">AI drafts</span> Finish essential items from earlier fallbacks.</label></li><li class="ck"><input type="checkbox" id="d9t5" data-k="d9t5"><label for="d9t5"><span class="owner o-pair">Pair</span> Run the docs validator and check that the docs still match the migrations.</label></li></ul><h3 class="h4">Optional, only if ahead</h3><ul><li>Merge <code>vote.js</code> and <code>final.js</code> (they differ by one line).</li><li>Merge identical CSS files, only if all tests pass.</li></ul><h3 class="h4">AI prompts for today</h3><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>1. Security review</summary><pre id="p24" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Review the project for missing [Authorize], missing ownership checks, over-posting, missing antiforgery, unencoded output or innerHTML with user text, unsafe uploads, open redirects, secrets in the repository, vote leaks, prices taken from the browser, and stack traces shown to users. Rank by severity with file and line. Do not change code yet. After I approve, fix one by one with tests.</pre><button type="button" class="copy solid" data-copy="p24">Copy prompt</button></details><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>2. Find the remaining simulation</summary><pre id="p25" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+List every button, form and number on signed-in pages that does not read or write the database: page, element, what it does now, and connect, hide or label. Do not change code yet.</pre><button type="button" class="copy solid" data-copy="p25">Copy prompt</button></details><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>3. Fix one bug</summary><pre id="p26" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Bug: [what I did, expected, actual, exact error].
+Find the cause and explain it. Make the smallest fix, add a test that fails before and passes after, and list other places with the same pattern.</pre><button type="button" class="copy solid" data-copy="p26">Copy prompt</button></details><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>4. Docs match the code</summary><pre id="p27" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Build one database from docs/claudeDatabase and one from the migrations, in a temporary LocalDB instance. Compare tables, columns, keys, checks, indexes, defaults and seed rows. Update docs/claudeDatabase/database-data.js for every difference, run node docs/validate-claudeDatabase.js, then drop both databases and remove their files.</pre><button type="button" class="copy solid" data-copy="p27">Copy prompt</button></details><h3 class="h4">Review the AI code</h3><ul><li>Read every <code>[HttpPost</code>] once. Say aloud who may call it.</li></ul></div>
+ <div class="col-side"><div class="panel done"><h3 class="h4">Done when</h3><ul class="cks"><li class="ck"><input type="checkbox" id="d9x0" data-k="d9x0"><label for="d9x0">Full journey passes on a new database.</label></li><li class="ck"><input type="checkbox" id="d9x1" data-k="d9x1"><label for="d9x1">All tests pass; build has 0 errors.</label></li><li class="ck"><input type="checkbox" id="d9x2" data-k="d9x2"><label for="d9x2">No critical or high security finding remains.</label></li><li class="ck"><input type="checkbox" id="d9x3" data-k="d9x3"><label for="d9x3">No console errors on the main journey.</label></li><li class="ck"><input type="checkbox" id="d9x4" data-k="d9x4"><label for="d9x4">Docs validator passes. Tag <code>v0.9</code>.</label></li></ul></div><div class="panel"><h3 class="h4">Existing frontend to connect</h3><ul class="files"><li>All pages</li></ul></div><div class="panel"><h3 class="h4">Backend files</h3><ul class="files"><li><code>MasterpieceMVC.Tests/*</code></li><li>bug fixes only</li></ul></div><div class="panel"><h3 class="h4">Database</h3><p>New empty database.</p></div><div class="panel mvp"><h3 class="h4">Fallback: minimum that is still real</h3><p>Core journey and security fixes.</p></div></div></div>
+ <details class="stuck"><summary>I'm stuck</summary><ul><li>15 minutes without progress: revert to the last good commit and describe the bug again.</li></ul></details>
+ <div class="day-foot"><div class="explain"><p class="k">Explain-back before you commit</p><p class="q">“What are the three most important protections in Gather?”</p><label class="sr" for="note-9">Notes for day 9</label><textarea id="note-9" data-note="9" placeholder="Your explanation, where you stopped, bugs to remember…"></textarea></div><button type="button" class="btn done-btn" data-done-day="9" aria-pressed="false">Mark Day 9 complete</button></div></section>
+<section id="day-10" class="day ph-d" data-spy data-day="10"><header class="day-h"><div class="day-num" aria-hidden="true">10</div><div class="day-meta"><p class="eyebrow"><span class="phase">Prove it</span> · Day 10 of 10 <span class="date" data-date="10"></span></p><h2>Demo day preparation</h2><p class="goal">A repeatable demo that works without internet, and answers to the questions.</p></div><div class="day-prog"><span class="pct" data-pct="10">0%</span><span class="k">checked</span></div></header>
+ <div class="timebar" role="img" aria-label="Time plan: 240 minutes total"><div class="seg s-learn" style="flex:10"><b>Learn</b><span>10 min</span></div><div class="seg s-build" style="flex:90"><b>Build</b><span>90 min</span></div><div class="seg s-test" style="flex:110"><b>Test</b><span>110 min</span></div><div class="seg s-wrap" style="flex:30"><b>Wrap</b><span>30 min</span></div></div>
+ 
+ <div class="day-grid"><div class="col-main"><h3 class="h4">Essential steps</h3><ul class="cks tasks"><li class="ck"><input type="checkbox" id="d10t0" data-k="d10t0"><label for="d10t0"><span class="owner o-ai">AI drafts</span> Serve the Unsplash pictures of the demo path locally (check each licence).</label></li><li class="ck"><input type="checkbox" id="d10t1" data-k="d10t1"><label for="d10t1"><span class="owner o-ai">AI drafts</span> Demo data command that uses your services, only when asked.</label></li><li class="ck"><input type="checkbox" id="d10t2" data-k="d10t2"><label for="d10t2"><span class="owner o-you">You write</span> Write the README: run steps, architecture, database, limits.</label></li><li class="ck"><input type="checkbox" id="d10t3" data-k="d10t3"><label for="d10t3"><span class="owner o-you">You write</span> Rehearse twice, once without internet and with AI off.</label></li><li class="ck"><input type="checkbox" id="d10t4" data-k="d10t4"><label for="d10t4"><span class="owner o-pair">Pair</span> Mock viva.</label></li><li class="ck"><input type="checkbox" id="d10t5" data-k="d10t5"><label for="d10t5"><span class="owner o-you">You write</span> Back up the project and database, record a video, tag <code>v1.0</code>.</label></li></ul><h3 class="h4">Optional, only if ahead</h3><ul><li>Publish to a host, only if everything else is done.</li></ul><h3 class="h4">AI prompts for today</h3><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>1. Mock viva</summary><pre id="p28" tabindex="0">Act as a strict graduation project examiner. Read my code and ask one question at a time about MVC, areas, EF Core code first, migrations, Identity, authorization, sealed voting, transactions, AI safety, subscriptions and the business model. Wait for my answer, grade it, and show the file that proves it. 15 questions.</pre><button type="button" class="copy solid" data-copy="p28">Copy prompt</button></details><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>2. Demo data command</summary><pre id="p29" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Add a Development-only command "dotnet run -- demo" that creates four verified users, one room in each stage, one partner with an active subscription and one waiting for activation, by calling the same services as the site. Passwords from user-secrets. Never run automatically.</pre><button type="button" class="copy solid" data-copy="p29">Copy prompt</button></details><h3 class="h4">Review the AI code</h3><ul><li>Can you open any file and explain it in one sentence?</li></ul></div>
+ <div class="col-side"><div class="panel done"><h3 class="h4">Done when</h3><ul class="cks"><li class="ck"><input type="checkbox" id="d10x0" data-k="d10x0"><label for="d10x0">The demo runs from a fresh clone with the README.</label></li><li class="ck"><input type="checkbox" id="d10x1" data-k="d10x1"><label for="d10x1">It works offline with AI off.</label></li><li class="ck"><input type="checkbox" id="d10x2" data-k="d10x2"><label for="d10x2">You answered 12 of 15 questions.</label></li><li class="ck"><input type="checkbox" id="d10x3" data-k="d10x3"><label for="d10x3">Backup and video are on a second device.</label></li></ul></div><div class="panel"><h3 class="h4">Existing frontend to connect</h3><ul class="files"><li>Images on the demo path</li></ul></div><div class="panel"><h3 class="h4">Backend files</h3><ul class="files"><li><code>README.md</code></li><li><code>Data/DemoCommand.cs</code></li></ul></div><div class="panel"><h3 class="h4">Database</h3><p>Backup of the demo database.</p></div><div class="panel mvp"><h3 class="h4">Fallback: minimum that is still real</h3><p>README, two rehearsals, backup.</p></div></div></div>
+ <details class="stuck"><summary>I'm stuck</summary><ul><li>Do not add features today.</li></ul></details>
+ <div class="day-foot"><div class="explain"><p class="k">Explain-back before you commit</p><p class="q">“In one minute: what is Gather, how does it earn money, and what was hard?”</p><label class="sr" for="note-10">Notes for day 10</label><textarea id="note-10" data-note="10" placeholder="Your explanation, where you stopped, bugs to remember…"></textarea></div><button type="button" class="btn done-btn" data-done-day="10" aria-pressed="false">Mark Day 10 complete</button></div></section>
+<section id="exercises" data-spy><header class="sh"><p class="eyebrow">Toolkit</p><h2>Twelve exercises you type yourself</h2><p class="sub">About 25 minutes each. Past 45 minutes, let AI finish it and explain it back.</p></header><div class="ex-grid"><article class="ex" id="ex-1"><header><span class="exn">01</span><div><p class="eyebrow"><a href="#day-1">Day 1</a></p><h3>Your first injected query</h3><div class="chips tight"><span class="chip">DI</span><span class="chip">EF Core</span><span class="chip">Razor</span></div></div></header><p class="k">Spec</p><ul class="spec"><li>Inject <code>GatherDbContext</code> into <code>HomeController</code>.</li><li>Action <code>/dev/health</code>, Development only, shows the number of cities and tags (8 and 54).</li><li>Use <code>async</code> and <code>CountAsync</code>.</li></ul><details><summary>Hints</summary><ul><li>Constructor + <code>private readonly</code> field.</li></ul></details><ul class="cks"><li class="ck"><input type="checkbox" id="ex1c" data-k="ex1c"><label for="ex1c">I wrote it, it works, and AI reviewed it</label></li></ul></article><article class="ex" id="ex-2"><header><span class="exn">02</span><div><p class="eyebrow"><a href="#day-1">Day 1</a></p><h3>Login POST</h3><div class="chips tight"><span class="chip">Model binding</span><span class="chip">Identity</span></div></div></header><p class="k">Spec</p><ul class="spec"><li><code>LoginViewModel</code> with email, password, remember me.</li><li><code>SignInManager.PasswordSignInAsync</code> with lockout on.</li><li>One generic error; also refuse a non-active <code>Status</code>.</li><li>Redirect only if <code>Url.IsLocalUrl</code>.</li></ul><details><summary>Hints</summary><ul><li>Check <code>ModelState.IsValid</code> first.</li><li>The first argument is the user name; Gather stores the email there.</li></ul></details><ul class="cks"><li class="ck"><input type="checkbox" id="ex2c" data-k="ex2c"><label for="ex2c">I wrote it, it works, and AI reviewed it</label></li></ul></article><article class="ex" id="ex-3"><header><span class="exn">03</span><div><p class="eyebrow"><a href="#day-1">Day 1</a></p><h3>RegisterViewModel</h3><div class="chips tight"><span class="chip">Validation</span></div></div></header><p class="k">Spec</p><ul class="spec"><li>Name, email, password, confirmation.</li><li><code>Required</code>, <code>EmailAddress</code>, <code>StringLength</code>, <code>Compare</code>.</li><li>Show errors with <code>asp-validation-for</code> in your design.</li></ul><details><summary>Hints</summary><ul><li>Lengths: 100 and 254. Password: at least 8.</li></ul></details><ul class="cks"><li class="ck"><input type="checkbox" id="ex3c" data-k="ex3c"><label for="ex3c">I wrote it, it works, and AI reviewed it</label></li></ul></article><article class="ex" id="ex-4"><header><span class="exn">04</span><div><p class="eyebrow"><a href="#day-2">Day 2</a></p><h3>Create room (Post/Redirect/Get)</h3><div class="chips tight"><span class="chip">Transactions</span><span class="chip">PRG</span></div></div></header><p class="k">Spec</p><ul class="spec"><li>Validate name, type and dates.</li><li>Insert a room and its manager member in one save.</li><li>Redirect to Invite.</li></ul><details><summary>Hints</summary><ul><li>Add to <code>room.RoomMembers</code>; one <code>SaveChangesAsync</code> is one transaction.</li></ul></details><ul class="cks"><li class="ck"><input type="checkbox" id="ex4c" data-k="ex4c"><label for="ex4c">I wrote it, it works, and AI reviewed it</label></li></ul></article><article class="ex" id="ex-5"><header><span class="exn">05</span><div><p class="eyebrow"><a href="#day-2">Day 2</a></p><h3>A room only members see</h3><div class="chips tight"><span class="chip">LINQ</span><span class="chip">Authorization</span></div></div></header><p class="k">Spec</p><ul class="spec"><li>Load by id <b>and</b> membership in one query.</li><li><code>NotFound()</code> otherwise.</li><li>Project to a DTO.</li></ul><details><summary>Hints</summary><ul><li><code>Where(r =&gt; r.Id == id &amp;&amp; r.RoomMembers.Any(m =&gt; ...))</code></li></ul></details><ul class="cks"><li class="ck"><input type="checkbox" id="ex5c" data-k="ex5c"><label for="ex5c">I wrote it, it works, and AI reviewed it</label></li></ul></article><article class="ex" id="ex-6"><header><span class="exn">06</span><div><p class="eyebrow"><a href="#day-3">Day 3</a></p><h3>Preferences validation</h3><div class="chips tight"><span class="chip">IValidatableObject</span></div></div></header><p class="k">Spec</p><ul class="spec"><li>Budget above 0.</li><li>At least one slot, inside the room dates, end after start, no duplicate days.</li><li>One test per rule.</li></ul><details><summary>Hints</summary><ul><li>Yield a <code>ValidationResult</code> with the member name.</li></ul></details><ul class="cks"><li class="ck"><input type="checkbox" id="ex6c" data-k="ex6c"><label for="ex6c">I wrote it, it works, and AI reviewed it</label></li></ul></article><article class="ex" id="ex-7"><header><span class="exn">07</span><div><p class="eyebrow"><a href="#day-3">Day 3</a></p><h3>RuleScorer</h3><div class="chips tight"><span class="chip">Pure C#</span><span class="chip">Unit tests</span></div></div></header><p class="k">Spec</p><ul class="spec"><li>Group facts + candidate → score 0–100 and reasons.</li><li>Dates 20, hours 20, budget 15, city 15, interests 15, setting 10, base 5.</li><li>No database inside.</li></ul><details><summary>Hints</summary><ul><li>Compare with <code>sessionFit</code> in <code>plan-context.js</code>.</li></ul></details><ul class="cks"><li class="ck"><input type="checkbox" id="ex7c" data-k="ex7c"><label for="ex7c">I wrote it, it works, and AI reviewed it</label></li></ul></article><article class="ex" id="ex-8"><header><span class="exn">08</span><div><p class="eyebrow"><a href="#day-4">Day 4</a></p><h3>VoteTally</h3><div class="chips tight"><span class="chip">GroupBy</span><span class="chip">Edge cases</span></div></div></header><p class="k">Spec</p><ul class="spec"><li>Input: votes, eligible members, allowed options.</li><li>Output: incomplete, winner, or tied leaders.</li><li>Ignore votes by non-members or for other options.</li></ul><details><summary>Hints</summary><ul><li>Write the 2–2 tie test first.</li></ul></details><ul class="cks"><li class="ck"><input type="checkbox" id="ex8c" data-k="ex8c"><label for="ex8c">I wrote it, it works, and AI reviewed it</label></li></ul></article><article class="ex" id="ex-9"><header><span class="exn">09</span><div><p class="eyebrow"><a href="#day-4">Day 4</a></p><h3>Lock the plan</h3><div class="chips tight"><span class="chip">State</span><span class="chip">Concurrency</span></div></div></header><p class="k">Spec</p><ul class="spec"><li>Manager only, decided round only.</li><li>Set the final columns and stage together.</li><li>A second click changes nothing.</li></ul><details><summary>Hints</summary><ul><li>The filtered index <code>one_final</code> is your safety net.</li></ul></details><ul class="cks"><li class="ck"><input type="checkbox" id="ex9c" data-k="ex9c"><label for="ex9c">I wrote it, it works, and AI reviewed it</label></li></ul></article><article class="ex" id="ex-10"><header><span class="exn">10</span><div><p class="eyebrow"><a href="#day-5">Day 5</a></p><h3>AI response validator</h3><div class="chips tight"><span class="chip">JSON</span><span class="chip">Defensive code</span></div></div></header><p class="k">Spec</p><ul class="spec"><li>Known, distinct ids; score 0–100; 1–3 short reasons.</li><li>Return the first failed rule.</li><li>Never throw on bad text.</li></ul><details><summary>Hints</summary><ul><li><code>JsonSerializer.Deserialize</code> in try/catch <code>JsonException</code>.</li></ul></details><ul class="cks"><li class="ck"><input type="checkbox" id="ex10c" data-k="ex10c"><label for="ex10c">I wrote it, it works, and AI reviewed it</label></li></ul></article><article class="ex" id="ex-11"><header><span class="exn">11</span><div><p class="eyebrow"><a href="#day-6">Day 6</a></p><h3>Menu item CRUD</h3><div class="chips tight"><span class="chip">CRUD</span><span class="chip">Ownership</span></div></div></header><p class="k">Spec</p><ul class="spec"><li>List, create, edit, hide.</li><li>Check the owner each time.</li><li>Listing + menu item in one save.</li></ul><details><summary>Hints</summary><ul><li>A ViewModel stops people posting <code>PartnerId</code>.</li></ul></details><ul class="cks"><li class="ck"><input type="checkbox" id="ex11c" data-k="ex11c"><label for="ex11c">I wrote it, it works, and AI reviewed it</label></li></ul></article><article class="ex" id="ex-12"><header><span class="exn">12</span><div><p class="eyebrow"><a href="#day-6">Day 6</a></p><h3>Activate a subscription</h3><div class="chips tight"><span class="chip">Admin</span><span class="chip">Dates</span></div></div></header><p class="k">Spec</p><ul class="spec"><li>Admin only; pending only.</li><li>Start today, or the day after the current end.</li><li>Set status, dates, <code>ReviewedBy</code> and <code>ReviewedAt</code> together.</li><li>Test: activating twice changes nothing.</li></ul><details><summary>Hints</summary><ul><li><code>DateOnly.AddMonths</code> handles 31 January; the last day is one day earlier.</li></ul></details><ul class="cks"><li class="ck"><input type="checkbox" id="ex12c" data-k="ex12c"><label for="ex12c">I wrote it, it works, and AI reviewed it</label></li></ul></article></div></section>
+<section id="prompts" data-spy><header class="sh"><p class="eyebrow">Toolkit</p><h2>Prompt library</h2><p class="sub">Every build prompt in the days already contains the project rules.</p></header><div class="two wide-r"><div class="panel"><h3 class="h4">Rules for heavy AI use</h3><ul class="ticks"><li>Commit before each prompt.</li><li>One prompt, one slice.</li><li>Never paste secrets.</li><li>Run “Done when” before the next prompt.</li><li>If AI invents a name, ask it to open the entity file.</li><li>If the page looks different, revert.</li></ul></div><div><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>Build any other slice</summary><pre id="p30" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Connect [page] to the real backend. First show me: the view, its scripts, its current data source, what is simulated, the endpoints and tables you need. Wait for my OK, then implement and verify.</pre><button type="button" class="copy solid" data-copy="p30">Copy prompt</button></details><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>Change the schema</summary><pre id="p31" tabindex="0">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+I need this change: [describe]. Change the entity and configuration, create a migration with a clear name, show me its SQL, warn me about data loss before applying it, then update docs/claudeDatabase/database-data.js and run the validator.</pre><button type="button" class="copy solid" data-copy="p31">Copy prompt</button></details><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>Explain before code</summary><pre id="p32" tabindex="0">I am learning ASP.NET Core MVC. Explain this code line by line in simple English, then ask me two questions. Do not change it.
+
+[paste code]</pre><button type="button" class="copy solid" data-copy="p32">Copy prompt</button></details><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>Review my code, do not rewrite it</summary><pre id="p33" tabindex="0">Review my exercise. Spec:
+[paste]
+
+My code:
+[paste]
+
+List up to 5 problems by severity with a hint for each. Do not give corrected code.</pre><button type="button" class="copy solid" data-copy="p33">Copy prompt</button></details><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>Debug with me</summary><pre id="p34" tabindex="0">Exact error: [paste]
+What I did: [..]
+Expected: [..] Actual: [..]
+Explain the error, then give me ONE thing to check next.</pre><button type="button" class="copy solid" data-copy="p34">Copy prompt</button></details><details class="prompt"><summary><span class="pi" aria-hidden="true">✦</span>Continue tomorrow</summary><pre id="p35" tabindex="0">Read the last commits and the project. Summarize what works, what is simulated, failing tests, and the next three steps of Day [n]. Do not change code.</pre><button type="button" class="copy solid" data-copy="p35">Copy prompt</button></details></div></div></section>
+<section id="cut" data-spy><header class="sh"><p class="eyebrow">Toolkit</p><h2>If you fall behind</h2><p class="sub">Do not double a day. Do the fallback line of the first unfinished day and continue.</p></header><div class="two"><div class="panel"><h3>Reduce in this order</h3><ol class="cutlist"><li><b>Optional items</b><span>Nothing essential lost.</span></li><li><b>Statistics</b><span>Counts stay.</span></li><li><b>Gallery styling</b><span>Upload and view stay.</span></li><li><b>Guide and event forms</b><span>One shared service form.</span></li><li><b>Live AI call</b><span>Rules and fake ranker stay, shown honestly.</span></li><li><b>Second tie round</b><span>Manager decides.</span></li></ol></div><div class="panel never"><h3>Never reduce</h3><ul class="ticks"><li>Login and per-room permission</li><li>The sealed vote</li><li>The AI validator</li><li>Price and visibility checks on the server</li><li>Day 4 and Day 9 full tests</li><li>Daily commits</li></ul></div></div><div class="data-tools panel"><h3>Your progress data</h3><p class="sub">Saved in this browser only. Export before changing computers.</p><div class="btns"><button type="button" class="btn" id="export">Export progress</button><label class="btn" for="import">Import progress</label><input type="file" id="import" accept="application/json" class="sr"><button type="button" class="btn danger" id="reset">Reset all progress</button></div><p class="k" id="data-msg" role="status"></p></div></section>
+<footer class="foot"><p>Built from your MVC project and its 3 migrations, checked 30 Nov 2026. One self-contained file; works offline.</p></footer>
+<pre id="selftest" hidden></pre>
+</main>
+</div>
+<script>
+(function () {
+  'use strict';
+  var errors = [];
+  window.addEventListener('error', function (e) { errors.push(String(e.message || e)); });
+
+  var KEY = 'gather-roadmap-v4';
+  var memory = null;
+  function load() {
+    try { var raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) : {}; }
+    catch (e) { return memory || {}; }
+  }
+  var S = load();
+  function norm() { S.c = S.c || {}; S.d = S.d || {}; S.n = S.n || {}; }
+  norm();
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { memory = S; }
+  }
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var DAYS = $$('section.day').map(function (s) { return Number(s.getAttribute('data-day')); });
+
+  /* ---------- dates ---------- */
+  function todayISO() {
+    var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0, 10);
+  }
+  function parseISO(s) { var p = s.split('-'); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
+  function addDays(d, n) { var x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; }
+  function fmt(d) { return d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }); }
+  if (!S.start) { S.start = todayISO(); save(); }
+
+  /* ---------- state binding ---------- */
+  function bind() {
+    $$('input[type=checkbox][data-k]').forEach(function (cb) {
+      cb.checked = !!S.c[cb.getAttribute('data-k')];
+      cb.onchange = function () { S.c[cb.getAttribute('data-k')] = cb.checked; save(); update(); };
+    });
+    $$('textarea[data-note]').forEach(function (t) {
+      t.value = S.n[t.getAttribute('data-note')] || '';
+      t.oninput = function () { S.n[t.getAttribute('data-note')] = t.value; save(); };
+    });
+    $$('[data-done-day]').forEach(function (b) {
+      b.onclick = function () { var n = b.getAttribute('data-done-day'); S.d[n] = !S.d[n]; save(); update(); };
+    });
+    var sd = $('#start-date');
+    sd.value = S.start;
+    sd.onchange = function () { if (sd.value) { S.start = sd.value; save(); update(); } };
+  }
+
+  function dayStats(n) {
+    var boxes = $$('#day-' + n + ' input[type=checkbox][data-k]');
+    var done = boxes.filter(function (b) { return b.checked; }).length;
+    return { done: done, total: boxes.length };
+  }
+  function nextDay() {
+    for (var i = 0; i < DAYS.length; i++) if (!S.d[DAYS[i]]) return DAYS[i];
+    return null;
+  }
+
+  function update() {
+    var doneDays = DAYS.filter(function (n) { return S.d[n]; }).length;
+    var nxt = nextDay();
+    var allBoxes = $$('section.day input[type=checkbox][data-k]');
+    var checked = allBoxes.filter(function (b) { return b.checked; }).length;
+    var start = S.start ? parseISO(S.start) : null;
+
+    DAYS.forEach(function (n) {
+      var st = dayStats(n), pct = st.total ? Math.round(st.done / st.total * 100) : 0;
+      var sec = $('#day-' + n);
+      $('[data-pct="' + n + '"]').textContent = pct + '%';
+      var bar = $('[data-tbar="' + n + '"]'); if (bar) bar.style.width = pct + '%';
+      var isDone = !!S.d[n];
+      sec.classList.toggle('is-done', isDone);
+      sec.classList.toggle('is-focus', n === (nxt || DAYS[DAYS.length - 1]));
+      var btn = $('[data-done-day="' + n + '"]');
+      btn.setAttribute('aria-pressed', String(isDone));
+      btn.textContent = isDone ? 'Day ' + n + ' complete · undo' : 'Mark Day ' + n + ' complete';
+      var dot = $('[data-dot="' + n + '"]');
+      dot.className = 'dot' + (isDone ? ' done' : '') + (n === nxt ? ' next' : '');
+      var tile = $('[data-tile="' + n + '"]');
+      tile.classList.toggle('done', isDone); tile.classList.toggle('next', n === nxt);
+      var dt = $('[data-date="' + n + '"]');
+      dt.textContent = start ? '· ' + fmt(addDays(start, n - 1)) : '';
+    });
+
+    $('#ring-fg').setAttribute('stroke-dasharray', (doneDays * 10) + ' 100');
+    $('#ring-days').textContent = doneDays + ' of 10 days';
+    $('#ring-steps').textContent = checked + ' of ' + allBoxes.length + ' steps checked';
+    $('#top-pill').textContent = doneDays + '/10';
+
+    var title = $('#next-title'), link = $('#next-link'), meter = $('#next-meter'), count = $('#next-count');
+    if (nxt) {
+      var st = dayStats(nxt);
+      var h = $('#day-' + nxt + ' h2').textContent;
+      title.textContent = 'Day ' + nxt + ': ' + h;
+      link.setAttribute('href', '#day-' + nxt);
+      link.textContent = 'Open Day ' + nxt + ' →';
+      meter.style.width = (st.total ? st.done / st.total * 100 : 0) + '%';
+      count.textContent = st.done + ' of ' + st.total + ' checks done';
+    } else {
+      title.textContent = 'All ten days complete';
+      link.setAttribute('href', '#cut'); link.textContent = 'Review your notes →';
+      meter.style.width = '100%'; count.textContent = 'Well done.';
+    }
+
+    var when = $('#today-when');
+    if (start) {
+      var today = parseISO(todayISO());
+      var diff = Math.round((today - start) / 86400000);
+      var end = fmt(addDays(start, 9));
+      if (diff < 0) when.textContent = 'Starts in ' + (-diff) + (diff === -1 ? ' day' : ' days') + '. Deadline: ' + end + '.';
+      else if (diff > 9) when.textContent = 'The 10-day window ended on ' + end + '.';
+      else {
+        var behind = nxt && nxt < diff + 1 ? ' You are ' + (diff + 1 - nxt) + ' day(s) behind: see the cut list.' : '';
+        when.textContent = 'Today is calendar day ' + (diff + 1) + ' of 10. Deadline: ' + end + '.' + behind;
+      }
+    }
+  }
+
+  /* ---------- copy ---------- */
+  function copyText(text, btn) {
+    var label = btn.textContent;
+    function ok() { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = label; }, 1400); }
+    function fallback() {
+      var t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', '');
+      t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); ok(); } catch (e) { btn.textContent = 'Select and copy manually'; }
+      document.body.removeChild(t);
+    }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(ok, fallback);
+    else fallback();
+  }
+  $$('[data-copy]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var el = document.getElementById(b.getAttribute('data-copy'));
+      if (el) copyText(el.textContent, b);
+    });
+  });
+
+  /* ---------- view toggle ---------- */
+  function setFocus(on) {
+    document.body.classList.toggle('focus', on);
+    $('#view-all').setAttribute('aria-pressed', String(!on));
+    $('#view-focus').setAttribute('aria-pressed', String(on));
+    S.focus = on; save();
+  }
+  $('#view-all').onclick = function () { setFocus(false); };
+  $('#view-focus').onclick = function () { setFocus(true); var n = nextDay() || 10; location.hash = '#day-' + n; };
+
+  /* ---------- mobile nav ---------- */
+  var sb = $('#sidebar'), menu = $('#menu'), scrim = $('#scrim');
+  function openNav(o) {
+    sb.classList.toggle('open', o); menu.setAttribute('aria-expanded', String(o)); scrim.hidden = !o;
+    if (o) { var a = $('a', sb); if (a) a.focus(); }
+  }
+  menu.onclick = function () { openNav(!sb.classList.contains('open')); };
+  scrim.onclick = function () { openNav(false); };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sb.classList.contains('open')) { openNav(false); menu.focus(); } });
+  $$('a', sb).forEach(function (a) { a.addEventListener('click', function () { if (window.innerWidth <= 980) openNav(false); }); });
+
+  /* focus mode: following a link to a hidden day shows all days again */
+  window.addEventListener('hashchange', function () {
+    var m = location.hash.match(/^#day-(\d+)$/);
+    if (document.body.classList.contains('focus') && m) {
+      $$('section.day').forEach(function (s) { s.classList.toggle('is-focus', s.id === 'day-' + m[1]); });
+    } else if (document.body.classList.contains('focus') && location.hash && !m) {
+      setFocus(false);
+      var t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView();
+    }
+  });
+
+  /* ---------- scrollspy ---------- */
+  var links = {};
+  $$('[data-nav]').forEach(function (a) { links[a.getAttribute('data-nav')] = a; });
+  if ('IntersectionObserver' in window) {
+    var current = null;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) {
+          if (current && links[current]) links[current].removeAttribute('aria-current');
+          current = en.target.id;
+          if (links[current]) links[current].setAttribute('aria-current', 'true');
+        }
+      });
+    }, { rootMargin: '-35% 0px -60% 0px' });
+    $$('[data-spy]').forEach(function (s) { io.observe(s); });
+  }
+
+  /* ---------- export / import / reset ---------- */
+  var msg = $('#data-msg');
+  $('#export').onclick = function () {
+    var blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'gather-roadmap-progress.json'; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    msg.textContent = 'Exported.';
+  };
+  $('#import').onchange = function (e) {
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      try { var data = JSON.parse(r.result); if (typeof data !== 'object' || !data) throw 0; S = data; norm(); save(); bind(); update(); msg.textContent = 'Progress imported.'; }
+      catch (err) { msg.textContent = 'That file is not a roadmap progress export.'; }
+    };
+    r.readAsText(f);
+  };
+  var armed = false, reset = $('#reset');
+  reset.onclick = function () {
+    if (!armed) { armed = true; reset.textContent = 'Click again to erase everything'; setTimeout(function () { armed = false; reset.textContent = 'Reset all progress'; }, 4000); return; }
+    S = { start: todayISO() }; norm(); save(); bind(); update(); armed = false; reset.textContent = 'Reset all progress'; msg.textContent = 'All progress erased.';
+  };
+
+  bind(); update();
+  if (S.focus) setFocus(true);
+
+  /* ---------- self-test: open with ?selftest=1 ---------- */
+  if (/[?&]selftest=1/.test(location.search)) {
+    setTimeout(function () {
+      var clone = document.body.cloneNode(true);
+      $$('[data-allow-template], script, #selftest', clone).forEach(function (n) { n.remove(); });
+      var text = clone.textContent;
+      var unlabeled = $$('input[type=checkbox]').filter(function (c) { return !c.id || !$('label[for="' + c.id + '"]'); }).length;
+      var badCopy = $$('[data-copy]').filter(function (b) { return !document.getElementById(b.getAttribute('data-copy')); }).length;
+      var ids = {}, dup = 0; $$('[id]').forEach(function (e) { if (ids[e.id]) dup++; ids[e.id] = 1; });
+      var badLinks = $$('a[href^="#"]').filter(function (a) { var h = a.getAttribute('href').slice(1); return h && !document.getElementById(h); }).map(function (a) { return a.getAttribute('href'); });
+      var cb = $('input[type=checkbox][data-k]'); var before = cb.checked; cb.click();
+      var persisted = false; try { persisted = JSON.parse(localStorage.getItem(KEY)).c[cb.getAttribute('data-k')] === !before; } catch (e) {}
+      cb.click();
+      var wide = $$('main *').filter(function (el) { var r = el.getBoundingClientRect(); return r.right > document.documentElement.clientWidth + 1 && !el.closest('pre,.tbl'); }).slice(0, 5).map(function (el) { return el.tagName + '.' + el.className; });
+      var res = {
+        viewport: window.innerWidth,
+        leakedTemplate: text.indexOf('${') !== -1,
+        leakedScriptTag: text.indexOf('<' + '/script') !== -1,
+        overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        wideElements: wide,
+        navLinks: $$('.sidebar a').length,
+        daySections: DAYS.length,
+        checkboxes: $$('input[type=checkbox]').length,
+        unlabeled: unlabeled, badCopyTargets: badCopy, duplicateIds: dup, brokenAnchors: badLinks,
+        persisted: persisted, nextTitle: $('#next-title').textContent, errors: errors
+      };
+      var out = $('#selftest'); out.hidden = false; out.textContent = 'SELFTEST ' + JSON.stringify(res);
+    }, 300);
+  }
+})();
+
+</script>
+</body>
+</html>

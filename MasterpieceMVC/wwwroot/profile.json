@@ -1,0 +1,16 @@
+{
+    "schemaVersion": 1,
+    "profile": {
+        "name": "Lina Haddad",
+        "user": "lina.haddad",
+        "email": "lina@example.com",
+        "bio": "Amman-based, always the one making the group chat decide. Collects castles, late dinners and sunsets.",
+        "city": "Amman"
+    },
+    "savedPlaces": [
+        "terrace",
+        "castle",
+        "falafel",
+        "deadsea"
+    ]
+}

@@ -1,0 +1,79 @@
+@{
+    ViewData["Title"] = "Subscription | Gather Partners";
+    ViewData["PageMotion"] = false;
+}
+@section Head {
+    <link rel="stylesheet" href="~/assets/public/public.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/pages/partners/subscription.css" asp-append-version="true">
+    <script src="~/assets/public/public.js" asp-append-version="true" defer></script>
+    <script src="~/assets/providers-data.js" asp-append-version="true" defer></script>
+    <script src="~/assets/providers-store.js" asp-append-version="true" defer></script>
+    <script src="~/pages/partners/subscription.js" asp-append-version="true" defer></script>
+}
+
+<div class="nav">
+    <div class="bar">
+        <a class="brand" asp-controller="Home" asp-action="Index"><span class="mark"><i></i><i></i><i></i></span>Gather</a>
+        <span class="sub-partner" id="partnerName"></span>
+        <a class="btn s" asp-controller="Partners" asp-action="Index">My workspace</a>
+    </div>
+</div>
+
+<main class="page flush sub-page">
+    <section class="sub-hero">
+        <div class="wide">
+            <div class="cap">Partner subscription</div>
+            <h1 class="mt16">Stay where groups decide.</h1>
+            <p class="sub-lead mt16">Groups plan for free. Your subscription keeps your listing in their searches and recommendations.</p>
+            <div class="card sub-status mt32" id="subscriptionStatus" role="status" hidden></div>
+        </div>
+    </section>
+
+    <section class="sub-body">
+        <div class="wide">
+            <div class="card" id="signInNeeded" hidden>
+                <h2>Sign in to your workspace first.</h2>
+                <p class="mut mt8">Subscriptions belong to an approved partner account.</p>
+                <div class="row g16 w mt24">
+                    <a class="btn" asp-controller="Partners" asp-action="Login">Provider sign in</a>
+                    <a class="btn w" asp-controller="Partners" asp-action="Index">Become a partner</a>
+                </div>
+            </div>
+
+            <form id="subscriptionForm" asp-controller="Partners" asp-action="Subscription" method="post" hidden>
+                <fieldset class="sub-plans">
+                    <legend><span class="sub-step">1</span> Choose your plan</legend>
+                    <div class="sub-plan-grid" id="planChoices"></div>
+                </fieldset>
+
+                <div class="card sub-pay mt32">
+                    <h2><span class="sub-step">2</span> <span id="payTitle">Pay Gather</span></h2>
+                    <div id="paymentDetails">
+                        <p class="mut mt8">Send <b id="payAmount"></b> by CliQ or bank transfer, then enter the reference from your receipt.</p>
+                        <dl class="sub-details">
+                            <div><dt>CliQ alias</dt><dd>GATHER-SAMPLE</dd></div>
+                            <div><dt>Bank transfer</dt><dd>JO00 SAMPLE 0000 0000</dd></div>
+                        </dl>
+                        <p class="sub-note">Sample details. Do not send money yet.</p>
+                        <label class="field mt24"><span>Payment reference</span>
+                            <input class="in" id="paymentReference" name="paymentReference" maxlength="100" autocomplete="off" placeholder="e.g. CLQ-482019">
+                        </label>
+                    </div>
+                    <p class="mut mt8" id="trialDetails" hidden>Your first month is free, so there is nothing to pay. Gather activates it after a quick check.</p>
+                    <p class="sub-error" id="subscriptionError" role="alert"></p>
+                    <button class="btn l" type="submit">Send for activation</button>
+                </div>
+            </form>
+
+            <section class="mt48" id="subscriptionHistory" hidden>
+                <h2>Your subscriptions</h2>
+                <div class="tbl mt16"><table>
+                    <thead><tr><th>Plan</th><th>Price</th><th>Reference</th><th>Period</th><th>Status</th></tr></thead>
+                    <tbody id="historyRows"></tbody>
+                </table></div>
+            </section>
+        </div>
+    </section>
+    <partial name="_PublicFooter" />
+</main>
+<noscript>Enable JavaScript to manage your subscription.</noscript>

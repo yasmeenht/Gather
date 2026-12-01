@@ -1,0 +1,17 @@
+/* Timings and colors from the supplied Gather reference. */
+#gather-page-wipe { position:fixed; inset:0; z-index:200; pointer-events:none; display:grid; grid-template-columns:repeat(3,1fr); visibility:hidden; overflow:hidden; }
+#gather-page-wipe i { display:block; background:var(--cob,#3347ff); translate:0 101%; transition:translate .42s var(--ease,cubic-bezier(.22,1,.36,1)); }
+#gather-page-wipe i:nth-child(2) { background:var(--but,#ffe17a); transition-delay:.05s; }
+#gather-page-wipe i:nth-child(3) { background:var(--ink,#0e1630); transition-delay:.1s; }
+#gather-page-wipe.go, #gather-page-wipe.out { visibility:visible; }
+#gather-page-wipe.go i { translate:0 0; }
+#gather-page-wipe.out i { translate:0 -101%; }
+#gather-page-wipe.reset i { transition:none !important; }
+.gather-confetti { position:fixed; top:-24px; width:10px; height:16px; z-index:250; animation:gather-fall 3s ease-in forwards; pointer-events:none; border-radius:2px; }
+@keyframes gather-fall{to{translate:var(--x) 112vh;rotate:900deg}}
+@media (prefers-reduced-motion: reduce) {
+    #gather-page-wipe { display:none; }
+    .gather-confetti { display:none; }
+    .rv { opacity:1 !important; translate:0 !important; scale:1 !important; transition:none !important; }
+    .page, .cbody, .pf.anim-in .pfbody > * { animation:none !important; }
+}

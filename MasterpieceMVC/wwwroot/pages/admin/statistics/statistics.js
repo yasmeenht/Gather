@@ -1,0 +1,1 @@
+/* The shared admin workspace renders statistics from current records. */

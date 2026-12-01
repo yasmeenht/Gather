@@ -1,0 +1,106 @@
+@{
+    ViewData["Title"] = "Invite your group | Gather";
+}
+@section Head {
+        <link rel="stylesheet" href="~/assets/colours.css" asp-append-version="true" />
+        <link rel="stylesheet" href="~/layout/dashboardNavbar/dashboardNavbar.css" asp-append-version="true" />
+        <link rel="stylesheet" href="~/pages/invite/invite.css" asp-append-version="true" />
+        <script src="~/assets/rooms-store.js" asp-append-version="true" defer></script>
+        <script src="~/pages/invite/invite.js" asp-append-version="true" defer></script>
+<script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
+}
+
+        <div id="dashboardNavbar"></div>
+        <main class="page invitePage">
+            <div class="wrap inviteWrap">
+                <div id="inviteLoadState" class="card" role="status">Loading your group…</div>
+                <div id="invitePage" hidden>
+                    <span class="chip ink rv"
+                        ><span class="dot live" style="color:var(--mint)"></span>Room created</span
+                    >
+                    <h1 class="rv mt16" style="--i:1">Invite your group</h1>
+                    <p class="inviteLead rv mt16" style="--i:2">
+                        Share a link, or add people directly. Everyone will be asked for their own
+                        availability and preferences.
+                    </p>
+                    <p class="srOnly" id="inviteRoomName"></p>
+
+                    <section class="card ink mt32 rv" style="--i:3" aria-label="Invite link">
+                        <div class="inviteLinkRow">
+                            <div class="inviteLinkField">
+                                <svg class="ic " viewBox="0 0 24 24" aria-hidden="true">
+                                    <path
+                                        d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"
+                                    />
+                                    <path
+                                        d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"
+                                    />
+                                </svg>
+                                <input id="inviteLink" readonly aria-label="Invite link" />
+                            </div>
+                            <button class="btn y" id="inviteCopy" type="button">
+                                <svg class="ic " viewBox="0 0 24 24" aria-hidden="true">
+                                    <rect x="8.5" y="8.5" width="12" height="12" rx="3" />
+                                    <path
+                                        d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"
+                                    /></svg
+                                >Copy link
+                            </button>
+                        </div>
+                    </section>
+
+                    <section class="card mt24 rv" style="--i:4" aria-label="Invite people">
+                        <form id="inviteForm">
+                            <label for="inviteSearch" class="inviteSearchLabel"
+                                >Add by name or email</label
+                            >
+                            <div class="inviteAddRow">
+                                <input
+                                    class="in"
+                                    id="inviteSearch"
+                                    placeholder="Type a name or email"
+                                    maxlength="254"
+                                    autocomplete="off"
+                                />
+                                <button class="btn m" id="inviteAdd" type="submit">
+                                    <svg class="ic " viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M12 5v14M5 12h14" /></svg
+                                    >Add
+                                </button>
+                            </div>
+                        </form>
+                        <p
+                            class="inviteMessage"
+                            id="inviteMessage"
+                            role="status"
+                            aria-live="polite"
+                        ></p>
+                        <h2 class="lbl">From your contacts</h2>
+                        <div class="col inviteContacts" id="inviteContacts"></div>
+                    </section>
+
+                    <section
+                        class="card mt24 rv"
+                        style="--i:5"
+                        aria-labelledby="inviteMembersHeading"
+                    >
+                        <div class="row sp w">
+                            <h2 id="inviteMembersHeading">In this room</h2>
+                            <span class="sm mut" id="inviteMemberCount"></span>
+                        </div>
+                        <div class="col mt16" id="inviteMembers"></div>
+                    </section>
+
+                    <div class="row sp w mt32">
+                        <a class="btn w" id="inviteSkip">Skip for now</a>
+                        <a class="btn l" id="inviteContinue"
+                            >Go to the room
+                            <svg class="ic " viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M5 12h14M13 6l6 6-6 6" /></svg
+                        ></a>
+                    </div>
+                </div>
+            </div>
+        </main>
+        <noscript>Enable JavaScript to invite your group.</noscript>
+    

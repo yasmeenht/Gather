@@ -1,0 +1,477 @@
+/* Provider details stay inside the planning journey: cards, voting and final plans. */
+(() => {
+    'use strict';
+    const providers = window.GatherProviders;
+    const escape = value => String(value ?? '').replace(/[&<>"']/g, character =>
+        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+    let currentProvider, returnFocus, currentRoomId, requestPlan, destinationName;
+    let previousOverflow = null;
+    let guidePlaceFilter = '';
+    let guideLanguageFilter = '';
+
+    /* ---------- CARD ACTIONS ---------- */
+    function detailsButton(item) {
+        const provider = providers.findProvider(item);
+        if (!provider) return '';
+        const label = provider.type === 'restaurant' ? 'Photos & menu' : 'Photos & details';
+        return `<button type="button" class="provider-open" data-provider-open="${escape(provider.id)}">${label} <span aria-hidden="true">↗</span></button>${item.session ? `<span class="chip sm mint" style="margin:8px 0">Session: ${escape(item.session.date)} · ${escape(item.session.time)}</span>` : ''}`;
+    }
+
+    function imageAttributes(item) {
+        const provider = providers.findProvider(item);
+        if (!provider) return '';
+        const label = provider.type === 'restaurant' ? 'View photos & menu' : 'View photos & details';
+        return `role="button" tabindex="0" data-provider-open="${escape(provider.id)}" data-provider-label="${label}" aria-label="${label}: ${escape(provider.name)}"`;
+    }
+
+    function previewImage(photo, caption = '') {
+        const url = String(photo?.url || '');
+        if (!url || /^(javascript|vbscript|data:text|data:image\/svg)/i.test(url)) return '';
+        return `<figure class="provider-photo"><img src="${escape(url)}" alt="${escape(photo.caption || caption)}" loading="lazy"><figcaption>${escape(photo.caption || caption)}</figcaption></figure>`;
+    }
+
+    /* ---------- DETAILS DIALOG AND MENU ---------- */
+    function closeDialog() {
+        const dialog = document.querySelector('.provider-dialog');
+        dialog?.close(); dialog?.remove();
+        if (previousOverflow !== null) document.body.style.overflow = previousOverflow;
+        previousOverflow = null;
+        if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+    }
+
+    function menuMarkup(provider) {
+        const menu = provider.workspace.menu;
+        if (!menu) return '';
+        return `<div class="provider-menu-tools"><label>Search the menu<input type="search" data-provider-menu-search placeholder="Dish name or ingredient"></label>
+            <label>Category<select data-provider-menu-category><option value="">All categories</option>${menu.categories.map(category => `<option value="${escape(category.id)}">${escape(category.name)}</option>`).join('')}</select></label></div>
+            <p role="status" aria-live="polite" data-provider-menu-count></p><div class="provider-menu-grid" data-provider-menu-results></div>`;
+    }
+
+    function renderMenu() {
+        const dialog = document.querySelector('.provider-dialog');
+        const result = dialog?.querySelector('[data-provider-menu-results]');
+        if (!result || !currentProvider) return;
+        const query = dialog.querySelector('[data-provider-menu-search]').value.toLowerCase().trim();
+        const category = dialog.querySelector('[data-provider-menu-category]').value;
+        const items = (currentProvider.workspace.menu?.items || []).filter(item =>
+            item.mod?.status !== 'hidden' && (!category || item.cat === category) &&
+            (item.name + ' ' + item.desc).toLowerCase().includes(query));
+        dialog.querySelector('[data-provider-menu-count]').textContent = items.length + (items.length === 1 ? ' menu item' : ' menu items');
+        result.innerHTML = items.map(item => `<article class="provider-dish">
+            ${previewImage({ url: item.url, caption: item.name })}<div><h3>${escape(item.name)}</h3><p>${escape(item.desc)}</p>
+            <div class="provider-dish-price"><b>${escape(item.price)} JD</b>${item.soldOut ? '<span>Currently sold out</span>' : ''}</div></div></article>`).join('') || '<p>No dishes match. Try another category or search.</p>';
+    }
+
+    function openDialog(dialog) {
+        document.body.append(dialog);
+        previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        dialog.addEventListener('cancel', event => { event.preventDefault(); closeDialog(); });
+        dialog.addEventListener('click', event => {
+            if (event.target === dialog || event.target.closest('[data-provider-close]')) closeDialog();
+        });
+        dialog.showModal();
+        dialog.querySelector('[data-provider-close]').focus({ preventScroll: true });
+    }
+
+    function canContact(provider) {
+        const room = window.GatherPlanContext?.get();
+        if (room?.stage !== 'final') return false;
+        const winner =
+            room.finalPlan?.providerId || room.recommendations?.[room.winner]?.providerId;
+        return provider.id === winner || (room.type === 'tourism' && provider.type === 'guide' &&
+            providers.guideCovers(provider, room.finalPlan?.name || room.recommendations?.[room.winner]?.name));
+    }
+
+    function reservationButton(item, room) {
+        const provider = providers.findProvider(item);
+        if (
+            !provider ||
+            provider.destination ||
+            !providers.isPublic(provider) ||
+            !canContact(provider)
+        )
+            return '';
+        const request = provider.workspace.inquiries?.find(entry => entry.roomId === room?.id);
+        if (request && request.status !== 'Declined' && request.plan?.intent !== 'brief') {
+            return `<div class="provider-reservation-state" data-provider-status-id="${escape(provider.id)}" data-provider-status-room="${escape(room?.id || '')}" role="status">${requestStatus(provider.id, room?.id)}</div>`;
+        }
+        return `<button class="btn" type="button" data-provider-request="${escape(provider.id)}" data-provider-room="${escape(room?.id || '')}">Reserve →</button>`;
+    }
+
+    function sessionsMarkup(provider) {
+        const room = window.GatherPlanContext?.get();
+        const pick = (room?.recommendations || window.GatherPlanContext.options())?.find((item) => item.providerId === provider.id);
+        const session = pick?.session;
+        return `<div class="provider-session-intro"><span class="provider-eyebrow">Matched to your group</span><h3>${session ? 'A session that fits the plan.' : 'Your group comes first.'}</h3><p>${session ? 'This session is included in the option your group votes on. No separate selection is needed.' : 'Gather checks the group’s dates, hours, budget and available places before suggesting an activity.'}</p></div>
+            ${session ? `<article class="provider-session"><div><b>${escape(provider.name)}</b><p>${escape(session.date)} · ${escape(session.time)}</p><span>Room for all ${room.size} people</span></div></article>` : ''}
+            <p class="provider-request-note">${room?.stage === 'final' ? 'Your selected plan can now be sent to the provider.' : 'Vote and lock your group’s choice before reserving places.'}</p>`;
+    }
+
+    function providerFacts(provider) {
+        const profile = provider.workspace.profile;
+        if (provider.type === 'guide') return '';
+        const rows = provider.type === 'restaurant'
+            ? [['Cuisine', profile.cuisine], ['Dietary options', profile.dietary], ['Atmosphere', profile.atmosphere], ['Setting', profile.environment]]
+            : provider.type === 'events' ? [['Occasions', provider.workspace.service?.occasions]]
+                : [['Activity', profile.category], ['Setting', profile.environment], ['Intensity', profile.intensity]];
+        const additionalTags = (profile.tags || []).filter(tag => !rows.some(([, values]) => [].concat(values || []).includes(tag)));
+        if (additionalTags.length) rows.push(['Facilities & highlights', additionalTags]);
+        const rooftopHours = provider.type === 'restaurant'
+            ? (profile.hours || []).filter(day => !day.closed && day.rooftopOpen) : [];
+        if (rooftopHours.length) rows.push(['Rooftop opens', rooftopHours.map(day => day.day + ' ' + day.rooftopOpen)]);
+        return '<div class="provider-facts">' + rows.map(([label, value]) => {
+            const text = Array.isArray(value) ? value.join(' · ') : value;
+            return `<div><span>${escape(label)}</span><b>${escape(text || 'Not specified by provider')}</b></div>`;
+        }).join('') + '</div>';
+    }
+
+    function guideWhatsApp(provider) {
+        if (provider.type !== 'guide') return '';
+        const number = String(provider.workspace.profile.whatsapp || '').replace(/\D/g, '').replace(/^0(?=7)/, '962');
+        return /^\d{9,15}$/.test(number) ? `<a class="provider-open" href="https://wa.me/${number}" target="_blank" rel="noopener">WhatsApp ↗</a>` : '';
+    }
+
+    function guidePlaceSummary(place) {
+        return `<div><strong>${escape(place.name)}</strong>
+            <span>${escape(providers.guideRate(place))}${place.duration ? ' · ' + escape(place.duration) + ' hours' : ''}</span>
+            ${place.notes ? `<small>${escape(place.notes)}</small>` : ''}
+            ${place.offer ? `<small class="guide-offer-note">${escape(place.offer)}</small>` : ''}</div>`;
+    }
+
+    function restaurantOfferNotes(provider) {
+        if (provider.type !== 'restaurant') return '';
+        const plan = window.GatherPlanContext?.snapshot(provider);
+        const offers = providers.groupOffers(provider, plan?.date);
+        if (!offers.length) return '';
+        return `<details class="provider-group-offers"><summary>${offers.length === 1 ?
+            'Group offer · ' + escape(offers[0].title) : offers.length + ' group offers'}</summary>
+            ${offers.map(offer => {
+                const meal = provider.workspace.menu?.items.find(item => item.id === offer.mealId);
+                const deal = offer.kind === 'percent' ? offer.value + '% off ' + (meal?.name || 'the bill') :
+                    offer.kind === 'free' ? 'Free ' + offer.value : offer.value + ' JD per person';
+                return `<div><strong>${escape(offer.title)}</strong>
+                    <p>${escape(deal)}</p>
+                    ${offer.desc ? `<p>${escape(offer.desc)}</p>` : ''}
+                    <small>Through ${escape(offer.end)}</small></div>`;
+            }).join('')}</details>`;
+    }
+
+    function showDetails(id, button, roomId) {
+        const provider = providers.getProvider(id);
+        if (!provider) return;
+        closeDialog();
+        currentProvider = provider;
+        returnFocus = button;
+        currentRoomId = roomId || window.GatherPlanContext?.get()?.id || currentRoomId;
+        destinationName = provider.destination ? provider.name : button?.dataset.providerPlace || '';
+        const dialog = document.createElement('dialog');
+        dialog.className = 'provider-dialog';
+        dialog.setAttribute('aria-labelledby', 'providerTitle');
+        const service = provider.workspace.service;
+        const hasSessions = provider.type === 'activity' && !provider.destination && provider.planType !== 'other';
+        const tabs = [['photos', 'Photos'], ...(provider.type === 'restaurant' ? [['menu', 'Menu']] : []),
+            ...(hasSessions ? [['sessions', 'Suggested session']] : []), ...(provider.destination ? [['guides', 'Local guides']] : []),
+            ['about', service ? 'Services' : 'About']];
+        const location = provider.type === 'guide' ? provider.city : [provider.workspace.profile.streetAddress, provider.area, provider.city].filter(Boolean).join(' · ');
+        dialog.innerHTML = `<header class="provider-dialog-heading"><div><span class="provider-eyebrow">${escape(provider.category || provider.type)}</span><h2 id="providerTitle">${escape(provider.name)}</h2><p>${escape(location)}</p></div>
+            <button class="provider-close" type="button" data-provider-close aria-label="Close provider details">×</button></header>
+            ${restaurantOfferNotes(provider)}
+            <div class="provider-detail-tabs" role="tablist" aria-label="Provider details">${tabs.map(([key, label], index) => `<button type="button" role="tab" id="providerTab-${key}" aria-controls="providerPanel-${key}" aria-selected="${index === 0}" tabindex="${index === 0 ? 0 : -1}" data-provider-detail-tab="${key}">${label}</button>`).join('')}</div>
+            <section role="tabpanel" id="providerPanel-photos" aria-labelledby="providerTab-photos" class="provider-gallery">${provider.photos.map(photo => previewImage(photo, provider.name)).join('')}</section>
+            ${provider.type === 'restaurant' ? `<section role="tabpanel" id="providerPanel-menu" aria-labelledby="providerTab-menu" hidden>${menuMarkup(provider)}</section>` : ''}
+            ${hasSessions ? `<section role="tabpanel" id="providerPanel-sessions" aria-labelledby="providerTab-sessions" hidden>${sessionsMarkup(provider)}</section>` : ''}
+            ${provider.destination ? `<section role="tabpanel" id="providerPanel-guides" aria-labelledby="providerTab-guides" hidden><h3>See ${escape(provider.name)} through local eyes</h3>${serviceCards('guide', currentRoomId, provider.name)}</section>` : ''}
+            <section role="tabpanel" id="providerPanel-about" aria-labelledby="providerTab-about" hidden>
+            ${providerFacts(provider)}<p class="provider-story">${escape(service?.scope || provider.description)}</p>
+            ${service ? `<div class="provider-facts"><div><span>Group pricing</span><b>${escape(provider.type === 'guide' ? 'See prices for each listed place' : service.pricing)}</b></div><div><span>Explore with us</span><b>${escape(provider.type === 'guide' ? providers.guidePlaces(provider).map(entry => entry.name).join(' · ') : service.area)}</b></div>${provider.type === 'guide' ? '<div><span>Languages</span><b>' + escape((provider.workspace.profile.languages || []).join(' · ')) + '</b></div>' : ''}</div>` : `<p>${escape(provider.workspace.profile.price || '')}</p>`}
+            ${provider.type === 'guide' ? `<div class="guide-place-list">${providers.guidePlaces(provider).map(guidePlaceSummary).join('')}</div>` : ''}
+            <p>Contact: ${escape(provider.workspace.profile.phone)} · ${escape(provider.email)}</p>${guideWhatsApp(provider)}</section>
+            <footer class="provider-dialog-footer">${canContact(provider) ? reservationButton(provider, window.GatherPlanContext.get()) : '<span>Browse the details now. Your group votes and locks a choice before contacting a provider.</span>'}<button class="provider-open" type="button" data-provider-close>Close</button></footer>`;
+        openDialog(dialog);
+        renderMenu();
+    }
+
+    function selectDetailTab(button) {
+        const dialog = button.closest('dialog');
+        for (const tab of dialog.querySelectorAll('[role="tab"]')) {
+            tab.setAttribute('aria-selected', tab === button ? 'true' : 'false');
+            tab.tabIndex = tab === button ? 0 : -1;
+        }
+        for (const panel of dialog.querySelectorAll('[role="tabpanel"]')) panel.hidden = panel.id !== button.getAttribute('aria-controls');
+        const footer = dialog.querySelector('.provider-dialog-footer');
+        if (footer) footer.hidden = ['guides', 'sessions'].includes(button.dataset.providerDetailTab);
+    }
+
+    /* ---------- OPTIONAL GUIDES AND EVENT PLANNERS ---------- */
+    function serviceType(room, preference = {}) {
+        if (room.type === 'tourism') return 'guide';
+        if (room.type === 'other' && room.recommendations?.some(item => item.offer)) return '';
+        const submitted = Object.values(room.preferences || {}).flatMap(preference =>
+            [...(preference.selections?.occasion || []), ...(preference.selections?.vibe || [])]);
+        const occasion = [...(preference.sel?.occasion || []), ...(preference.sel?.vibe || []), ...submitted, room.name || '', room.note || ''].join(' ');
+        if (room.type === 'other' && /birthday|graduation|celebrat|party|planning|decorations/i.test(occasion)) return 'events';
+        return '';
+    }
+
+    function serviceCards(type, roomId, place = '') {
+        const room = window.GatherPlanContext?.get();
+        const chosenPlace = place || (room?.type === 'tourism' && room.stage === 'final' ?
+            room.finalPlan?.name || room.recommendations?.[room.winner]?.name : '') || guidePlaceFilter;
+        const all = providers.available(type);
+        const matches = all.filter(provider => type !== 'guide' ||
+            (!chosenPlace || providers.guideCovers(provider, chosenPlace)) &&
+            (!guideLanguageFilter || provider.workspace.profile.languages?.includes(guideLanguageFilter)));
+        const places = [...new Set(all.flatMap(provider => providers.guidePlaces(provider).map(entry => entry.name)))].sort();
+        const languages = [...new Set(all.flatMap(provider => provider.workspace.profile.languages || []))].sort();
+        const filters = type === 'guide' ? `<div class="guide-filters">${chosenPlace && (place || room?.stage === 'final') ?
+            '<span class="chip sm lil">Guides for ' + escape(chosenPlace) + '</span>' :
+            '<label>Place<select data-guide-place><option value="">All listed places</option>' + places.map(name => '<option ' + (name === guidePlaceFilter ? 'selected' : '') + '>' + escape(name) + '</option>').join('') + '</select></label>'}
+            <label>Language<select data-guide-language><option value="">Any language</option>${languages.map(name => '<option ' + (name === guideLanguageFilter ? 'selected' : '') + '>' + escape(name) + '</option>').join('')}</select></label></div>` : '';
+        return `<div data-guide-list data-room="${escape(roomId || '')}" data-place="${escape(place)}">${filters}<p class="provider-service-intro">${type === 'guide' ? 'Compare guides by destination, language, and rate.' : 'You bring the people. Find someone to bring the occasion together.'} Send your plan for a personal quote.</p>
+            <div class="provider-service-grid">${matches.map((provider, index) => `<article class="provider-service-card">
+            <div class="provider-service-cover">${previewImage(provider.photos[0], provider.name)}<span class="provider-service-badge">${type === 'guide' ? 'Local guide' : 'Event planner'}</span></div>
+            <div><span class="provider-eyebrow">${type === 'guide' ? `${provider.workspace.profile.experience || 5} years exploring together` : ['Thoughtful details', 'Big moments, beautifully planned', 'Your people. Your style.'][index % 3]}</span>
+            <h3>${escape(provider.name)}</h3><p>${escape(provider.workspace.service?.scope)}</p>
+            ${type === 'guide' ? '<div class="guide-place-list">' + providers.guidePlaces(provider)
+                .filter(entry => !chosenPlace || entry.name.toLocaleLowerCase() === chosenPlace.toLocaleLowerCase()).map(guidePlaceSummary).join('') +
+                '</div><p class="guide-languages">' + escape((provider.workspace.profile.languages || []).join(' · ')) + '</p>' + guideWhatsApp(provider) : providerFacts(provider)}
+            ${type === 'guide' ? '' : `<div class="provider-price">${escape(provider.workspace.service?.pricing)}</div>`}
+            <span class="provider-availability"><i></i>Accepting group requests</span>
+            <button class="provider-open" type="button" data-provider-open="${escape(provider.id)}" data-provider-room="${escape(roomId || '')}" data-provider-place="${escape(place)}">Meet your ${type === 'guide' ? 'guide' : 'planner'} ↗</button>
+            ${canContact(provider) && !provider.workspace.inquiries?.some(entry => entry.roomId === roomId && entry.status !== 'Declined') ? `<button type="button" class="btn s" data-provider-request="${escape(provider.id)}" data-provider-room="${escape(roomId || '')}" data-provider-place="${escape(place)}">${type === 'guide' ? 'Share our trip' : 'Share our occasion'} →</button>` : ''}
+            <div class="provider-request-status" data-provider-status-id="${escape(provider.id)}" data-provider-status-room="${escape(roomId || '')}" role="status">${requestStatus(provider.id, roomId)}</div></div></article>`).join('') || '<p>No guides list this place and language yet. Try another language or continue without a guide.</p>'}</div></div>`;
+    }
+
+    function requestStatus(id, roomId) {
+        if (!roomId) return '';
+        const provider = providers.getProvider(id);
+        const request = provider?.workspace.inquiries.find(request => request.roomId === roomId);
+        if (!request) return '';
+        const reply = request.replies?.at(-1);
+        return `<p class="reservation-status-title"><b>${request.plan?.intent === 'brief' ? (request.quote ? 'Offer received · ' + request.quote.total + ' JD total' : 'Event request sent · Awaiting offer') : request.status === 'Confirmed' ? (provider.type === 'guide' ? '✓ Guide confirmed' : provider.type === 'events' ? '✓ Event reserved' : '✓ Reserved · ' + request.size + ' seats confirmed') : request.status === 'Declined' ? 'Request declined' : 'Request sent · ' + (request.status === 'New' ? 'Awaiting reply' : escape(request.status))}</b></p>${reply ? `<p>Provider reply: ${escape(reply)}</p>` : (request.status === 'Confirmed' ? '<p>Your reservation is confirmed with the provider.</p>' : '<p>Waiting for provider confirmation.</p>')}`;
+    }
+
+    function refreshRequestStatuses() {
+        for (const button of document.querySelectorAll('[data-provider-request]')) {
+            const request = providers.getProvider(button.dataset.providerRequest)?.workspace.inquiries?.find(entry => entry.roomId === button.dataset.providerRoom);
+            if (request && request.status !== 'Declined') {
+                const existingStatus = [...button.parentElement.querySelectorAll('[data-provider-status-id]')].find(status =>
+                    status.dataset.providerStatusId === button.dataset.providerRequest && status.dataset.providerStatusRoom === button.dataset.providerRoom);
+                if (existingStatus) { button.remove(); continue; }
+                const status = document.createElement('div');
+                status.className = 'provider-reservation-state';
+                status.dataset.providerStatusId = button.dataset.providerRequest;
+                status.dataset.providerStatusRoom = button.dataset.providerRoom;
+                status.setAttribute('role', 'status');
+                button.replaceWith(status);
+            }
+        }
+        for (const status of document.querySelectorAll('[data-provider-status-id]')) {
+            status.innerHTML = requestStatus(status.dataset.providerStatusId, status.dataset.providerStatusRoom);
+        }
+    }
+
+    function preferenceTabs(room, preference, content, primaryLabel = 'Your preferences') {
+        const type = serviceType(room, preference);
+        if (!type) return content;
+        const label = type === 'guide' ? 'Tour guides' : 'Event planners';
+        return `<div class="provider-context-tabs" role="tablist" aria-label="Planning options">
+            <button type="button" role="tab" id="planningPreferencesTab" aria-controls="planningPreferences" aria-selected="true" data-provider-planning-tab="planningPreferences">${escape(primaryLabel)}</button>
+            <button type="button" role="tab" id="planningServicesTab" aria-controls="planningServices" aria-selected="false" tabindex="-1" data-provider-planning-tab="planningServices">${label} <span>${providers.available(type).length}</span></button></div>
+            <section id="planningPreferences" role="tabpanel" aria-labelledby="planningPreferencesTab">${content}</section>
+            <section id="planningServices" role="tabpanel" aria-labelledby="planningServicesTab" hidden><h2>${label} for your group</h2>${serviceCards(type, room.id)}</section>`;
+    }
+
+    function planServices(room) {
+        const type = serviceType(room);
+        if (!type) return '';
+        return `<section class="provider-plan-services"><details><summary><span class="provider-service-symbol" aria-hidden="true">${type === 'guide' ? '✦' : '★'}</span><span><small>THE PLAN IS YOURS. THE DETAILS CAN BE SHARED.</small><b>${type === 'guide' ? 'Good places. Even better with a local.' : 'Make the moment feel like you.'}</b><em>${type === 'guide' ? 'Compare local guides for your trip' : 'Find a planner for your celebration'} · ${providers.available(type).length} to meet</em></span><span class="provider-summary-action">${type === 'guide' ? 'Explore guides' : 'Meet planners'} ↓</span></summary><div class="provider-services-expanded">${serviceCards(type, room.id)}</div></details></section>`;
+    }
+
+    function serviceDiscoveryButton(room) {
+        const type = serviceType(room);
+        if (!type) return '';
+        return `<button class="provider-open provider-hero-service" type="button" data-provider-services>${type === 'guide' ? 'Explore local guides' : 'Meet event planners'} · ${providers.available(type).length} →</button>`;
+    }
+
+    function showRequest(id, button, roomId) {
+        const provider = providers.getProvider(id);
+        if (!providers.isPublic(provider) || !canContact(provider)) return;
+        const room = window.GatherPlanContext.get();
+        const session = room.recommendations?.[room.winner]?.session || null;
+        const selectedPlace = provider.type === 'guide' ? button?.dataset.providerPlace || destinationName || '' : '';
+        requestPlan = window.GatherPlanContext?.snapshot(provider, session, selectedPlace);
+        if (requestPlan && provider.type === 'guide') {
+            requestPlan.language = guideLanguageFilter;
+            const place = String(requestPlan.place || '').trim().toLocaleLowerCase();
+            requestPlan.guidedPlace = providers.guidePlaces(provider).find(entry => entry.name.trim().toLocaleLowerCase() === place);
+        }
+        const rememberedFocus = returnFocus;
+        closeDialog();
+        returnFocus = button?.isConnected ? button : rememberedFocus;
+        currentRoomId = requestPlan?.roomId || roomId || currentRoomId;
+        const dialog = document.createElement('dialog');
+        dialog.className = 'provider-dialog provider-request-dialog';
+        dialog.setAttribute('aria-labelledby', 'providerRequestTitle');
+        const plan = requestPlan;
+        dialog.innerHTML = `<header class="provider-dialog-heading"><div><span class="provider-eyebrow">${provider.type === 'guide' ? 'Your trip, with local insight' : provider.type === 'events' ? 'Your occasion, thoughtfully planned' : 'Group reservation'}</span><h2 id="providerRequestTitle">${escape(provider.name)}</h2></div><button class="provider-close" type="button" data-provider-close aria-label="Close request">×</button></header>
+            ${!plan ? `<div class="provider-plan-brief"><h3>Start with your group’s plan</h3><p>Create a Gather or open your room first. Your date, group size and preferences will travel with your request.</p><a class="btn" href="/pages/create/create.html?type=${provider.type === 'guide' ? 'tourism' : provider.type === 'events' || provider.planType === 'other' ? 'other' : provider.type}">Plan it with friends →</a></div>` : `
+            <form data-provider-request-form="${escape(id)}">
+            <div class="provider-plan-brief"><span class="provider-eyebrow">Your reservation details</span><h3>${escape(plan.name)}</h3>
+                <dl><div><dt>${provider.type === 'guide' ? 'Route / destination' : 'Place'}</dt><dd>${escape(plan.place)}</dd></div><div><dt>When</dt><dd>${escape(plan.date || 'Date to agree')} · ${escape(plan.time)}</dd></div><div><dt>Your group</dt><dd>${plan.size} ${plan.size === 1 ? 'person' : 'people'} · ${escape(plan.occasion)}</dd></div><div><dt>Group budget</dt><dd>${plan.budget} JD total · ${plan.perPersonBudget} JD each</dd></div></dl>
+                ${plan.offer ? `<p class="provider-request-note"><b>Chosen offer: ${plan.offer.total} JD total</b><br>${escape(plan.offer.scope)}</p>` : ''}
+                ${session && (plan.originalDate !== plan.date || plan.originalTime !== plan.time) ? `<p class="provider-session-difference">This session is on ${escape(plan.date)} at ${escape(plan.time)}. Your plan is ${escape(plan.originalDate)} at ${escape(plan.originalTime)}. Sending requests this session; it does not change your group’s plan.</p>` : ''}
+            </div>
+            <input type="hidden" name="name" value="${escape(plan.contactName)}"><input type="hidden" name="occasion" value="${escape(plan.occasion)}">
+            ${provider.type === 'guide' ? `<div class="provider-request-fields"><label>Requested date<input type="date" name="date" value="${escape(plan.date)}" required></label><label>Requested time<input type="time" name="time" value="${escape(plan.time)}" required></label></div>
+                ${plan.guidedPlace ? `<p class="provider-request-note">${escape(providers.guideRate(plan.guidedPlace))}${plan.guidedPlace.offer ? ' · ' + escape(plan.guidedPlace.offer) : ''}</p>` : ''}` : `<input type="hidden" name="date" value="${escape(plan.date)}">`}
+            <input type="hidden" name="size" value="${plan.size}"><input type="hidden" name="budget" value="${plan.budget}">
+            <div class="provider-request-fields"><label class="provider-wide-field">Anything the provider should know? <small>Optional</small><textarea name="note" rows="3" maxlength="2000" placeholder="Accessibility, setup, arrival details…"></textarea></label></div>
+            <p class="provider-request-note">${escape(plan.contactName)} is sending this plan to the provider’s prototype inbox. They will confirm availability and a quote. A request is not a confirmed booking; no payment is taken.</p>
+            <p data-provider-request-error role="alert"></p><button class="btn" type="submit">${provider.type === 'guide' ? 'Send guide request' : 'Reserve'} →</button></form>`}`;
+        openDialog(dialog);
+    }
+
+    function eventOffersView(room, items) {
+        const all = providers.available('events');
+        const submitted = all.filter(provider => provider.workspace.inquiries?.some(request =>
+            request.roomId === room.id && request.quote && request.status !== 'Declined')).length;
+        return `<div class="page wrap event-offers-page"><a class="chip" href="/pages/room/room.html?room=${encodeURIComponent(room.id)}">← ${escape(room.name)}</a>
+            <h1 class="mt24" style="font-size:clamp(2rem,4vw,3.4rem)">${items.length ? 'Your best offers so far.' : 'Your request is out.'}</h1>
+            <p class="mut mt16">${escape(room.occasion)} · ${escape(room.startDate)} · ${room.totalBudget} JD total budget</p>
+            <div class="event-offer-progress mt24"><span>${submitted} offer${submitted === 1 ? '' : 's'} received · sent to ${room.managersRequested ?? all.length} event managers</span><button class="provider-open" type="button" data-act="eventrefresh">Check for offers ↻</button></div>
+            <p class="sm mut mt16">Only submitted prices appear here. The automatic shortlist puts offers within your budget first, then compares total price. Up to three make the shortlist.</p>
+            ${items.length ? '<div class="event-offer-grid mt32">' + items.map((item, index) => '<article class="card event-offer-card"><span class="chip sm lil">#' + (index + 1) + ' · ' + (item.estimatedSpend <= room.totalBudget ? 'Within budget' : 'Above budget') + '</span><h2>' + escape(item.name) + '</h2><p class="event-offer-price">' + item.estimatedSpend + ' <span>JD total</span></p><p>' + escape(item.why[0]) + '</p><p class="sm mut">Available for ' + escape(room.startDate) + '</p>' + detailsButton(item) + '</article>').join('') + '</div><div class="row g16 w mt32"><button class="btn" data-act="openvote" data-r="' + escape(room.id) + '">Vote on ' + (items.length === 1 ? 'this offer' : 'these offers') + ' →</button><a class="provider-open" href="/pages/messages/messages.html?room=' + encodeURIComponent(room.id) + '">Offers & replies →</a></div>' :
+            '<div class="card mt32"><h2>Waiting for event managers</h2><p class="mut mt16">Each manager can review your event and submit a total price with the services included. Your first offer will appear here when they reply.</p><a class="provider-open mt24" href="/pages/messages/messages.html?room=' + encodeURIComponent(room.id) + '">View sent requests →</a></div>'}</div>`;
+    }
+
+    function matchingFallback(room, items) {
+        const url = '/pages/preferences/preferences.html?room='+encodeURIComponent(room.id);
+        return `<div class="page wrap"><a class="chip" href="/pages/room/room.html?room=${encodeURIComponent(room.id)}">← ${escape(room.name)}</a><h1 class="mt24" style="font-size:clamp(3rem,7vw,6rem)">${items.length ? 'Options that fit.' : 'Let’s open up the options.'}</h1><p class="mut mt16">${items.length ? 'Available sessions, ranked by how closely they match your group. Lower matches show what differs.' : 'No open session fits every limit. Adjust a date, time, setting or budget—we won’t suggest unavailable places.'}</p><div class="grid g2 mt32">${items.map(item=>`<article class="vcard"><div class="bd"><h3>${escape(item.name)}</h3><p class="sm mut mt16">${escape(item.area)} · ${escape(item.price)}</p><p class="chip sm mint mt16">${escape(item.session?.date || '')} · ${escape(item.session?.time || '')}</p>${detailsButton(item)}</div></article>`).join('')}</div><div class="row g16 w mt32"><a class="btn w" href="${url}">Adjust preferences</a>${items.length ? '<button class="btn" data-act="openvote">Start voting →</button>' : ''}</div></div>`;
+    }
+
+    /* ---------- EVENTS ---------- */
+    document.addEventListener('click', event => {
+        const discover = event.target.closest('[data-provider-services]');
+        if (discover) {
+            const section = document.querySelector('.provider-plan-services');
+            section.querySelector('details').open = true;
+            section.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+        }
+        const plan = event.target.closest('[data-provider-plan]');
+        if (plan) {
+            event.preventDefault();
+            const provider = providers.getProvider(plan.dataset.providerPlan);
+            const type = provider.destination ? 'tourism' : provider.planType || provider.type;
+            const url = new URL('/pages/create/create.html?type=' + encodeURIComponent(type), location.href);
+            if (window.GatherMotion) GatherMotion.navigate(url.href);
+            else location.href = url.href;
+        }
+        const open = event.target.closest('[data-provider-open]');
+        if (open) { event.preventDefault(); showDetails(open.dataset.providerOpen, open, open.dataset.providerRoom); }
+        const switchTab = event.target.closest('[data-provider-switch]');
+        if (switchTab) {
+            const target = switchTab.closest('dialog').querySelector('[data-provider-detail-tab=' + switchTab.dataset.providerSwitch + ']');
+            target.click(); target.focus({ preventScroll: true });
+            target.closest('dialog').scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        const tab = event.target.closest('[data-provider-detail-tab]');
+        if (tab) selectDetailTab(tab);
+        const planningTab = event.target.closest('[data-provider-planning-tab]');
+        if (planningTab) {
+            for (const other of document.querySelectorAll('[data-provider-planning-tab]')) {
+                other.setAttribute('aria-selected', String(other === planningTab)); other.tabIndex = other === planningTab ? 0 : -1;
+                document.getElementById(other.dataset.providerPlanningTab).hidden = other !== planningTab;
+            }
+        }
+        const request = event.target.closest('[data-provider-request]');
+        if (request) showRequest(request.dataset.providerRequest, request, request.dataset.providerRoom);
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && document.querySelector('.provider-dialog[open]')) {
+            event.preventDefault(); closeDialog(); return;
+        }
+        if (event.target.matches('.ph[data-provider-open]') && ['Enter',' '].includes(event.key)) {
+            event.preventDefault(); event.target.click(); return;
+        }
+        const tab = event.target.closest('[role="tab"]');
+        if (!tab || !tab.closest('.provider-detail-tabs,.provider-context-tabs') || !['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+        event.preventDefault();
+        const tabs = [...tab.parentElement.querySelectorAll('[role="tab"]')];
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (tabs.indexOf(tab) + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+        tabs[next].click(); tabs[next].focus();
+    });
+    document.addEventListener('change', event => {
+        if (!event.target.matches('[data-guide-place],[data-guide-language]')) return;
+        if (event.target.matches('[data-guide-place]')) guidePlaceFilter = event.target.value;
+        else guideLanguageFilter = event.target.value;
+        const container = event.target.closest('[data-guide-list]');
+        const holder = document.createElement('div');
+        holder.innerHTML = serviceCards('guide', container.dataset.room, container.dataset.place);
+        container.replaceWith(holder.firstElementChild);
+    });
+    document.addEventListener('input', event => { if (event.target.matches('[data-provider-menu-search]')) renderMenu(); });
+    document.addEventListener('change', event => { if (event.target.matches('[data-provider-menu-category]')) renderMenu(); });
+    document.addEventListener('submit', event => {
+        const form = event.target.closest('[data-provider-request-form]');
+        if (!form) return;
+        event.preventDefault();
+        if (!form.reportValidity()) return;
+        try {
+            const values = Object.fromEntries(new FormData(form));
+            const plan = values.time ? {...requestPlan, date: values.date, time: values.time} : requestPlan;
+            const request = providers.sendRequest(form.dataset.providerRequestForm, values, currentRoomId, plan);
+            refreshRequestStatuses();
+            document.dispatchEvent(new CustomEvent('gather:request-sent', {detail:request}));
+            form.innerHTML = `<div class="provider-request-success" role="status"><span>✓</span><h3>Reservation sent</h3><p>Your plan is in ${escape(providers.getProvider(form.dataset.providerRequestForm).name)}’s inbox.</p><p><a class="btn w" href="/pages/messages/messages.html?room=${encodeURIComponent(currentRoomId)}">Open plan conversation →</a></p><button class="btn" type="button" data-provider-close>Done</button></div>`;
+            form.querySelector('button').focus();
+        } catch (error) { form.querySelector('[data-provider-request-error]').textContent = error.message; }
+    });
+    window.addEventListener('gather:providers-changed', refreshRequestStatuses);
+    window.addEventListener('storage', event => {
+        if (event.key === providers.STORAGE_KEY) { closeDialog(); refreshRequestStatuses(); connectPublicCards(); }
+    });
+    function connectPublicCards() {
+        if (!['home','town'].includes(document.body.dataset.page)) return;
+        for (let card of document.querySelectorAll('.disc')) {
+            const name = card.querySelector('h4')?.textContent.trim();
+            const provider = name && providers.getProvider(name);
+            if (!provider) continue;
+            card.removeAttribute('data-go');
+            // Separate viewing a place from starting a plan; avoid buttons inside a card link.
+            if (card.tagName === 'A') {
+                const article = document.createElement('article');
+                for (const attribute of card.attributes) {
+                    if (!['href','data-start-gather'].includes(attribute.name)) article.setAttribute(attribute.name, attribute.value);
+                }
+                article.innerHTML = card.innerHTML;
+                card.replaceWith(article); card = article;
+                const plan = document.createElement('button');
+                plan.type = 'button'; plan.className = 'btn s mt16'; plan.textContent = 'Plan it with friends';
+                plan.dataset.providerPlan = provider.id; card.querySelector('.bd')?.append(plan);
+            }
+            for (const plan of card.querySelectorAll('[data-go^="create"]')) {
+                plan.removeAttribute('data-go'); plan.dataset.providerPlan = provider.id;
+            }
+            const picture = card.querySelector('.ph');
+            const cover = provider.photos.find(photo => photo.cover) || provider.photos[0];
+            if (picture) {
+                const attributes = document.createElement('div');
+                attributes.innerHTML = '<div ' + imageAttributes(provider) + '></div>';
+                for (const attribute of attributes.firstChild.attributes) picture.setAttribute(attribute.name, attribute.value);
+                let image = picture.querySelector('img');
+                if (!image && cover?.url) {
+                    image = document.createElement('img');
+                    image.alt = provider.name; image.loading = 'lazy';
+                    image.addEventListener('load', () => image.classList.add('ok'));
+                    picture.classList.remove('local'); picture.append(image);
+                }
+                if (image && cover?.url) image.src = cover.url;
+            }
+        }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', connectPublicCards);
+    else connectPublicCards();
+    window.GatherProviderUI = { detailsButton, imageAttributes, preferenceTabs, planServices, serviceCards, showDetails, matchingFallback, eventOffersView, canContact, reservationButton, serviceDiscoveryButton, connectPublicCards };
+})();

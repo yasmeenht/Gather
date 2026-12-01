@@ -1,0 +1,179 @@
+@{
+    ViewData["Title"] = "Plan together, decide together | Gather";
+    ViewData["BodyAttributes"] = "data-page=\"home\"";
+}
+@section Head {
+    <link rel="stylesheet" href="~/assets/public/public.css" asp-append-version="true">
+    <script src="~/assets/public/public.js" asp-append-version="true" defer></script>
+    <script src="~/pages/home/home-story.js" asp-append-version="true" defer></script>
+    <script src="~/pages/home/home.js" asp-append-version="true" defer></script>
+    <link rel="stylesheet" href="~/assets/providers.css" asp-append-version="true">
+    <script src="~/assets/providers-data.js" asp-append-version="true" defer></script>
+    <script src="~/assets/providers-store.js" asp-append-version="true" defer></script>
+    <script src="~/assets/plan-context.js" asp-append-version="true" defer></script>
+<script src="~/assets/providers-ui.js" asp-append-version="true" defer></script>
+<script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
+}
+
+    <main id="app">
+    @await Html.PartialAsync("_PublicNavbar")
+    
+<div class="page flush">
+ <section class="hero story pxc" id="story">
+ <div class="stick" id="stick">
+  <div class="grain"></div>
+    <div class="sun"></div>
+  <div class="wide" id="htext" style="position:relative">
+   <div class="hand rv" style="font-size:2rem;color:var(--but);rotate:-4deg;margin:0 0 34px;position:relative;z-index:5">six friends · four opinions · one Friday night</div>
+   <h1 class="rv" style="--i:1">Good places are<em>better together.<svg viewBox="0 0 360 16" preserveAspectRatio="none"><path d="M3 11C70 3 140 15 205 7s100-2 152 2" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg></em></h1>
+   <p class="lead rv" style="--i:2">Gather collects everyone’s availability, budget and taste, then turns “we should go somewhere” into a plan the whole group actually voted for.</p>
+   <div class="ctas rv" style="--i:3"><a class="btn y l" href="#/register">Start a Gather <svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="btn o l" href="#/" data-scroll="how">See how it works</a></div>
+   <p class="note rv" style="--i:4"><span class="stack sm"><span class="av c1 " title="Omar Khalil" style="--i:0">OK</span><span class="av c4 " title="Rana Saeed" style="--i:1">RS</span><span class="av c3 " title="Dana Fares" style="--i:2">DF</span><span class="av c2 " title="Yousef Amin" style="--i:3">YA</span></span><span>Free for groups · no card needed</span></p>
+  </div>
+  <div class="stg" id="stg">
+   <div class="wcap" id="wcap"></div>
+
+   <div class="fx amb" id="a-hike" data-d="1">
+    <div class="fi" style="--i:0;--fr:-5deg">
+    <div style="width:150px">
+    <div class="polaroid " style="">
+    <div class="ph  " style="--g1:#ffc080;--g2:#d85a3a;">
+   <div class="art"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="270" cy="150" r="46" fill="#fff" opacity=".85"/><path d="M0 190c60-30 110-14 170-4s150-34 230-8v122H0z" fill="#000" opacity=".16"/><path d="M0 230c80-26 140-8 210-2s130-20 190-6v78H0z" fill="#000" opacity=".26"/><g fill="#000" opacity=".3"><rect x="60" y="214" width="14" height="22"/><rect x="80" y="206" width="12" height="30"/><rect x="250" y="220" width="16" height="20"/></g></svg></div>
+   <img src="https://images.unsplash.com/photo-1619133958778-69d3150a1ae6?auto=format&fit=crop&w=300&q=70" alt="" loading="lazy" onload="this.classList.add('ok')" onerror="this.remove()"></div><span class="cp">Wadi Rum, sunset</span></div></div></div></div>
+   <div class="fx amb" id="a-mezze" data-d="1">
+    <div class="fi" style="--i:2;--fr:4deg">
+    <div style="width:140px">
+    <div class="polaroid " style="">
+    <div class="ph  " style="--g1:#ffd08a;--g2:#e07a2a;">
+   <div class="art"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="140" cy="150" r="82" fill="#fff" opacity=".55"/><circle cx="140" cy="150" r="58" fill="#000" opacity=".12"/><circle cx="118" cy="140" r="14" fill="#fff" opacity=".6"/><circle cx="160" cy="162" r="18" fill="#fff" opacity=".45"/><circle cx="290" cy="100" r="46" fill="#fff" opacity=".5"/><circle cx="290" cy="100" r="28" fill="#000" opacity=".13"/><circle cx="300" cy="230" r="38" fill="#fff" opacity=".4"/><rect x="236" y="196" width="10" height="80" rx="5" fill="#fff" opacity=".6" transform="rotate(20 241 236)"/></svg></div>
+   <img src="https://images.unsplash.com/photo-1542528180-0c79567c66de?auto=format&fit=crop&w=300&q=70" alt="" loading="lazy" onload="this.classList.add('ok')" onerror="this.remove()"></div><span class="cp">mezze night</span></div></div></div></div>
+
+   <div class="phone" id="phone">
+    <div class="pbody">
+    <div class="pscreen">
+    <div class="island"></div>
+    <div class="sbar"><span>6:42</span><span class="r"><b>5G</b><span style="width:1.7em;height:.85em;border:1.5px solid #fff;border-radius:.28em;position:relative;display:inline-block"><i style="position:absolute;inset:1.5px;right:28%;background:#fff;border-radius:1px"></i></span></span></div>
+    <div class="pl chatl" id="chatl">
+     <div class="hd"><span class="stack sm"><span class="av c1 " title="Omar Khalil" style="--i:0">OK</span><span class="av c4 " title="Rana Saeed" style="--i:1">RS</span><span class="av c3 " title="Dana Fares" style="--i:2">DF</span><span class="av c2 " title="Yousef Amin" style="--i:3">YA</span></span>
+    <div><b>Friday?? 🍕</b><small id="wst">6 friends</small></div><span class="un" id="wun">0</span></div>
+     <div class="wb" id="wb">
+    <div class="ws" id="ws"></div>
+    <div class="scanb" id="scanb"></div></div>
+     <div class="inbar">
+    <div class="fld">Message</div>
+    <div class="mic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></div></div>
+    </div>
+    <div class="pl gui" id="gui">
+     <div class="gh"><span class="mark"><i></i><i></i><i></i></span><b>Gather</b><span class="chip">Friday dinner</span></div>
+     <div class="gb">
+      <div class="gc">
+    <div class="ph local"></div>
+    <div class="shade"></div><span class="gm" id="gm">94% match</span>
+    <div class="ov"><small>Top pick for all 6</small><b>Sufra Terrace</b><small>Rainbow St · Levantine · 12–20 JD</small></div></div>
+      <div class="gv2">
+    <div class="row"><b class="d" style="font-size:1em">Votes</b><span class="xs"><span id="gvc">0</span> of 6</span></div>
+    <div class="bar"><i id="gvb"></i></div>
+    <div class="row" style="margin-top:.7em;justify-content:flex-start"><span class="stack sm" id="gav"><span class="av c1 sm pend" title="Omar Khalil" style="--i:0">OK</span><span class="av c4 sm pend" title="Rana Saeed" style="--i:1">RS</span><span class="av c3 sm pend" title="Dana Fares" style="--i:2">DF</span><span class="av c2 sm pend" title="Yousef Amin" style="--i:3">YA</span><span class="av c5 sm pend" title="Tarek Nabil" style="--i:4">TN</span><span class="av c0 sm pend" title="Lina Haddad" style="--i:5">LH</span></span></div></div>
+      <div class="glock" id="glock"><span id="glt">Lock the plan</span></div>
+     </div>
+    </div>
+    <div class="pglass"></div>
+   </div></div></div>
+
+   <div class="fx" id="f-cafe">
+    <div class="fi" style="--i:0">
+    <div class="fu">
+    <div class="pcard no">
+    <div class="ph" style="position:relative">
+    <div class="ph  " style="--g1:#e8d5b8;--g2:#a07040;position:absolute;inset:0;border-radius:0">
+   <div class="art"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><ellipse cx="140" cy="200" rx="70" ry="14" fill="#000" opacity=".15"/><path d="M80 130h120v50a60 60 0 0 1-120 0z" fill="#fff" opacity=".75"/><path d="M200 146h22a18 18 0 0 1 0 36h-26" stroke="#fff" stroke-width="10" fill="none" opacity=".7"/><path d="M110 108c-10-18 10-24 0-42M150 108c-10-18 10-24 0-42M180 108c-10-18 10-24 0-42" stroke="#fff" stroke-width="5" fill="none" opacity=".6" stroke-linecap="round"/><circle cx="310" cy="210" r="46" fill="#fff" opacity=".35"/></svg></div>
+   <img src="https://images.unsplash.com/photo-1710880694444-970aaf7e7f97?auto=format&fit=crop&w=200&q=70" alt="" loading="lazy" onload="this.classList.add('ok')" onerror="this.remove()"></div></div>
+    <div><b>Café Nour</b><small>…again?</small></div></div><span class="x-badge">✕</span></div>
+    <div class="mi c"><big>☕</big>again?<span class="x-badge">✕</span></div></div></div>
+   <div class="fx" id="f-act">
+    <div class="fi" style="--i:1">
+    <div class="fu">
+    <div class="actc"><span class="cap">tonight could be…</span>
+    <div class="r"><span>🍕</span>Pizza</div>
+    <div class="r"><span>🎳</span>Bowling</div>
+    <div class="r"><span>🥾</span>A hike</div></div></div>
+    <div class="mi l"><big>🍕🎳</big>or a hike?</div></div></div>
+   <div class="fx" id="f-cal">
+    <div class="fi" style="--i:2">
+    <div class="fu">
+    <div class="calc">
+    <div class="t">FRIDAY</div>
+    <div class="b"><b>6 PM</b><span class="xs mut">earliest, sorry</span>
+    <div class="g"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></div></div></div>
+    <div class="mi y"><big>📅</big>Fri 6 PM</div></div></div>
+   <div class="fx" id="f-bud">
+    <div class="fi" style="--i:3">
+    <div class="fu"><span class="sticker btag" style="background:var(--but);color:var(--ink);--r:-4deg;font-size:18px;padding:11px 18px">💸 20 JD max</span></div>
+    <div class="mi y"><big>💸</big>20 JD</div></div></div>
+   <div class="fx" id="f-poll">
+    <div class="fi" style="--i:4">
+    <div class="fu">
+    <div class="pollc"><b>Poll: Friday?</b>
+    <div class="o">
+    <div>Terrace<i><s></s></i></div>
+    <div>Bowling<i><s></s></i></div>
+    <div>Hike<i><s></s></i></div></div></div></div>
+    <div class="mi"><big>📊</big>1 · 1 · 1</div></div></div>
+   <div class="fx" id="f-quiet">
+    <div class="fi" style="--i:5">
+    <div class="fu"><span class="chip mint" style="font-size:16px;padding:11px 18px;box-shadow:0 14px 30px #0e163040">🌿 quiet + outside</span></div>
+    <div class="mi m"><big>🌿</big>quiet</div></div></div>
+
+   <div class="bd" id="b-badge">
+    <div class="fi" style="--i:0">
+    <div class="matchbadge">
+    <div><b id="mb">0%</b><small>GROUP MATCH</small></div></div></div></div>
+   <div class="bd join" id="b-join">
+    <div class="fi" style="--i:1">
+    <div class="jp"><span class="stack sm"><span class="av c1 " title="Omar Khalil" style="--i:0">OK</span><span class="av c4 " title="Rana Saeed" style="--i:1">RS</span><span class="av c3 " title="Dana Fares" style="--i:2">DF</span><span class="av c2 " title="Yousef Amin" style="--i:3">YA</span><span class="av c5 " title="Tarek Nabil" style="--i:4">TN</span><span class="av c0 " title="Lina Haddad" style="--i:5">LH</span></span><b id="jn">6 friends joined</b></div></div></div>
+   <div class="bd" id="b-vote">
+    <div class="fi" style="--i:2">
+    <div class="votebox">
+    <div class="row sp"><b class="d" style="font-size:16px">Voting</b><span class="xs"><span id="vc">0</span> of 6</span></div>
+    <div class="bar"><i id="vbar"></i></div>
+    <div class="row" style="margin-top:10px"><span class="stack sm" id="vav"><span class="av c1 sm pend" title="Omar Khalil" style="--i:0">OK</span><span class="av c4 sm pend" title="Rana Saeed" style="--i:1">RS</span><span class="av c3 sm pend" title="Dana Fares" style="--i:2">DF</span><span class="av c2 sm pend" title="Yousef Amin" style="--i:3">YA</span><span class="av c5 sm pend" title="Tarek Nabil" style="--i:4">TN</span><span class="av c0 sm pend" title="Lina Haddad" style="--i:5">LH</span></span></div></div></div></div>
+   <div class="bd" id="b-hike">
+    <div class="fi" style="--i:0;--fr:-6deg">
+    <div style="width:150px">
+    <div class="polaroid " style="">
+    <div class="ph  " style="--g1:#ffc080;--g2:#d85a3a;">
+   <div class="art"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="270" cy="150" r="46" fill="#fff" opacity=".85"/><path d="M0 190c60-30 110-14 170-4s150-34 230-8v122H0z" fill="#000" opacity=".16"/><path d="M0 230c80-26 140-8 210-2s130-20 190-6v78H0z" fill="#000" opacity=".26"/><g fill="#000" opacity=".3"><rect x="60" y="214" width="14" height="22"/><rect x="80" y="206" width="12" height="30"/><rect x="250" y="220" width="16" height="20"/></g></svg></div>
+   <img src="https://images.unsplash.com/photo-1619133958778-69d3150a1ae6?auto=format&fit=crop&w=300&q=70" alt="" loading="lazy" onload="this.classList.add('ok')" onerror="this.remove()"></div><span class="cp">Wadi Rum, sunset</span></div></div></div></div>
+   <div class="bd" id="b-mezze">
+    <div class="fi" style="--i:2;--fr:4deg">
+    <div style="width:150px">
+    <div class="polaroid " style="">
+    <div class="ph  " style="--g1:#ffd08a;--g2:#e07a2a;">
+   <div class="art"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="140" cy="150" r="82" fill="#fff" opacity=".55"/><circle cx="140" cy="150" r="58" fill="#000" opacity=".12"/><circle cx="118" cy="140" r="14" fill="#fff" opacity=".6"/><circle cx="160" cy="162" r="18" fill="#fff" opacity=".45"/><circle cx="290" cy="100" r="46" fill="#fff" opacity=".5"/><circle cx="290" cy="100" r="28" fill="#000" opacity=".13"/><circle cx="300" cy="230" r="38" fill="#fff" opacity=".4"/><rect x="236" y="196" width="10" height="80" rx="5" fill="#fff" opacity=".6" transform="rotate(20 241 236)"/></svg></div>
+   <img src="https://images.unsplash.com/photo-1542528180-0c79567c66de?auto=format&fit=crop&w=300&q=70" alt="" loading="lazy" onload="this.classList.add('ok')" onerror="this.remove()"></div><span class="cp">mezze night</span></div></div></div></div>
+   <div class="bd" id="b-bowl">
+    <div class="fi" style="--i:3;--fr:-4deg">
+    <div style="width:138px">
+    <div class="polaroid " style="">
+    <div class="ph  " style="--g1:#ffb0d8;--g2:#c83a8a;">
+   <div class="art"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="#fff" opacity=".8"><rect x="230" y="70" width="26" height="70" rx="13"/><rect x="270" y="90" width="26" height="70" rx="13"/><rect x="310" y="70" width="26" height="70" rx="13"/><rect x="250" y="120" width="26" height="70" rx="13"/><rect x="290" y="120" width="26" height="70" rx="13"/></g><circle cx="120" cy="190" r="56" fill="#000" opacity=".4"/><g fill="#fff" opacity=".6"><circle cx="106" cy="170" r="6"/><circle cx="126" cy="166" r="6"/><circle cx="116" cy="184" r="6"/></g><path d="M0 260h400" stroke="#fff" stroke-width="6" opacity=".4"/></svg></div>
+   <img src="https://images.unsplash.com/photo-1538511059256-46e76f13f071?auto=format&fit=crop&w=300&q=70" alt="" loading="lazy" onload="this.classList.add('ok')" onerror="this.remove()"></div><span class="cp">strike!</span></div></div></div></div>
+   <div class="bd" id="b-wadi">
+    <div class="fi" style="--i:1;--fr:3deg">
+    <div class="pcard">
+    <div class="ph" style="--g1:#ffd8a8;--g2:#c8703a">
+    <div class="ph  " style="--g1:#ffd8a8;--g2:#c8703a;position:absolute;inset:0;border-radius:0">
+   <div class="art"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="90" cy="90" r="34" fill="#fff" opacity=".7"/><path d="M-10 250c80-70 150-30 220-10s140-40 200-10v80H-10z" fill="#000" opacity=".18"/><path d="M-10 290c90-40 160-10 240 0s120-20 180 0v30H-10z" fill="#000" opacity=".3"/><path d="M230 250v-70c0-30 50-30 50 0v70z" fill="#000" opacity=".25"/></svg></div>
+   <img src="https://images.unsplash.com/photo-1672656026234-250302c8672c?auto=format&fit=crop&w=200&q=70" alt="" loading="lazy" onload="this.classList.add('ok')" onerror="this.remove()"></div></div>
+    <div><b>Wadi Rum night</b><small>12 going · 2 Nov</small></div></div></div></div>
+   <div class="bd cta" id="b-cta"><a class="btn y l" href="#/register" style="pointer-events:auto">Start a Gather <svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+   <div class="stampw" id="b-stamp"><span class="stamp lock">PLAN LOCKED <svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></div>
+  </div>
+  <div class="shint" id="shint"><span>scroll to watch it unfold <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg></span></div>
+  <div class="sprog"><i id="sprog"></i></div>
+ </div>
+ </section>
+<partial name="_HomeSections" />
+</div>
+    </main>
+<partial name="_HomeTemplates" />

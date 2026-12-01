@@ -1,0 +1,5 @@
+/* settings uses the shared Gather admin components. */
+.adm main { min-width: 0; }
+
+/* Give native color pickers a visible swatch inside Gather inputs. */
+.adm input[type='color'].in { height: 56px; padding: 8px; cursor: pointer; }

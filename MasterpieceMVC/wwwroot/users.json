@@ -1,0 +1,72 @@
+{
+    "schemaVersion": 1,
+    "currentUserId": "me",
+    "users": [
+        {
+            "id": "me",
+            "name": "Lina Haddad",
+            "c": 0,
+            "email": "lina@example.com",
+            "status": "active",
+            "contact": false
+        },
+        {
+            "id": "omar",
+            "name": "Omar Khalil",
+            "c": 1,
+            "email": "omar@example.com",
+            "status": "active"
+        },
+        {
+            "id": "rana",
+            "name": "Rana Saeed",
+            "c": 4,
+            "email": "rana@example.com",
+            "status": "active"
+        },
+        {
+            "id": "dana",
+            "name": "Dana Fares",
+            "c": 3,
+            "email": "dana@example.com",
+            "status": "active"
+        },
+        {
+            "id": "mariam",
+            "name": "Mariam Odeh",
+            "c": 1,
+            "email": "mariam@example.com",
+            "status": "active"
+        },
+        {
+            "id": "yousef",
+            "name": "Yousef Amin",
+            "c": 2,
+            "email": "yousef@example.com",
+            "status": "active"
+        },
+        {
+            "id": "tarek",
+            "name": "Tarek Nabil",
+            "c": 5,
+            "email": "tarek@example.com",
+            "status": "active"
+        },
+        {
+            "id": "sara",
+            "name": "Sara Nimri",
+            "c": 3,
+            "email": "sara@example.com",
+            "status": "active",
+            "contact": false
+        },
+        {
+            "id": "yasmeen",
+            "name": "Yasmeen Tahboub",
+            "c": 4,
+            "email": "yasmeen@example.com",
+            "status": "active",
+            "contact": false
+        }
+    ]
+}

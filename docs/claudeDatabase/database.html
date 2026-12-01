@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Gather database design</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="database.css">
+  <script src="database-data.js" defer></script>
+  <script src="database.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <h1>Gather database</h1>
+    <p id="summary"></p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Database views">
+    <button type="button" role="tab" id="tab-er" aria-controls="panel-er" aria-selected="true">ER diagram</button>
+    <button type="button" role="tab" id="tab-schema" aria-controls="panel-schema" aria-selected="false" tabindex="-1">Schema diagram</button>
+    <button type="button" role="tab" id="tab-tables" aria-controls="panel-tables" aria-selected="false" tabindex="-1">Tables</button>
+    <button type="button" role="tab" id="tab-sql" aria-controls="panel-sql" aria-selected="false" tabindex="-1">SQL script</button>
+    <button type="button" role="tab" id="tab-rules" aria-controls="panel-rules" aria-selected="false" tabindex="-1">Rules</button>
+  </div>
+
+  <main id="main" tabindex="-1">
+    <section role="tabpanel" id="panel-er" class="panel" aria-labelledby="tab-er" data-diagram="er"></section>
+    <section role="tabpanel" id="panel-schema" class="panel" aria-labelledby="tab-schema" data-diagram="schema" hidden></section>
+
+    <section role="tabpanel" id="panel-tables" class="panel page" aria-labelledby="tab-tables" tabindex="0" hidden>
+      <nav id="tableIndex" class="index" aria-label="Jump to a table"></nav>
+      <div id="tableCards"></div>
+    </section>
+
+    <section role="tabpanel" id="panel-sql" class="panel page" aria-labelledby="tab-sql" tabindex="0" hidden>
+      <div class="bar">
+        <p class="muted">SQL Server script, generated from the same data as the diagrams. It creates every table and adds the system reference lists. Nothing else starts with rows.</p>
+        <span class="spacer"></span>
+        <span id="sqlStatus" class="status" role="status"></span>
+        <button type="button" id="copySql">Copy</button>
+        <button type="button" id="downloadSql">Download</button>
+      </div>
+      <pre class="code" tabindex="0" aria-label="SQL script"><code id="sqlText"></code></pre>
+    </section>
+
+    <section role="tabpanel" id="panel-rules" class="panel page" aria-labelledby="tab-rules" tabindex="0" hidden></section>
+  </main>
+
+  <template id="diagramTemplate">
+    <div class="bar">
+      <label class="check"><input type="checkbox" data-hub checked> <span data-hub-label></span></label>
+      <span class="count" data-count></span>
+      <label class="check"><input type="checkbox" data-names> Relationship names</label>
+      <span class="spacer"></span>
+      <span class="zoom" role="group" aria-label="Zoom">
+        <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+        <output data-scale aria-label="Zoom level"></output>
+        <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+        <button type="button" data-zoom="fit">Fit</button>
+      </span>
+    </div>
+    <ul class="legend" data-legend aria-label="Table groups"></ul>
+    <p class="info" data-info role="status"></p>
+    <div class="canvas" data-canvas></div>
+    <ul class="notation" data-notation aria-label="Line endings"></ul>
+  </template>
+
+  <noscript><p class="page">This page draws everything with JavaScript. Please turn it on.</p></noscript>
+</body>
+</html>

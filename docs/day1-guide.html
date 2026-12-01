@@ -1,0 +1,1015 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gather · Day 1 guide: Safe start and real accounts</title>
+<style>
+:root{
+  --bg:#faf7f2; --paper:#fff; --ink:#1f1d1a; --mut:#6b665e; --line:#e7e1d6;
+  --sun:#e8743b; --sun-soft:#fdeee5; --plum:#5b3a73; --plum-soft:#f1eaf6;
+  --teal:#1f7a6d; --teal-soft:#e3f3ef; --gold:#b7860b; --gold-soft:#fbf3dc;
+  --red:#b23a3a; --red-soft:#fbe9e9; --code:#1e1b24; --codeink:#efe9f7;
+  --r:14px; --mono:ui-monospace,SFMono-Regular,Consolas,"Cascadia Code",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--plum)}
+code{font-family:var(--mono);font-size:.88em;background:#f1ece3;padding:1px 6px;border-radius:6px}
+.layout{display:grid;grid-template-columns:280px 1fr;min-height:100vh}
+aside{position:sticky;top:0;height:100vh;overflow:auto;background:#1f1a26;color:#e9e3f1;padding:22px 16px}
+aside .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;margin-bottom:4px}
+aside .brand i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sun);margin-right:2px}
+aside .sub{color:#a99fb8;font-size:13px;margin-bottom:16px}
+.meter{height:8px;background:#3a3145;border-radius:99px;overflow:hidden}
+.meter b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sun),#f3b24c);transition:width .3s}
+.meter-label{font-size:12px;color:#c9bfd8;margin:6px 0 16px}
+aside nav a{display:flex;gap:8px;align-items:center;color:#d9d1e6;text-decoration:none;padding:6px 10px;border-radius:9px;font-size:14px}
+aside nav a:hover,aside nav a.on{background:#352c42;color:#fff}
+aside nav .grp{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#8f84a0;margin:14px 10px 4px}
+aside nav .dot{width:8px;height:8px;border-radius:50%;background:#544a61;flex:none}
+aside nav a.done .dot{background:#5fd1a8}
+.menu-btn{display:none}
+main{padding:36px clamp(16px,4vw,56px) 80px;max-width:1060px}
+.hero{background:linear-gradient(135deg,#2b2035,#5b3a73 60%,#e8743b);color:#fff;border-radius:22px;padding:30px 32px;margin-bottom:28px}
+.hero .eyebrow{font-size:13px;letter-spacing:.1em;text-transform:uppercase;opacity:.8}
+.hero h1{margin:6px 0 8px;font-size:clamp(26px,4vw,38px);line-height:1.15}
+.hero p{margin:0;max-width:62ch;opacity:.92}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:4px 12px;font-size:13px}
+section.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:24px 26px;margin:0 0 22px;box-shadow:0 1px 0 rgba(0,0,0,.02)}
+section.card > h2{margin:0 0 4px;font-size:24px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--ink);color:#fff;font-size:15px;flex:none}
+.who{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:99px;padding:3px 10px}
+.who.you{background:var(--sun-soft);color:#a84a1c}
+.who.ai{background:var(--plum-soft);color:var(--plum)}
+.who.test{background:var(--teal-soft);color:var(--teal)}
+.who.learn{background:var(--gold-soft);color:#7d5c06}
+.time{font-size:13px;color:var(--mut);font-weight:400}
+.lead{color:var(--mut);margin:2px 0 14px}
+h3{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:22px 0 8px;display:flex;align-items:center;gap:8px}
+h3::before{content:"";width:14px;height:3px;border-radius:2px;background:var(--sun)}
+h3.db::before{background:var(--teal)} h3.ai::before{background:var(--plum)} h3.know::before{background:var(--gold)} h3.chk::before{background:var(--teal)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.box{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fffdf9}
+.box h4{margin:0 0 6px;font-size:15px}
+.box.before{border-left:4px solid var(--red)} .box.after{border-left:4px solid var(--teal)}
+.note{border-radius:12px;padding:12px 16px;margin:12px 0;font-size:15px}
+.note.warn{background:var(--red-soft);border:1px solid #efc9c9}
+.note.tip{background:var(--teal-soft);border:1px solid #c5e6dd}
+.note.gold{background:var(--gold-soft);border:1px solid #efdfae}
+.note b:first-child{display:block;margin-bottom:2px}
+ul.clean{padding-left:20px;margin:6px 0} ul.clean li{margin:3px 0}
+table.t{width:100%;border-collapse:collapse;font-size:14.5px;margin:6px 0}
+table.t th,table.t td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);background:#f7f3ec}
+table.t td code{white-space:nowrap}
+.codewrap{position:relative;margin:10px 0;border-radius:12px;overflow:hidden;background:var(--code)}
+.codehead{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;background:#2c2735;color:#bdb2cc;font-size:12px;font-family:var(--mono)}
+.codewrap pre{margin:0;padding:14px 16px;overflow:auto;color:var(--codeink);font:13.5px/1.55 var(--mono);tab-size:4}
+.codewrap pre .c{color:#8f86a0;font-style:italic}
+.codewrap pre .k{color:#f5a97f}
+.codewrap pre .s{color:#a6e3a1}
+.codewrap pre .add{background:rgba(95,209,168,.13);display:inline-block;width:100%}
+.copy{background:#433b50;color:#fff;border:0;border-radius:7px;padding:3px 10px;font-size:12px;cursor:pointer}
+.copy:hover{background:var(--sun)}
+.prompt .codehead{background:#4a2f60;color:#efe2fb}
+.prompt pre{background:#2b1f36;white-space:pre-wrap}
+details{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0;background:#fffdf9}
+details summary{cursor:pointer;font-weight:600}
+details[open] summary{margin-bottom:8px}
+.checks{list-style:none;padding:0;margin:8px 0}
+.checks li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px}
+.checks li:hover{background:#f7f3ec}
+.checks input{width:18px;height:18px;margin-top:3px;accent-color:var(--teal);flex:none}
+.checks li.done span{color:var(--mut);text-decoration:line-through}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:10px 0}
+.flow .st{flex:1 1 140px;background:#fffdf9;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px}
+.flow .st b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--plum);margin-bottom:3px}
+.flow .st.db{border-color:#bfe2d9;background:var(--teal-soft)} .flow .st.db b{color:var(--teal)}
+.flow .ar{align-self:center;color:var(--sun);font-weight:700}
+.erd{width:100%;height:auto;background:#fffdf9;border:1px solid var(--line);border-radius:12px}
+.erd .tb rect.h{fill:#1f1a26} .erd .tb rect.b{fill:#fff;stroke:#d8d0c3}
+.erd .tb text{font:12px var(--mono);fill:#2a2530} .erd .tb text.t{fill:#fff;font-weight:700;font-size:13px}
+.erd .tb text.pk{fill:#a84a1c;font-weight:700} .erd .tb text.fk{fill:var(--teal);font-weight:700} .erd .tb text.hl{fill:var(--plum);font-weight:700}
+.erd .tb.later rect.h{fill:#8b8197} .erd .tb.later rect.b{stroke-dasharray:4 3}
+.erd line,.erd path{stroke:#9b8fae;stroke-width:1.6;fill:none}
+.erd .lbl{font:11px system-ui;fill:#6b665e}
+.erd .card{font:12px system-ui;font-weight:700;fill:var(--sun)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin:8px 0}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+.term{display:grid;grid-template-columns:170px 1fr;gap:4px 16px;font-size:15px}
+.term dt{font-weight:700} .term dd{margin:0 0 8px;color:#3b372f}
+.tag{font-size:11px;font-weight:700;border-radius:6px;padding:1px 7px;background:#efe9df;color:#5e574b;text-transform:uppercase;letter-spacing:.04em}
+.tag.new{background:var(--teal-soft);color:var(--teal)} .tag.mod{background:var(--gold-soft);color:#7d5c06} .tag.del{background:var(--red-soft);color:var(--red)}
+.foot{color:var(--mut);font-size:13px;text-align:center;margin-top:30px}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  aside{position:fixed;inset:0 auto 0 0;width:280px;z-index:20;transform:translateX(-100%);transition:transform .25s}
+  aside.open{transform:none}
+  .menu-btn{display:block;position:fixed;right:14px;bottom:14px;z-index:30;background:var(--ink);color:#fff;border:0;border-radius:99px;padding:10px 16px;font-weight:600}
+  .grid2{grid-template-columns:1fr}
+  .term{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media print{aside,.menu-btn,.copy{display:none}.layout{display:block}section.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside id="side">
+  <div class="brand"><span><i></i><i></i><i></i></span>Gather · Day 1</div>
+  <div class="sub">Safe start and real accounts</div>
+  <div class="meter"><b id="meterBar"></b></div>
+  <div class="meter-label" id="meterLabel">0 of 0 checked</div>
+  <nav id="toc">
+    <div class="grp">Understand</div>
+    <a href="#overview"><span class="dot"></span>Today in one picture</a>
+    <a href="#before"><span class="dot"></span>Before you start</a>
+    <a href="#learn"><span class="dot"></span>Learn: 8 ideas (20 min)</a>
+    <a href="#database"><span class="dot"></span>Today's database</a>
+    <div class="grp">Build</div>
+    <a href="#s1"><span class="dot"></span>1 · Safety net: build + Git</a>
+    <a href="#s2"><span class="dot"></span>2 · Exercise 1: injected query</a>
+    <a href="#s3"><span class="dot"></span>3 · AI: Identity on auth pages</a>
+    <a href="#s4"><span class="dot"></span>4 · Exercise 3: RegisterViewModel</a>
+    <a href="#s5"><span class="dot"></span>5 · Exercise 2: Login POST</a>
+    <a href="#s6"><span class="dot"></span>6 · Admin account + Status</a>
+    <a href="#s7"><span class="dot"></span>7 · AI: protect pages</a>
+    <a href="#s8"><span class="dot"></span>8 · Remove the first fake data</a>
+    <div class="grp">Finish</div>
+    <a href="#test"><span class="dot"></span>Test: done when</a>
+    <a href="#wrap"><span class="dot"></span>Wrap: review + commit</a>
+    <a href="#stuck"><span class="dot"></span>If you get stuck</a>
+    <a href="#files"><span class="dot"></span>File map</a>
+    <a href="#glossary"><span class="dot"></span>Glossary</a>
+  </nav>
+</aside>
+<button class="menu-btn" id="menuBtn" aria-controls="side" aria-expanded="false">Steps</button>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">Foundation · Day 1 of 10</div>
+  <h1>Safe start and real accounts</h1>
+  <p>By tonight your project is under Git, and register → verify → log in → log out → reset password work for real, on your own designed pages, saved in SQL Server. Pages for members need a login, and admin pages need the Admin role.</p>
+  <div class="chips"><span class="chip">Learn 20 min</span><span class="chip">Build 155 min</span><span class="chip">Test 50 min</span><span class="chip">Wrap 15 min</span><span class="chip">You type: Exercises 1, 2, 3</span><span class="chip">No migration today</span></div>
+</header>
+
+<!-- ============ OVERVIEW ============ -->
+<section class="card" id="overview">
+  <h2>Today in one picture</h2>
+  <p class="lead">Your pages exist, and Identity is switched on. They just aren't connected yet. Today joins them.</p>
+  <div class="grid2">
+    <div class="box before"><h4>Right now</h4>
+      <ul class="clean">
+        <li><code>login.js</code> calls <code>preventDefault()</code> and just goes to the dashboard. <b>Any password works.</b></li>
+        <li>The forms have no <code>method="post"</code> and no <code>name</code> on inputs, so nothing reaches the server.</li>
+        <li>Verify accepts only the fake code <code>482915</code>. It's even pre-filled in the boxes.</li>
+        <li><code>AccountController</code> has only GET actions.</li>
+        <li>No controller has <code>[Authorize]</code>, so anyone can open <code>/pages/admin/users/users.html</code>.</li>
+        <li>The navbar always shows <code>YT</code>, and the dashboard says "Good evening, Yasmeen."</li>
+        <li>No <code>.git</code> folder, so there's no undo.</li>
+      </ul></div>
+    <div class="box after"><h4>Tonight</h4>
+      <ul class="clean">
+        <li>Each form does a normal POST to the <b>same URL</b> it was opened on, with an antiforgery token.</li>
+        <li>Register creates a row in <code>users</code> with a <b>password hash</b>.</li>
+        <li>A real 6-digit code is "emailed" to a file in <code>App_Data/mail</code>.</li>
+        <li>Login sets a signed cookie. Five wrong passwords lock the account.</li>
+        <li>Member pages redirect to login, and admin pages need the Admin role.</li>
+        <li>The navbar and dashboard show the real name.</li>
+        <li>Git has your first commits.</li>
+      </ul></div>
+  </div>
+
+  <h3>How a login travels (after today)</h3>
+  <div class="flow">
+    <div class="st"><b>Browser</b>Your login form posts email, password and the hidden antiforgery token</div><span class="ar">→</span>
+    <div class="st"><b>AccountController</b><code>[HttpPost] Login(LoginViewModel)</code>. Checks <code>ModelState</code></div><span class="ar">→</span>
+    <div class="st"><b>SignInManager</b><code>PasswordSignInAsync(...)</code> hashes the password and compares</div><span class="ar">→</span>
+    <div class="st db"><b>users table</b>Reads <code>password_hash</code>. Updates <code>access_failed_count</code> / <code>lockout_end</code></div><span class="ar">→</span>
+    <div class="st"><b>Response</b>Sets the <code>.AspNetCore.Identity.Application</code> cookie and redirects to the dashboard</div>
+  </div>
+  <h3>How a registration travels</h3>
+  <div class="flow">
+    <div class="st"><b>Register POST</b><code>RegisterViewModel</code> validated</div><span class="ar">→</span>
+    <div class="st db"><b>UserManager.CreateAsync</b>New <code>users</code> row, <code>email_confirmed = 0</code></div><span class="ar">→</span>
+    <div class="st"><b>6-digit code</b>Identity makes it; <code>FileEmailSender</code> writes it to <code>App_Data/mail</code></div><span class="ar">→</span>
+    <div class="st db"><b>Verify POST</b><code>ConfirmEmailAsync</code> → <code>email_confirmed = 1</code>. Waiting room invitations get attached</div><span class="ar">→</span>
+    <div class="st"><b>Signed in</b>Redirect to dashboard (or <code>create</code> if <code>?next=create</code>)</div>
+  </div>
+</section>
+
+<!-- ============ BEFORE ============ -->
+<section class="card" id="before">
+  <h2>Before you start <span class="who learn">5 min</span></h2>
+  <p class="lead">Quick checks, so nothing blocks you halfway through.</p>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="pre-vs"><span>Visual Studio opens <code>Masterpiece-MVC.sln</code> and builds with <b>0 errors</b>.</span></li>
+    <li><input type="checkbox" data-k="pre-git"><span><code>git --version</code> prints a version in a terminal. If not, install Git for Windows.</span></li>
+    <li><input type="checkbox" data-k="pre-db"><span>In VS: <i>View → SQL Server Object Explorer → (localdb)\MSSQLLocalDB → Databases → Gather</i> exists and has the <code>users</code> table.</span></li>
+    <li><input type="checkbox" data-k="pre-ef"><span>In the solution folder, run <code>dotnet tool restore</code> once. Your <code>dotnet-tools.json</code> brings <code>dotnet ef</code>.</span></li>
+    <li><input type="checkbox" data-k="pre-run"><span>The app runs at <code>http://localhost:5224</code> (from <code>launchSettings.json</code>, in <b>Development</b>).</span></li>
+  </ul>
+  <div class="note gold"><b>How to read each step below</b>The sections are: <b>Current code</b> (what's there now), <b>What to add</b>, <b>Ask AI</b> (copy-ready prompt), <b>Database</b> (tables touched), <b>Know this</b> (what examiners and bugs will test) and <b>Check</b> (tick when true). Your ticks are saved in this browser.</div>
+</section>
+
+<!-- ============ LEARN ============ -->
+<section class="card" id="learn">
+  <h2>Learn: 8 ideas you'll use today <span class="who learn">20 min</span></h2>
+  <p class="lead">Read once. Come back to it when a word in a step confuses you.</p>
+  <dl class="term">
+    <dt>ASP.NET Core Identity</dt><dd>Microsoft's ready-made account library. It hashes passwords, signs users in, makes email codes and reset tokens, counts failed logins and stores roles. You call it, and it does the security work.</dd>
+    <dt>UserManager&lt;ApplicationUser&gt;</dt><dd>Manages <b>accounts</b>: <code>CreateAsync</code>, <code>FindByEmailAsync</code>, <code>GenerateEmailConfirmationTokenAsync</code>, <code>ConfirmEmailAsync</code>, <code>GeneratePasswordResetTokenAsync</code>, <code>ResetPasswordAsync</code>, <code>AddToRoleAsync</code>.</dd>
+    <dt>SignInManager&lt;ApplicationUser&gt;</dt><dd>Manages <b>sessions</b>: <code>PasswordSignInAsync</code> (check the password, set the cookie), <code>SignInAsync</code> (set the cookie without a password, e.g. right after verify), <code>SignOutAsync</code>.</dd>
+    <dt>The auth cookie</dt><dd>After login, the browser holds a cookie with your user id, name and roles. It's <b>encrypted and signed</b> by the server's Data Protection keys. Change one byte and the server rejects it. That's why nobody can edit it to become Admin.</dd>
+    <dt>Dependency injection (DI)</dt><dd><code>Program.cs</code> registers services (<code>AddDbContext</code>, <code>AddIdentity</code>). A controller asks for them in its <b>constructor</b>, and ASP.NET hands them over. Exercise 1 is your first time doing this.</dd>
+    <dt>ViewModel</dt><dd>A small class that holds exactly what one form sends: <code>LoginViewModel { Email, Password, RememberMe }</code>. You never bind straight to <code>ApplicationUser</code>, or someone could post <code>Status=active</code> or <code>EmailConfirmed=true</code>.</dd>
+    <dt>Antiforgery token</dt><dd>A hidden field the form tag helper adds to every POST form. <code>Program.cs</code> already has <code>AutoValidateAntiforgeryTokenAttribute</code>, so <b>a POST without it gets 400</b>. This stops other sites from submitting forms as your user.</dd>
+    <dt>[Authorize]</dt><dd>An attribute on a controller: "only signed-in users". <code>[Authorize(Roles = AppRoles.Admin)]</code> means "only Admins". A logged-out user is sent to <code>LoginPath</code>, and a logged-in non-admin to <code>AccessDeniedPath</code> (<code>/error/403</code>).</dd>
+    <dt>User secrets</dt><dd>A file outside your project folder for passwords and keys in Development. It's never committed to Git. Today it holds the first admin's email and password.</dd>
+  </dl>
+  <div class="note tip"><b>What Identity does NOT do for you</b>It doesn't know your <code>Status</code> column (active / inactive / suspended), your rooms, or your designed pages. You check <code>Status</code> yourself, room rights come from <code>room_members</code> (Day 2), and you use your own views, not the default Identity UI.</div>
+</section>
+
+<!-- ============ DATABASE ============ -->
+<section class="card" id="database">
+  <h2>Today's database <span class="who test">no migration</span></h2>
+  <p class="lead">Every table you need already exists. Today you only <b>write rows</b>. <code>GatherDbContext</code> inherits <code>IdentityDbContext&lt;ApplicationUser, IdentityRole&lt;int&gt;, int&gt;</code>, which created the Identity tables, renamed to snake_case.</p>
+
+  <svg class="erd" viewBox="0 0 1000 560" role="img" aria-label="Diagram of the Identity tables: users in the centre, linked to cities, user_roles, roles, role_claims, user_claims, user_logins, user_tokens and room_members">
+    <!-- relationship lines -->
+    <line x1="200" y1="75" x2="300" y2="140"/><text class="card" x="206" y="70">1</text><text class="card" x="283" y="135">∞</text><text class="lbl" x="212" y="158">lives in (optional)</text>
+    <line x1="560" y1="70" x2="640" y2="70"/><text class="card" x="566" y="64">1</text><text class="card" x="626" y="64">∞</text>
+    <line x1="810" y1="70" x2="830" y2="70"/><text class="card" x="812" y="64">∞</text><text class="card" x="822" y="86">1</text>
+    <line x1="905" y1="128" x2="905" y2="190"/><text class="card" x="911" y="142">1</text><text class="card" x="911" y="186">∞</text>
+    <line x1="200" y1="232" x2="300" y2="232"/><text class="card" x="206" y="226">∞</text><text class="card" x="286" y="226">1</text>
+    <line x1="200" y1="355" x2="300" y2="300"/><text class="card" x="206" y="350">∞</text><text class="card" x="286" y="300">1</text>
+    <line x1="200" y1="470" x2="320" y2="314"/><text class="card" x="206" y="466">∞</text>
+    <path d="M560 270 C 600 270, 600 360, 640 360" stroke-dasharray="5 4"/><text class="card" x="566" y="264">1</text><text class="card" x="626" y="354">∞</text><text class="lbl" x="566" y="384">is (nullable)</text>
+
+    <!-- users -->
+    <g class="tb"><rect class="h" x="300" y="20" width="260" height="28" rx="6"/><text class="t" x="312" y="39">users  (ApplicationUser)</text>
+      <rect class="b" x="300" y="48" width="260" height="290"/>
+      <text class="pk" x="312" y="68">🔑 id</text>
+      <text x="312" y="86">full_name</text>
+      <text x="312" y="104">handle  <tspan class="lbl">(unique, later)</tspan></text>
+      <text class="hl" x="312" y="122">status  <tspan class="lbl">active|inactive|suspended</tspan></text>
+      <text class="fk" x="312" y="140">city_id  → cities</text>
+      <text class="hl" x="312" y="158">user_name  <tspan class="lbl">= the email</tspan></text>
+      <text class="hl" x="312" y="176">email / normalized_email</text>
+      <text class="hl" x="312" y="194">email_confirmed</text>
+      <text class="hl" x="312" y="212">password_hash</text>
+      <text x="312" y="230">security_stamp</text>
+      <text class="hl" x="312" y="248">access_failed_count</text>
+      <text class="hl" x="312" y="266">lockout_end / lockout_enabled</text>
+      <text x="312" y="284">bio, avatar_url, interests…</text>
+      <text x="312" y="302">push_enabled, email_my_turn…</text>
+      <text x="312" y="320">created_at  <tspan class="lbl">(UTC)</tspan></text>
+    </g>
+    <!-- cities -->
+    <g class="tb"><rect class="h" x="20" y="40" width="180" height="26" rx="6"/><text class="t" x="32" y="58">cities</text>
+      <rect class="b" x="20" y="66" width="180" height="76"/>
+      <text class="pk" x="32" y="86">🔑 id</text><text x="32" y="104">name  <tspan class="lbl">(8 seeded)</tspan></text><text x="32" y="122">region</text></g>
+    <!-- user_tokens -->
+    <g class="tb"><rect class="h" x="20" y="200" width="180" height="26" rx="6"/><text class="t" x="32" y="218">user_tokens</text>
+      <rect class="b" x="20" y="226" width="180" height="58"/>
+      <text class="fk" x="32" y="246">🔑 user_id</text><text x="32" y="264">login_provider, name</text></g>
+    <!-- user_logins -->
+    <g class="tb"><rect class="h" x="20" y="320" width="180" height="26" rx="6"/><text class="t" x="32" y="338">user_logins</text>
+      <rect class="b" x="20" y="346" width="180" height="40"/><text class="fk" x="32" y="368">user_id  <tspan class="lbl">(empty)</tspan></text></g>
+    <!-- user_claims -->
+    <g class="tb"><rect class="h" x="20" y="430" width="180" height="26" rx="6"/><text class="t" x="32" y="448">user_claims</text>
+      <rect class="b" x="20" y="456" width="180" height="40"/><text class="fk" x="32" y="478">user_id  <tspan class="lbl">(empty)</tspan></text></g>
+    <!-- user_roles -->
+    <g class="tb"><rect class="h" x="640" y="40" width="170" height="26" rx="6"/><text class="t" x="652" y="58">user_roles</text>
+      <rect class="b" x="640" y="66" width="170" height="58"/>
+      <text class="fk" x="652" y="86">🔑 user_id → users</text><text class="fk" x="652" y="104">🔑 role_id → roles</text></g>
+    <!-- roles -->
+    <g class="tb"><rect class="h" x="830" y="40" width="150" height="26" rx="6"/><text class="t" x="842" y="58">roles</text>
+      <rect class="b" x="830" y="66" width="150" height="62"/>
+      <text class="pk" x="842" y="86">🔑 id = 1</text><text class="hl" x="842" y="104">name = Admin</text><text class="lbl" x="842" y="120">only seeded role</text></g>
+    <!-- role_claims -->
+    <g class="tb"><rect class="h" x="830" y="190" width="150" height="26" rx="6"/><text class="t" x="842" y="208">role_claims</text>
+      <rect class="b" x="830" y="216" width="150" height="40"/><text class="fk" x="842" y="238">role_id  <tspan class="lbl">(empty)</tspan></text></g>
+    <!-- room_members (later) -->
+    <g class="tb later"><rect class="h" x="640" y="330" width="220" height="26" rx="6"/><text class="t" x="652" y="348">room_members  (Day 2)</text>
+      <rect class="b" x="640" y="356" width="220" height="94"/>
+      <text class="pk" x="652" y="376">🔑 id</text><text class="fk" x="652" y="394">user_id → users  (null)</text><text class="hl" x="652" y="412">email  (invite by email)</text><text x="652" y="430">status: invited|joined…</text></g>
+    <text class="lbl" x="640" y="480">Touched today only by "attach invitations after verify":</text>
+    <text class="lbl" x="640" y="496">set user_id where email matches and user_id is null.</text>
+    <text class="lbl" x="20" y="540">Purple = columns you'll see change today · Teal = foreign key · Dashed = a later day's table</text>
+  </svg>
+
+  <h3 class="db">What each table holds, and what changes today</h3>
+  <table class="t">
+    <tr><th>Table</th><th>Holds</th><th>After today</th></tr>
+    <tr><td><code>users</code></td><td>Every account: members, partner owners, admins. Identity columns plus your own (<code>full_name</code>, <code>status</code>…).</td><td>Your test users plus 1 admin. <code>password_hash</code> filled, <code>email_confirmed</code> 0 → 1 after verify.</td></tr>
+    <tr><td><code>roles</code></td><td>Seeded with one row: <code>Admin</code> (id 1). A partner is <b>not</b> a role: it's a user who owns a <code>partners</code> row.</td><td>Unchanged.</td></tr>
+    <tr><td><code>user_roles</code></td><td>Join table: which user has which role (many-to-many).</td><td>One row: (your admin's id, 1).</td></tr>
+    <tr><td><code>user_tokens</code></td><td>Stored tokens. Email codes and reset links are <b>signed</b> by Identity and need no row.</td><td>Probably still empty.</td></tr>
+    <tr><td><code>user_claims</code>, <code>user_logins</code>, <code>role_claims</code></td><td>Extra facts and external logins (Google…). Not used by Gather.</td><td>Empty.</td></tr>
+    <tr><td><code>cities</code></td><td>8 seeded cities. Exercise 1 counts them.</td><td>Unchanged (read only).</td></tr>
+    <tr><td><code>room_members</code></td><td>Day 2's table. An invitation can exist with only an <code>email</code> before the person has an account.</td><td>Only if a waiting invitation matches a newly verified email.</td></tr>
+  </table>
+
+  <h3 class="know">Know this about the users table</h3>
+  <ul class="clean">
+    <li><b><code>user_name</code> is the email.</b> Identity signs in by <i>user name</i>, so Gather stores the email there. <code>handle</code> is the separate public username, chosen later on the profile page.</li>
+    <li><b><code>normalized_email</code> is unique</b>, so a second account with the same email fails at the database too. <code>RequireUniqueEmail = true</code> in <code>Program.cs</code> catches it first with a friendly error.</li>
+    <li><b><code>status</code> has a CHECK constraint</b> (<code>CK_users_status</code>) allowing only <code>active</code>, <code>inactive</code> or <code>suspended</code>. Default <code>'active'</code>.</li>
+    <li><b><code>security_stamp</code></b> changes when the password changes. Identity uses it to end old sessions.</li>
+    <li><b>Dates are UTC</b> (<code>SYSUTCDATETIME()</code>). Show Amman time on pages, never store it.</li>
+  </ul>
+  <details><summary>Useful SQL for today (run in VS: right-click Gather → New Query)</summary>
+<script type="text/plain" class="code" data-lang="SQL">-- Who exists, and are they verified?
+SELECT id, full_name, email, user_name, email_confirmed, status,
+       LEFT(password_hash, 15) + '…' AS hash_start,
+       access_failed_count, lockout_end, created_at
+FROM users;
+
+-- Who is an Admin?
+SELECT u.email, r.name AS role
+FROM user_roles ur
+JOIN users u ON u.id = ur.user_id
+JOIN roles r ON r.id = ur.role_id;
+
+-- Exercise 1 numbers (should be 8 and 54)
+SELECT (SELECT COUNT(*) FROM cities) AS cities, (SELECT COUNT(*) FROM tags) AS tags;</script>
+  </details>
+</section>
+
+<!-- ============ STEP 1 ============ -->
+<section class="card" id="s1">
+  <h2><span class="num">1</span>Safety net: build, screenshots, Git <span class="who you">You write</span> <span class="time">≈ 20 min</span></h2>
+  <p class="lead">Git is your undo button. Every step after this is reversible.</p>
+
+  <h3>Current code</h3>
+  <p>The solution folder has <code>.vs/</code>, <code>MasterpieceMVC/bin/</code> and <code>obj/</code>, which are build output and must <b>not</b> go into Git. There's no <code>.git</code> folder and no <code>.gitignore</code> yet.</p>
+
+  <h3>What to do</h3>
+  <p><b>a) Screenshots before any change.</b> Day 9 compares against these. Open each page, press F12, use the device toolbar at <b>375 px</b> and <b>1440 px</b>, and save the screenshots to <code>docs/screenshots/day1-before/</code>:</p>
+  <ul class="clean"><li>/pages/login/login.html · register · verify · forgot · reset</li><li>/pages/dashboard/dashboard.html (navbar with "YT")</li></ul>
+  <p><b>b) Git.</b> In a terminal in <code>C:\Users\user\Desktop\Masterpiece-MVC</code>:</p>
+<script type="text/plain" class="code" data-lang="PowerShell">dotnet build                          # must say 0 Error(s)
+git init
+dotnet new gitignore                  # standard .NET ignore list (bin, obj, .vs …)
+Add-Content .gitignore "`n# Gather: development emails`nMasterpieceMVC/App_Data/mail/"
+git add .
+git status                            # check: no bin/, obj/ or .vs/ in the list
+git commit -m "Base: controllers, views, code-first database (51 tables)"</script>
+  <div class="note tip"><b>Rhythm for the rest of the day</b>Commit after <i>every</i> step that works: <code>git add . ; git commit -m "Exercise 1: dev health"</code>. If AI breaks something, <code>git restore .</code> takes you back to the last commit.</div>
+
+  <h3 class="db">Database</h3><p>None.</p>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s1-shots"><span>Before-screenshots saved at 375 px and 1440 px.</span></li>
+    <li><input type="checkbox" data-k="s1-gitignore"><span><code>git status</code> showed no <code>bin/</code>, <code>obj/</code> or <code>.vs/</code>.</span></li>
+    <li><input type="checkbox" data-k="s1-commit"><span><code>git log</code> shows your first commit.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 2 ============ -->
+<section class="card" id="s2">
+  <h2><span class="num">2</span>Exercise 1: your first injected query <span class="who you">You write</span> <span class="time">≈ 15 min</span></h2>
+  <p class="lead">Learn dependency injection, EF Core and async on something tiny before the big AI step.</p>
+
+  <h3>Spec (from the roadmap)</h3>
+  <ul class="clean">
+    <li>Inject <code>GatherDbContext</code> into <code>HomeController</code>.</li>
+    <li>Action <code>/dev/health</code>, <b>Development only</b>, shows the number of cities and tags (8 and 54).</li>
+    <li>Use <code>async</code> and <code>CountAsync</code>.</li>
+  </ul>
+
+  <h3>Current code: <code>Controllers/HomeController.cs</code></h3>
+<script type="text/plain" class="code" data-lang="C#">public class HomeController : Controller
+{
+    [HttpGet("/", Order = 0)]
+    [HttpGet("/index.html", Order = 1)]
+    [HttpGet("/pages/home/home.html", Order = 2)]
+    public IActionResult Index() => View();
+    // … Classic, How, Features, Town — all just return View()
+}</script>
+  <p>No constructor and no fields: it doesn't use the database yet.</p>
+
+  <h3>What to add (skeleton: you fill the TODOs)</h3>
+<script type="text/plain" class="code" data-lang="C#">using MasterpieceMVC.Data;
+using Microsoft.EntityFrameworkCore;
+
+public class HomeController : Controller
+{
+    private readonly GatherDbContext _db;
+    private readonly IWebHostEnvironment _env;
+
+    // TODO: a constructor that receives both and stores them in the fields
+
+    [HttpGet("/dev/health")]
+    public async Task<IActionResult> Health()
+    {
+        // TODO 1: if not Development → return NotFound();
+        // TODO 2: count cities with CountAsync (await!)
+        // TODO 3: count tags the same way
+        // TODO 4: return Content($"cities: {…}, tags: {…}");
+    }
+
+    // … existing actions unchanged
+}</script>
+  <details><summary>Reveal a reference answer (try first, at least 10 minutes)</summary>
+<script type="text/plain" class="code" data-lang="C#">public HomeController(GatherDbContext db, IWebHostEnvironment env)
+{
+    _db = db;
+    _env = env;
+}
+
+[HttpGet("/dev/health")]
+public async Task<IActionResult> Health()
+{
+    if (!_env.IsDevelopment()) return NotFound();
+
+    var cities = await _db.Cities.CountAsync();
+    var tags = await _db.Tags.CountAsync();
+
+    return Content($"cities: {cities}, tags: {tags}");
+}</script>
+  </details>
+
+  <h3 class="db">Database</h3>
+  <p>Reads <code>cities</code> (8 seeded rows) and <code>tags</code> (54). EF turns <code>CountAsync()</code> into <code>SELECT COUNT(*) FROM [cities]</code>.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>Why a constructor?</b> ASP.NET creates a new controller for each request and passes in what it asks for. <code>GatherDbContext</code> is "scoped": one per request, then disposed.</li>
+    <li><b>Why async?</b> While SQL Server works, the thread goes back to serve other requests. Forgetting <code>await</code> gives you a <code>Task</code> instead of a number.</li>
+    <li><b>Why Development only?</b> Diagnostic pages leak information. <code>NotFound()</code> hides that the route exists in production.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s2-run"><span><code>http://localhost:5224/dev/health</code> shows <code>cities: 8, tags: 54</code>.</span></li>
+    <li><input type="checkbox" data-k="s2-review"><span>Asked AI to review it, can explain each line, and committed.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 3 ============ -->
+<section class="card" id="s3">
+  <h2><span class="num">3</span>Identity on your auth pages <span class="who ai">AI drafts</span> <span class="time">≈ 60 min incl. reading</span></h2>
+  <p class="lead">This is the big step. AI connects Register, Verify, Forgot and Reset to Identity <b>on your existing views</b>, and leaves the Login POST and RegisterViewModel for you.</p>
+
+  <h3>Current code: what the AI must change</h3>
+  <table class="t">
+    <tr><th>File</th><th>Now</th><th>Must become</th></tr>
+    <tr><td><code>Controllers/AccountController.cs</code></td><td>5 GET actions on <code>/pages/…/….html</code> URLs. No constructor.</td><td>Injects <code>UserManager</code>, <code>SignInManager</code> and an email sender. Adds <code>[HttpPost]</code> on the <b>same URLs</b> plus a POST-only Logout.</td></tr>
+    <tr><td><code>Views/Account/Register.cshtml</code></td><td><code>&lt;form id="registerForm"&gt;</code>, no <code>method</code>, inputs without <code>name</code>, <code>minlength="4"</code></td><td><code>method="post"</code>, <code>@model RegisterViewModel</code>, <code>asp-for</code> on inputs (keep the ids!), <code>minlength="8"</code></td></tr>
+    <tr><td><code>Views/Account/Verify.cshtml</code></td><td>6 boxes (<code>data-otp</code>) pre-filled 4-8-2-9-1-5</td><td>Empty boxes plus one hidden <code>Code</code> input that <code>verify.js</code> fills from the 6 boxes before submit</td></tr>
+    <tr><td><code>Views/Account/Forgot.cshtml</code>, <code>Reset.cshtml</code></td><td>Pre-filled <code>lina@@example.com</code>, previews only</td><td>Real POSTs. Reset carries the email + token in hidden fields</td></tr>
+    <tr><td><code>pages/register/register.js</code></td><td><code>event.preventDefault()</code> then go to verify</td><td>Only checks "passwords match" visually. <b>Lets a valid form submit.</b></td></tr>
+    <tr><td><code>pages/verify/verify.js</code></td><td><code>demoVerificationCode = '482915'</code></td><td>Joins the 6 digits into the hidden field and submits. No code in JS.</td></tr>
+    <tr><td><code>Program.cs</code></td><td><code>AddIdentity</code> + cookie paths already set</td><td>+ 6-digit email code provider, lockout settings, email sender, Status check, admin seeder call</td></tr>
+  </table>
+
+  <h3>What the AI should add</h3>
+  <table class="t">
+    <tr><th>File</th><th></th><th>Purpose</th></tr>
+    <tr><td><code>ViewModels/Account/LoginViewModel.cs</code></td><td><span class="tag new">new</span></td><td>Email, Password, RememberMe (you may write the attributes)</td></tr>
+    <tr><td><code>ViewModels/Account/RegisterViewModel.cs</code></td><td><span class="tag new">new</span></td><td><b>Properties only, no attributes</b>. Exercise 3 is yours</td></tr>
+    <tr><td><code>ViewModels/Account/VerifyViewModel.cs</code>, <code>ForgotViewModel.cs</code>, <code>ResetViewModel.cs</code></td><td><span class="tag new">new</span></td><td>One per form</td></tr>
+    <tr><td><code>Services/FileEmailSender.cs</code></td><td><span class="tag new">new</span></td><td>Writes each email to <code>App_Data/mail/</code> in Development</td></tr>
+    <tr><td><code>Services/CurrentUser.cs</code></td><td><span class="tag new">new</span></td><td>Small helper: current user id and name</td></tr>
+    <tr><td><code>Data/AdminSeeder.cs</code></td><td><span class="tag new">new</span></td><td>Creates one admin from user-secrets if none exists</td></tr>
+  </table>
+
+  <h3 class="ai">Ask AI: copy this whole prompt</h3>
+  <p>This is the roadmap's prompt with <b>one adjustment</b> in the last line: the AI creates RegisterViewModel's <i>properties</i>, so the project compiles while you write the validation in Exercise 3.</p>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Identity on my auth pages">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+TASK
+Connect Register, Verify, Forgot and Reset to ASP.NET Core Identity on the existing views. AddIdentity<ApplicationUser, IdentityRole<int>>, RequireConfirmedEmail and the cookie paths are already in Program.cs. Keep the illustrated crew, OTP boxes and all animations.
+- Normal form POST with ViewModels, asp-for and validation messages in the existing error element. Scripts keep visual behaviour only and must not call preventDefault on a valid form.
+- Registration sets FullName, Email and UserName (same as email), creates an unconfirmed user and sends a 6-digit code (TokenOptions.DefaultEmailProvider). Verify confirms it, with attempt limits.
+- Forgot always gives the same answer. Reset uses Identity's token.
+- After verification, attach any room_members invitation with the same email.
+- FileEmailSender writes to App_Data/mail in Development (git-ignored).
+- Url.IsLocalUrl for return URLs; keep next=create working. Logout is POST only.
+- A user whose Status is not "active" cannot sign in, and an open session ends.
+- AdminSeeder: one admin from user-secrets, only if none exists.
+Leave the Login POST and RegisterViewModel validation to me: for Login give me the signature and an empty body only; for RegisterViewModel create the class with FullName, Email, Password and ConfirmPassword properties but NO validation attributes.</script>
+
+  <h3>What good output looks like (so you can judge it)</h3>
+<script type="text/plain" class="code" data-lang="C# · Program.cs additions (roughly)">builder.Services.AddIdentity<ApplicationUser, IdentityRole<int>>(options =>
+    {
+        // … your existing options …
+        options.Tokens.EmailConfirmationTokenProvider = TokenOptions.DefaultEmailProvider; // 6 digits
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+    })
+    .AddEntityFrameworkStores<GatherDbContext>()
+    .AddDefaultTokenProviders();
+
+builder.Services.AddTransient<IEmailSender, FileEmailSender>();   // name may differ
+
+// after app is built:
+await AdminSeeder.SeedAsync(app.Services);                        // only creates if none exists</script>
+<script type="text/plain" class="code" data-lang="Razor · Register form (the idea)">@model MasterpieceMVC.ViewModels.Account.RegisterViewModel
+…
+<form data-form="register" class="mt24" id="registerForm" method="post">
+    <input class="in" asp-for="FullName" id="registerName" placeholder="Your name" autocomplete="name">
+    …
+    <p id="authFormError" class="authFormError" role="alert" hidden>…</p>
+</form>
+<!-- method="post" on a <form> makes the tag helper add the hidden antiforgery token -->
+<!-- an explicit id="…" is kept, so register.js still finds #registerName -->
+</script>
+
+  <h3 class="db">Database</h3>
+  <ul class="clean">
+    <li><b>Register:</b> <code>INSERT</code> into <code>users</code> (<code>full_name</code>, <code>email</code>, <code>user_name</code> = email, <code>password_hash</code>, <code>email_confirmed = 0</code>, <code>status</code> default <code>active</code>).</li>
+    <li><b>Verify:</b> <code>UPDATE users SET email_confirmed = 1</code>, then <code>UPDATE room_members SET user_id = @me</code> where <code>email</code> matches and <code>user_id IS NULL</code>.</li>
+    <li><b>Reset:</b> <code>UPDATE users</code> new <code>password_hash</code> and new <code>security_stamp</code>.</li>
+    <li><b>Seeder:</b> one <code>users</code> row (already confirmed) + one <code>user_roles</code> row (role 1 = Admin).</li>
+    <li>No <code>user_tokens</code> rows: codes and reset links are <b>signed</b>, not stored.</li>
+  </ul>
+
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>Why <code>DefaultEmailProvider</code>?</b> The default confirmation token is a long string meant for a link. Your design has 6 OTP boxes, so you switch to Identity's built-in 6-digit email code, which is valid for a few minutes.</li>
+    <li><b>"Forgot always gives the same answer"</b>: if it said "no such email", attackers could test which emails have accounts. Same message either way.</li>
+    <li><b>"Attempt limits" on verify</b>: 6 digits is only 1,000,000 options. Without a limit, a script could guess. Count failures (Identity's <code>AccessFailedAsync</code> works) and stop after a few.</li>
+    <li><b>Logout is POST</b>: a GET logout could be triggered by an <code>&lt;img src&gt;</code> on any site. If your design has a "Log out" link, it becomes a tiny form with a button, styled the same.</li>
+    <li><b>"An open session ends"</b>: Identity re-checks the cookie against the database periodically (the security stamp). Suspending someone should also update their security stamp, so their cookie stops working.</li>
+    <li><b>Read every changed file before accepting.</b> If <code>git diff</code> shows changed CSS classes or deleted animation code, reject that part.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s3-build"><span><code>dotnet build</code>: 0 errors.</span></li>
+    <li><input type="checkbox" data-k="s3-diff"><span>Read <code>git diff</code>: no CSS, layout or animation changes.</span></li>
+    <li><input type="checkbox" data-k="s3-reg"><span>Register works: a file appears in <code>App_Data/mail</code> with a 6-digit code, and SQL shows the user with <code>email_confirmed = 0</code>.</span></li>
+    <li><input type="checkbox" data-k="s3-verify"><span>Typing the code on Verify sets <code>email_confirmed = 1</code>. A wrong code shows an error in <code>#authFormError</code>.</span></li>
+    <li><input type="checkbox" data-k="s3-reset"><span>Forgot → mail file → Reset link → new password works.</span></li>
+    <li><input type="checkbox" data-k="s3-commit"><span>Committed: "Identity: register, verify, forgot, reset".</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 4 ============ -->
+<section class="card" id="s4">
+  <h2><span class="num">4</span>Exercise 3: RegisterViewModel <span class="who you">You write</span> <span class="time">≈ 20 min</span></h2>
+  <p class="lead">The roadmap lists it after Exercise 2. Doing it first means you can register an account to test your login with. Either order is fine.</p>
+  <h3>Spec</h3>
+  <ul class="clean"><li>Name, email, password, confirmation.</li><li><code>[Required]</code>, <code>[EmailAddress]</code>, <code>[StringLength]</code>, <code>[Compare]</code>.</li><li>Lengths: <b>100</b> (name, same as <code>full_name NVARCHAR(100)</code>) and <b>254</b> (email). Password at least <b>8</b> (same as <code>RequiredLength = 8</code> in Program.cs).</li><li>Show errors with <code>asp-validation-for</code> in your design.</li></ul>
+  <h3>Current code (after Step 3)</h3>
+<script type="text/plain" class="code" data-lang="C# · ViewModels/Account/RegisterViewModel.cs">namespace MasterpieceMVC.ViewModels.Account;
+
+public class RegisterViewModel
+{
+    public string FullName { get; set; } = "";
+    public string Email { get; set; } = "";
+    public string Password { get; set; } = "";
+    public string ConfirmPassword { get; set; } = "";
+}</script>
+  <h3>What to add</h3>
+  <p>Add <code>using System.ComponentModel.DataAnnotations;</code> and put attributes above each property. Then, in <code>Register.cshtml</code>, show each message under its field, reusing your existing error style:</p>
+<script type="text/plain" class="code" data-lang="Razor"><span asp-validation-for="Email" class="authFormError"></span></script>
+  <details><summary>Reveal a reference answer</summary>
+<script type="text/plain" class="code" data-lang="C#">using System.ComponentModel.DataAnnotations;
+
+public class RegisterViewModel
+{
+    [Required(ErrorMessage = "Enter your name.")]
+    [StringLength(100)]
+    [Display(Name = "Full name")]
+    public string FullName { get; set; } = "";
+
+    [Required(ErrorMessage = "Enter your email.")]
+    [EmailAddress(ErrorMessage = "Enter a valid email address.")]
+    [StringLength(254)]
+    public string Email { get; set; } = "";
+
+    [Required(ErrorMessage = "Create a password.")]
+    [StringLength(100, MinimumLength = 8, ErrorMessage = "Use at least 8 characters.")]
+    [DataType(DataType.Password)]
+    public string Password { get; set; } = "";
+
+    [Required(ErrorMessage = "Repeat your password.")]
+    [Compare(nameof(Password), ErrorMessage = "Passwords do not match.")]
+    [DataType(DataType.Password)]
+    public string ConfirmPassword { get; set; } = "";
+}</script>
+  </details>
+  <h3 class="db">Database</h3><p>None directly. The lengths <b>mirror</b> the column sizes, so a too-long name is rejected with a friendly message instead of a SQL truncation error.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean"><li>Browser checks (<code>required</code>, <code>minlength</code>) are for comfort. <b>Server</b> checks (<code>ModelState.IsValid</code>) are for security, because anyone can skip the browser.</li><li><code>[Compare]</code> runs on the server, and <code>register.js</code> shows the same message instantly in the browser.</li></ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s4-short"><span>A 5-character password is rejected by the <b>server</b>. Test it by removing <code>minlength</code> in DevTools.</span></li>
+    <li><input type="checkbox" data-k="s4-match"><span>Different passwords show "Passwords do not match."</span></li>
+    <li><input type="checkbox" data-k="s4-commit"><span>AI reviewed it, and committed.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 5 ============ -->
+<section class="card" id="s5">
+  <h2><span class="num">5</span>Exercise 2: the Login POST <span class="who you">You write</span> <span class="time">≈ 25 min</span></h2>
+  <p class="lead">The most security-sensitive 20 lines of the day, written by you.</p>
+  <h3>Spec</h3>
+  <ul class="clean">
+    <li><code>LoginViewModel</code> with Email, Password, RememberMe.</li>
+    <li><code>SignInManager.PasswordSignInAsync</code> <b>with lockout on</b>.</li>
+    <li>One generic error. Also refuse a non-active <code>Status</code>.</li>
+    <li>Redirect only if <code>Url.IsLocalUrl</code>.</li>
+  </ul>
+  <h3>Current code (after Step 3)</h3>
+<script type="text/plain" class="code" data-lang="C# · AccountController.cs">[HttpPost("/pages/login/login.html")]
+public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null, string? next = null)
+{
+    // TODO: yours
+}</script>
+  <p>And in <code>Login.cshtml</code>: remove <code>value="lina@@example.com"</code> and <code>value="password"</code>, change <code>minlength="4"</code> to <code>8</code>, add <code>method="post"</code> and <code>asp-for</code>. Give the "Keep me logged in" checkbox <code>asp-for="RememberMe"</code>, which also removes the hard-coded <code>checked</code>.</p>
+
+  <h3>Skeleton: the order of checks matters</h3>
+<script type="text/plain" class="code" data-lang="C#">const string GenericError = "Email or password is incorrect.";
+
+// 1. ModelState.IsValid? If not → return View(model);
+// 2. Find the user by email.
+// 3. user is null OR user.Status != "active" → same GenericError, return View(model)
+// 4. PasswordSignInAsync(user.UserName!, model.Password, model.RememberMe, lockoutOnFailure: true)
+// 5. result.Succeeded   → redirect (next == "create" → Rooms/Create; IsLocalUrl(returnUrl) → there; else Dashboard)
+//    result.IsLockedOut → "Too many attempts. Try again in a few minutes."
+//    result.IsNotAllowed → email not confirmed (decide: generic error, or send them to Verify)
+//    otherwise          → GenericError</script>
+  <details><summary>Reveal a reference answer</summary>
+<script type="text/plain" class="code" data-lang="C#">[HttpPost("/pages/login/login.html")]
+public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null, string? next = null)
+{
+    const string genericError = "Email or password is incorrect.";
+    if (!ModelState.IsValid) return View(model);
+
+    var user = await _userManager.FindByEmailAsync(model.Email);
+    if (user is null || user.Status != "active")
+    {
+        ModelState.AddModelError(string.Empty, genericError);
+        return View(model);
+    }
+
+    // First argument is the user name; Gather stores the email there.
+    var result = await _signInManager.PasswordSignInAsync(
+        user.UserName!, model.Password, model.RememberMe, lockoutOnFailure: true);
+
+    if (result.Succeeded)
+    {
+        if (next == "create") return RedirectToAction("Create", "Rooms");
+        if (Url.IsLocalUrl(returnUrl)) return LocalRedirect(returnUrl);
+        return RedirectToAction("Index", "Dashboard");
+    }
+
+    if (result.IsLockedOut)
+        ModelState.AddModelError(string.Empty, "Too many attempts. Try again in a few minutes.");
+    else
+        ModelState.AddModelError(string.Empty, genericError);
+
+    return View(model);
+}</script>
+  <p class="lead">To show the error inside your existing <code>#authFormError</code>: <code>&lt;div asp-validation-summary="ModelOnly" …&gt;</code>, or let the AI wire it the way it did for Register.</p>
+  </details>
+  <h3 class="db">Database</h3>
+  <ul class="clean"><li><b>Reads</b> <code>users</code> by <code>normalized_email</code> (unique index, fast).</li><li><b>Wrong password:</b> <code>access_failed_count + 1</code>. At 5, <code>lockout_end</code> = now + 5 minutes.</li><li><b>Right password:</b> <code>access_failed_count</code> back to 0. Nothing else is written. The session lives in the cookie, not in a table.</li></ul>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>Why one generic message?</b> "No such email" vs "wrong password" tells an attacker which emails are registered.</li>
+    <li><b>Why <code>IsLocalUrl</code>?</b> Without it, <code>?returnUrl=https://evil.site</code> would send your users to a fake login page after logging in (an "open redirect").</li>
+    <li><b>Why check Status yourself?</b> Identity has no idea what <code>status</code> means. Lockout is temporary; suspension is your rule.</li>
+    <li><b><code>login.js</code></b> must no longer call <code>preventDefault()</code> on a valid form, or the POST never happens.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s5-ok"><span>Correct login → dashboard. The browser has the <code>.AspNetCore.Identity.Application</code> cookie (F12 → Application → Cookies).</span></li>
+    <li><input type="checkbox" data-k="s5-same"><span>Unknown email and wrong password show the <b>same</b> message.</span></li>
+    <li><input type="checkbox" data-k="s5-lock"><span>5 wrong passwords → locked. SQL shows <code>lockout_end</code> in the future.</span></li>
+    <li><input type="checkbox" data-k="s5-redirect"><span><code>/pages/login/login.html?returnUrl=https://example.com</code> does NOT leave your site.</span></li>
+    <li><input type="checkbox" data-k="s5-commit"><span>AI reviewed it, and committed.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 6 ============ -->
+<section class="card" id="s6">
+  <h2><span class="num">6</span>Admin account and the Status rule <span class="who ai">AI drafted in Step 3</span> <span class="time">≈ 15 min</span></h2>
+  <p class="lead">The roadmap lists this as its own step. The Step 3 prompt already asked for it, so here you <b>switch it on and prove it</b>.</p>
+  <h3>What to do: put the admin's login in user-secrets</h3>
+<script type="text/plain" class="code" data-lang="PowerShell">cd C:\Users\user\Desktop\Masterpiece-MVC
+dotnet user-secrets init --project MasterpieceMVC
+# Use the exact key names AdminSeeder reads (open Data/AdminSeeder.cs to check). Typically:
+dotnet user-secrets set "Admin:Email" "you@yourmail.com" --project MasterpieceMVC
+dotnet user-secrets set "Admin:Password" "a-long-password-here" --project MasterpieceMVC
+dotnet user-secrets list --project MasterpieceMVC</script>
+  <p>Restart the app. The seeder runs at startup and creates the admin <b>only if no admin exists</b>.</p>
+  <div class="note warn"><b>Never in appsettings.json</b>appsettings is committed to Git. User-secrets live in <code>%APPDATA%\Microsoft\UserSecrets\</code>, outside your project.</div>
+  <h3>Prove the Status rule</h3>
+<script type="text/plain" class="code" data-lang="SQL">-- Suspend a test user, then try to log in as them: same generic error.
+UPDATE users SET status = 'suspended' WHERE email = 'test@example.com';
+-- Put them back
+UPDATE users SET status = 'active' WHERE email = 'test@example.com';</script>
+  <h3 class="db">Database</h3><p><code>users</code> (1 admin row, <code>email_confirmed = 1</code>) + <code>user_roles</code> (admin id, role 1). <code>roles</code> already holds <code>Admin</code>, seeded by the migration.</p>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s6-admin"><span>SQL "Who is an Admin?" query shows your admin email.</span></li>
+    <li><input type="checkbox" data-k="s6-twice"><span>Restarting the app does not create a second admin.</span></li>
+    <li><input type="checkbox" data-k="s6-susp"><span>A suspended user cannot log in.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 7 ============ -->
+<section class="card" id="s7">
+  <h2><span class="num">7</span>Protect pages and show the real user <span class="who ai">AI drafts</span> <span class="time">≈ 30 min</span></h2>
+  <p class="lead">Lock the doors, and replace "YT" and "Yasmeen" with the signed-in person.</p>
+  <h3>Current code</h3>
+<script type="text/plain" class="code" data-lang="C# · now">// Controllers/DashboardController.cs — no attribute: anyone can open it
+public class DashboardController : Controller { … }
+
+// Areas/Admin/Controllers/AdminControllerBase.cs — the comment is literally waiting for today
+/// When real sign-in works, add [Authorize(Roles = AppRoles.Admin)] here.
+[Area("Admin")]
+public abstract class AdminControllerBase : Controller;</script>
+<script type="text/plain" class="code" data-lang="Razor · Views/Shared/_DashboardNavbar.cshtml (now)"><a asp-controller="Profile" asp-action="Index" class="dashboardProfile" aria-label="My profile">
+    <span>YT</span>          <!-- fixed initials -->
+</a></script>
+  <h3>What it becomes</h3>
+<script type="text/plain" class="code" data-lang="C# · after">[Authorize]
+public class DashboardController : Controller { … }        // + Rooms, Preferences, Recommendations,
+                                                            //   Voting, FinalPlan, Memories, Messages, Profile
+[Area("Admin")]
+[Authorize(Roles = AppRoles.Admin)]                         // all 9 admin controllers inherit this
+public abstract class AdminControllerBase : Controller;
+
+// Stay public: Home, Pricing, Account, Error, and the partner landing page</script>
+  <h3 class="ai">Ask AI: copy this whole prompt</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Protect pages and show the real user">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+TASK
+Add [Authorize] to Dashboard, Rooms, Preferences, Recommendations, Voting, FinalPlan, Memories, Messages and Profile controllers, and [Authorize(Roles = AppRoles.Admin)] to AdminControllerBase. Home, Pricing, Account, Error and the partner landing stay public.
+Show the signed-in user's name and initials in _DashboardNavbar, in Dashboard/Index ("Good evening, Yasmeen" is fixed text) and in the page scripts that print initials, without changing markup or classes.
+Add wwwroot/assets/api.js with gatherPost(url, data): it sends the antiforgery token from a meta tag in _Layout and handles 400, 401 and 403. Include it from _Layout.</script>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>Where is the name read from?</b> The cookie gives <code>User.Identity.Name</code> (the email) and the user id. <code>FullName</code> lives in <code>users</code>, so it's read with one small query, or added as a claim at sign-in. Ask the AI which it chose and why.</li>
+    <li><b><code>api.js</code> is for later days.</b> From Day 2, scripts send small POSTs with <code>fetch</code>, and fetch doesn't get the hidden form token automatically. So <code>_Layout</code> puts it in a <code>&lt;meta&gt;</code> tag and <code>gatherPost</code> sends it as a header.</li>
+    <li><b>401 vs 403:</b> 401 = "who are you?" (go log in). 403 = "I know you, and you may not" (normal user on an admin page).</li>
+    <li>Pages still show sample <b>rooms</b> after logging in. That's expected: Day 2 connects them.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s7-out"><span>Logged out, <code>/pages/rooms/rooms.html</code> redirects to your login page.</span></li>
+    <li><input type="checkbox" data-k="s7-403"><span>A normal user at <code>/pages/admin/users/users.html</code> is denied (403 page).</span></li>
+    <li><input type="checkbox" data-k="s7-admin"><span>Your admin can open it.</span></li>
+    <li><input type="checkbox" data-k="s7-name"><span>Navbar initials and the dashboard greeting show the real person.</span></li>
+    <li><input type="checkbox" data-k="s7-console"><span>Console is clean (F12) on the dashboard, and screenshots match the before ones.</span></li>
+    <li><input type="checkbox" data-k="s7-commit"><span>Committed.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 8 ============ -->
+<section class="card" id="s8">
+  <h2><span class="num">8</span>Remove the first fake data <span class="who ai">AI drafts</span> <span class="time">≈ 15 min</span></h2>
+  <p class="lead">The roadmap's deletion schedule says the sample login values and code 482915 go on Day 1. Some may already be gone after Step 3. This catches the rest.</p>
+  <h3>Current code: where the fake data lives</h3>
+  <table class="t">
+    <tr><th>File</th><th>Fake data</th></tr>
+    <tr><td><code>Views/Account/Login.cshtml</code></td><td><code>value="lina@@example.com"</code>, <code>value="password"</code></td></tr>
+    <tr><td><code>Views/Account/Forgot.cshtml</code>, <code>Reset.cshtml</code>, <code>Verify.cshtml</code></td><td><code>lina@@example.com</code> shown or pre-filled</td></tr>
+    <tr><td><code>Views/Account/Verify.cshtml</code></td><td>OTP boxes pre-filled with 4 8 2 9 1 5</td></tr>
+    <tr><td><code>assets/auth/auth.js</code></td><td><code>getEmailAddress()</code> falls back to <code>'lina@example.com'</code></td></tr>
+    <tr><td><code>pages/verify/verify.js</code></td><td><code>demoVerificationCode = '482915'</code>, toast "Demo code: 482915. No email is sent…"</td></tr>
+    <tr><td><code>pages/forgot/forgot.js</code>, <code>reset.js</code></td><td>Toasts "No email is sent" / "No password was stored"</td></tr>
+  </table>
+  <h3 class="ai">Ask AI</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Remove the first fake data">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- Reuse my existing designed Razor views, CSS, JavaScript and animations. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Work on this slice only: Views/Account/*, wwwroot/assets/auth/auth.js and wwwroot/pages/{login,register,verify,forgot,reset}/*.js.
+- Finish with: files modified, what you tested, and what is incomplete or unverified.
+TASK
+Remove the prototype data from the authentication pages, now that Identity is connected:
+- No pre-filled lina@example.com or "password" anywhere. The email shown on Verify and Reset comes from the server (the ViewModel), not from auth.js.
+- auth.js getEmailAddress() must not invent an email; remove the fallback.
+- Verify: no pre-filled digits, no demoVerificationCode; the "resend" button posts to the real resend action (with attempt limits) and shows a neutral toast.
+- Replace prototype toasts ("No email is sent", "No password was stored", "preview complete") with real, neutral messages.
+- Keep the OTP keyboard/paste behaviour, crew illustration and animations.
+Then search the whole wwwroot and Views for "482915" and "lina@" and list anything left outside the auth pages, without changing it.</script>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s8-search"><span>Searching the solution (Ctrl+Shift+F) for <code>482915</code> finds nothing in the auth pages.</span></li>
+    <li><input type="checkbox" data-k="s8-lina"><span>No <code>lina@</code> left on the 5 auth pages.</span></li>
+    <li><input type="checkbox" data-k="s8-commit"><span>Committed: "Remove auth prototype data".</span></li>
+  </ul>
+</section>
+
+<!-- ============ TEST ============ -->
+<section class="card" id="test">
+  <h2>Test: "Done when" <span class="who test">Test</span> <span class="time">≈ 50 min</span></h2>
+  <p class="lead">The roadmap's six conditions, with how to prove each one. Use a private window for the second user.</p>
+  <table class="t">
+    <tr><th></th><th>Done when…</th><th>How to prove it</th></tr>
+    <tr><td><input type="checkbox" data-k="t1"></td><td>A first commit exists.</td><td><code>git log --oneline</code></td></tr>
+    <tr><td><input type="checkbox" data-k="t2"></td><td>Register → code file → verify → login → dashboard works.</td><td>Fresh email, open the newest file in <code>App_Data/mail</code>, type the code, log out, log in.</td></tr>
+    <tr><td><input type="checkbox" data-k="t3"></td><td>Opening <code>/pages/rooms/rooms.html</code> logged out goes to your login page.</td><td>Private window, paste the URL.</td></tr>
+    <tr><td><input type="checkbox" data-k="t4"></td><td>A normal user is denied at <code>/pages/admin/users/users.html</code>.</td><td>Log in as the test user, open the URL: 403 page.</td></tr>
+    <tr><td><input type="checkbox" data-k="t5"></td><td>Five wrong passwords lock the account.</td><td>Then the right password also fails until <code>lockout_end</code> passes.</td></tr>
+    <tr><td><input type="checkbox" data-k="t6"></td><td>SQL: your user is in <code>users</code> with a password hash.</td><td>Run the first query in <a href="#database">Today's database</a>. The hash starts with <code>AQAAAA…</code>, never your password.</td></tr>
+  </table>
+  <h3>Extra checks worth 5 minutes</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="t7"><span>Logout is a POST: <code>/Account/Logout</code> typed in the address bar does <b>not</b> log you out.</span></li>
+    <li><input type="checkbox" data-k="t8"><span>Register with an existing email shows a friendly error, not a crash.</span></li>
+    <li><input type="checkbox" data-k="t9"><span>Login then <code>?next=create</code> still lands on the create page.</span></li>
+    <li><input type="checkbox" data-k="t10"><span>Unverified user cannot log in.</span></li>
+    <li><input type="checkbox" data-k="t11"><span>Auth pages at 375 px look like the before-screenshots. Crew animation still plays.</span></li>
+    <li><input type="checkbox" data-k="t12"><span>Passwords and codes appear nowhere in the URL, the console, or the app's log output.</span></li>
+  </ul>
+</section>
+
+<!-- ============ WRAP ============ -->
+<section class="card" id="wrap">
+  <h2>Wrap: review, explain, commit <span class="who you">You</span> <span class="time">≈ 15 min</span></h2>
+  <h3>Review the AI code (the roadmap's two questions)</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="w1"><span>Passwords and codes never appear in logs, URLs or JavaScript.</span></li>
+    <li><input type="checkbox" data-k="w2"><span>Unknown email and wrong password give the same message.</span></li>
+  </ul>
+  <h3>Explain-back before you commit</h3>
+  <div class="note gold"><b>"What is inside the cookie, and why can a user not change it to become admin?"</b>Say it out loud in under a minute.</div>
+  <details><summary>Check your answer</summary>
+    <p>After sign-in, Identity builds a <b>ClaimsPrincipal</b>: the user id, user name (the email), the security stamp and the roles (for example <code>Admin</code>). It serializes that into the <code>.AspNetCore.Identity.Application</code> cookie and <b>encrypts and signs it with ASP.NET Core Data Protection</b>, whose keys exist only on the server. On each request the server decrypts and validates it. If a user edits the cookie, for example adding an Admin role, validation fails and the request is treated as anonymous. The role also comes from <code>user_roles</code> when the cookie is created, and the security stamp lets the server cancel old cookies after a password change or suspension.</p>
+  </details>
+  <h3>Final commit</h3>
+<script type="text/plain" class="code" data-lang="PowerShell">git add .
+git commit -m "Day 1: real accounts with Identity, protected pages"
+git tag day1</script>
+  <ul class="checks"><li><input type="checkbox" data-k="w3"><span>Committed and tagged <code>day1</code>. Day 1 done.</span></li></ul>
+  <h3>If you're ahead (optional)</h3>
+  <ul class="clean"><li>Create the xUnit project <code>MasterpieceMVC.Tests</code>, ready for Day 3's <code>RuleScorer</code> tests.</li><li>Real email through SMTP, with the SMTP password in user-secrets.</li></ul>
+  <div class="note warn"><b>Fallback if the day goes badly</b>The minimum that's still real: Register, Login, Logout and <code>[Authorize]</code>. Reset can wait until Day 9. Don't carry half-broken verify code into Day 2. Commit what works, and <code>git restore</code> the rest.</div>
+</section>
+
+<!-- ============ STUCK ============ -->
+<section class="card" id="stuck">
+  <h2>If you get stuck</h2>
+  <table class="t">
+    <tr><th>Symptom</th><th>Cause → fix</th></tr>
+    <tr><td>POST returns <b>400</b></td><td>The antiforgery token is missing. The form needs <code>method="post"</code> and no hand-written <code>action</code>, or <code>asp-action</code>, so the tag helper adds the hidden token.</td></tr>
+    <tr><td>Build says the <b>.exe is locked</b></td><td>The app is still running. Stop it (Shift+F5) and build again.</td></tr>
+    <tr><td><b>Login always fails</b></td><td>The email isn't confirmed yet (<code>RequireConfirmedEmail = true</code>). Check <code>email_confirmed</code> in SQL.</td></tr>
+    <tr><td>Form does nothing on submit</td><td>The page script still calls <code>event.preventDefault()</code> on a valid form.</td></tr>
+    <tr><td>ModelState always invalid / fields empty</td><td>Inputs have no <code>name</code>. Use <code>asp-for</code>, which sets <code>name</code> to match the ViewModel property.</td></tr>
+    <tr><td>Verify code "invalid" even when correct</td><td>The code expired (it's only valid for a few minutes), or the provider wasn't switched to <code>DefaultEmailProvider</code>, or the 6 boxes weren't joined into the hidden field.</td></tr>
+    <tr><td>No file in <code>App_Data/mail</code></td><td><code>FileEmailSender</code> isn't registered, or the app isn't running in Development (check <code>launchSettings.json</code>).</td></tr>
+    <tr><td>Admin not created</td><td>User-secrets key names don't match what <code>AdminSeeder</code> reads, or an admin already exists.</td></tr>
+    <tr><td>Normal user sent to login instead of 403</td><td>The user isn't actually signed in (cookie missing). Check F12 → Application → Cookies.</td></tr>
+    <tr><td>Past 45 minutes on an exercise</td><td>Roadmap rule: let AI finish it, then make it explain every line back to you.</td></tr>
+  </table>
+</section>
+
+<!-- ============ FILES ============ -->
+<section class="card" id="files">
+  <h2>File map for Day 1</h2>
+  <table class="t">
+    <tr><th>File</th><th>Change</th><th>Step</th></tr>
+    <tr><td><code>.gitignore</code></td><td><span class="tag new">new</span></td><td>1</td></tr>
+    <tr><td><code>Controllers/HomeController.cs</code></td><td><span class="tag mod">modified</span> /dev/health</td><td>2</td></tr>
+    <tr><td><code>Controllers/AccountController.cs</code></td><td><span class="tag mod">modified</span> POST actions, Logout</td><td>3, 5</td></tr>
+    <tr><td><code>ViewModels/Account/*.cs</code></td><td><span class="tag new">new</span></td><td>3, 4, 5</td></tr>
+    <tr><td><code>Services/FileEmailSender.cs</code>, <code>Services/CurrentUser.cs</code></td><td><span class="tag new">new</span></td><td>3</td></tr>
+    <tr><td><code>Data/AdminSeeder.cs</code></td><td><span class="tag new">new</span></td><td>3, 6</td></tr>
+    <tr><td><code>Program.cs</code></td><td><span class="tag mod">modified</span> token provider, lockout, sender, seeder, Status check</td><td>3</td></tr>
+    <tr><td><code>Views/Account/*.cshtml</code> (5)</td><td><span class="tag mod">modified</span> post + asp-for. Fake values removed</td><td>3, 5, 8</td></tr>
+    <tr><td><code>wwwroot/pages/{login,register,verify,forgot,reset}/*.js</code>, <code>assets/auth/auth.js</code></td><td><span class="tag mod">modified</span> visual only</td><td>3, 8</td></tr>
+    <tr><td>9 member controllers + <code>AdminControllerBase.cs</code></td><td><span class="tag mod">modified</span> [Authorize]</td><td>7</td></tr>
+    <tr><td><code>Views/Shared/_DashboardNavbar.cshtml</code>, <code>Views/Dashboard/Index.cshtml</code></td><td><span class="tag mod">modified</span> real name</td><td>7</td></tr>
+    <tr><td><code>Views/Shared/_Layout.cshtml</code>, <code>wwwroot/assets/api.js</code></td><td><span class="tag mod">modified</span> / <span class="tag new">new</span> token meta + gatherPost</td><td>7</td></tr>
+    <tr><td>Database</td><td>No migration. Rows only.</td><td></td></tr>
+  </table>
+</section>
+
+<!-- ============ GLOSSARY ============ -->
+<section class="card" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="term">
+    <dt>Hash</dt><dd>A one-way scramble of the password. Login hashes what you typed and compares. Nobody, including you, can turn it back into the password.</dd>
+    <dt>Claim</dt><dd>One fact about the signed-in user inside the cookie (id, email, role).</dd>
+    <dt>Lockout</dt><dd>Identity's temporary block after N wrong passwords (<code>access_failed_count</code>, <code>lockout_end</code>).</dd>
+    <dt>Security stamp</dt><dd>A random value per user. When it changes, old cookies stop being accepted at the next check.</dd>
+    <dt>Tag helper</dt><dd>Razor attributes like <code>asp-for</code>, <code>asp-controller</code>, <code>asp-validation-for</code> that generate correct HTML (names, ids, links, tokens).</dd>
+    <dt>Model binding</dt><dd>ASP.NET filling your ViewModel from the posted form fields by matching <code>name</code> to property names.</dd>
+    <dt>ModelState</dt><dd>The result of binding + validation attributes. <code>IsValid</code> false → show the form again with messages.</dd>
+    <dt>Open redirect</dt><dd>A bug where your site redirects to any URL from the query string. <code>Url.IsLocalUrl</code> prevents it.</dd>
+    <dt>Development environment</dt><dd><code>ASPNETCORE_ENVIRONMENT=Development</code> (set in <code>launchSettings.json</code>). It enables user-secrets, detailed errors and your dev-only routes.</dd>
+  </dl>
+</section>
+
+<p class="foot">Gather · Day 1 companion · built from your project and gather-roadmap.html on 1 Dec 2026 · ticks are saved in this browser only</p>
+</main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'gather.day1.guide.v1';
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { state = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  // Render code blocks from <script type="text/plain"> so code needs no HTML escaping.
+  function highlight(text, lang) {
+    var esc = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    if (/^Prompt/.test(lang)) return esc;
+    var isSql = lang === 'SQL', isPs = /PowerShell/.test(lang);
+    return esc.split('\n').map(function (line) {
+      var cm = isSql ? line.indexOf('--') : (isPs ? line.indexOf('#') : line.indexOf('//'));
+      if (/^\s*&lt;!--/.test(line)) return '<span class="c">' + line + '</span>';
+      var head = cm >= 0 ? line.slice(0, cm) : line, tail = cm >= 0 ? '<span class="c">' + line.slice(cm) + '</span>' : '';
+      var kw = (isPs || /Razor/.test(lang)) ? null : /\b(public|private|readonly|class|async|await|return|if|else|var|const|new|string|bool|int|using|namespace|abstract|null|is|SELECT|FROM|WHERE|JOIN|ON|AS|UPDATE|SET|COUNT|LEFT)\b/;
+      var re = new RegExp('("[^"]*")' + (kw ? '|' + kw.source : ''), 'g');
+      head = head.replace(re, function (m, str) { return str ? '<span class="s">' + str + '</span>' : '<span class="k">' + m + '</span>'; });
+      return head + tail;
+    }).join('\n');
+  }
+  document.querySelectorAll('script.code').forEach(function (src) {
+    var lang = src.getAttribute('data-lang') || '';
+    var raw = src.textContent.replace(/^\n+|\s+$/g, '');
+    var wrap = document.createElement('div');
+    wrap.className = 'codewrap' + (src.classList.contains('prompt') ? ' prompt' : '');
+    var head = document.createElement('div'); head.className = 'codehead';
+    var label = document.createElement('span'); label.textContent = lang;
+    var btn = document.createElement('button'); btn.className = 'copy'; btn.type = 'button'; btn.textContent = 'Copy';
+    btn.addEventListener('click', function () {
+      var done = function () { btn.textContent = 'Copied ✓'; setTimeout(function () { btn.textContent = 'Copy'; }, 1400); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(raw).then(done, function () { fallback(); });
+      } else fallback();
+      function fallback() { var ta = document.createElement('textarea'); ta.value = raw; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) {} ta.remove(); }
+    });
+    head.appendChild(label); head.appendChild(btn);
+    var pre = document.createElement('pre'); pre.innerHTML = highlight(raw, lang);
+    wrap.appendChild(head); wrap.appendChild(pre);
+    src.replaceWith(wrap);
+  });
+
+  // Checkboxes + progress
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input[type=checkbox][data-k]'));
+  function refresh() {
+    var n = 0;
+    boxes.forEach(function (b) { var li = b.closest('li'); if (li) li.classList.toggle('done', b.checked); if (b.checked) n++; });
+    document.getElementById('meterBar').style.width = (boxes.length ? (n / boxes.length * 100) : 0) + '%';
+    document.getElementById('meterLabel').textContent = n + ' of ' + boxes.length + ' checked';
+    document.querySelectorAll('#toc a').forEach(function (a) {
+      var sec = document.querySelector(a.getAttribute('href'));
+      if (!sec) return;
+      var bs = sec.querySelectorAll('input[type=checkbox][data-k]');
+      var all = bs.length > 0 && Array.prototype.every.call(bs, function (x) { return x.checked; });
+      a.classList.toggle('done', all);
+    });
+  }
+  boxes.forEach(function (b) {
+    b.checked = !!state[b.dataset.k];
+    b.addEventListener('change', function () { state[b.dataset.k] = b.checked; save(); refresh(); });
+  });
+  refresh();
+
+  // Active section in the sidebar
+  var links = Array.prototype.slice.call(document.querySelectorAll('#toc a'));
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) links.forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id); });
+      });
+    }, { rootMargin: '-30% 0px -60% 0px' });
+    document.querySelectorAll('main section[id]').forEach(function (s) { io.observe(s); });
+  }
+
+  // Mobile menu
+  var side = document.getElementById('side'), mb = document.getElementById('menuBtn');
+  mb.addEventListener('click', function () { var o = side.classList.toggle('open'); mb.setAttribute('aria-expanded', o); });
+  links.forEach(function (a) { a.addEventListener('click', function () { side.classList.remove('open'); mb.setAttribute('aria-expanded', 'false'); }); });
+})();
+</script>
+</body>
+</html>

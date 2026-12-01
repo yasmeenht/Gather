@@ -1,0 +1,1 @@
+/* The shared admin workspace renders the dashboard from current records. */

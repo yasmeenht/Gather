@@ -1,0 +1,16 @@
+@model int
+@{
+    ViewData["Title"] = "Something went wrong | Gather";
+    ViewData["BodyAttributes"] = "data-page=\"404\"";
+}
+@section Head {
+    <link rel="stylesheet" href="~/assets/public/public.css" asp-append-version="true">
+}
+<main id="app">
+    <div class="wrap" style="padding:18vh 5vw">
+        <div class="hand" style="font-size:2.4rem;rotate:-3deg">this plan hit a problem…</div>
+        <h2 style="margin:12px 0 24px;max-width:16ch">@(Model == 403 ? "You can’t open this page." : "Something went wrong.")</h2>
+        <p>Error @Model</p>
+        <div class="row g16 w mt24"><a class="btn k l" asp-controller="Home" asp-action="Index">Back home</a></div>
+    </div>
+</main>

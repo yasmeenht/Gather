@@ -1,0 +1,1209 @@
+{
+    "schemaVersion": 1,
+    "mode": "mock",
+    "groups": {
+        "restaurant": [
+            {
+                "name": "Sufra Terrace",
+                "ph": "terrace",
+                "match": 94,
+                "rating": 4.6,
+                "reviews": 1284,
+                "area": "Rainbow Street, Amman",
+                "cat": "Levantine · Restaurant",
+                "dist": "12 min",
+                "hours": "Open until 11:30 PM",
+                "price": "12–20 JD pp",
+                "tags": [
+                    "Outdoor seating",
+                    "Quiet corners",
+                    "Vegetarian options",
+                    "Garden"
+                ],
+                "why": [
+                    "Everyone is free Friday 7–10 PM",
+                    "Inside everyone’s budget — mains avg 15 JD",
+                    "5 of 6 wanted somewhere quiet",
+                    "Outdoor seating preferred by 4",
+                    "12 minutes from the selected area"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        100
+                    ],
+                    [
+                        "Budget",
+                        96
+                    ],
+                    [
+                        "Atmosphere",
+                        88
+                    ],
+                    [
+                        "Distance",
+                        90
+                    ]
+                ],
+                "booking": "Reserve on the restaurant’s site",
+                "id": "restaurant-0",
+                "estimatedSpend": 16,
+                "providerId": "provider-restaurant-0"
+            },
+            {
+                "name": "Kanoon Fireside Grill",
+                "ph": "platter",
+                "match": 88,
+                "rating": 4.4,
+                "reviews": 842,
+                "area": "Jabal Amman, 2nd Circle",
+                "cat": "Grill · Restaurant",
+                "dist": "9 min",
+                "hours": "Open until 12:00 AM",
+                "price": "15–25 JD pp",
+                "tags": [
+                    "Indoor",
+                    "Lively",
+                    "Groups welcome"
+                ],
+                "why": [
+                    "Works for the Friday 7–10 PM overlap",
+                    "Slightly above two members’ ideal budget",
+                    "Large tables for groups of 6+",
+                    "Strong ratings for service"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        100
+                    ],
+                    [
+                        "Budget",
+                        74
+                    ],
+                    [
+                        "Atmosphere",
+                        70
+                    ],
+                    [
+                        "Distance",
+                        96
+                    ]
+                ],
+                "booking": "Call to reserve",
+                "id": "restaurant-1",
+                "estimatedSpend": 20,
+                "providerId": "provider-restaurant-1"
+            },
+            {
+                "name": "Nour Al Balad Café",
+                "ph": "cafe",
+                "match": 81,
+                "rating": 4.5,
+                "reviews": 2109,
+                "area": "Downtown Amman",
+                "cat": "Café · Small plates",
+                "dist": "18 min",
+                "hours": "Open until 10:00 PM",
+                "price": "8–14 JD pp",
+                "tags": [
+                    "Budget friendly",
+                    "Rooftop",
+                    "Vegan options"
+                ],
+                "why": [
+                    "Cheapest of the three — fits every budget",
+                    "Closes at 10 PM, shortening the evening",
+                    "Rooftop matches the outdoor preference",
+                    "Downtown is further for 2 members"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        82
+                    ],
+                    [
+                        "Budget",
+                        100
+                    ],
+                    [
+                        "Atmosphere",
+                        76
+                    ],
+                    [
+                        "Distance",
+                        60
+                    ]
+                ],
+                "booking": "Walk-ins only",
+                "id": "restaurant-2",
+                "estimatedSpend": 11,
+                "providerId": "provider-restaurant-2"
+            }
+        ],
+        "tourism": [
+            {
+                "name": "Ajloun Castle",
+                "ph": "castle",
+                "match": 92,
+                "rating": 4.6,
+                "reviews": 5640,
+                "area": "Ajloun",
+                "cat": "Historic site · Landmark",
+                "dist": "1h 05",
+                "hours": "Open 8:00 AM – 5:00 PM",
+                "price": "3 JD entry",
+                "tags": [
+                    "History",
+                    "Landmark",
+                    "Views",
+                    "Half day"
+                ],
+                "why": [
+                    "Fits the Saturday 9 AM–4 PM window everyone shared",
+                    "Entry + transport stays under 20 JD each",
+                    "History was the top interest for 4 of 5",
+                    "Viewpoint walk suits the moderate level"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        100
+                    ],
+                    [
+                        "Budget",
+                        98
+                    ],
+                    [
+                        "Interests",
+                        92
+                    ],
+                    [
+                        "Distance",
+                        70
+                    ]
+                ],
+                "booking": "Ticket info on visitjordan.com",
+                "id": "tourism-0",
+                "estimatedSpend": 3,
+                "providerId": "provider-tourism-0"
+            },
+            {
+                "name": "Ajloun Forest Reserve Trail",
+                "ph": "hike4",
+                "match": 87,
+                "rating": 4.5,
+                "reviews": 1190,
+                "area": "Umm Al Yanabi, Ajloun",
+                "cat": "Nature reserve · Hiking",
+                "dist": "1h 15",
+                "hours": "Open 9:00 AM – 4:00 PM",
+                "price": "9 JD entry",
+                "tags": [
+                    "Nature",
+                    "Walking",
+                    "Hidden gem",
+                    "Guided"
+                ],
+                "why": [
+                    "Nature ranked second across the group",
+                    "Guided trail needs booking a day ahead",
+                    "Moderate 2-hour walk matches intensity",
+                    "Inside the Ajloun area everyone picked"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        92
+                    ],
+                    [
+                        "Budget",
+                        90
+                    ],
+                    [
+                        "Interests",
+                        84
+                    ],
+                    [
+                        "Distance",
+                        66
+                    ]
+                ],
+                "booking": "Book a guided trail",
+                "id": "tourism-1",
+                "estimatedSpend": 9,
+                "providerId": "provider-tourism-1"
+            },
+            {
+                "name": "Mar Elias Archaeological Site",
+                "ph": "ruins4",
+                "match": 79,
+                "rating": 4.3,
+                "reviews": 410,
+                "area": "Listib, Ajloun",
+                "cat": "Archaeological site",
+                "dist": "1h 10",
+                "hours": "Open 9:00 AM – 4:00 PM",
+                "price": "Free entry",
+                "tags": [
+                    "Hidden gem",
+                    "History",
+                    "Quiet",
+                    "Short visit"
+                ],
+                "why": [
+                    "Free, so no budget pressure",
+                    "Only needs about an hour — shorter than planned",
+                    "Two members asked for hidden gems",
+                    "Limited facilities on site"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        90
+                    ],
+                    [
+                        "Budget",
+                        100
+                    ],
+                    [
+                        "Interests",
+                        68
+                    ],
+                    [
+                        "Distance",
+                        68
+                    ]
+                ],
+                "booking": "",
+                "id": "tourism-2",
+                "estimatedSpend": 0,
+                "providerId": "provider-tourism-2"
+            }
+        ],
+        "activity": [
+            {
+                "name": "Wadi Rummana Trail",
+                "ph": "hike1",
+                "match": 90,
+                "rating": 4.5,
+                "reviews": 730,
+                "area": "Ajloun Reserve",
+                "cat": "Hiking trail",
+                "dist": "55 min",
+                "hours": "Open 9:00 AM – 4:00 PM",
+                "price": "9 JD entry",
+                "tags": [
+                    "Outdoor",
+                    "Moderate",
+                    "Nature"
+                ],
+                "why": [
+                    "Outdoor — which everyone chose",
+                    "Moderate intensity matches the group",
+                    "Within the 15 JD cap"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        96
+                    ],
+                    [
+                        "Budget",
+                        92
+                    ],
+                    [
+                        "Vibe",
+                        90
+                    ],
+                    [
+                        "Distance",
+                        70
+                    ]
+                ],
+                "booking": "",
+                "id": "activity-0",
+                "estimatedSpend": 9,
+                "providerId": "provider-activity-0"
+            },
+            {
+                "name": "Strike Bowling Lounge",
+                "ph": "bowl1",
+                "match": 84,
+                "rating": 4.4,
+                "reviews": 520,
+                "area": "Abdoun, Amman",
+                "cat": "Bowling · Arcade",
+                "dist": "14 min",
+                "hours": "Open until 1:00 AM",
+                "price": "7 JD pp",
+                "tags": [
+                    "Indoor",
+                    "Lively",
+                    "Beginner friendly"
+                ],
+                "why": [
+                    "Open late enough for the window",
+                    "Two members preferred indoor",
+                    "Lanes for 4, no booking drama"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        100
+                    ],
+                    [
+                        "Budget",
+                        96
+                    ],
+                    [
+                        "Vibe",
+                        78
+                    ],
+                    [
+                        "Distance",
+                        92
+                    ]
+                ],
+                "booking": "Book a lane",
+                "id": "activity-1",
+                "estimatedSpend": 7,
+                "providerId": "provider-activity-1"
+            },
+            {
+                "name": "Dice & Co. Board-Game Café",
+                "ph": "games2",
+                "match": 76,
+                "rating": 4.6,
+                "reviews": 298,
+                "area": "Jabal Weibdeh, Amman",
+                "cat": "Board-game café",
+                "dist": "11 min",
+                "hours": "Open until 11:00 PM",
+                "price": "5 JD pp",
+                "tags": [
+                    "Indoor",
+                    "Chill",
+                    "500+ games"
+                ],
+                "why": [
+                    "Cheapest option per person",
+                    "Tables for 4–6 people",
+                    "Calm — but not very active"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        100
+                    ],
+                    [
+                        "Budget",
+                        100
+                    ],
+                    [
+                        "Vibe",
+                        52
+                    ],
+                    [
+                        "Distance",
+                        94
+                    ]
+                ],
+                "booking": "Walk-ins welcome",
+                "id": "activity-2",
+                "estimatedSpend": 5,
+                "providerId": "provider-activity-2"
+            }
+        ],
+        "ummqais": [
+            {
+                "name": "Umm Qais Archaeological Site",
+                "ph": "sunset",
+                "match": 93,
+                "rating": 4.7,
+                "reviews": 3120,
+                "area": "Umm Qais, Irbid",
+                "cat": "Archaeological site · Viewpoint",
+                "dist": "1h 40",
+                "hours": "Open 8:00 AM – 6:00 PM",
+                "price": "3 JD entry",
+                "tags": [
+                    "Sunset",
+                    "History",
+                    "Views",
+                    "Landmark"
+                ],
+                "why": [
+                    "The 4:30 PM start works for all four of you",
+                    "Entry is 3 JD — under everyone’s limit",
+                    "Sunset over the valley was the whole reason",
+                    "History ranked first for three members"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        100
+                    ],
+                    [
+                        "Budget",
+                        98
+                    ],
+                    [
+                        "Interests",
+                        94
+                    ],
+                    [
+                        "Distance",
+                        62
+                    ]
+                ],
+                "booking": "Ticket info on visitjordan.com",
+                "id": "ummqais-0",
+                "estimatedSpend": 3,
+                "providerId": "provider-ummqais-0"
+            },
+            {
+                "name": "Umm Qais Terrace Restaurant",
+                "ph": "terrace",
+                "match": 85,
+                "rating": 4.3,
+                "reviews": 640,
+                "area": "Umm Qais, Irbid",
+                "cat": "Restaurant · Levantine",
+                "dist": "1h 40",
+                "hours": "Open until 9:00 PM",
+                "price": "10–18 JD pp",
+                "tags": [
+                    "Views",
+                    "Outdoor",
+                    "Dinner"
+                ],
+                "why": [
+                    "Same viewpoint, with dinner included",
+                    "Sits above two members’ budgets",
+                    "Outdoor terrace — everyone preferred"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        90
+                    ],
+                    [
+                        "Budget",
+                        70
+                    ],
+                    [
+                        "Interests",
+                        80
+                    ],
+                    [
+                        "Distance",
+                        62
+                    ]
+                ],
+                "booking": "Call to reserve",
+                "id": "ummqais-1",
+                "estimatedSpend": 14,
+                "providerId": "provider-ummqais-1"
+            },
+            {
+                "name": "Al Himma Hot Springs",
+                "ph": "deadsea",
+                "match": 74,
+                "rating": 4,
+                "reviews": 880,
+                "area": "Mukheiba, Irbid",
+                "cat": "Hot springs",
+                "dist": "2h 20",
+                "hours": "Open until 8:00 PM",
+                "price": "5 JD entry",
+                "tags": [
+                    "Relaxation",
+                    "Water",
+                    "Family friendly"
+                ],
+                "why": [
+                    "Cheapest of the three",
+                    "40 min further from the meeting point",
+                    "Misses the sunset the group asked for"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        80
+                    ],
+                    [
+                        "Budget",
+                        100
+                    ],
+                    [
+                        "Interests",
+                        60
+                    ],
+                    [
+                        "Distance",
+                        40
+                    ]
+                ],
+                "booking": "",
+                "id": "ummqais-2",
+                "estimatedSpend": 5,
+                "providerId": "provider-ummqais-2"
+            }
+        ],
+        "other": [
+            {
+                "name": "Garden House Celebrations",
+                "ph": "terrace",
+                "match": 84,
+                "rating": 4.4,
+                "reviews": 520,
+                "area": "Amman",
+                "cat": "Celebration venue",
+                "dist": "14 min",
+                "hours": "Open by reservation",
+                "price": "14 JD per person",
+                "tags": [
+                    "Celebration venue",
+                    "Groups welcome"
+                ],
+                "why": [
+                    "Made for your chosen plan",
+                    "A space for everyone in the group",
+                    "Clear pricing before you send a request"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        100
+                    ],
+                    [
+                        "Budget",
+                        96
+                    ],
+                    [
+                        "Vibe",
+                        78
+                    ],
+                    [
+                        "Distance",
+                        92
+                    ]
+                ],
+                "booking": "Request a reservation",
+                "id": "provider-occasion-0-pick",
+                "estimatedSpend": 14,
+                "providerId": "provider-occasion-0"
+            },
+            {
+                "name": "The Rooftop Gathering",
+                "ph": "friends2",
+                "match": 84,
+                "rating": 4.4,
+                "reviews": 520,
+                "area": "Amman",
+                "cat": "Celebration venue",
+                "dist": "14 min",
+                "hours": "Open by reservation",
+                "price": "16 JD per person",
+                "tags": [
+                    "Celebration venue",
+                    "Groups welcome"
+                ],
+                "why": [
+                    "Made for your chosen plan",
+                    "A space for everyone in the group",
+                    "Clear pricing before you send a request"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        100
+                    ],
+                    [
+                        "Budget",
+                        96
+                    ],
+                    [
+                        "Vibe",
+                        78
+                    ],
+                    [
+                        "Distance",
+                        92
+                    ]
+                ],
+                "booking": "Request a reservation",
+                "id": "provider-occasion-1-pick",
+                "estimatedSpend": 16,
+                "providerId": "provider-occasion-1"
+            },
+            {
+                "name": "Studio Twenty",
+                "ph": "museum3",
+                "match": 84,
+                "rating": 4.4,
+                "reviews": 520,
+                "area": "Amman",
+                "cat": "Celebration venue",
+                "dist": "14 min",
+                "hours": "Open by reservation",
+                "price": "12 JD per person",
+                "tags": [
+                    "Celebration venue",
+                    "Groups welcome"
+                ],
+                "why": [
+                    "Made for your chosen plan",
+                    "A space for everyone in the group",
+                    "Clear pricing before you send a request"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        100
+                    ],
+                    [
+                        "Budget",
+                        96
+                    ],
+                    [
+                        "Vibe",
+                        78
+                    ],
+                    [
+                        "Distance",
+                        92
+                    ]
+                ],
+                "booking": "Request a reservation",
+                "id": "provider-occasion-2-pick",
+                "estimatedSpend": 12,
+                "providerId": "provider-occasion-2"
+            }
+        ],
+        "study": [
+            {
+                "name": "The Study House",
+                "ph": "cafe",
+                "match": 84,
+                "rating": 4.4,
+                "reviews": 520,
+                "area": "Amman",
+                "cat": "Study space",
+                "dist": "14 min",
+                "hours": "Open by reservation",
+                "price": "5 JD per person",
+                "tags": [
+                    "Study space",
+                    "Groups welcome"
+                ],
+                "why": [
+                    "Made for your chosen plan",
+                    "A space for everyone in the group",
+                    "Clear pricing before you send a request"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        100
+                    ],
+                    [
+                        "Budget",
+                        96
+                    ],
+                    [
+                        "Vibe",
+                        78
+                    ],
+                    [
+                        "Distance",
+                        92
+                    ]
+                ],
+                "booking": "Request a reservation",
+                "id": "provider-study-0-pick",
+                "estimatedSpend": 5,
+                "providerId": "provider-study-0"
+            },
+            {
+                "name": "Focus Room Amman",
+                "ph": "museum2",
+                "match": 84,
+                "rating": 4.4,
+                "reviews": 520,
+                "area": "Amman",
+                "cat": "Study space",
+                "dist": "14 min",
+                "hours": "Open by reservation",
+                "price": "6 JD per person",
+                "tags": [
+                    "Study space",
+                    "Groups welcome"
+                ],
+                "why": [
+                    "Made for your chosen plan",
+                    "A space for everyone in the group",
+                    "Clear pricing before you send a request"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        100
+                    ],
+                    [
+                        "Budget",
+                        96
+                    ],
+                    [
+                        "Vibe",
+                        78
+                    ],
+                    [
+                        "Distance",
+                        92
+                    ]
+                ],
+                "booking": "Request a reservation",
+                "id": "provider-study-1-pick",
+                "estimatedSpend": 6,
+                "providerId": "provider-study-1"
+            },
+            {
+                "name": "Chapter & Coffee",
+                "ph": "coffee2",
+                "match": 84,
+                "rating": 4.4,
+                "reviews": 520,
+                "area": "Amman",
+                "cat": "Study space",
+                "dist": "14 min",
+                "hours": "Open by reservation",
+                "price": "4 JD per person",
+                "tags": [
+                    "Study space",
+                    "Groups welcome"
+                ],
+                "why": [
+                    "Made for your chosen plan",
+                    "A space for everyone in the group",
+                    "Clear pricing before you send a request"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        100
+                    ],
+                    [
+                        "Budget",
+                        96
+                    ],
+                    [
+                        "Vibe",
+                        78
+                    ],
+                    [
+                        "Distance",
+                        92
+                    ]
+                ],
+                "booking": "Request a reservation",
+                "id": "provider-study-2-pick",
+                "estimatedSpend": 4,
+                "providerId": "provider-study-2"
+            }
+        ],
+        "allActivities": [
+            {
+                "name": "Wadi Rummana Trail",
+                "ph": "hike1",
+                "match": 90,
+                "rating": 4.5,
+                "reviews": 730,
+                "area": "Ajloun Reserve",
+                "cat": "Hiking trail",
+                "dist": "55 min",
+                "hours": "Open 9:00 AM – 4:00 PM",
+                "price": "9 JD entry",
+                "tags": [
+                    "Outdoor",
+                    "Moderate",
+                    "Nature"
+                ],
+                "why": [
+                    "Outdoor — which everyone chose",
+                    "Moderate intensity matches the group",
+                    "Within the 15 JD cap"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        96
+                    ],
+                    [
+                        "Budget",
+                        92
+                    ],
+                    [
+                        "Vibe",
+                        90
+                    ],
+                    [
+                        "Distance",
+                        70
+                    ]
+                ],
+                "booking": "",
+                "id": "activity-0",
+                "estimatedSpend": 9,
+                "providerId": "provider-activity-0"
+            },
+            {
+                "name": "Strike Bowling Lounge",
+                "ph": "bowl1",
+                "match": 84,
+                "rating": 4.4,
+                "reviews": 520,
+                "area": "Abdoun, Amman",
+                "cat": "Bowling · Arcade",
+                "dist": "14 min",
+                "hours": "Open until 1:00 AM",
+                "price": "7 JD pp",
+                "tags": [
+                    "Indoor",
+                    "Lively",
+                    "Beginner friendly"
+                ],
+                "why": [
+                    "Open late enough for the window",
+                    "Two members preferred indoor",
+                    "Lanes for 4, no booking drama"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        100
+                    ],
+                    [
+                        "Budget",
+                        96
+                    ],
+                    [
+                        "Vibe",
+                        78
+                    ],
+                    [
+                        "Distance",
+                        92
+                    ]
+                ],
+                "booking": "Book a lane",
+                "id": "activity-1",
+                "estimatedSpend": 7,
+                "providerId": "provider-activity-1"
+            },
+            {
+                "name": "Dice & Co. Board-Game Café",
+                "ph": "games2",
+                "match": 76,
+                "rating": 4.6,
+                "reviews": 298,
+                "area": "Jabal Weibdeh, Amman",
+                "cat": "Board-game café",
+                "dist": "11 min",
+                "hours": "Open until 11:00 PM",
+                "price": "5 JD pp",
+                "tags": [
+                    "Indoor",
+                    "Chill",
+                    "500+ games"
+                ],
+                "why": [
+                    "Cheapest option per person",
+                    "Tables for 4–6 people",
+                    "Calm — but not very active"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        100
+                    ],
+                    [
+                        "Budget",
+                        100
+                    ],
+                    [
+                        "Vibe",
+                        52
+                    ],
+                    [
+                        "Distance",
+                        94
+                    ]
+                ],
+                "booking": "Walk-ins welcome",
+                "id": "activity-2",
+                "estimatedSpend": 5,
+                "providerId": "provider-activity-2"
+            },
+            {
+                "name": "Cipher Escape Rooms",
+                "ph": "games1",
+                "match": 84,
+                "rating": 4.4,
+                "reviews": 520,
+                "area": "Amman",
+                "cat": "Escape rooms",
+                "dist": "14 min",
+                "hours": "Open by reservation",
+                "price": "12 JD per person",
+                "tags": [
+                    "Escape rooms",
+                    "Groups welcome"
+                ],
+                "why": [
+                    "Made for your chosen plan",
+                    "A space for everyone in the group",
+                    "Clear pricing before you send a request"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        100
+                    ],
+                    [
+                        "Budget",
+                        96
+                    ],
+                    [
+                        "Vibe",
+                        78
+                    ],
+                    [
+                        "Distance",
+                        92
+                    ]
+                ],
+                "booking": "Request a reservation",
+                "id": "provider-escape-pick",
+                "estimatedSpend": 12,
+                "providerId": "provider-escape"
+            },
+            {
+                "name": "Clay & Co. Pottery Studio",
+                "ph": "museum3",
+                "match": 84,
+                "rating": 4.4,
+                "reviews": 520,
+                "area": "Amman",
+                "cat": "Workshops",
+                "dist": "14 min",
+                "hours": "Open by reservation",
+                "price": "15 JD per person",
+                "tags": [
+                    "Workshops",
+                    "Groups welcome"
+                ],
+                "why": [
+                    "Made for your chosen plan",
+                    "A space for everyone in the group",
+                    "Clear pricing before you send a request"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        100
+                    ],
+                    [
+                        "Budget",
+                        96
+                    ],
+                    [
+                        "Vibe",
+                        78
+                    ],
+                    [
+                        "Distance",
+                        92
+                    ]
+                ],
+                "booking": "Request a reservation",
+                "id": "provider-pottery-pick",
+                "estimatedSpend": 15,
+                "providerId": "provider-pottery"
+            },
+            {
+                "name": "Aqaba Water Club",
+                "ph": "deadsea",
+                "match": 84,
+                "rating": 4.4,
+                "reviews": 520,
+                "area": "Aqaba waterfront",
+                "cat": "Water activities",
+                "dist": "14 min",
+                "hours": "Open by reservation",
+                "price": "18 JD per person",
+                "tags": [
+                    "Water activities",
+                    "Groups welcome"
+                ],
+                "why": [
+                    "Made for your chosen plan",
+                    "A space for everyone in the group",
+                    "Clear pricing before you send a request"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        100
+                    ],
+                    [
+                        "Budget",
+                        96
+                    ],
+                    [
+                        "Vibe",
+                        78
+                    ],
+                    [
+                        "Distance",
+                        92
+                    ]
+                ],
+                "booking": "Request a reservation",
+                "id": "provider-water-pick",
+                "estimatedSpend": 18,
+                "providerId": "provider-water"
+            },
+            {
+                "name": "Amman Cycle Collective",
+                "ph": "hike3",
+                "match": 84,
+                "rating": 4.4,
+                "reviews": 520,
+                "area": "Amman",
+                "cat": "Cycling",
+                "dist": "14 min",
+                "hours": "Open by reservation",
+                "price": "10 JD per person",
+                "tags": [
+                    "Cycling",
+                    "Groups welcome"
+                ],
+                "why": [
+                    "Made for your chosen plan",
+                    "A space for everyone in the group",
+                    "Clear pricing before you send a request"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        100
+                    ],
+                    [
+                        "Budget",
+                        96
+                    ],
+                    [
+                        "Vibe",
+                        78
+                    ],
+                    [
+                        "Distance",
+                        92
+                    ]
+                ],
+                "booking": "Request a reservation",
+                "id": "provider-cycling-pick",
+                "estimatedSpend": 10,
+                "providerId": "provider-cycling"
+            },
+            {
+                "name": "Summit Climbing Studio",
+                "ph": "hike1",
+                "match": 84,
+                "rating": 4.4,
+                "reviews": 520,
+                "area": "Amman",
+                "cat": "Climbing",
+                "dist": "14 min",
+                "hours": "Open by reservation",
+                "price": "12 JD per person",
+                "tags": [
+                    "Climbing",
+                    "Groups welcome"
+                ],
+                "why": [
+                    "Made for your chosen plan",
+                    "A space for everyone in the group",
+                    "Clear pricing before you send a request"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        100
+                    ],
+                    [
+                        "Budget",
+                        96
+                    ],
+                    [
+                        "Vibe",
+                        78
+                    ],
+                    [
+                        "Distance",
+                        92
+                    ]
+                ],
+                "booking": "Request a reservation",
+                "id": "provider-climbing-pick",
+                "estimatedSpend": 12,
+                "providerId": "provider-climbing"
+            },
+            {
+                "name": "Encore Karaoke Rooms",
+                "ph": "friends2",
+                "match": 84,
+                "rating": 4.4,
+                "reviews": 520,
+                "area": "Amman",
+                "cat": "Karaoke",
+                "dist": "14 min",
+                "hours": "Open by reservation",
+                "price": "9 JD per person",
+                "tags": [
+                    "Karaoke",
+                    "Groups welcome"
+                ],
+                "why": [
+                    "Made for your chosen plan",
+                    "A space for everyone in the group",
+                    "Clear pricing before you send a request"
+                ],
+                "scores": [
+                    [
+                        "Availability",
+                        100
+                    ],
+                    [
+                        "Budget",
+                        96
+                    ],
+                    [
+                        "Vibe",
+                        78
+                    ],
+                    [
+                        "Distance",
+                        92
+                    ]
+                ],
+                "booking": "Request a reservation",
+                "id": "provider-karaoke-pick",
+                "estimatedSpend": 9,
+                "providerId": "provider-karaoke"
+            }
+        ]
+    }
+}

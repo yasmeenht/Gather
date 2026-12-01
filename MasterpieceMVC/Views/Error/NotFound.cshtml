@@ -1,0 +1,38 @@
+@{
+    ViewData["Title"] = "Page not found | Gather";
+    ViewData["BodyAttributes"] = "data-page=\"404\"";
+}
+@section Head {
+    <link rel="stylesheet" href="~/assets/public/public.css" asp-append-version="true">
+    <script src="~/assets/public/public.js" asp-append-version="true" defer></script>
+<script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
+}
+
+    <main id="app">
+    
+    <div class="nf pxc"><span class="n4 a px" data-d="14">4</span><span class="n4 b px" data-d="-14">40</span>
+ <div style="position:absolute;right:28px;top:24px;font-weight:600">Sorry, this page doesn’t exist.</div>
+ <div class="wrap" style="position:relative;z-index:4;text-align:left;padding:0 5vw">
+    <div class="hand" style="font-size:2.4rem;rotate:-3deg">looks like this plan fell through…</div>
+    <h2 style="margin:12px 0 24px;max-width:12ch">Let’s find you a better one.</h2>
+    <div class="row g16 w"><a class="btn k l" href="#/">Back home</a><a class="btn w l" href="#/dashboard">Open dashboard</a></div></div></div>
+    </main>
+    
+    <div class="drawer">
+    <button class="dock-btn" type="button" aria-expanded="false" aria-controls="publicPageDirectory"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>All screens</button>
+    <nav class="dock-panel" id="publicPageDirectory" hidden aria-label="Gather public pages">
+        <div class="row sp"><b class="d" style="font-size:1.3rem">Every screen</b><span class="xs mut">tap to jump</span></div>
+        <h5>Public</h5>
+        <a href="#/home"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b>Homepage</a>
+        <a href="#/how"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b>How Gather works</a>
+        <a href="#/features"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b>Features</a>
+        <a href="#/town"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b>New to Town</a>
+        <a href="#/pricing"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b>Pricing</a>
+        <a href="#/404"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b>404</a>
+        <h5>Account</h5>
+        <a href="#/verify">Verify email</a>
+        <a href="#/forgot">Forgot password</a>
+        <a href="#/reset">Reset password</a>
+    </nav>
+</div>
+    <noscript>Enable JavaScript to use Gather's interactive features.</noscript>

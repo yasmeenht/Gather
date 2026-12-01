@@ -1,0 +1,51 @@
+@{
+    ViewData["Title"] = "Plan together, decide together | Gather";
+    ViewData["BodyAttributes"] = "data-page=\"home\"";
+}
+@section Head {
+    <link rel="stylesheet" href="~/assets/public/public.css" asp-append-version="true">
+    <script src="~/assets/public/public.js" asp-append-version="true" defer></script>
+    <link rel="stylesheet" href="~/pages/home/home-cine.css" asp-append-version="true">
+    <script src="~/assets/crew/crew.js" asp-append-version="true" defer></script>
+    <script src="~/pages/home/home-scenes.js" asp-append-version="true" defer></script>
+    <script src="~/pages/home/home-cine.js" asp-append-version="true" defer></script>
+    <script src="~/pages/home/home.js" asp-append-version="true" defer></script>
+    <link rel="stylesheet" href="~/assets/providers.css" asp-append-version="true">
+    <script src="~/assets/providers-data.js" asp-append-version="true" defer></script>
+    <script src="~/assets/providers-store.js" asp-append-version="true" defer></script>
+    <script src="~/assets/plan-context.js" asp-append-version="true" defer></script>
+<script src="~/assets/providers-ui.js" asp-append-version="true" defer></script>
+<script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
+}
+
+    <main id="app">
+    @await Html.PartialAsync("_PublicNavbar")
+    
+<div class="page flush">
+ <section class="cine" id="cine" aria-label="Three friends, three wishes, one plan">
+    <div class="cine-stage">
+        <div class="cine-text">
+            <div class="hand">three friends · three wishes · one Friday night</div>
+            <h1>Good places are<em>better together.<svg viewBox="0 0 360 16" preserveAspectRatio="none" aria-hidden="true"><path d="M3 11C70 3 140 15 205 7s100-2 152 2" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg></em></h1>
+            <p class="lead">Gather turns everyone’s time, budget and taste into one plan the whole group agrees on.</p>
+            <div class="ctas"><a class="btn y l" href="#/register">Start a Gather <svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="btn o l" href="#/" data-scroll="how">See how it works</a></div>
+        </div>
+        <div class="cine-trio" aria-hidden="true"></div>
+        <div class="cine-scenes" aria-hidden="true"></div>
+        <div class="cine-flash"></div>
+        <div class="cine-orbs" aria-hidden="true"></div>
+        <p class="cine-cap" aria-hidden="true"></p>
+        <div class="cine-end">
+            <h2>One plan. Everyone’s in.</h2>
+            <div class="cine-checks"><span><i style="--c:#FF6A4D"></i>Street food</span><span><i style="--c:#7D8BFF"></i>A quiet terrace</span><span><i style="--c:#FFE17A"></i>Under 10 JD</span></div>
+            <a class="btn y l" href="#/register">Start a Gather <svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+        <div class="cine-hint" aria-hidden="true"><span>scroll to watch it unfold</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
+        <button class="cine-skip" type="button">Skip story</button>
+        <div class="cine-bar" aria-hidden="true"></div>
+    </div>
+</section>
+<partial name="_HomeSections" />
+</div>
+    </main>
+<partial name="_HomeTemplates" />

@@ -1,0 +1,57 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@200..800&family=Instrument+Sans:wght@400..800&family=Caveat:wght@400..700&display=swap');
+
+:root {
+    /* Main text */
+    --ink: #0E1630;
+    --ink2: #1B2552;
+    --mut: #5B6585;
+
+    /* Backgrounds */
+    --fog: #EEF1F7;
+    --fog2: #E3E8F4;
+    --white: #FFFFFF;
+    --line: #D6DCEC;
+
+    /* Primary blue */
+    --cob: #3347FF;
+    --cob-d: #1B2AB0;
+    --cob-l: #E6E9FF;
+
+    /* Mint */
+    --mint: #8CE7C0;
+    --mint-d: #3FAE84;
+    --mint-l: #DDF7EC;
+
+    /* Yellow */
+    --but: #FFE17A;
+    --but-d: #D9AE1E;
+    --but-l: #FFF4CC;
+
+    /* Lavender */
+    --lil: #C9C2FF;
+    --lil-d: #8E82F0;
+    --lil-l: #ECE9FF;
+
+    /* Coral */
+    --coral: #FF6A4D;
+    --coral-d: #D8492F;
+    --coral-l: #FFE3DC;
+
+    /* Paper */
+    --paper: #F5EEDF;
+    --paper2: #EBE0CB;
+
+    /* Fonts */
+    --disp: 'Bricolage Grotesque', 'Arial Black', system-ui, sans-serif;
+    --body: 'Instrument Sans', system-ui, sans-serif;
+    --hand: 'Caveat', cursive;
+
+    /* Animation easing */
+    --ease: cubic-bezier(.2, .8, .2, 1);
+    --spring: cubic-bezier(.3, 1.5, .5, 1);
+
+    /* Shadows */
+    --sh: 0 14px 40px #0e16301a;
+    --sh2: 0 30px 70px #0e163033;
+}

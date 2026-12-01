@@ -1,0 +1,18 @@
+@{
+    ViewData["Title"] = "Rooms | Gather";
+}
+@section Head {
+ <link rel="stylesheet" href="~/assets/colours.css" asp-append-version="true">
+ <link rel="stylesheet" href="~/layout/dashboardNavbar/dashboardNavbar.css" asp-append-version="true">
+ <link rel="stylesheet" href="~/pages/rooms/rooms.css" asp-append-version="true">
+ <script src="~/assets/rooms-store.js" asp-append-version="true"></script>
+    <script src="~/pages/rooms/rooms.js" asp-append-version="true" defer></script>
+<script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
+}
+
+ <a class="skipLink" href="#app">Skip to rooms</a>
+ <div id="dashboardNavbar"></div>
+<template id="dashboardNavbarTemplate"><partial name="_DashboardNavbar" /></template>
+
+ <main id="app"><div class="page wide"><h1 style="font-size:clamp(3rem,7vw,6rem)">Rooms</h1><p class="roomsMessage" role="status">Loading your rooms…</p></div></main>
+ <noscript><p class="wide">Enable JavaScript to load rooms and filters.</p></noscript>

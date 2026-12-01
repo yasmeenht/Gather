@@ -1,0 +1,59 @@
+/* Add feedback and focus states without changing the original auth layout. */
+.authFormError {
+    color: var(--coral-d);
+    font-size: 14px;
+    font-weight: 600;
+    margin-top: 16px;
+}
+
+.authFormError[hidden] {
+    display: none;
+}
+
+.otp input:focus-visible {
+    outline: 3px solid var(--cob);
+    outline-offset: 4px;
+}
+
+.auth .box button:disabled {
+    cursor: wait;
+}
+
+.resetSuccessHeading {
+    font-family: var(--disp);
+    font-size: 1.5rem;
+    line-height: 1.15;
+}
+
+.resetSuccessHeading:focus {
+    outline: none;
+}
+
+@media (max-width: 380px) {
+    /* All six code fields must fit on narrow screens without horizontal scrolling. */
+    .otp {
+        gap: 6px;
+    }
+
+    .otp input {
+        min-width: 0;
+        width: calc((100% - 30px) / 6);
+    }
+}
+
+/* The crew from the home story, sitting together. */
+.crew.crew-trio { height: min(66vh, 42vw); z-index: 2; }
+.crew-trio .crew-sofa { position: absolute; left: -12%; right: -12%; bottom: 0; height: 37%; border-radius: 60px 60px 0 0; background: linear-gradient(180deg, #A89EF7 0, #7A6EDC 26%, #5649B8 100%); box-shadow: inset 0 5px 0 #C9C2FF, 0 -18px 50px #0B104055; }
+.crew-trio .crew-sofa::before, .crew-trio .crew-sofa::after { content: ""; position: absolute; top: 14%; bottom: 0; width: 3px; background: #4639A0; opacity: .5; }
+.crew-trio .crew-sofa::before { left: 37%; }
+.crew-trio .crew-sofa::after { right: 37%; }
+.crew-trio .crew-seat { position: absolute; bottom: -3%; height: 92%; aspect-ratio: 600 / 686; translate: -50% 0; filter: drop-shadow(0 14px 22px #0B104066); }
+.crew-trio .crew-layla { left: 21%; }
+.crew-trio .crew-noor { left: 79%; }
+.crew-trio .crew-zaid { left: 50%; bottom: -9%; height: 98%; z-index: 2; }
+.crew-trio .crew-seat svg { width: 100%; height: 100%; overflow: visible; }
+@media (max-width: 900px) {
+    .crew.crew-trio { height: 100%; }
+    .crew-trio .crew-layla { left: 24%; }
+    .crew-trio .crew-noor { left: 76%; }
+}

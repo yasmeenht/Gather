@@ -1,0 +1,30 @@
+/* Reference dashboard components use the shared original design system. */
+.dashboardPage{background:linear-gradient(180deg,var(--lil) 0,var(--fog) 520px)}
+.dashboardHandwriting{font-size:2rem;color:var(--cob-d)}
+.dashboardGreeting{font-size:clamp(2.6rem,6vw,5.4rem);margin-top:6px}
+.dashboardWelcomeDescription{font-size:1.2rem;margin-top:16px}
+.dashboardSection{margin-top:48px}
+.dashboardSectionHeader{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.dashboardSectionHeader h2{font-size:2.4rem}
+.dashboardUpcomingPlan{margin-top:16px}
+.dashboardUpcomingTitle{font-size:2.2rem;margin:14px 0 6px}
+.dashboardUpcomingLocation{color:var(--mut)}
+.dashboardUpcomingMembers>span{font-size:14px;font-weight:700}
+.dashboardUpcomingImage{min-height:300px;position:relative;background:linear-gradient(135deg,var(--lil),var(--cob))}
+.dashboardUpcomingImage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.dashboardUpcomingSticker{position:absolute;right:18px;top:18px;background:var(--coral);color:white;rotate:-6deg;padding:12px 20px;border-radius:12px;font:700 24px var(--hand)}
+.dashboardUpcomingSticker[hidden]{display:none}
+.dashboardRoomStatus{display:inline-flex;gap:7px;align-items:center}
+.dashboardRoomGrid a{text-decoration:none}
+.dashboardStatusDot{width:7px;height:7px;border-radius:50%;background:var(--mint-d)}
+.dashboardRoomDescription{font-size:14px;opacity:.75}
+.dashboardRoomBottom{margin-top:22px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dashboardAvatarStack{display:inline-flex}
+.dashboardMemberAvatar{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font:800 11px var(--disp);border:2px solid white;flex:none;margin-left:-9px}
+.dashboardMemberAvatar:first-child{margin-left:0}
+.dashboardArchiveCard img{width:100%;aspect-ratio:1/.85;object-fit:cover;border-radius:3px}
+.dashboardArchiveCard h3{font-size:1.1rem;display:block;margin:12px 4px 2px}
+.dashboardArchiveCard p{font-size:14px;color:var(--mut);margin:0 4px}
+.dashboardNotificationsPanel{position:fixed;top:82px;right:20px;z-index:65;background:white;border-radius:24px;padding:24px;box-shadow:var(--sh2);width:min(420px,calc(100vw - 40px))}
+.dashboardNotificationsPanel p{margin-top:14px}
+@media(max-width:560px){.dashboardSectionHeader{flex-wrap:wrap}.dashboardUpcomingBottom{gap:24px}.dashboardRoomBottom{flex-wrap:wrap}}
