@@ -1,4 +1,4 @@
-/* Forgot password demo: validate an email and open its reset preview. */
+/* Forgot password: browser checks before the form posts to the server. */
 (function initializeForgotPasswordPage() {
     'use strict';
 
@@ -7,22 +7,15 @@
     const submitButton = resetRequestForm.querySelector('[type="submit"]');
     let isSubmitting = false;
 
-    emailInput.value = window.GatherAuth.getEmailAddress();
-
-    function requestResetPreview(event) {
-        event.preventDefault();
-        if (isSubmitting) return;
+    function requestResetLink(event) {
+        if (isSubmitting) { event.preventDefault(); return; }
         emailInput.value = emailInput.value.trim();
-        if (!resetRequestForm.reportValidity()) return;
-        const emailAddress = emailInput.value;
-        window.GatherAuth.rememberEmailAddress(emailAddress);
+        if (!resetRequestForm.reportValidity()) { event.preventDefault(); return; }
         window.GatherAuth.clearFormError();
         isSubmitting = true;
         submitButton.disabled = true;
-        window.GatherPublic.showToast('Opening the reset preview. No email is sent.');
-        setTimeout(function () { window.GatherMotion.navigate(window.GatherAuth.getPageUrl('reset', emailAddress)); }, 700);
     }
 
     emailInput.addEventListener('input', window.GatherAuth.clearFormError);
-    resetRequestForm.addEventListener('submit', requestResetPreview);
+    resetRequestForm.addEventListener('submit', requestResetLink);
 })();

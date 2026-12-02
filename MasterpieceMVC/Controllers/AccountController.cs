@@ -1,22 +1,147 @@
+using MasterpieceMVC.Models.Entities;
+using MasterpieceMVC.Models.ViewModels.Account;
+using MasterpieceMVC.Services.Accounts;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MasterpieceMVC.Controllers;
 
 /// <summary>Sign-in: register, verify, log in and reset a password.</summary>
-public class AccountController : Controller
+public class AccountController(AccountService accounts, SignInManager<ApplicationUser> signIn) : Controller
 {
+    private const string DashboardUrl = "/pages/dashboard/dashboard.html";
+    private const string CreateUrl = "/pages/create/create.html";
+    private const string NoticeKey = "AuthNotice";
+
     [HttpGet("/pages/login/login.html")]
     public IActionResult Login() => View();
 
+    [HttpPost("/pages/login/login.html")]
+    public Task<IActionResult> Login(LoginViewModel model, string? returnUrl)
+    {
+        // Yours to write.
+        throw new NotImplementedException();
+    }
+
     [HttpGet("/pages/register/register.html")]
-    public IActionResult Register() => View();
+    public IActionResult Register(string? next, string? returnUrl)
+    {
+        ViewData["ReturnUrl"] = LocalReturnUrl(next, returnUrl);
+        return View(new RegisterViewModel());
+    }
+
+    [HttpPost("/pages/register/register.html")]
+    public async Task<IActionResult> Register(RegisterViewModel model, string? returnUrl)
+    {
+        returnUrl = LocalReturnUrl(null, returnUrl);
+        if (ModelState.IsValid)
+        {
+            var result = await accounts.RegisterAsync(model);
+            if (result.Succeeded) return Redirect(VerifyUrl(model.Email.Trim(), returnUrl));
+            AddErrors(result);
+        }
+
+        ViewData["ReturnUrl"] = returnUrl;
+        model.Password = model.ConfirmPassword = "";
+        return View(model);
+    }
 
     [HttpGet("/pages/verify/verify.html")]
-    public IActionResult Verify() => View();
+    public IActionResult Verify(string? email, string? next, string? returnUrl)
+    {
+        if (string.IsNullOrWhiteSpace(email)) return RedirectToAction(nameof(Register), new { next, returnUrl });
+        ViewData["ReturnUrl"] = LocalReturnUrl(next, returnUrl);
+        return View(new VerifyViewModel { Email = email.Trim() });
+    }
+
+    [HttpPost("/pages/verify/verify.html")]
+    public async Task<IActionResult> Verify(VerifyViewModel model, string? returnUrl)
+    {
+        returnUrl = LocalReturnUrl(null, returnUrl);
+        if (ModelState.IsValid)
+        {
+            var result = await accounts.VerifyEmailAsync(model.Email, model.Code);
+            if (result.Succeeded) return LocalRedirect(returnUrl ?? DashboardUrl);
+            AddErrors(result);
+        }
+
+        ViewData["ReturnUrl"] = returnUrl;
+        model.Digits = [];
+        return View(model);
+    }
+
+    [HttpPost("/account/resend-code")]
+    public async Task<IActionResult> ResendCode(string? email, string? returnUrl)
+    {
+        returnUrl = LocalReturnUrl(null, returnUrl);
+        await accounts.ResendVerificationCodeAsync(email);
+        TempData[NoticeKey] = "If that email is waiting for a code, a new one is on its way.";
+        return Redirect(VerifyUrl(email?.Trim() ?? "", returnUrl));
+    }
 
     [HttpGet("/pages/forgot/forgot.html")]
-    public IActionResult Forgot() => View();
+    public IActionResult Forgot(string? email) => View(new ForgotViewModel { Email = email?.Trim() ?? "" });
+
+    [HttpPost("/pages/forgot/forgot.html")]
+    public async Task<IActionResult> Forgot(ForgotViewModel model)
+    {
+        if (!ModelState.IsValid) return View(model);
+
+        await accounts.SendPasswordResetAsync(model.Email, (email, token) =>
+            Url.Action(nameof(Reset), "Account", new { email, token }, Request.Scheme)!);
+
+        // The same answer whether or not the email has an account.
+        TempData[NoticeKey] = "If an account uses that email, a reset link is on its way.";
+        return RedirectToAction(nameof(Forgot));
+    }
 
     [HttpGet("/pages/reset/reset.html")]
-    public IActionResult Reset() => View();
+    public IActionResult Reset(string? email, string? token)
+    {
+        var model = new ResetViewModel { Email = email?.Trim() ?? "", Token = token ?? "" };
+        if (string.IsNullOrEmpty(model.Email) || string.IsNullOrEmpty(model.Token))
+            ModelState.AddModelError("", "This reset link is incomplete. Request a new one from Forgot password.");
+        return View(model);
+    }
+
+    [HttpPost("/pages/reset/reset.html")]
+    public async Task<IActionResult> Reset(ResetViewModel model)
+    {
+        if (ModelState.IsValid)
+        {
+            var result = await accounts.ResetPasswordAsync(model);
+            if (result.Succeeded) model.Completed = true;
+            else AddErrors(result);
+        }
+
+        model.NewPassword = model.ConfirmPassword = "";
+        return View(model);
+    }
+
+    [HttpPost("/account/logout")]
+    public async Task<IActionResult> Logout()
+    {
+        await signIn.SignOutAsync();
+        return RedirectToAction("Index", "Home");
+    }
+
+    /// <summary>Only a local URL may be a return target; next=create is kept as the create page.</summary>
+    private string? LocalReturnUrl(string? next, string? returnUrl)
+    {
+        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)) return returnUrl;
+        return next == "create" ? CreateUrl : null;
+    }
+
+    private string VerifyUrl(string email, string? returnUrl) => returnUrl switch
+    {
+        null => Url.Action(nameof(Verify), new { email })!,
+        CreateUrl => Url.Action(nameof(Verify), new { email, next = "create" })!,
+        _ => Url.Action(nameof(Verify), new { email, returnUrl })!
+    };
+
+    private void AddErrors(AccountResult result)
+    {
+        foreach (var error in result.Errors) ModelState.AddModelError("", error);
+    }
 }

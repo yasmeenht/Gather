@@ -58,6 +58,10 @@
         }
     }
 
+    // A one-time notice from the server (for example "a new code is on its way") shows as the usual toast.
+    const notice = document.querySelector('[data-auth-notice]');
+    if (notice && notice.dataset.authNotice && window.GatherPublic) window.GatherPublic.showToast(notice.dataset.authNotice);
+
     // These are small shared browser utilities, not an authentication/session system.
     window.GatherAuth = { getEmailAddress, rememberEmailAddress, getPageUrl, showFormError, clearFormError };
 })();

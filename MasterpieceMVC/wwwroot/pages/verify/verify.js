@@ -1,15 +1,10 @@
-/* Verification demo: code entry, keyboard navigation, paste, and feedback. */
+/* Verification: code entry, keyboard navigation and paste. The server checks the code. */
 (function initializeVerifyEmailPage() {
     'use strict';
 
     const verificationForm = document.querySelector('#verifyEmailForm');
     const codeInputs = [...document.querySelectorAll('[data-otp]')];
-    const resendButton = document.querySelector('#resendCodeButton');
-    const demoVerificationCode = '482915';
-    const emailAddress = window.GatherAuth.getEmailAddress();
     let isSubmitting = false;
-
-    document.querySelector('[data-auth-email]').textContent = emailAddress;
 
     // Browsers can insert an entire SMS/email code into one field through autofill or paste.
     function fillCodeDigits(codeText, startIndex) {
@@ -58,33 +53,16 @@
     }
 
     function verifyEmail(event) {
-        event.preventDefault();
-        if (isSubmitting) return;
+        if (isSubmitting) { event.preventDefault(); return; }
         const enteredCode = codeInputs.map(input => input.value).join('');
         if (enteredCode.length !== codeInputs.length) {
+            event.preventDefault();
             window.GatherAuth.showFormError('Enter all six digits of the verification code.');
             codeInputs.find(input => !input.value).focus();
             return;
         }
-        if (enteredCode !== demoVerificationCode) {
-            window.GatherAuth.showFormError('For this prototype, use the demo code 482915.');
-            codeInputs[0].focus();
-            codeInputs[0].select();
-            return;
-        }
         isSubmitting = true;
         verificationForm.querySelector('[type="submit"]').disabled = true;
-        window.GatherAuth.rememberEmailAddress(emailAddress);
-        window.GatherPublic.showToast('Verification preview complete — welcome!');
-        // This opens the existing prototype dashboard; it does not grant authenticated access.
-        setTimeout(function () { window.GatherMotion.navigate(window.GatherAuth.getPageUrl(new URLSearchParams(location.search).get('next') === 'create' ? 'create' : 'dashboard')); }, 700);
-    }
-
-    function resendDemoCode() {
-        window.GatherAuth.clearFormError();
-        window.GatherPublic.showToast('Demo code: 482915. No email is sent in this prototype.');
-        codeInputs[0].focus();
-        codeInputs[0].select();
     }
 
     for (const input of codeInputs) {
@@ -94,5 +72,4 @@
         input.addEventListener('focus', function () { input.select(); });
     }
     verificationForm.addEventListener('submit', verifyEmail);
-    resendButton.addEventListener('click', resendDemoCode);
 })();

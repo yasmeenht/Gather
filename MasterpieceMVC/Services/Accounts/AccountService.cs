@@ -1,0 +1,180 @@
+using System.Net;
+using System.Text;
+using MasterpieceMVC.Data;
+using MasterpieceMVC.Models;
+using MasterpieceMVC.Models.Entities;
+using MasterpieceMVC.Models.ViewModels.Account;
+using MasterpieceMVC.Services.Email;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+
+namespace MasterpieceMVC.Services.Accounts;
+
+/// <summary>The outcome of an account action: either success or messages for the form's error element.</summary>
+public sealed record AccountResult(bool Succeeded, IReadOnlyList<string> Errors)
+{
+    public static AccountResult Success { get; } = new(true, []);
+    public static AccountResult Fail(params string[] errors) => new(false, errors);
+}
+
+/// <summary>Account rules: registration, email verification, password reset and invitation linking.</summary>
+public sealed class AccountService(
+    UserManager<ApplicationUser> users,
+    SignInManager<ApplicationUser> signIn,
+    GatherDbContext db,
+    IEmailSender email,
+    IMemoryCache cache,
+    ILogger<AccountService> logger)
+{
+    private static readonly TimeSpan MailCooldown = TimeSpan.FromSeconds(60);
+    private const string WrongCode = "That code isn’t right or has expired. Check the newest email, or resend the code.";
+    private const string TooManyAttempts = "Too many attempts. Wait a few minutes, then resend the code and try again.";
+
+    /// <summary>Creates an unconfirmed user and emails a six-digit code.</summary>
+    public async Task<AccountResult> RegisterAsync(RegisterViewModel model)
+    {
+        var address = (model.Email ?? "").Trim();
+        var user = new ApplicationUser
+        {
+            FullName = (model.FullName ?? "").Trim(),
+            Email = address,
+            UserName = address,
+            Status = UserStatuses.Active,
+            EmailConfirmed = false
+        };
+
+        var created = await users.CreateAsync(user, model.Password ?? "");
+        if (!created.Succeeded)
+        {
+            // UserName is the email, so a taken email reports twice; show it once.
+            var errors = created.Errors
+                .Where(e => e.Code != nameof(IdentityErrorDescriber.DuplicateUserName) || created.Errors.All(x => x.Code != nameof(IdentityErrorDescriber.DuplicateEmail)))
+                .Select(e => e.Code is nameof(IdentityErrorDescriber.DuplicateEmail) or nameof(IdentityErrorDescriber.DuplicateUserName)
+                    ? "An account with this email already exists. Log in, or reset your password."
+                    : e.Description)
+                .Distinct()
+                .ToArray();
+            return AccountResult.Fail(errors);
+        }
+
+        await SendVerificationCodeAsync(user);
+        return AccountResult.Success;
+    }
+
+    /// <summary>Emails a new code. Says nothing about whether the email has an account.</summary>
+    public async Task ResendVerificationCodeAsync(string? address)
+    {
+        if (string.IsNullOrWhiteSpace(address) || !TryStartCooldown("verify", address)) return;
+        var user = await users.FindByEmailAsync(address.Trim());
+        if (user is { EmailConfirmed: false }) await SendVerificationCodeAsync(user);
+    }
+
+    /// <summary>
+    /// Confirms the email with the six-digit code. Wrong codes count towards Identity's lockout,
+    /// so the code cannot be guessed. On success, links waiting room invitations and signs the user in.
+    /// </summary>
+    public async Task<AccountResult> VerifyEmailAsync(string address, string code)
+    {
+        code = new string((code ?? "").Where(char.IsDigit).ToArray());
+        if (code.Length != 6) return AccountResult.Fail("Enter all six digits of the verification code.");
+
+        var user = await users.FindByEmailAsync((address ?? "").Trim());
+        if (user is null || user.EmailConfirmed) return AccountResult.Fail(WrongCode);
+        if (await users.IsLockedOutAsync(user)) return AccountResult.Fail(TooManyAttempts);
+
+        var confirmed = await users.ConfirmEmailAsync(user, code);
+        if (!confirmed.Succeeded)
+        {
+            await users.AccessFailedAsync(user);
+            return AccountResult.Fail(await users.IsLockedOutAsync(user) ? TooManyAttempts : WrongCode);
+        }
+
+        await users.ResetAccessFailedCountAsync(user);
+        await AttachInvitationsAsync(user);
+
+        if (!await signIn.CanSignInAsync(user))
+            return AccountResult.Fail("Your email is confirmed, but this account can’t sign in right now.");
+
+        await signIn.SignInAsync(user, isPersistent: false);
+        return AccountResult.Success;
+    }
+
+    /// <summary>Emails a reset link when the account exists and is confirmed. The caller always shows the same answer.</summary>
+    public async Task SendPasswordResetAsync(string address, Func<string, string, string> buildResetLink)
+    {
+        if (!TryStartCooldown("reset", address)) return;
+        var user = await users.FindByEmailAsync(address.Trim());
+        if (user is not { EmailConfirmed: true }) return;
+
+        var token = await users.GeneratePasswordResetTokenAsync(user);
+        var encoded = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+        var link = buildResetLink(user.Email!, encoded);
+
+        await email.SendAsync(user.Email!, "Reset your Gather password",
+            $"""
+            <p>Hi {WebUtility.HtmlEncode(user.FullName)},</p>
+            <p>Someone asked to reset the password for your Gather account. If it was you, choose a new password here:</p>
+            <p><a href="{WebUtility.HtmlEncode(link)}">{WebUtility.HtmlEncode(link)}</a></p>
+            <p>If you didn’t ask for this, you can ignore this email. Your password stays the same.</p>
+            """);
+    }
+
+    /// <summary>Sets a new password with Identity's reset token.</summary>
+    public async Task<AccountResult> ResetPasswordAsync(ResetViewModel model)
+    {
+        const string invalidLink = "This reset link is invalid or has expired. Request a new one.";
+
+        string token;
+        try { token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(model.Token)); }
+        catch (FormatException) { return AccountResult.Fail(invalidLink); }
+
+        var user = await users.FindByEmailAsync(model.Email.Trim());
+        if (user is null) return AccountResult.Fail(invalidLink);
+
+        var reset = await users.ResetPasswordAsync(user, token, model.NewPassword);
+        if (!reset.Succeeded)
+        {
+            return AccountResult.Fail(reset.Errors
+                .Select(e => e.Code == nameof(IdentityErrorDescriber.InvalidToken) ? invalidLink : e.Description)
+                .Distinct().ToArray());
+        }
+
+        // A successful reset proves the person controls the inbox, so clear failed attempts.
+        await users.ResetAccessFailedCountAsync(user);
+        await users.SetLockoutEndDateAsync(user, null);
+        return AccountResult.Success;
+    }
+
+    private async Task SendVerificationCodeAsync(ApplicationUser user)
+    {
+        // EmailConfirmationTokenProvider is TokenOptions.DefaultEmailProvider, so this is a six-digit code.
+        var code = await users.GenerateEmailConfirmationTokenAsync(user);
+        await email.SendAsync(user.Email!, "Your Gather verification code",
+            $"""
+            <p>Hi {WebUtility.HtmlEncode(user.FullName)},</p>
+            <p>Your Gather verification code is:</p>
+            <p style="font-size:28px;letter-spacing:6px"><b>{code}</b></p>
+            <p>It works for a few minutes. If you didn’t create a Gather account, you can ignore this email.</p>
+            """);
+    }
+
+    /// <summary>Gives the new user the room invitations that were sent to their email before they had an account.</summary>
+    private async Task AttachInvitationsAsync(ApplicationUser user)
+    {
+        var linked = await db.RoomMembers
+            .Where(m => m.UserId == null && m.Status == "invited" && m.Email == user.Email)
+            .ExecuteUpdateAsync(s => s.SetProperty(m => m.UserId, user.Id));
+        if (linked > 0) logger.LogInformation("Linked {Count} room invitation(s) to user {UserId}", linked, user.Id);
+    }
+
+    /// <summary>One email of each kind per address per minute, so the forms can't be used to flood an inbox.</summary>
+    private bool TryStartCooldown(string purpose, string address)
+    {
+        var key = $"mail-cooldown:{purpose}:{address.Trim().ToUpperInvariant()}";
+        if (cache.TryGetValue(key, out _)) return false;
+        cache.Set(key, true, MailCooldown);
+        return true;
+    }
+}

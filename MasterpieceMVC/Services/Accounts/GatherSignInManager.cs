@@ -1,0 +1,31 @@
+using MasterpieceMVC.Models;
+using MasterpieceMVC.Models.Entities;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
+
+namespace MasterpieceMVC.Services.Accounts;
+
+/// <summary>
+/// Identity's sign-in rules plus one of Gather's: only users whose Status is "active" may sign in.
+/// The same check runs when the security stamp is revalidated, so an open session of a user
+/// who is made inactive or suspended ends at the next check (see SecurityStampValidatorOptions in Program.cs).
+/// </summary>
+public sealed class GatherSignInManager(
+    UserManager<ApplicationUser> userManager,
+    IHttpContextAccessor contextAccessor,
+    IUserClaimsPrincipalFactory<ApplicationUser> claimsFactory,
+    IOptions<IdentityOptions> optionsAccessor,
+    ILogger<SignInManager<ApplicationUser>> logger,
+    IAuthenticationSchemeProvider schemes,
+    IUserConfirmation<ApplicationUser> confirmation)
+    : SignInManager<ApplicationUser>(userManager, contextAccessor, claimsFactory, optionsAccessor, logger, schemes, confirmation)
+{
+    public override async Task<bool> CanSignInAsync(ApplicationUser user) =>
+        IsActive(user) && await base.CanSignInAsync(user);
+
+    public override async Task<bool> ValidateSecurityStampAsync(ApplicationUser? user, string? securityStamp) =>
+        user is not null && IsActive(user) && await base.ValidateSecurityStampAsync(user, securityStamp);
+
+    private static bool IsActive(ApplicationUser user) => user.Status == UserStatuses.Active;
+}

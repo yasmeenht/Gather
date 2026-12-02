@@ -1,3 +1,4 @@
+@model MasterpieceMVC.Models.ViewModels.Account.ResetViewModel
 @{
     ViewData["Title"] = "Reset password | Gather";
     ViewData["BodyAttributes"] = "data-page=\"reset\"";
@@ -21,20 +22,25 @@
 
   <div class="" style="position:relative;z-index:5;margin-top:240px"><div class="hand" style="font-size:2rem;color:var(--but)">Good people. Brighter plans.</div><h2 style="margin-top:12px;max-width:13ch">Six people, four opinions, one Friday night.</h2><p style="margin-top:14px;max-width:38ch;opacity:.85">Everyone adds when they’re free and what they want. Gather works out the rest.</p></div></div><div class="form"><div class="box"><a class="brand" href="#/"><span class="mark"><i></i><i></i><i></i></span>Gather</a>
     <h2 id="authHeading">Choose a new password</h2>
-    <p class="mut">Demo reset for <span data-auth-email="">lina@@example.com</span>.</p>
-    <form id="resetPasswordForm" data-form="reset" novalidate="" class="mt24">
-    <label class="field"><span>New password</span><input class="in" id="newPassword" name="newPassword" type="password" autocomplete="new-password" required="" minlength="4">
+    <p class="mut">Choose a new password for <span data-auth-email="">@Model.Email</span>.</p>
+    @if (Model.Completed)
+    {
+        <section class="mt24" aria-labelledby="resetSuccessHeading">
+            <h3 id="resetSuccessHeading" class="resetSuccessHeading" tabindex="-1">Password updated</h3>
+            <p class="mut mt16">Your new password is saved. Log in with it to see what your groups are planning.</p>
+            <a class="btn blk l mt24" asp-controller="Account" asp-action="Login">Log in</a>
+            <p class="center mt24 sm"><a class="link" href="#/home">Back to Gather</a></p>
+        </section>
+    }
+    else
+    {
+    <form id="resetPasswordForm" data-form="reset" novalidate="" class="mt24" method="post" asp-action="Reset">
+    <input type="hidden" asp-for="Email"><input type="hidden" asp-for="Token">
+    <label class="field"><span>New password</span><input class="in" id="newPassword" type="password" autocomplete="new-password" required="" minlength="4" asp-for="NewPassword">
     </label>
-    <label class="field"><span>Confirm new password</span><input class="in" id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" required="" minlength="4">
+    <label class="field"><span>Confirm new password</span><input class="in" id="confirmPassword" type="password" autocomplete="new-password" required="" minlength="4" asp-for="ConfirmPassword">
     </label><button class="btn blk l" type="submit">Save new password</button>
     </form>
-    <p id="authFormError" class="authFormError" role="alert" hidden="">
-    </p>
-    </div></div></div></div></main><template id="resetSuccessTemplate">
-        <section class="mt24" aria-labelledby="resetSuccessHeading">
-            <h3 id="resetSuccessHeading" class="resetSuccessHeading" tabindex="-1">Reset preview complete</h3>
-            <p class="mut mt16">Your passwords matched. No password was stored or account changed in this prototype.</p>
-            <a class="btn blk l mt24" href="#/home">Back to Gather</a>
-            <p class="center mt24 sm"><a class="link" href="#/forgot">Try another email</a></p>
-        </section>
-    </template>
+    }
+    <partial name="_AuthFormError" />
+    </div></div></div></div></main>

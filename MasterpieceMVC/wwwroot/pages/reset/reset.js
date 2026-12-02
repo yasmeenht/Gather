@@ -1,14 +1,18 @@
-/* Reset password demo: validate matching fields without saving a password. */
+/* Reset password: browser checks before the form posts to the server. */
 (function initializeResetPasswordPage() {
     'use strict';
 
     const passwordForm = document.querySelector('#resetPasswordForm');
+    const successHeading = document.querySelector('#resetSuccessHeading');
+    if (successHeading) {
+        successHeading.focus();
+        window.GatherPublic.showToast('Password updated.');
+    }
+    if (!passwordForm) return;
+
     const newPasswordInput = document.querySelector('#newPassword');
     const confirmPasswordInput = document.querySelector('#confirmPassword');
-    const successTemplate = document.querySelector('#resetSuccessTemplate');
     let isSubmitting = false;
-
-    document.querySelector('[data-auth-email]').textContent = window.GatherAuth.getEmailAddress();
 
     function clearPasswordError() {
         confirmPasswordInput.setCustomValidity('');
@@ -28,26 +32,12 @@
         return true;
     }
 
-    function showResetSuccess() {
-        // Keep credentials out of storage, URLs, and console output, even in a prototype.
-        newPasswordInput.value = '';
-        confirmPasswordInput.value = '';
-        const successContent = successTemplate.content.cloneNode(true);
-        passwordForm.replaceWith(successContent);
-        window.GatherAuth.clearFormError();
-        window.GatherPublic.connectPageLinks(document.querySelector('.auth .box'));
-        document.querySelector('#resetSuccessHeading').focus();
-        window.GatherPublic.showToast('Password reset preview complete. No password was stored.');
-    }
-
-    function previewPasswordReset(event) {
-        event.preventDefault();
-        if (isSubmitting || !validatePasswords()) return;
+    function submitNewPassword(event) {
+        if (isSubmitting || !validatePasswords()) { event.preventDefault(); return; }
         isSubmitting = true;
-        showResetSuccess();
     }
 
     newPasswordInput.addEventListener('input', clearPasswordError);
     confirmPasswordInput.addEventListener('input', clearPasswordError);
-    passwordForm.addEventListener('submit', previewPasswordReset);
+    passwordForm.addEventListener('submit', submitNewPassword);
 })();

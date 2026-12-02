@@ -1,3 +1,4 @@
+@model MasterpieceMVC.Models.ViewModels.Account.ForgotViewModel
 @{
     ViewData["Title"] = "Forgot your password | Gather";
     ViewData["BodyAttributes"] = "data-page=\"forgot\"";
@@ -40,12 +41,11 @@
     </div>
 </section><div class="form"><div class="box"><a class="brand" href="#/"><span class="mark"><i></i><i></i><i></i></span>Gather</a>
     <h2 id="authHeading">Forgot your password?</h2>
-    <p class="mut">Enter your email to preview a reset link.</p>
-    <form id="forgotPasswordForm" data-form="forgot" novalidate="" class="mt24">
-    <label class="field"><span>Email</span><input class="in" id="resetEmail" name="email" type="email" autocomplete="email" value="lina@@example.com" required="">
+    <p class="mut">Enter your email and we’ll send you a link to reset your password.</p>
+    <form id="forgotPasswordForm" data-form="forgot" novalidate="" class="mt24" method="post" asp-action="Forgot" data-auth-notice="@TempData["AuthNotice"]">
+    <label class="field"><span>Email</span><input class="in" id="resetEmail" type="email" autocomplete="email" required="" asp-for="Email">
     </label><button class="btn blk l" type="submit">Send reset link</button>
-    <p id="authFormError" class="authFormError" role="alert" hidden="">
-    </p>
+    <partial name="_AuthFormError" />
     </form>
     <p class="center mt24 sm"><a class="link" href="#/home">Back to Gather</a>
     </p>

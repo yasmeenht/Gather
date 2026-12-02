@@ -1,0 +1,10 @@
+@* The existing #authFormError element, filled with the server's validation messages. *@
+@{
+    var messages = ViewData.ModelState.Values
+        .SelectMany(v => v.Errors)
+        .Select(e => e.ErrorMessage)
+        .Where(m => !string.IsNullOrWhiteSpace(m))
+        .Distinct()
+        .ToList();
+}
+<p id="authFormError" class="authFormError" role="alert" hidden="@(messages.Count == 0)">@string.Join(" ", messages)</p>

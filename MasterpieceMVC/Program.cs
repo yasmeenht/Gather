@@ -1,5 +1,7 @@
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Entities;
+using MasterpieceMVC.Services.Accounts;
+using MasterpieceMVC.Services.Email;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -20,9 +22,25 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole<int>>(options =>
         options.SignIn.RequireConfirmedEmail = true;
         options.Password.RequiredLength = 8;
         options.Password.RequireNonAlphanumeric = false;
+        // The verification email carries a six-digit code, not a long link token.
+        options.Tokens.EmailConfirmationTokenProvider = TokenOptions.DefaultEmailProvider;
+        // Wrong verification codes count as failed attempts: five, then a ten-minute wait.
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
     })
     .AddEntityFrameworkStores<GatherDbContext>()
+    .AddSignInManager<GatherSignInManager>()
     .AddDefaultTokenProviders();
+
+// Re-check the signed-in user (security stamp and Status) every minute, so a suspended user's session ends.
+builder.Services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.FromMinutes(1));
+
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<AccountService>();
+if (builder.Environment.IsDevelopment())
+    builder.Services.AddSingleton<IEmailSender, FileEmailSender>();
+else
+    builder.Services.AddSingleton<IEmailSender, UnconfiguredEmailSender>();
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
@@ -47,5 +65,7 @@ app.UseAuthorization();
 
 app.MapControllerRoute("areas", "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");
 app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
+
+await AdminSeeder.SeedAsync(app.Services);
 
 app.Run();
