@@ -1,10 +1,22 @@
+using MasterpieceMVC.Data;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Controllers;
 
 /// <summary>Public pages anyone can open.</summary>
 public class HomeController : Controller
 {
+
+    private readonly GatherDbContext _db;
+    private readonly IWebHostEnvironment _env;
+
+    public HomeController(GatherDbContext db, IWebHostEnvironment env)
+    {
+        _db = db;
+        _env = env;
+    }
+
     [HttpGet("/", Order = 0)]
     [HttpGet("/index.html", Order = 1)]
     [HttpGet("/pages/home/home.html", Order = 2)]
@@ -22,4 +34,21 @@ public class HomeController : Controller
 
     [HttpGet("/pages/town/town.html")]
     public IActionResult Town() => View();
+
+
+    [HttpGet("/dev/health")]
+    public async Task<IActionResult> Health()
+    {
+        if (!_env.IsDevelopment()){
+            return NotFound();
+        }
+
+        var noOfCities = await _db.Cities.CountAsync();
+        var noOfTags = await _db.Tags.CountAsync();
+
+        return Content($"Cities: {noOfCities}, Tags: {noOfTags}");
+
+
+    }
+
 }
