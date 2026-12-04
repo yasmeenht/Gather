@@ -1,20 +1,24 @@
 /* Gather Room and Meet Online, using shared browser-local room data. */
 (() => {
     'use strict';
-    const scriptURL = document.currentScript.src;
     const requestedId =
         new URLSearchParams(location.search).get('room') ||
         new URLSearchParams(location.search).get('id');
     const repository = {
         async load() {
-            const response = await fetch(new URL('../../rooms.json', scriptURL), {
-                headers: { Accept: 'application/json' }
+            // X-Requested-With makes the server answer 401 instead of redirecting to the login HTML.
+            const response = await fetch('/api/rooms', {
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
             });
+            if (response.status === 401) {
+                location.assign('/pages/login/login.html?returnUrl=' + encodeURIComponent(location.pathname + location.search));
+                return new Promise(() => {});
+            }
             if (!response.ok) throw Error('Rooms request failed (' + response.status + ')');
             const data = await response.json();
             if (!Array.isArray(data.rooms) || !data.people || !data.types || !data.stages)
                 throw Error('Invalid rooms data');
-            return window.GatherRoomStore.merge(data);
+            return data;
         },
         async save(room) {
             return window.GatherRoomStore.update(room);

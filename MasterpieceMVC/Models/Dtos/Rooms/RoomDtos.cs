@@ -1,0 +1,56 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace MasterpieceMVC.Models.Dtos.Rooms;
+
+/// <summary>GET /api/rooms: the same shape as wwwroot/rooms.json, built for the signed-in user ("me").</summary>
+public record RoomsPayloadDto(
+    IReadOnlyDictionary<string, PersonDto> People,
+    JsonElement Types,
+    JsonElement Stages,
+    IReadOnlyList<RoomDto> Rooms,
+    JsonElement Photos,
+    IReadOnlyList<NotificationDto> Notifications,
+    string CurrentUserId);
+
+/// <summary>Someone shown with an avatar. Id is "me", "u" + user id, or "e" + member id for an email invite.</summary>
+public record PersonDto(string Id, string Name, int C);
+
+public record MemberDto(string Id, string Name, int C, bool Host, bool Joined, bool Prefs, bool Voted);
+
+/// <summary>The optional online call. Only "on" is sent when there is none.</summary>
+public record MeetDto(
+    bool On,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Date = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Time = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Link = null);
+
+public record RoomDto(
+    string Id,
+    string Name,
+    string Type,
+    string City,
+    string? Region,
+    string Area,
+    string Note,
+    string Cover,
+    string Stage,
+    DateOnly StartDate,
+    DateOnly EndDate,
+    string Created,
+    string Window,
+    string Date,
+    string Time,
+    IReadOnlyList<MemberDto> Members,
+    IReadOnlyDictionary<string, string> Votes,
+    string? Winner,
+    MeetDto Meet,
+    // Only for the room's manager.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? JoinCode,
+    // "Suspended" when an admin suspended the room.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? AdminStatus);
+
+public record NotificationDto(string Title, string Detail, string? PersonId, string? RoomId);
+
+/// <summary>What a member-only page needs to know about one room and the current user's place in it.</summary>
+public record RoomAccessDto(int Id, string Name, string Stage, bool IsManager, string MyStatus);

@@ -1,0 +1,1324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gather · Day 2 guide: Rooms and invitations</title>
+<style>
+:root{
+  --bg:#fff5f9; --paper:#fff; --ink:#2a1520; --mut:#7a5c69; --line:#f2d7e3;
+  --sun:#e8418d; --sun-soft:#fde3ef; --plum:#a3286a; --plum-soft:#f9e4ef;
+  --teal:#1f7a6d; --teal-soft:#e3f3ef; --gold:#b7860b; --gold-soft:#fbf3dc;
+  --red:#b23a3a; --red-soft:#fbe9e9; --code:#25131d; --codeink:#fbe9f2;
+  --r:14px; --mono:ui-monospace,SFMono-Regular,Consolas,"Cascadia Code",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--plum)}
+code{font-family:var(--mono);font-size:.88em;background:#fbe8f0;padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:100vh}
+aside{position:sticky;top:0;height:100vh;overflow:auto;background:#2b1422;color:#f6e4ee;padding:22px 16px}
+aside .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;margin-bottom:4px}
+aside .brand i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sun);margin-right:2px}
+aside .brand i:nth-child(2){background:#ff9cc6} aside .brand i:nth-child(3){background:#ffd1e5}
+aside .sub{color:#c9a3b7;font-size:13px;margin-bottom:16px}
+.meter{height:8px;background:#4a2539;border-radius:99px;overflow:hidden}
+.meter b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sun),#ffb3d4);transition:width .3s}
+.meter-label{font-size:12px;color:#e2c3d3;margin:6px 0 16px}
+aside nav a{display:flex;gap:8px;align-items:center;color:#f0d9e5;text-decoration:none;padding:6px 10px;border-radius:9px;font-size:14px}
+aside nav a:hover,aside nav a.on{background:#4a2238;color:#fff}
+aside nav .grp{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#b08097;margin:14px 10px 4px}
+aside nav .dot{width:8px;height:8px;border-radius:50%;background:#6a3a53;flex:none}
+aside nav a.done .dot{background:#5fd1a8}
+.menu-btn{display:none}
+main{padding:36px clamp(16px,4vw,56px) 80px;max-width:1060px;min-width:0}
+.erd{max-width:100%}
+.hero{background:linear-gradient(135deg,#3b1530,#c2185b 55%,#ff8fbf);color:#fff;border-radius:22px;padding:30px 32px;margin-bottom:28px}
+.hero .eyebrow{font-size:13px;letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+.hero h1{margin:6px 0 8px;font-size:clamp(26px,4vw,38px);line-height:1.15}
+.hero p{margin:0;max-width:62ch;opacity:.95}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:4px 12px;font-size:13px}
+section.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:24px 26px;margin:0 0 22px;box-shadow:0 1px 0 rgba(160,40,100,.04)}
+section.card > h2{margin:0 0 4px;font-size:24px;overflow-wrap:anywhere;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--sun);color:#fff;font-size:15px;flex:none}
+.who{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:99px;padding:3px 10px}
+.who.you{background:var(--sun-soft);color:#b0195f}
+.who.ai{background:#efe6fb;color:#6a3aa3}
+.who.test{background:var(--teal-soft);color:var(--teal)}
+.who.learn{background:var(--gold-soft);color:#7d5c06}
+.time{font-size:13px;color:var(--mut);font-weight:400}
+.lead{color:var(--mut);margin:2px 0 14px}
+h3{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:22px 0 8px;display:flex;align-items:center;gap:8px}
+h3::before{content:"";width:14px;height:3px;border-radius:2px;background:var(--sun)}
+h3.db::before{background:var(--teal)} h3.ai::before{background:#8b5cc7} h3.know::before{background:var(--gold)} h3.chk::before{background:var(--teal)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.box{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fffafc}
+.box h4{margin:0 0 6px;font-size:15px}
+.box.before{border-left:4px solid var(--red)} .box.after{border-left:4px solid var(--teal)}
+.note{border-radius:12px;padding:12px 16px;margin:12px 0;font-size:15px}
+.note.warn{background:var(--red-soft);border:1px solid #efc9c9}
+.note.tip{background:var(--teal-soft);border:1px solid #c5e6dd}
+.note.gold{background:var(--gold-soft);border:1px solid #efdfae}
+.note.pink{background:var(--sun-soft);border:1px solid #f7c4dc}
+.note b:first-child{display:block;margin-bottom:2px}
+ul.clean,ol.clean{padding-left:22px;margin:6px 0} ul.clean li,ol.clean li{margin:4px 0}
+ol.req{counter-reset:r;list-style:none;padding:0;margin:8px 0}
+ol.req li{counter-increment:r;position:relative;padding:8px 12px 8px 46px;margin:6px 0;background:#fffafc;border:1px solid var(--line);border-radius:10px}
+ol.req li::before{content:counter(r);position:absolute;left:10px;top:8px;width:26px;height:26px;border-radius:8px;background:var(--sun-soft);color:#b0195f;font-weight:700;display:grid;place-items:center;font-size:13px}
+table.t{width:100%;border-collapse:collapse;font-size:14.5px;margin:6px 0}
+table.t th,table.t td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);background:#fdf0f6}
+table.t td code{white-space:nowrap}
+.codewrap{position:relative;margin:10px 0;border-radius:12px;overflow:hidden;background:var(--code)}
+.codehead{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:7px 12px;background:#3d1f30;color:#e9c3d6;font-size:12px;font-family:var(--mono)}
+.codewrap pre{margin:0;padding:14px 16px;overflow:auto;color:var(--codeink);font:13.5px/1.55 var(--mono);tab-size:4}
+.codewrap pre .c{color:#b893a6;font-style:italic}
+.codewrap pre .k{color:#ff9ccb}
+.codewrap pre .s{color:#a6e3a1}
+.codehead span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.copy{flex:none;background:#5a2c45;color:#fff;border:0;border-radius:7px;padding:3px 10px;font-size:12px;cursor:pointer}
+.copy:hover{background:var(--sun)}
+.prompt .codehead{background:#7a1f50;color:#ffe3f0}
+.prompt pre{background:#30121f;white-space:pre-wrap}
+details{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0;background:#fffafc}
+details summary{cursor:pointer;font-weight:600}
+details[open] summary{margin-bottom:8px}
+details.try{border-color:#f3b6d2;background:#fff3f8}
+details.try summary{color:#b0195f}
+.checks{list-style:none;padding:0;margin:8px 0}
+.checks li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px}
+.checks li:hover{background:#fdf0f6}
+.checks input,table.t input{width:18px;height:18px;margin-top:3px;accent-color:var(--sun);flex:none}
+.checks li.done span{color:var(--mut);text-decoration:line-through}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:10px 0}
+.flow .st{flex:1 1 140px;background:#fffafc;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px}
+.flow .st b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--plum);margin-bottom:3px}
+.flow .st.db{border-color:#bfe2d9;background:var(--teal-soft)} .flow .st.db b{color:var(--teal)}
+.flow .ar{align-self:center;color:var(--sun);font-weight:700}
+.erd{width:100%;height:auto;background:#fffafc;border:1px solid var(--line);border-radius:12px}
+.erd .tb rect.h{fill:#2b1422} .erd .tb rect.b{fill:#fff;stroke:#ecc9d9}
+.erd .tb text{font:12px var(--mono);fill:#33202a} .erd .tb text.t{fill:#fff;font-weight:700;font-size:13px}
+.erd .tb text.pk{fill:#c2185b;font-weight:700} .erd .tb text.fk{fill:var(--teal);font-weight:700} .erd .tb text.hl{fill:#8b2a86;font-weight:700}
+.erd .tb.ref rect.h{fill:#8a6b7b}
+.erd line,.erd path{stroke:#c58aa8;stroke-width:1.6;fill:none}
+.erd .lbl{font:11px system-ui;fill:#7a5c69}
+.erd .card{font:12px system-ui;font-weight:700;fill:var(--sun)}
+.term{display:grid;grid-template-columns:190px 1fr;gap:4px 16px;font-size:15px}
+.term dt{font-weight:700} .term dd{margin:0 0 10px;color:#3d2a33}
+.tag{font-size:11px;font-weight:700;border-radius:6px;padding:1px 7px;background:#f6e6ee;color:#6b4a5a;text-transform:uppercase;letter-spacing:.04em}
+.tag.new{background:var(--teal-soft);color:var(--teal)} .tag.mod{background:var(--gold-soft);color:#7d5c06} .tag.del{background:var(--red-soft);color:var(--red)} .tag.keep{background:var(--sun-soft);color:#b0195f}
+.foot{color:var(--mut);font-size:13px;text-align:center;margin-top:30px}
+@media (max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  table.t{display:block;overflow-x:auto}
+  table.t td code{white-space:normal;overflow-wrap:anywhere}
+  section.card{padding:20px 16px}
+  aside{position:fixed;inset:0 auto 0 0;width:280px;z-index:20;transform:translateX(-100%);transition:transform .25s}
+  aside.open{transform:none}
+  .menu-btn{display:block;position:fixed;right:14px;bottom:14px;z-index:30;background:var(--sun);color:#fff;border:0;border-radius:99px;padding:10px 16px;font-weight:600}
+  .grid2{grid-template-columns:1fr}
+  .term{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media print{aside,.menu-btn,.copy{display:none}.layout{display:block}section.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside id="side">
+  <div class="brand"><span><i></i><i></i><i></i></span>Gather · Day 2</div>
+  <div class="sub">Rooms and invitations</div>
+  <div class="meter"><b id="meterBar"></b></div>
+  <div class="meter-label" id="meterLabel">0 of 0 checked</div>
+  <nav id="toc">
+    <div class="grp">Understand</div>
+    <a href="#overview"><span class="dot"></span>Today in one picture</a>
+    <a href="#before"><span class="dot"></span>Before you start</a>
+    <a href="#learn"><span class="dot"></span>Learn: 8 ideas (25 min)</a>
+    <a href="#database"><span class="dot"></span>Today's database</a>
+    <div class="grp">Build</div>
+    <a href="#s1"><span class="dot"></span>1 · Safety net: branch + screenshots</a>
+    <a href="#s2"><span class="dot"></span>2 · AI: /api/rooms (the seam)</a>
+    <a href="#s3"><span class="dot"></span>3 · Exercise 4: create room (PRG)</a>
+    <a href="#s4"><span class="dot"></span>4 · AI: connect the create page</a>
+    <a href="#s5"><span class="dot"></span>5 · Exercise 5: members-only room</a>
+    <a href="#s6"><span class="dot"></span>6 · AI: join link + invitations</a>
+    <a href="#s7"><span class="dot"></span>7 · AI: remove sample data</a>
+    <div class="grp">Finish</div>
+    <a href="#test"><span class="dot"></span>Test: done when</a>
+    <a href="#wrap"><span class="dot"></span>Wrap: review, merge, tag</a>
+    <a href="#stuck"><span class="dot"></span>If you get stuck</a>
+    <a href="#files"><span class="dot"></span>File map</a>
+    <a href="#glossary"><span class="dot"></span>Glossary</a>
+  </nav>
+</aside>
+<button class="menu-btn" id="menuBtn" aria-controls="side" aria-expanded="false">Steps</button>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">Core journey · Day 2 of 10</div>
+  <h1>Rooms and invitations</h1>
+  <p>By tonight, two real users share one real room through your existing pages. Rooms are saved in SQL Server, a friend joins with a secret link, and anyone who isn't a member gets a 404.</p>
+  <div class="chips"><span class="chip">Learn 25 min</span><span class="chip">Build 150 min</span><span class="chip">Test 50 min</span><span class="chip">Wrap 15 min</span><span class="chip">You type: Exercises 4 and 5</span><span class="chip">No migration today</span></div>
+</header>
+
+<!-- ============ OVERVIEW ============ -->
+<section class="card" id="overview">
+  <h2>Today in one picture</h2>
+  <p class="lead">Your room pages look finished, but they read a sample file and save to the browser tab. Today they start reading and writing SQL.</p>
+  <div class="grid2">
+    <div class="box before"><h4>Right now (checked in your code)</h4>
+      <ul class="clean">
+        <li><code>RoomsController</code> has only 4 GET actions that return views. No data.</li>
+        <li><code>dashboard.js</code>, <code>rooms.js</code>, <code>room.js</code>, <code>invite.js</code> and <code>create.js</code> all call <code>fetch('../../rooms.json')</code>: 6 sample rooms (<code>r1</code>–<code>r4</code>, <code>demo-created</code>, <code>demo-invited</code>) with Lina Haddad as <code>"me"</code>.</li>
+        <li><code>rooms-store.js</code> adds sample members (Omar, Rana) and saves edits in <code>sessionStorage</code>. Close the tab and they're gone.</li>
+        <li><code>create.js</code> gives a new room the id <code>'gather-…'</code>, copies the first 3 sample people in as members, and saves it only in the browser.</li>
+        <li><code>invite.js</code> reads <code>users.json</code> for contacts. The invite link is <code>room.html?room=…&amp;view=invitation</code>, with no secret, so anyone can use it.</li>
+        <li><code>room.js</code> has "sample friends joined" and "everyone submitted" buttons.</li>
+        <li>The <code>rooms</code> and <code>room_members</code> tables have <b>0 rows</b>.</li>
+      </ul></div>
+    <div class="box after"><h4>Tonight</h4>
+      <ul class="clean">
+        <li><code>GET /api/rooms</code> returns the <b>same JSON shape</b> as <code>rooms.json</code>, built from SQL, with you as <code>"me"</code>.</li>
+        <li>Create sends a real form POST. That makes 1 <code>rooms</code> row and 1 manager <code>room_members</code> row, then redirects to Invite.</li>
+        <li>The invite link carries the room's random <code>join_code</code>. A second account joins, and both see 2 members.</li>
+        <li>A third account opening the room gets your designed 404 page.</li>
+        <li>Invite by email saves a <code>room_members</code> row and a notification.</li>
+        <li><code>users.json</code> is deleted. A new account sees a friendly empty page, with no sample people.</li>
+      </ul></div>
+  </div>
+
+  <h3>How the rooms page gets its data (after today)</h3>
+  <div class="flow">
+    <div class="st"><b>rooms.js</b><code>fetch('/api/rooms')</code> instead of <code>rooms.json</code></div><span class="ar">→</span>
+    <div class="st"><b>RoomsApiController</b><code>[Authorize]</code>. Reads your id from the cookie</div><span class="ar">→</span>
+    <div class="st"><b>RoomQueryService</b>One LINQ query with <code>AsNoTracking</code> and <code>Select</code></div><span class="ar">→</span>
+    <div class="st db"><b>SQL</b><code>rooms</code> + <code>room_members</code> + <code>users</code> + <code>cities</code>, only rooms you belong to</div><span class="ar">→</span>
+    <div class="st"><b>Same JSON shape</b>The existing render code draws the cards. No design change</div>
+  </div>
+  <h3>How a room is created</h3>
+  <div class="flow">
+    <div class="st"><b>create.js</b>Step 4 "Create" fills a hidden form and submits it</div><span class="ar">→</span>
+    <div class="st"><b>POST</b><code>/pages/create/create.html</code> → <code>Create(CreateRoomViewModel)</code></div><span class="ar">→</span>
+    <div class="st db"><b>One SaveChangesAsync</b>1 <code>rooms</code> row + 1 manager <code>room_members</code> row, in one transaction</div><span class="ar">→</span>
+    <div class="st"><b>302 Redirect</b>to <code>/pages/invite/invite.html?room=12</code></div><span class="ar">→</span>
+    <div class="st"><b>GET</b>Pressing F5 reloads the Invite page. It doesn't create a second room</div>
+  </div>
+  <h3>How a friend joins</h3>
+  <div class="flow">
+    <div class="st"><b>Manager</b>Copies <code>/pages/room/room.html?join=K7Q2…</code></div><span class="ar">→</span>
+    <div class="st"><b>Friend</b>Logs in if needed. <code>returnUrl</code> brings them back</div><span class="ar">→</span>
+    <div class="st"><b>Preview</b><code>GET /api/rooms/invitation?code=…</code> shows your invitation card</div><span class="ar">→</span>
+    <div class="st db"><b>Accept</b><code>POST /api/rooms/join</code> → <code>room_members</code> row, status <code>joined</code></div><span class="ar">→</span>
+    <div class="st"><b>Room page</b><code>?room=12</code> now shows 2 members</div>
+  </div>
+</section>
+
+<!-- ============ BEFORE ============ -->
+<section class="card" id="before">
+  <h2>Before you start <span class="who learn">5 min</span></h2>
+  <p class="lead">Quick checks, so nothing blocks you halfway through.</p>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="pre-branch"><span>You're on <code>dev</code>, and it's clean: <code>git switch dev</code>, then <code>git status</code> says "nothing to commit". <code>git log --oneline -3</code> shows your Day 1 work.</span></li>
+    <li><input type="checkbox" data-k="pre-build"><span>Visual Studio builds with <b>0 errors</b>. If it says the .exe is locked, stop the app with <b>Shift+F5</b> first.</span></li>
+    <li><input type="checkbox" data-k="pre-run"><span><b>F5</b> runs the app at <code>http://localhost:5224</code>, and you can log in.</span></li>
+    <li><input type="checkbox" data-k="pre-sql"><span>SQL works: <i>View → SQL Server Object Explorer → (localdb)\MSSQLLocalDB → Databases → Gather</i>, right-click → <b>New Query</b>. Always start with <code>USE Gather;</code></span></li>
+    <li><input type="checkbox" data-k="pre-users"><span>You have <b>3 verified, normal (not admin) accounts</b>: <b>A</b> (you, the manager), <b>B</b> (a friend), <b>C</b> (an outsider). Your Day 1 test users (<code>sami.test</code>, <code>rana.test</code>, <code>omar.test</code> @gather.test) work if they are verified. Admins land in the admin area, so don't use the admin.</span></li>
+    <li><input type="checkbox" data-k="pre-browsers"><span>Three separate logins are ready. <b>A</b>: a normal Edge window. <b>B</b>: an Edge InPrivate window (<b>Ctrl+Shift+N</b>). <b>C</b>: a different browser (Chrome), or Edge's Guest profile.</span></li>
+  </ul>
+  <div class="note warn"><b>InPrivate trap</b>All InPrivate windows that are open at the same time share <b>one</b> set of cookies. If B logs in in one InPrivate window, a second InPrivate window is also B. For the third person (C), use another browser or an Edge profile.</div>
+  <div class="note gold"><b>How to read each step below</b>Each step has the same sections: <b>Current code</b> (real snippets from your project), <b>What to add</b>, <b>Ask AI</b> (a copy-ready prompt for Claude Code), <b>Database</b> (which tables and rows change), <b>Know this</b> (why it matters, and the security points) and <b>Check</b> (tick when true). Your ticks are saved in this browser.</div>
+</section>
+
+<!-- ============ LEARN ============ -->
+<section class="card" id="learn">
+  <h2>Learn: 8 ideas you'll use today <span class="who learn">25 min</span></h2>
+  <p class="lead">Read once. Come back to it when a word in a step confuses you.</p>
+  <dl class="term">
+    <dt>1 · An API endpoint vs a view</dt><dd>A <b>view</b> action returns a whole HTML page (<code>return View();</code>). An <b>API endpoint</b> returns only <b>data</b>, usually JSON (<code>return Ok(dto);</code>). Your pages already draw themselves with JavaScript, so they just need data. API controllers get <code>[ApiController]</code> and URLs that start with <code>/api/</code>.</dd>
+    <dt>2 · The seam</dt><dd>Each page script has one load function. Today you change <b>only that line</b>: <code>fetch('rooms.json')</code> becomes <code>fetch('/api/rooms')</code>. The server returns <b>the same JSON shape</b>, so the cards, animations and CSS keep working. The example is just below this list.</dd>
+    <dt>3 · DTO and projection</dt><dd>A <b>DTO</b> (data transfer object) is a small class with only the fields the page needs. <b>Projection</b> means building it directly in the query with <code>.Select(r =&gt; new RoomDto(...))</code>, so SQL reads only those columns. Never return an entity like <code>ApplicationUser</code>: it would send <code>password_hash</code> and <code>security_stamp</code> to the browser. Add <code>AsNoTracking()</code> to queries that only read.</dd>
+    <dt>4 · Membership rights → 404</dt><dd><code>[Authorize]</code> only means "logged in". Whether you may see <i>room 12</i> comes from <code>room_members</code>, <b>checked on every request</b>. Your id always comes from the signed cookie (<code>User</code>), <b>never from the JSON or URL</b>. Outsiders get <b>404 Not Found</b>, not 403, so they can't even learn that room 12 exists.</dd>
+    <dt>5 · Post/Redirect/Get (PRG)</dt><dd>After a successful POST, the server answers with a <b>redirect</b> (302) to a GET page. If the user presses F5, the browser reloads that GET page and does <b>not</b> send the form again. Without PRG, every refresh would create another room.</dd>
+    <dt>6 · One SaveChangesAsync = one transaction</dt><dd>Add the room <i>and</i> its manager member, then call <code>SaveChangesAsync()</code> <b>once</b>. EF sends both INSERTs inside one transaction: both are saved, or neither is. You never get a room with no manager.</dd>
+    <dt>7 · RowVersion (optimistic concurrency)</dt><dd><code>rooms.row_version</code> changes automatically every time the row is updated. EF adds <code>WHERE row_version = @old</code> to the UPDATE. If someone else saved in between, no row matches, and EF throws <code>DbUpdateConcurrencyException</code>. You catch it and say "Someone else changed this room. Reload." Nobody's change is silently lost.</dd>
+    <dt>8 · Invite by email vs join code</dt><dd><b>By email</b>: the manager types an address, and a <code>room_members</code> row is saved with that email. Only the person who owns that <b>confirmed</b> email can accept. <b>By join code</b>: anyone who has the link can join, so the code must be <b>random and long</b> (from <code>RandomNumberGenerator</code>), and the manager can rotate it. An id like <code>?room=12</code> is easy to guess, so it is never the secret.</dd>
+  </dl>
+  <h3>The seam in your real code</h3>
+<script type="text/plain" class="code" data-lang="JavaScript · wwwroot/pages/dashboard/dashboard.js">// BEFORE (today)
+endpoint: new URL('../../rooms.json', scriptURL),
+async load() {
+    const response = await fetch(this.endpoint, { headers: { Accept: 'application/json' } });
+    ...
+    if (window.GatherRoomStore) return window.GatherRoomStore.merge(data);   // adds sample people
+}
+
+// AFTER (step 2)
+async load() {
+    const response = await fetch('/api/rooms', {
+        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+    });
+    if (response.status === 401) { location.assign('/pages/login/login.html?returnUrl=' + encodeURIComponent(location.pathname + location.search)); return; }
+    ...
+    return data;   // no merge, no sample people
+}</script>
+  <div class="note tip"><b>Why the X-Requested-With header?</b>Your <code>Program.cs</code> from Day 1 has <code>ApiAwareRedirect</code>. When it sees <code>X-Requested-With: XMLHttpRequest</code>, it answers <b>401</b> instead of redirecting to the login page. Without the header, <code>fetch</code> follows the redirect silently, gets the login <i>HTML</i>, and <code>response.json()</code> crashes.</div>
+</section>
+
+<!-- ============ DATABASE ============ -->
+<section class="card" id="database">
+  <h2>Today's database <span class="who test">no migration</span></h2>
+  <p class="lead">All six tables already exist from your <code>InitialCreate</code> migration. Today you only <b>write rows</b> into <code>rooms</code>, <code>room_members</code> and <code>notifications</code>. <code>cities</code> and <code>tags</code> are only read.</p>
+
+  <svg class="erd" viewBox="0 0 1000 640" role="img" aria-label="Diagram: rooms linked to cities, tags and users; room_members links rooms and users; notifications links users and rooms">
+    <!-- relationship lines -->
+    <line x1="360" y1="160" x2="210" y2="100"/><text class="card" x="342" y="154">∞</text><text class="card" x="214" y="96">1</text><text class="lbl" x="226" y="146">city_id (null for trips)</text>
+    <line x1="360" y1="232" x2="210" y2="300"/><text class="card" x="342" y="228">∞</text><text class="card" x="214" y="296">1</text><text class="lbl" x="228" y="284">occasion_id (events)</text>
+    <line x1="440" y1="352" x2="440" y2="420"/><text class="card" x="446" y="366">∞</text><text class="card" x="446" y="416">1</text><text class="lbl" x="452" y="392">created_by · meeting_by</text>
+    <line x1="720" y1="126" x2="620" y2="70"/><text class="card" x="704" y="120">∞</text><text class="card" x="626" y="68">1</text><text class="lbl" x="640" y="106">room_id</text>
+    <path d="M720 144 C 660 160, 660 440, 610 450"/><text class="card" x="704" y="140">∞</text><text class="card" x="614" y="446">1</text><text class="lbl" x="724" y="362">user_id (null until the email registers)</text>
+    <path d="M720 216 C 680 230, 690 470, 610 474" stroke-dasharray="5 4"/><text class="lbl" x="724" y="378">invited_by (dashed: null = joined by link)</text>
+    <line x1="720" y1="476" x2="610" y2="462"/><text class="card" x="704" y="472">∞</text><text class="card" x="614" y="480">1</text>
+    <path d="M720 594 C 640 600, 650 330, 620 300"/><text class="card" x="704" y="590">∞</text><text class="card" x="626" y="298">1</text><text class="lbl" x="560" y="570">room_id (optional)</text>
+
+    <!-- rooms -->
+    <g class="tb"><rect class="h" x="360" y="20" width="260" height="26" rx="6"/><text class="t" x="372" y="38">rooms  (Room)</text>
+      <rect class="b" x="360" y="46" width="260" height="306"/>
+      <text class="pk" x="372" y="66">🔑 id</text>
+      <text class="hl" x="372" y="84">join_code  <tspan class="lbl">unique, varchar(16)</tspan></text>
+      <text class="fk" x="372" y="102">created_by → users</text>
+      <text x="372" y="120">name  <tspan class="lbl">nvarchar(100)</tspan></text>
+      <text class="hl" x="372" y="138">gather_type  <tspan class="lbl">restaurant|activity…</tspan></text>
+      <text class="fk" x="372" y="156">city_id → cities</text>
+      <text x="372" y="174">region, area, note, cover_color</text>
+      <text x="372" y="192">start_date, end_date  <tspan class="lbl">(date)</tspan></text>
+      <text class="hl" x="372" y="210">stage  <tspan class="lbl">setup|prefs|recs|vote|final|done</tspan></text>
+      <text class="hl" x="372" y="228">moderation  <tspan class="lbl">active|suspended</tspan></text>
+      <text class="fk" x="372" y="246">occasion_id → tags</text>
+      <text x="372" y="264">event_budget, guest_count…</text>
+      <text x="372" y="282">meeting_at / _link / _by</text>
+      <text x="372" y="300">created_at  <tspan class="lbl">(UTC)</tspan></text>
+      <text class="hl" x="372" y="318">row_version  <tspan class="lbl">🔒 auto</tspan></text>
+      <text class="lbl" x="372" y="340">CHECK end_date ≥ start_date</text>
+    </g>
+    <!-- cities -->
+    <g class="tb ref"><rect class="h" x="20" y="40" width="190" height="26" rx="6"/><text class="t" x="32" y="58">cities  (read only)</text>
+      <rect class="b" x="20" y="66" width="190" height="74"/>
+      <text class="pk" x="32" y="86">🔑 id</text><text x="32" y="104">name  <tspan class="lbl">(8 seeded)</tspan></text><text x="32" y="122">region</text></g>
+    <!-- tags -->
+    <g class="tb ref"><rect class="h" x="20" y="250" width="190" height="26" rx="6"/><text class="t" x="32" y="268">tags  (read only)</text>
+      <rect class="b" x="20" y="276" width="190" height="74"/>
+      <text class="pk" x="32" y="296">🔑 id  <tspan class="lbl">48–54</tspan></text><text x="32" y="314">kind = 'occasion'</text><text x="32" y="332">name  <tspan class="lbl">Birthday…</tspan></text></g>
+    <!-- users -->
+    <g class="tb"><rect class="h" x="360" y="420" width="250" height="26" rx="6"/><text class="t" x="372" y="438">users  (ApplicationUser)</text>
+      <rect class="b" x="360" y="446" width="250" height="110"/>
+      <text class="pk" x="372" y="466">🔑 id  <tspan class="lbl">→ "me" in JSON</tspan></text>
+      <text x="372" y="484">full_name</text>
+      <text class="hl" x="372" y="502">email  <tspan class="lbl">never sent to others</tspan></text>
+      <text x="372" y="520">status, email_confirmed</text>
+      <text x="372" y="538">show_in_suggestions</text></g>
+    <!-- room_members -->
+    <g class="tb"><rect class="h" x="720" y="60" width="260" height="26" rx="6"/><text class="t" x="732" y="78">room_members  (RoomMember)</text>
+      <rect class="b" x="720" y="86" width="260" height="184"/>
+      <text class="pk" x="732" y="106">🔑 id</text>
+      <text class="fk" x="732" y="124">room_id → rooms</text>
+      <text class="fk" x="732" y="142">user_id → users  <tspan class="lbl">(null)</tspan></text>
+      <text class="hl" x="732" y="160">email  <tspan class="lbl">invite by email</tspan></text>
+      <text class="hl" x="732" y="178">role  <tspan class="lbl">manager|member</tspan></text>
+      <text class="hl" x="732" y="196">status  <tspan class="lbl">invited|joined|</tspan></text>
+      <text class="lbl" x="800" y="212">declined|revoked</text>
+      <text class="fk" x="732" y="230">invited_by → users  <tspan class="lbl">(null=link)</tspan></text>
+      <text x="732" y="248">created_at, joined_at</text></g>
+    <text class="lbl" x="720" y="290">UX_…_one_manager: 1 manager per room</text>
+    <text class="lbl" x="720" y="306">UX_…_person_once: (room_id, user_id) once</text>
+    <text class="lbl" x="720" y="322">UX_…_email_once: (room_id, email) once</text>
+    <text class="lbl" x="720" y="338">CK_…_joined: joined ⇒ joined_at + user_id</text>
+    <!-- notifications -->
+    <g class="tb"><rect class="h" x="720" y="420" width="260" height="26" rx="6"/><text class="t" x="732" y="438">notifications</text>
+      <rect class="b" x="720" y="446" width="260" height="158"/>
+      <text class="pk" x="732" y="466">🔑 id</text>
+      <text class="fk" x="732" y="484">user_id → users  <tspan class="lbl">who sees it</tspan></text>
+      <text class="fk" x="732" y="502">actor_id → users  <tspan class="lbl">who did it</tspan></text>
+      <text class="hl" x="732" y="520">kind = 'room_invite'</text>
+      <text x="732" y="538">title, detail</text>
+      <text class="fk" x="732" y="556">room_id → rooms</text>
+      <text x="732" y="574">read_at  <tspan class="lbl">(null = unread)</tspan></text>
+      <text x="732" y="592">created_at</text></g>
+    <text class="lbl" x="20" y="400">Pink = primary key · Teal = foreign key</text>
+    <text class="lbl" x="20" y="416">Purple = columns you'll see change today</text>
+    <text class="lbl" x="20" y="432">Grey header = read-only reference data</text>
+  </svg>
+
+  <h3 class="db">What each table holds, and what changes today</h3>
+  <table class="t">
+    <tr><th>Table</th><th>Holds</th><th>After today</th></tr>
+    <tr><td><code>rooms</code></td><td>One row per Gather: name, type, city or region, dates, <code>stage</code>, the secret <code>join_code</code>, the optional call, and the event brief for type <code>other</code>.</td><td>Your test rooms, <code>stage = 'setup'</code>, each with a random 12-letter <code>join_code</code>.</td></tr>
+    <tr><td><code>room_members</code></td><td>Everyone linked to a room: the manager, joined members, invitations by email (with <code>user_id</code> still null), and declined or revoked rows.</td><td>1 manager row per room, plus B as <code>joined</code>, plus any email invitations.</td></tr>
+    <tr><td><code>notifications</code></td><td>The bell. Today only <code>kind = 'room_invite'</code>.</td><td>A row when you invite an email that already has an account.</td></tr>
+    <tr><td><code>users</code></td><td>Your accounts from Day 1.</td><td>Unchanged (one new account D for the "empty page" test).</td></tr>
+    <tr><td><code>cities</code>, <code>tags</code></td><td>Seeded reference data: 8 cities, and occasions are tag ids 48–54.</td><td>Read only: the create form's city name → <code>city_id</code>, and occasion → <code>occasion_id</code>.</td></tr>
+  </table>
+  <h3 class="know">Database rules that will protect you today</h3>
+  <ul class="clean">
+    <li><code>CK_rooms_event_brief</code>: <code>occasion_id</code> and <code>event_budget</code> are both empty, or the type is <code>other</code> and both are filled.</li>
+    <li><code>CK_rooms_meeting</code>: the three <code>meeting_*</code> columns are all null or all set, and the link must start with <code>https://</code>.</li>
+    <li><code>CK_room_members_joined</code>: a <code>joined</code> row must have <code>joined_at</code> and <code>user_id</code>.</li>
+    <li><code>CK_room_members_who</code>: every row has a <code>user_id</code> or an <code>email</code>.</li>
+    <li>The three <b>filtered unique indexes</b> (<code>WHERE role = 'manager'</code>, <code>WHERE user_id IS NOT NULL</code>, <code>WHERE email IS NOT NULL</code>) stop duplicates even if your C# forgets to check.</li>
+  </ul>
+  <details><summary>Useful SQL for today (VS: right-click Gather → New Query)</summary>
+<script type="text/plain" class="code" data-lang="SQL">USE Gather;
+
+-- Rooms, newest first
+SELECT TOP 10 id, name, gather_type, stage, moderation, join_code, city_id, region,
+       start_date, end_date, created_by, created_at
+FROM rooms ORDER BY id DESC;
+
+-- Who is in which room, and how
+SELECT m.room_id, r.name AS room, m.id AS member_id, u.email, m.email AS invited_email,
+       m.role, m.status, m.invited_by, m.joined_at
+FROM room_members m
+JOIN rooms r ON r.id = m.room_id
+LEFT JOIN users u ON u.id = m.user_id
+ORDER BY m.room_id DESC, m.role, m.id;
+
+-- Notifications
+SELECT TOP 10 n.id, u.email AS for_user, n.kind, n.title, n.room_id, n.read_at, n.created_at
+FROM notifications n JOIN users u ON u.id = n.user_id
+ORDER BY n.id DESC;</script>
+  </details>
+</section>
+
+<!-- ============ STEP 1 ============ -->
+<section class="card" id="s1">
+  <h2><span class="num">1</span>Safety net: branch, screenshots, a test room <span class="who you">You write</span> <span class="time">≈ 10 min</span></h2>
+  <p class="lead">Same rhythm as Day 1: work on <code>dev</code>, and commit after every step that works.</p>
+
+  <h3>What to do</h3>
+  <p><b>a) Branch.</b> In a terminal in <code>C:\Users\user\Desktop\Masterpiece-MVC</code>:</p>
+<script type="text/plain" class="code" data-lang="PowerShell">git switch dev
+git status                 # nothing to commit
+git log --oneline -3       # your Day 1 commits are there</script>
+  <p><b>b) Screenshots before any change.</b> Log in as A, press <b>F12</b> → device toolbar (<b>Ctrl+Shift+M</b>), and save screenshots at <b>375 px</b> and <b>1440 px</b> to <code>docs/screenshots/day2-before/</code>:</p>
+  <ul class="clean"><li><code>/pages/dashboard/dashboard.html</code> · <code>/pages/rooms/rooms.html</code> · <code>/pages/create/create.html</code> (all 4 steps)</li><li><code>/pages/room/room.html?room=r1</code> · <code>/pages/invite/invite.html?room=r1</code></li></ul>
+  <p>These still show sample data. That's fine: you are saving the <b>design</b>, so on Day 9 you can prove you didn't break it.</p>
+  <p><b>c) One test room typed by hand in SQL.</b> With it, you can check step 2 before Exercise 4 exists. Change the email to your account A:</p>
+<script type="text/plain" class="code" data-lang="SQL">USE Gather;
+DECLARE @me int = (SELECT id FROM users WHERE email = 'sami.test@gather.test');
+
+INSERT INTO rooms (join_code, created_by, name, gather_type, city_id, start_date, end_date, stage)
+VALUES ('SQLTESTROOM1', @me, N'SQL test room', 'restaurant', 1, '2026-12-12', '2026-12-13', 'setup');
+
+DECLARE @room int = SCOPE_IDENTITY();
+INSERT INTO room_members (room_id, user_id, role, status, joined_at)
+VALUES (@room, @me, 'manager', 'joined', SYSUTCDATETIME());
+
+SELECT @room AS new_room_id;   -- write this number down</script>
+  <div class="note tip"><b>Why this works without filling every column</b><code>cover_color</code>, <code>moderation</code>, <code>created_at</code> and <code>wants_guide</code> have <b>defaults</b> in your configuration (<code>HasDefaultValue</code>). <code>row_version</code> is filled by SQL Server itself.</div>
+  <h3 class="db">Database</h3><p>1 row in <code>rooms</code> and 1 row in <code>room_members</code> (manager, joined).</p>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s1-branch"><span>On <code>dev</code>, working tree clean.</span></li>
+    <li><input type="checkbox" data-k="s1-shots"><span>Before-screenshots saved (5 pages, 2 widths).</span></li>
+    <li><input type="checkbox" data-k="s1-sql"><span>The test room exists, and you wrote down its id.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 2 ============ -->
+<section class="card" id="s2">
+  <h2><span class="num">2</span>The rooms endpoint (same shape) <span class="who ai">AI drafts</span> <span class="time">≈ 45 min incl. reading</span></h2>
+  <p class="lead">The biggest idea of the day: the server builds the JSON that <code>rooms.json</code> used to hold. Four pages switch to it.</p>
+
+  <h3>Current code</h3>
+  <p><code>rooms.json</code> has these top-level keys: <code>people</code>, <code>types</code>, <code>stages</code>, <code>rooms</code>, <code>photos</code>, <code>schemaVersion</code>, <code>notifications</code>. One room looks like this (shortened):</p>
+<script type="text/plain" class="code" data-lang="JSON · wwwroot/rooms.json">{
+  "id": "r1", "name": "Friday Dinner Club", "type": "restaurant",
+  "city": "Amman", "area": "Jabal Amman / Rainbow St", "note": "…",
+  "stage": "prefs", "created": "Oct 2", "window": "Fri 9 Oct, 7–10 PM",
+  "date": "Fri 9 Oct", "time": "8:00 PM",
+  "members": [
+    { "id": "me",   "name": "Lina Haddad", "c": 0, "prefs": false, "voted": false, "joined": true, "host": true },
+    { "id": "omar", "name": "Omar Khalil", "c": 1, "prefs": true,  "voted": false, "joined": true }
+  ],
+  "votes": {}, "winner": null,
+  "meet": { "on": true, "date": "Wed 7 Oct", "time": "9:30 PM", "link": "meet.gather.app/fdc-7q2" }
+}</script>
+  <p>Every page then calls <code>GatherRoomStore.merge(data)</code> from <code>rooms-store.js</code>, which adds sample members and saved browser edits:</p>
+<script type="text/plain" class="code" data-lang="JavaScript · wwwroot/assets/rooms-store.js">example.members = [
+    {...data.people.me, host:true, joined:true, prefs:false, voted:false},
+    {...data.people.omar, host:false, joined:true, prefs:true, voted:false},
+    {...data.people.rana, host:false, joined:true, prefs:true, voted:false}
+];
+// …
+for (const saved of savedRooms()) { … data.rooms.unshift(saved); }   // sessionStorage</script>
+
+  <h3>What the AI should add</h3>
+  <table class="t">
+    <tr><th>File</th><th>What</th></tr>
+    <tr><td><code>Services/Accounts/CurrentUserExtensions.cs</code> <span class="tag new">new</span></td><td><code>User.UserId()</code>: your int id, read from the cookie. You use it in both exercises.</td></tr>
+    <tr><td><code>Models/Dtos/Rooms/*.cs</code> <span class="tag new">new</span></td><td>Small records for the JSON: payload, room, member, meet, notification.</td></tr>
+    <tr><td><code>Services/Rooms/RoomQueryService.cs</code> <span class="tag new">new</span></td><td>Builds the payload with one projected query. It also gets an <b>empty</b> <code>FindForMemberAsync</code> for your Exercise 5.</td></tr>
+    <tr><td><code>Controllers/Api/RoomsApiController.cs</code> <span class="tag new">new</span></td><td><code>[ApiController]</code>, <code>[Authorize]</code>, <code>GET /api/rooms</code>.</td></tr>
+    <tr><td><code>wwwroot/design-data.json</code> <span class="tag new">new</span></td><td><code>types</code>, <code>stages</code>, <code>photos</code>: design data, not user data.</td></tr>
+    <tr><td><code>Program.cs</code> <span class="tag mod">modified</span></td><td><code>builder.Services.AddScoped&lt;RoomQueryService&gt;();</code></td></tr>
+    <tr><td><code>dashboard.js</code>, <code>rooms.js</code>, <code>room.js</code>, <code>invite.js</code> <span class="tag mod">modified</span></td><td>Only <code>repository.load()</code> changes: it fetches <code>/api/rooms</code> and stops calling <code>merge</code>.</td></tr>
+  </table>
+
+  <h3 class="ai">Ask AI (Claude Code)</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Claude Code · step 2">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK (Day 2, step 2: GET /api/rooms in the rooms.json shape)
+Read wwwroot/rooms.json, wwwroot/assets/rooms-store.js and the repository code in wwwroot/pages/dashboard/dashboard.js, rooms/rooms.js, room/room.js and invite/invite.js FIRST. List every property they read (top level: people, types, stages, rooms, photos, notifications, currentUserId; and every room, member and meet field) and show me the list before writing code.
+
+Then:
+- Add Services/Accounts/CurrentUserExtensions.cs with `public static int UserId(this ClaimsPrincipal user)` (from ClaimTypes.NameIdentifier), next to UserDisplay.cs.
+- Add Services/Rooms/RoomQueryService.cs (AddScoped in Program.cs), DTO records in Models/Dtos/Rooms, and Controllers/Api/RoomsApiController.cs with [ApiController], [Authorize] and [Route("api/rooms")]. GET returns the payload. Never return entities.
+- Include only rooms where the current user's room_members row has status "joined" or "invited". A room with moderation "suspended" is included with adminStatus "Suspended" (room.js already shows the suspension notice for that).
+- people: the current user's key and id are "me"; everyone else is "u" + their user id (strings). Members: id, name (users.full_name), c (user id % 6), host (role = manager), joined (status = joined), prefs false, voted false. A member invited by email with no account yet: id "e" + member id, name = the part of the email before @, joined false. Never return anyone else's email.
+- Room fields: id = the int id as a string; name; type = gather_type; city = cities.name; region; area; note; cover = cover_color; stage; startDate; endDate; created, window, date and time formatted like rooms.json in Amman time (store UTC, show Asia/Amman); votes {}; winner null; meet {on, date, time, link} from meeting_*. Add joinCode ONLY when the current user is the manager.
+- notifications: the current user's latest 10 rows, mapped to {title, detail, personId, roomId}.
+- types, stages and photos are design data: copy them into a new wwwroot/design-data.json, read it once on the server and include them in the answer. Do NOT change or delete rooms.json: preferences, combine, recommendations, vote, final and archive still read it.
+- AsNoTracking and one projection (Select), no N+1 queries, no Include of whole entities.
+- Change only repository.load() in dashboard.js, rooms.js, room.js and invite.js (the rooms part; invite.js keeps users.json until step 6) to fetch('/api/rooms') with headers Accept: application/json and X-Requested-With: XMLHttpRequest (Program.cs ApiAwareRedirect then answers 401 instead of a redirect). On 401 go to /pages/login/login.html?returnUrl=<this page>. Keep their shape validation. Stop calling GatherRoomStore.merge on these four pages. Leave repository.save as it is for now (step 6 replaces it).
+
+Leave Exercise 5 to me: in RoomQueryService add only
+  public Task<RoomAccessDto?> FindForMemberAsync(int roomId, int userId) => throw new NotImplementedException();
+and the record RoomAccessDto(int Id, string Name, string Stage, bool IsManager, string MyStatus).</script>
+
+  <h3 class="db">Database</h3>
+  <p>Reads only. One query joins <code>rooms</code>, <code>room_members</code>, <code>users</code> and <code>cities</code>, plus one query for <code>notifications</code>. Ask the AI to show the SQL that EF generated (it's in the Output window when you run with F5) and check that it is <b>one</b> statement, not one per room.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>Why "me"?</b> Every page script compares <code>member.id === 'me'</code> (room.js does this more than 10 times). Mapping your real id to <code>"me"</code> on the server means none of that code changes.</li>
+    <li><b>Why only the manager gets <code>joinCode</code>?</b> Anyone who has the code can join. Members don't need it, so they don't get it. That's the "least privilege" rule.</li>
+    <li><b>Why not <code>Include(r =&gt; r.RoomMembers).ThenInclude(m =&gt; m.User)</code>?</b> It loads whole user rows into memory, including <code>password_hash</code>. One mistake in the mapping, and you'd leak it. <code>Select</code> reads only the columns you name.</li>
+    <li>Other pages (preferences, vote…) still read <code>rooms.json</code>. If you click "Add preferences" in a real room, that page will say it can't find the room. That's <b>expected until Day 3</b>.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s2-list"><span>The AI showed you the property list <b>before</b> coding, and it matches <code>rooms.json</code>.</span></li>
+    <li><input type="checkbox" data-k="s2-json"><span>Logged in as A, <code>http://localhost:5224/api/rooms</code> shows JSON with your SQL test room, you as <code>"me"</code>, and <code>"joinCode": "SQLTESTROOM1"</code>.</span></li>
+    <li><input type="checkbox" data-k="s2-pages"><span>Dashboard and Rooms show <b>only</b> "SQL test room". No Friday Dinner Club, no Lina. <code>room.html?room=&lt;id&gt;</code> opens it.</span></li>
+    <li><input type="checkbox" data-k="s2-b"><span>Logged in as B (InPrivate), <code>/api/rooms</code> shows <code>"rooms": []</code>.</span></li>
+    <li><input type="checkbox" data-k="s2-out"><span>Logged out, <code>/api/rooms</code> doesn't show room data (you get the login page or a 401).</span></li>
+    <li><input type="checkbox" data-k="s2-console"><span>F12 Console is clean on the four pages. Committed: <code>git commit -am "Day 2: GET /api/rooms"</code> (add new files with <code>git add .</code> first).</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 3 ============ -->
+<section class="card" id="s3">
+  <h2><span class="num">3</span>Exercise 4: create a room (Post/Redirect/Get) <span class="who you">You write</span> <span class="time">≈ 30 min</span></h2>
+  <p class="lead">Your first real <b>insert</b>. One form, one ViewModel, two rows, one transaction, one redirect.</p>
+
+  <h3>What you're expected to do</h3>
+  <p>Read this list first. It's the whole job, in order. There's no code in it on purpose.</p>
+  <ol class="req">
+    <li>Create a ViewModel <code>CreateRoomViewModel</code> in <code>Models/ViewModels/Rooms/</code> with the properties the create page will send: <code>Name</code>, <code>GatherType</code>, <code>City</code>, <code>Region</code>, <code>Area</code>, <code>Note</code>, <code>CoverColor</code>, <code>StartDate</code>, <code>EndDate</code>, <code>WantsGuide</code>, plus the event fields <code>Occasion</code>, <code>EventBudget</code>, <code>GuestCount</code>, <code>PlanningStage</code>, <code>Support</code>. Add validation attributes that match the database limits (name 100 characters, area 140, note 240, type one of the 4 values, colour <code>#RRGGBB</code>).</li>
+    <li>Give <code>RoomsController</code> a constructor that receives <code>GatherDbContext</code> (like <code>HomeController</code> on Day 1).</li>
+    <li>Add a <code>[HttpPost]</code> <code>Create</code> action on the <b>same URL</b> as the GET: <code>/pages/create/create.html</code>.</li>
+    <li>Check the rules the attributes can't check. Start date not in the past (Amman date). End date on or after the start date.</li>
+    <li>For a <b>trip</b> (<code>tourism</code>), keep <code>Region</code> (or null for "anywhere"). For every other type, find the city <b>by name</b> in <code>cities</code>, and add an error if it doesn't exist.</li>
+    <li>For an <b>event</b> (<code>other</code>), find the occasion tag by name (kind <code>occasion</code>) and require a budget. For other types, these fields stay null. Your <code>CK_rooms_event_brief</code> check insists on it.</li>
+    <li>If anything is invalid: put the <b>first</b> error message in <code>TempData["CreateError"]</code> and <b>redirect</b> back to the GET Create page. Don't return the view.</li>
+    <li>Build a <code>Room</code>. Make a <b>random</b> 12-character <code>JoinCode</code>, set <code>CreatedBy</code> to your id (<code>User.UserId()</code>), set <code>Stage = "setup"</code>, and trim the text.</li>
+    <li>Add <b>one</b> <code>RoomMember</code> to <code>room.RoomMembers</code>: you, role <code>manager</code>, status <code>joined</code>, <code>JoinedAt</code> now (UTC).</li>
+    <li>Call <code>SaveChangesAsync()</code> <b>once</b>.</li>
+    <li>Redirect to the Invite page with the new id: <code>/pages/invite/invite.html?room=12</code>.</li>
+  </ol>
+
+  <h3>Current code: <code>Controllers/RoomsController.cs</code></h3>
+<script type="text/plain" class="code" data-lang="C#">[Authorize]
+public class RoomsController : Controller
+{
+    [HttpGet("/pages/rooms/rooms.html")]
+    public IActionResult Index() => View();
+
+    [HttpGet("/pages/create/create.html")]
+    public IActionResult Create() => View();
+
+    [HttpGet("/pages/room/room.html")]
+    public IActionResult Details() => View();
+
+    [HttpGet("/pages/invite/invite.html")]
+    public IActionResult Invite() => View();
+}</script>
+  <p>Today, create.js "creates" the room like this (step 4 replaces it with a form that posts to your action):</p>
+<script type="text/plain" class="code" data-lang="JavaScript · wwwroot/pages/create/create.js (ccreate)">const room = { id: 'gather-' + Date.now().toString(36), name: creationForm.name.trim(), type: creationForm.type, … };
+room.members = Object.values(people).slice(0, creationForm.type === 'other' ? Number(creationForm.groupSize) : 3)
+    .map((member,index)=>({...member,host:index===0,joined:true,prefs:false,voted:false}));   // sample people!
+await store.create(room);                                       // sessionStorage only</script>
+
+  <h3>What to add (skeleton: you fill the TODOs)</h3>
+<script type="text/plain" class="code" data-lang="C# · Models/ViewModels/Rooms/CreateRoomViewModel.cs">using System.ComponentModel.DataAnnotations;
+
+namespace MasterpieceMVC.Models.ViewModels.Rooms;
+
+/// <summary>What the create page posts. Names match the hidden inputs create.js will build.</summary>
+public class CreateRoomViewModel
+{
+    // TODO: Required, at most 100 characters
+    public string Name { get; set; } = "";
+
+    // TODO: Required, one of restaurant|activity|tourism|other (RegularExpression)
+    public string GatherType { get; set; } = "";
+
+    public string? City { get; set; }        // a city name, e.g. "Amman" (not for trips)
+    // TODO: only north|central|south allowed (null = anywhere)
+    public string? Region { get; set; }      // trips only
+
+    // TODO: at most 140
+    public string? Area { get; set; }
+    // TODO: at most 240
+    public string? Note { get; set; }
+
+    // TODO: must look like #3347FF
+    public string CoverColor { get; set; } = "#3347FF";
+
+    public DateOnly StartDate { get; set; }
+    public DateOnly EndDate { get; set; }
+    public bool WantsGuide { get; set; }
+
+    // Event brief (type "other" only)
+    public string? Occasion { get; set; }     // "Birthday", "Graduation"…
+    [Range(1, 1000000)] public decimal? EventBudget { get; set; }
+    [Range(1, 100)] public short? GuestCount { get; set; }
+    [RegularExpression("^(scratch|venue_chosen|finishing)$")] public string? PlanningStage { get; set; }
+    [RegularExpression("^(full|venue_setup|decorations|space_only)$")] public string? Support { get; set; }
+}</script>
+<script type="text/plain" class="code" data-lang="C# · Controllers/RoomsController.cs">using System.Security.Cryptography;
+using MasterpieceMVC.Data;
+using MasterpieceMVC.Models.Entities;
+using MasterpieceMVC.Models.ViewModels.Rooms;
+using MasterpieceMVC.Services.Accounts;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace MasterpieceMVC.Controllers;
+
+[Authorize]
+public class RoomsController(GatherDbContext db) : Controller
+{
+    // No 0/O or 1/I: easy to read aloud. 32 letters ^ 12 is impossible to guess.
+    private const string JoinCodeLetters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+    // … the 4 GET actions stay as they are …
+
+    [HttpPost("/pages/create/create.html")]
+    public async Task<IActionResult> Create(CreateRoomViewModel model)
+    {
+        var today = DateOnly.FromDateTime(
+            TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow, "Asia/Amman"));
+
+        // TODO 1: start date before today → ModelState.AddModelError(...)
+        // TODO 2: end date before start date → error
+
+        int? cityId = null;
+        // TODO 3: if NOT tourism: look up the city id by name (null if not found) → error if null
+
+        int? occasionId = null;
+        // TODO 4: if type is "other": look up the occasion tag id (Kind == "occasion", Name == model.Occasion)
+        //         → error if null; error if EventBudget is null
+
+        if (!ModelState.IsValid)
+        {
+            // TODO 5: TempData["CreateError"] = the first error message
+            //         return a redirect to the GET Create action
+        }
+
+        var me = User.UserId();
+        var room = new Room
+        {
+            JoinCode = RandomNumberGenerator.GetString(JoinCodeLetters, 12),
+            // TODO 6: CreatedBy, Name (trimmed), GatherType, CityId, Region (trips only),
+            //         Area / Note (null when empty), CoverColor, StartDate, EndDate, WantsGuide,
+            //         Stage = "setup", and the event fields only for "other"
+        };
+
+        // TODO 7: add ONE RoomMember to room.RoomMembers (you, manager, joined, JoinedAt = now UTC)
+        // TODO 8: db.Rooms.Add(room); then ONE await db.SaveChangesAsync();
+        // TODO 9: return RedirectToAction(nameof(Invite), new { room = room.Id });
+    }
+}</script>
+  <details><summary>Hints (open one at a time)</summary>
+    <ul class="clean">
+      <li><b>Look up by name</b>: <code>await db.Cities.Where(c =&gt; c.Name == model.City).Select(c =&gt; (int?)c.Id).FirstOrDefaultAsync();</code> The <code>(int?)</code> makes "not found" come back as <code>null</code> instead of <code>0</code>.</li>
+      <li><b>First error</b>: <code>ModelState.Values.SelectMany(v =&gt; v.Errors).First().ErrorMessage</code>.</li>
+      <li><b>Empty text to null</b>: <code>string.IsNullOrWhiteSpace(model.Note) ? null : model.Note.Trim()</code>.</li>
+      <li><b>Why <code>room.RoomMembers.Add</code></b> and not <code>db.RoomMembers.Add</code>? Because the room has no id yet. EF inserts the room first, takes its new id and puts it into the member's <code>room_id</code>, all inside one transaction.</li>
+      <li><b>The redirect URL</b>: <code>RedirectToAction(nameof(Invite), new { room = room.Id })</code> becomes <code>/pages/invite/invite.html?room=12</code>, because <code>room</code> isn't part of the route template, so it goes into the query string.</li>
+      <li>Your <code>Login</code> POST from Day 1 already does the "validate → error → return" pattern. Look at it.</li>
+    </ul>
+  </details>
+  <details class="try"><summary>Reveal a reference answer (try first, at least 20 minutes)</summary>
+<script type="text/plain" class="code" data-lang="C# · CreateRoomViewModel (attributes)">[Required(ErrorMessage = "Give your Gather a name."), StringLength(100)]
+public string Name { get; set; } = "";
+
+[Required, RegularExpression("^(restaurant|activity|tourism|other)$", ErrorMessage = "Choose a type of Gather.")]
+public string GatherType { get; set; } = "";
+
+public string? City { get; set; }
+
+[RegularExpression("^(north|central|south)$")]
+public string? Region { get; set; }
+
+[StringLength(140)] public string? Area { get; set; }
+[StringLength(240)] public string? Note { get; set; }
+
+[RegularExpression("^#[0-9A-Fa-f]{6}$", ErrorMessage = "Pick a cover colour.")]
+public string CoverColor { get; set; } = "#3347FF";</script>
+<script type="text/plain" class="code" data-lang="C# · RoomsController.Create">[HttpPost("/pages/create/create.html")]
+public async Task<IActionResult> Create(CreateRoomViewModel model)
+{
+    var today = DateOnly.FromDateTime(
+        TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow, "Asia/Amman"));
+
+    if (model.StartDate < today)
+        ModelState.AddModelError(nameof(model.StartDate), "The start date can't be in the past.");
+    if (model.EndDate < model.StartDate)
+        ModelState.AddModelError(nameof(model.EndDate), "The end date must be on or after the start date.");
+
+    int? cityId = null;
+    if (model.GatherType != "tourism")
+    {
+        cityId = await db.Cities.Where(c => c.Name == model.City)
+                                .Select(c => (int?)c.Id).FirstOrDefaultAsync();
+        if (cityId is null) ModelState.AddModelError(nameof(model.City), "Choose a city from the list.");
+    }
+
+    int? occasionId = null;
+    var isEvent = model.GatherType == "other";
+    if (isEvent)
+    {
+        occasionId = await db.Tags.Where(t => t.Kind == "occasion" && t.Name == model.Occasion)
+                                  .Select(t => (int?)t.Id).FirstOrDefaultAsync();
+        if (occasionId is null) ModelState.AddModelError(nameof(model.Occasion), "Choose what you are celebrating.");
+        if (model.EventBudget is null) ModelState.AddModelError(nameof(model.EventBudget), "Add a total budget for the event.");
+    }
+
+    if (!ModelState.IsValid)
+    {
+        TempData["CreateError"] = ModelState.Values.SelectMany(v => v.Errors).First().ErrorMessage;
+        return RedirectToAction(nameof(Create));
+    }
+
+    var me = User.UserId();
+    var room = new Room
+    {
+        JoinCode = RandomNumberGenerator.GetString(JoinCodeLetters, 12),
+        CreatedBy = me,
+        Name = model.Name.Trim(),
+        GatherType = model.GatherType,
+        CityId = cityId,
+        Region = model.GatherType == "tourism" ? model.Region : null,
+        Area = string.IsNullOrWhiteSpace(model.Area) ? null : model.Area.Trim(),
+        Note = string.IsNullOrWhiteSpace(model.Note) ? null : model.Note.Trim(),
+        CoverColor = model.CoverColor,
+        StartDate = model.StartDate,
+        EndDate = model.EndDate,
+        WantsGuide = model.WantsGuide,
+        Stage = "setup",
+        OccasionId = occasionId,
+        EventBudget = isEvent ? model.EventBudget : null,
+        GuestCount = isEvent ? model.GuestCount : null,
+        PlanningStage = isEvent ? model.PlanningStage : null,
+        Support = isEvent ? model.Support : null
+    };
+    room.RoomMembers.Add(new RoomMember
+    {
+        UserId = me,
+        Role = "manager",
+        Status = "joined",
+        JoinedAt = DateTime.UtcNow
+    });
+
+    db.Rooms.Add(room);
+    await db.SaveChangesAsync();          // 2 INSERTs, 1 transaction
+
+    return RedirectToAction(nameof(Invite), new { room = room.Id });
+}</script>
+  </details>
+
+  <h3 class="db">Database</h3>
+  <p>Each successful POST writes <b>1 row</b> to <code>rooms</code> (with a new <code>join_code</code>, <code>stage = 'setup'</code>, and <code>created_at</code> from the default) and <b>1 row</b> to <code>room_members</code> (<code>role = 'manager'</code>, <code>status = 'joined'</code>, <code>invited_by = NULL</code>). Both go in one transaction.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>Why redirect on errors too?</b> Your create page is drawn by JavaScript, so <code>return View(model)</code> would only show "Loading…". The draft lives in <code>sessionStorage</code> (<code>gather.create.draft.v1</code>), so nothing the user typed is lost.</li>
+    <li><b>Why a ViewModel, not <code>Room</code>?</b> Over-posting: if you bound <code>Room</code> directly, someone could post <code>Stage=final</code>, <code>Moderation=active</code> or <code>CreatedBy=5</code>. The ViewModel has no such properties, so they can't be posted.</li>
+    <li><b>Why <code>RandomNumberGenerator</code>, not <code>Random</code>?</b> <code>Random</code> is predictable. <code>RandomNumberGenerator</code> is cryptographically random. The unique index <code>UQ_rooms_join_code</code> is the last safety net.</li>
+    <li><b>Antiforgery</b>: your <code>Program.cs</code> adds <code>AutoValidateAntiforgeryTokenAttribute</code> globally, so this POST is protected automatically. Step 4 makes the form send the token.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s3-build"><span>Build has 0 errors.</span></li>
+    <li><input type="checkbox" data-k="s3-explain"><span>You can say why there is only <b>one</b> <code>SaveChangesAsync</code>.</span></li>
+    <li><input type="checkbox" data-k="s3-review"><span>Asked AI to review it with the "Review my code, do not rewrite it" prompt from the roadmap. Committed: <code>"Exercise 4: create room POST"</code>.</span></li>
+  </ul>
+  <p class="lead">You test it for real at the end of step 4, when the page posts to it.</p>
+</section>
+
+<!-- ============ STEP 4 ============ -->
+<section class="card" id="s4">
+  <h2><span class="num">4</span>Connect the create page <span class="who ai">AI drafts</span> <span class="time">≈ 25 min</span></h2>
+  <p class="lead">create.js stops inventing rooms and sends your form instead. The 4 steps, the ticket preview, the confetti and the wipe all stay.</p>
+
+  <h3>Current code</h3>
+  <ul class="clean">
+    <li><code>Views/Rooms/Create.cshtml</code> loads <code>rooms-store.js</code>, <code>providers-data.js</code>, <code>providers-store.js</code>, <code>plan-context.js</code>, <code>providers-ui.js</code>, <code>create.js</code> and <code>plan-messages.js</code>.</li>
+    <li><code>create.js</code> <code>initializePage()</code> fetches <code>rooms.json</code> only to get <code>types</code> and <code>people</code>.</li>
+    <li>The event steps use <b>labels</b>: <code>'Starting from scratch'</code>, <code>'Full planning'</code>, <code>'Birthday'</code>. The database wants <b>values</b>: <code>scratch</code>, <code>full</code>, and a tag id. (The occasion labels match your tag names 48–54 exactly.)</li>
+    <li>For trips, the city select becomes "North Jordan / Central Jordan / South Jordan / Anywhere in Jordan".</li>
+  </ul>
+
+  <h3 class="ai">Ask AI (Claude Code)</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Claude Code · step 4">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK (Day 2, step 4: connect the create page to my action)
+I wrote RoomsController.Create(CreateRoomViewModel) as POST /pages/create/create.html (Exercise 4). Read it and Models/ViewModels/Rooms/CreateRoomViewModel.cs first. Do not change their rules; tell me if you find a bug.
+- Keep the four steps, the ticket preview, the confetti and the wipe. No restyling.
+- In create.js, action 'ccreate': stop building the sample room object, stop copying sample people into members, stop filling other members' preferences, stop GatherProviders.sendEventBrief and stop store.create. Instead build a hidden <form method="post" action="/pages/create/create.html"> with one hidden input per ViewModel property plus __RequestVerificationToken (value from <meta name="gather-antiforgery">), show the confetti, then form.submit().
+- Map values: food/activity/event rooms send City (the city name). Trips send Region: "North Jordan" -> north, "Central Jordan" -> central, "South Jordan" -> south, "Anywhere in Jordan" -> empty. Events: Occasion = the label (e.g. "Birthday"), EventBudget = totalBudget, GuestCount = groupSize, PlanningStage: "Starting from scratch" -> scratch, "Venue already chosen" -> venue_chosen, "Finishing touches" -> finishing; Support: "Full planning" -> full, "Venue & setup" -> venue_setup, "Decorations & styling" -> decorations, "Space only" -> space_only. Dates as yyyy-MM-dd. WantsGuide = guide.
+- Every type goes to Invite after creating (event offers arrive on Day 7).
+- Keep the draft in sessionStorage key gather.create.draft.v1 until the Invite page has loaded a real room; then invite.js removes it.
+- When my action redirects back with TempData["CreateError"], show that message using create.js's existing error() helper on step 1. Pass it from Create.cshtml (HTML-encoded, e.g. a data attribute on #app).
+- initializePage: read types from /design-data.json and the current user from window.gatherCurrentUser instead of rooms.json. Remove rooms-store.js from Create.cshtml. Keep the provider scripts only if the event steps still need them for display; say which.
+Test: create one room of each type, show me the SQL rows (rooms + room_members), and show that F5 on the Invite page does not create a second room.</script>
+
+  <h3 class="db">Database</h3>
+  <p>The first real rows written by your own pages: <code>rooms</code> + <code>room_members</code>, as described in Exercise 4. Run the second query from <a href="#database">Today's database</a> after each create.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li>A hidden form (instead of <code>fetch</code>) is what makes this a <b>true PRG</b>: the browser follows the 302 itself, the address bar shows the Invite URL, and F5 is safe.</li>
+    <li>The browser still sends labels like "Birthday". The server <b>looks them up</b> and never trusts an id from the page. An unknown label gives a clear error, never a broken row.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s4-create"><span>As A, create "Day 2 dinner" (food, Amman). The address bar ends with <code>/pages/invite/invite.html?room=&lt;new id&gt;</code>.</span></li>
+    <li><input type="checkbox" data-k="s4-sql"><span>SQL: 1 new <code>rooms</code> row with a 12-letter <code>join_code</code>, and exactly 1 <code>room_members</code> row (manager, joined, your user id).</span></li>
+    <li><input type="checkbox" data-k="s4-f5"><span>Press F5 on the Invite page, then run the SQL again: still 1 room. PRG works.</span></li>
+    <li><input type="checkbox" data-k="s4-types"><span>A trip (region) and an event (Birthday, 300 JD, 3 guests) also save. For the event: <code>occasion_id = 48</code>, <code>planning_stage = 'scratch'</code>.</span></li>
+    <li><input type="checkbox" data-k="s4-error"><span>Change the end date to before the start date (or post with dev tools): you're back on the page with a friendly message, and no row was added.</span></li>
+    <li><input type="checkbox" data-k="s4-design"><span>Steps, ticket preview, confetti and wipe look like the before-screenshots. Console clean. Committed.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 5 ============ -->
+<section class="card" id="s5">
+  <h2><span class="num">5</span>Exercise 5: a room only members see <span class="who you">You write</span> <span class="time">≈ 25 min</span></h2>
+  <p class="lead">One LINQ query that answers two questions at once: "does room 12 exist?" <b>and</b> "are you in it?"</p>
+
+  <h3>What you're expected to do</h3>
+  <ol class="req">
+    <li>Open <code>Services/Rooms/RoomQueryService.cs</code> and find the empty <code>FindForMemberAsync(int roomId, int userId)</code> the AI left for you.</li>
+    <li>Write <b>one</b> query on <code>Rooms</code>, marked <code>AsNoTracking()</code>.</li>
+    <li>Filter by the room id <b>and</b> by membership in the <b>same</b> <code>Where</code>: the user has a <code>room_members</code> row in this room whose status is <code>joined</code> or <code>invited</code>. (An invited person must be able to open the room to see the invitation card. Declined and revoked rows don't count.)</li>
+    <li>Project to <code>RoomAccessDto</code>: <code>Id</code>, <code>Name</code>, <code>Stage</code>, <code>IsManager</code> (does the user's row have role <code>manager</code>?), <code>MyStatus</code> (the user's row status).</li>
+    <li>Return <code>null</code> when nothing matches. Don't throw.</li>
+    <li>In <code>RoomsController</code>, add <code>RoomQueryService</code> to the constructor.</li>
+    <li>Change the GET <code>Details</code> action to take <code>int? room</code> and <code>string? join</code>. If <code>join</code> has a value, just return the view (step 6 handles join links). If <code>room</code> is missing, redirect to the rooms list. If your query returns <code>null</code>, return <code>NotFound()</code>. Otherwise, return the view.</li>
+    <li>Change the GET <code>Invite</code> action to take <code>int room</code>, and return <code>NotFound()</code> unless your status is <code>joined</code>.</li>
+  </ol>
+
+  <h3>Current code</h3>
+<script type="text/plain" class="code" data-lang="C# · RoomQueryService.cs (left by the AI in step 2)">public Task<RoomAccessDto?> FindForMemberAsync(int roomId, int userId) => throw new NotImplementedException();
+
+public record RoomAccessDto(int Id, string Name, string Stage, bool IsManager, string MyStatus);</script>
+  <p><code>RoomsController.Details()</code> currently returns <code>View()</code> for <b>any</b> logged-in user. The page then says "Loading your room…" forever for an outsider. That isn't a security hole yet (the API filters), but it's the wrong answer: it should be a 404.</p>
+
+  <h3>What to add (skeleton)</h3>
+<script type="text/plain" class="code" data-lang="C# · RoomQueryService.cs">public async Task<RoomAccessDto?> FindForMemberAsync(int roomId, int userId)
+{
+    return await db.Rooms
+        .AsNoTracking()
+        // TODO 1: Where: r.Id == roomId AND r.RoomMembers.Any(m => same user AND (joined OR invited))
+        // TODO 2: Select(r => new RoomAccessDto(
+        //             r.Id, r.Name, r.Stage,
+        //             IsManager: any of r.RoomMembers with this user and role "manager",
+        //             MyStatus: the status of this user's row))
+        .FirstOrDefaultAsync();
+}</script>
+<script type="text/plain" class="code" data-lang="C# · RoomsController.cs (constructor + 2 GET actions)">public class RoomsController(GatherDbContext db, RoomQueryService rooms) : Controller
+{
+    [HttpGet("/pages/room/room.html")]
+    public async Task<IActionResult> Details(int? room, string? join)
+    {
+        // TODO 1: join link → return View();   (the page asks /api/rooms/invitation in step 6)
+        // TODO 2: no room id → RedirectToAction(nameof(Index))
+        // TODO 3: var access = await rooms.FindForMemberAsync(room.Value, User.UserId());
+        // TODO 4: null → NotFound();   else → View();
+    }
+
+    [HttpGet("/pages/invite/invite.html")]
+    public async Task<IActionResult> Invite(int room)
+    {
+        // TODO: NotFound() unless you are a JOINED member of this room
+    }
+}</script>
+  <details><summary>Hints</summary>
+    <ul class="clean">
+      <li>The roadmap's hint: <code>Where(r =&gt; r.Id == id &amp;&amp; r.RoomMembers.Any(m =&gt; ...))</code>.</li>
+      <li>Inside <code>Select</code>, you can use <code>r.RoomMembers.Where(m =&gt; m.UserId == userId).Select(m =&gt; m.Status).First()</code>. EF turns it into a subquery, so it's still one SQL statement.</li>
+      <li><code>FirstOrDefaultAsync()</code> on a projected <b>record</b> returns <code>null</code> when no row matches.</li>
+      <li><code>NotFound()</code> in an MVC controller is caught by <code>UseStatusCodePagesWithReExecute("/error/{0}")</code> in your <code>Program.cs</code>, so the user sees your designed 404 page.</li>
+    </ul>
+  </details>
+  <details class="try"><summary>Reveal a reference answer (try first, at least 15 minutes)</summary>
+<script type="text/plain" class="code" data-lang="C# · RoomQueryService.FindForMemberAsync">public async Task<RoomAccessDto?> FindForMemberAsync(int roomId, int userId)
+{
+    return await db.Rooms
+        .AsNoTracking()
+        .Where(r => r.Id == roomId
+                 && r.RoomMembers.Any(m => m.UserId == userId
+                                        && (m.Status == "joined" || m.Status == "invited")))
+        .Select(r => new RoomAccessDto(
+            r.Id,
+            r.Name,
+            r.Stage,
+            r.RoomMembers.Any(m => m.UserId == userId && m.Role == "manager"),
+            r.RoomMembers.Where(m => m.UserId == userId).Select(m => m.Status).First()))
+        .FirstOrDefaultAsync();
+}</script>
+<script type="text/plain" class="code" data-lang="C# · RoomsController">[HttpGet("/pages/room/room.html")]
+public async Task<IActionResult> Details(int? room, string? join)
+{
+    if (!string.IsNullOrEmpty(join)) return View();
+    if (room is null) return RedirectToAction(nameof(Index));
+
+    var access = await rooms.FindForMemberAsync(room.Value, User.UserId());
+    if (access is null) return NotFound();
+    return View();
+}
+
+[HttpGet("/pages/invite/invite.html")]
+public async Task<IActionResult> Invite(int room)
+{
+    var access = await rooms.FindForMemberAsync(room, User.UserId());
+    if (access is null || access.MyStatus != "joined") return NotFound();
+    return View();
+}</script>
+  </details>
+
+  <h3 class="db">Database</h3>
+  <p>Reads only. EF generates roughly <code>SELECT TOP(1) … FROM rooms r WHERE r.id = @id AND EXISTS (SELECT 1 FROM room_members m WHERE m.room_id = r.id AND m.user_id = @me AND m.status IN ('joined','invited'))</code>. The index <code>IX_room_members_room_id</code> makes the <code>EXISTS</code> fast.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>Why one query, not two?</b> "Load the room, then check membership" works too. But if someone later forgets the second check, every room is open. Putting the membership check <b>inside</b> the query means a non-member gets nothing to leak.</li>
+    <li><b>Why 404 and not 403?</b> A 403 says "this room exists, but it's not yours". That tells a stranger which ids are real. A 404 gives nothing away.</li>
+    <li><b>IDOR</b> (insecure direct object reference) is the name of the bug you're preventing: changing <code>?room=12</code> to <code>?room=13</code> to see someone else's data. Examiners love this word.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s5-a"><span>As A, <code>/pages/room/room.html?room=&lt;your id&gt;</code> opens the room.</span></li>
+    <li><input type="checkbox" data-k="s5-c"><span>As C (another browser), the same URL shows your <b>designed 404 page</b>. F12 → Network shows status 404.</span></li>
+    <li><input type="checkbox" data-k="s5-invite"><span>As C, <code>/pages/invite/invite.html?room=&lt;id&gt;</code> also gives a 404.</span></li>
+    <li><input type="checkbox" data-k="s5-review"><span>Asked AI to review it, can explain each line, and committed: <code>"Exercise 5: members-only room"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 6 ============ -->
+<section class="card" id="s6">
+  <h2><span class="num">6</span>Join link, invitations and membership <span class="who ai">AI drafts</span> <span class="time">≈ 45 min incl. reading</span></h2>
+  <p class="lead">Every button that changes a room gets its own small POST with its own checks.</p>
+
+  <h3>Current code</h3>
+  <table class="t">
+    <tr><th>Where</th><th>Now</th></tr>
+    <tr><td><code>invite.js</code></td><td>Loads <code>rooms.json</code> <b>and</b> <code>users.json</code>. <code>inviteUser()</code> and <code>addEmail()</code> change a copy of the room and call <code>store.update</code> (sessionStorage). The message even says "No email is sent in this prototype."</td></tr>
+    <tr><td><code>invite.js</code> + <code>room.js handleCopylink</code></td><td>The link is <code>room.html?room=&lt;id&gt;&amp;view=invitation</code>, with no secret.</td></tr>
+    <tr><td><code>room.js</code></td><td><code>actions.acceptinvite</code> sets <code>joined = true</code> in memory only. <code>renderRoomInvitation</code> already draws a nice invitation card. You'll <b>reuse</b> it.</td></tr>
+    <tr><td><code>room.js</code></td><td><code>repository.save(next)</code> sends a whole room to sessionStorage (nudge, meeting, sample buttons).</td></tr>
+    <tr><td><code>AccountService.AttachInvitationsAsync</code></td><td><b>Already done on Day 1</b>: after verify, it sets <code>user_id</code> on <code>room_members</code> rows invited by that email. Today's email invitations plug into it.</td></tr>
+  </table>
+
+  <h3>What the AI should add</h3>
+  <table class="t">
+    <tr><th>Endpoint</th><th>Who</th><th>What it does</th></tr>
+    <tr><td><code>GET /api/rooms/invitation?code=</code></td><td>Any logged-in user</td><td>A safe preview for the join link: name, type, dates, manager's name, member first names and count. No emails.</td></tr>
+    <tr><td><code>POST /api/rooms/join</code></td><td>Any logged-in user with the code</td><td>Join (reuses your existing row if there is one).</td></tr>
+    <tr><td><code>POST /api/rooms/{id}/accept</code>, <code>/decline</code></td><td>The invited person</td><td>Answer an email invitation.</td></tr>
+    <tr><td><code>POST /api/rooms/{id}/invite-email</code></td><td>Manager</td><td>Row with the email, plus a notification and a dev email if the account exists.</td></tr>
+    <tr><td><code>POST /api/rooms/{id}/invite-user</code></td><td>Manager</td><td>Invite someone from "your contacts".</td></tr>
+    <tr><td><code>POST /api/rooms/{id}/members/{memberId}/revoke</code>, <code>/remove</code></td><td>Manager</td><td>Cancel an invitation, or remove a member (status <code>revoked</code>).</td></tr>
+    <tr><td><code>POST /api/rooms/{id}/rotate-code</code></td><td>Manager</td><td>A new join code. The old link stops working.</td></tr>
+    <tr><td><code>POST /api/rooms/{id}/edit</code>, <code>/meeting</code>, <code>/meeting/clear</code></td><td>Manager</td><td>With RowVersion: 409 if someone else saved first.</td></tr>
+    <tr><td><code>GET /api/rooms/{id}/contacts</code></td><td>Member</td><td>Replaces <code>users.json</code>: people who share another room with you (id, name, colour only).</td></tr>
+  </table>
+
+  <h3 class="ai">Ask AI (Claude Code)</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Claude Code · step 6">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK (Day 2, step 6: membership and invitations)
+Make Rooms/Invite (invite.js) and Rooms/Details (room.js) real. Put the rules in a new Services/Rooms/RoomService.cs (AddScoped) and add one small endpoint per action to Controllers/Api/RoomsApiController.cs. Use my RoomQueryService.FindForMemberAsync for membership checks. Each POST returns 204 or the updated room in the /api/rooms room shape.
+- GET  /api/rooms/invitation?code=  safe preview for the join link (room id, name, type, dates, manager name, member first names and count). No emails, no user ids.
+- POST /api/rooms/join {code}
+- POST /api/rooms/{id}/accept and /decline  (my own email invitation)
+- POST /api/rooms/{id}/invite-email {email}  manager only
+- POST /api/rooms/{id}/invite-user {userId}  manager only; only a user who already shares another room with the manager
+- POST /api/rooms/{id}/members/{memberId}/revoke (cancel an invitation) and /remove (a joined member)  manager only; the manager cannot remove themselves; both set status "revoked"
+- POST /api/rooms/{id}/rotate-code  manager only
+- POST /api/rooms/{id}/edit {name, note, startDate, endDate}, /meeting {at, link}, /meeting/clear  manager only
+- GET  /api/rooms/{id}/contacts  joined members of my OTHER rooms: id ("u"+id), name, c only. This replaces users.json in invite.js.
+Rules:
+- The current user id always comes from User.UserId(), never from the body or the URL.
+- Non-members get 404 for everything about a room; a member who is not the manager gets 403 for manager actions.
+- Move my JoinCode generation (RandomNumberGenerator, 12 chars from ABCDEFGHJKLMNPQRSTUVWXYZ23456789) from RoomsController.Create into one helper and use it for rotate-code too.
+- The invite link is /pages/room/room.html?join=<JoinCode> (the manager gets joinCode from /api/rooms). Use it in invite.js (#inviteLink, copy button) and in room.js handleCopylink. In room.js, when ?join= is present: load the preview and show the EXISTING renderRoomInvitation design; Accept calls POST /api/rooms/join then goes to ?room=<id>; Decline just goes back to the rooms page. If the user is not logged in, the [Authorize] redirect with returnUrl must bring them back to the same join URL.
+- Email invitation: store the email trimmed and lower-case, status invited, invited_by = me. If a user with that CONFIRMED email exists, also set user_id and add a notifications row (kind room_invite, actor_id me, room_id, title like "Sami invited you to a room", detail = room name). Write a development email with the existing IEmailSender (App_Data/mail) with the link /pages/room/room.html?room=<id>. AccountService.AttachInvitationsAsync already attaches the row when that email registers later; keep it.
+- Only the user whose confirmed email matches may accept an email invitation.
+- Join or accept only while stage is setup or prefs, only if moderation is active, never for a revoked row ("Ask the manager to invite you again."). Reuse the existing row for this user (or this email) instead of inserting a second one; set status joined, joined_at and user_id together (CK_room_members_joined).
+- Suspended rooms are read-only: every POST answers 400 with a friendly message.
+- Respect UX_room_members_one_manager, UX_room_members_person_once and UX_room_members_email_once: check first, and turn a DbUpdateException on them into a friendly 400 ("That person is already in this room.").
+- Room has RowVersion: for edit and meeting, catch DbUpdateConcurrencyException and answer 409 with detail "Someone else changed this room. Reload and try again." Add a 409 case to gatherPost in wwwroot/assets/api.js that throws GatherApiError(409, answer.detail).
+- In room.js and invite.js use gatherPost for every call and replace store.update / repository.save; after each call reload from /api/rooms and re-render. invite.js: stop reading users.json, use /contacts. Do NOT delete users.json yet (I do that in step 7).
+- Do not create new UI. If an action has no button yet (for example edit), add only the endpoint and tell me.
+Test with three accounts (A manager, B member, C outsider) and show me the room_members and notifications rows.</script>
+
+  <h3 class="db">Database</h3>
+  <table class="t">
+    <tr><th>Action</th><th>Row change</th></tr>
+    <tr><td>B joins by link</td><td><code>room_members</code> +1: <code>user_id = B</code>, <code>role = member</code>, <code>status = joined</code>, <code>invited_by = NULL</code>, <code>joined_at</code> set</td></tr>
+    <tr><td>A invites an existing email</td><td><code>room_members</code> +1 (<code>email</code>, <code>user_id</code>, <code>status = invited</code>, <code>invited_by = A</code>), <code>notifications</code> +1 (<code>room_invite</code>), plus a file in <code>App_Data/mail</code></td></tr>
+    <tr><td>A invites an unknown email</td><td><code>room_members</code> +1 with <code>user_id = NULL</code>. When that person registers and verifies, Day 1's <code>AttachInvitationsAsync</code> fills <code>user_id</code></td></tr>
+    <tr><td>Accept / decline</td><td><code>status</code> → <code>joined</code> (+ <code>joined_at</code>) or <code>declined</code></td></tr>
+    <tr><td>Revoke / remove</td><td><code>status</code> → <code>revoked</code>. The row stays, for history</td></tr>
+    <tr><td>Rotate code</td><td><code>rooms.join_code</code> changes, and <code>row_version</code> changes</td></tr>
+    <tr><td>Meeting</td><td><code>meeting_at</code>, <code>meeting_link</code>, <code>meeting_by</code> set together (or all cleared)</td></tr>
+  </table>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>"Never accept a whole room"</b>: before today, <code>room.js</code> sent the <i>entire</i> room to be saved. If the server accepted that, a member could post <code>members: [...]</code> and add anyone, or change <code>stage</code>. Small POSTs with one job each make that impossible.</li>
+    <li><b>Check, then let the index catch the race.</b> Two clicks at the same moment can both pass the C# check. The filtered unique index makes the second INSERT fail, and you turn that into a friendly message.</li>
+    <li><b>Email invitations are claimed by the confirmed email.</b> Otherwise, anyone could register with a typo'd address and take someone else's invite. That's why <code>RequireConfirmedEmail</code> (Day 1) matters here.</li>
+    <li><b>Joining stops at voting.</b> A new member arriving during the vote would change who must vote. The stage rule prevents it.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s6-link"><span>As A, the invite page shows <code>…/pages/room/room.html?join=XXXXXXXXXXXX</code>, and Copy works.</span></li>
+    <li><input type="checkbox" data-k="s6-join"><span>As B (InPrivate), paste the link: you see the <b>invitation card</b>, then Accept. You land on <code>?room=&lt;id&gt;</code>.</span></li>
+    <li><input type="checkbox" data-k="s6-email"><span>As A, invite C's email. SQL: one <code>invited</code> row with C's <code>user_id</code>, a <code>room_invite</code> notification, and a new file in <code>App_Data/mail</code>.</span></li>
+    <li><input type="checkbox" data-k="s6-c-accept"><span>As C, open the room from the email link: invitation card → Accept → C is <code>joined</code>.</span></li>
+    <li><input type="checkbox" data-k="s6-rotate"><span>Rotate the code: the old link gives a friendly "this link is no longer valid".</span></li>
+    <li><input type="checkbox" data-k="s6-409"><span>Optional: open the room in two of A's tabs, save the meeting in tab 1, then in tab 2: you get the "Someone else changed this room" message.</span></li>
+    <li><input type="checkbox" data-k="s6-commit"><span>Console clean on Invite and Room. Committed: <code>"Day 2: join link and invitations"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 7 ============ -->
+<section class="card" id="s7">
+  <h2><span class="num">7</span>Remove the sample data from these pages <span class="who ai">AI drafts</span> <span class="time">≈ 20 min</span></h2>
+  <p class="lead">A new account must see a friendly empty page, never Lina, Omar or Rana.</p>
+
+  <h3>Current code (what still pretends)</h3>
+  <ul class="clean">
+    <li><code>room.js</code>: <code>simulateJoinedFriends()</code> (button <code>data-act="simjoin"</code>) and <code>simulateSubmittedPreferences()</code> (<code>simprefs</code>).</li>
+    <li><code>room.js</code> and <code>invite.js</code> navbar HTML: the fallback initials <code>'LH'</code>.</li>
+    <li><code>invite.js</code>: special case <code>room.id === 'demo-created' ? '&amp;view=ready'</code>.</li>
+    <li><code>dashboard.js</code>: the fallback name <code>'Lina Haddad'</code>.</li>
+    <li><code>Views/Rooms/*.cshtml</code> and <code>Views/Dashboard/Index.cshtml</code> still load <code>rooms-store.js</code>.</li>
+    <li><code>wwwroot/users.json</code>: <code>lina@example.com</code> and 6 other fake users.</li>
+  </ul>
+  <div class="note pink"><b>Keep, don't delete</b><code>rooms.json</code> and <code>rooms-store.js</code> stay. Preferences, combine, recommendations, vote, final and archive still read them. The roadmap deletes <code>rooms.json</code> on Day 8. Delete only what <b>no page</b> reads, and give each deletion its own commit.</div>
+
+  <h3 class="ai">Ask AI (Claude Code)</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Claude Code · step 7">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK (Day 2, step 7: no sample data on the dashboard and room pages)
+Scope: Views/Dashboard/Index.cshtml, Views/Rooms/{Index,Create,Details,Invite}.cshtml and wwwroot/pages/{dashboard,rooms,create,room,invite}/*.js.
+- Remove the <script> for ~/assets/rooms-store.js from these five views where the page no longer calls GatherRoomStore (search first). Keep rooms-store.js itself and rooms.json: preferences, combine, recommendations, vote, final and archive still use them.
+- room.js: remove the sample actions simjoin and simprefs, their buttons and simulateJoinedFriends / simulateSubmittedPreferences. Keep the nudge button but make it show "Coming soon" (Day 3) without saving anything.
+- Remove sample fallbacks in the five scripts: 'Lina Haddad', 'LH', 'demo-created', 'demo-invited', view=ready, view=invitation. Use window.gatherCurrentUser for the name and initials.
+- Dashboard and Rooms: a friendly empty state for an account with no rooms, using existing card and button classes only (no new CSS file): one short sentence and a "New Gather" button to /pages/create/create.html. The pending-invitations list stays empty when there are none.
+- Search the whole project for users.json. When nothing reads it, delete wwwroot/users.json in its own commit.
+- Finish with a list of every remaining hit of rooms.json, GatherRoomStore, GatherPreviewState and "Lina" in the project: which page, and which roadmap day removes it.</script>
+
+  <h3 class="db">Database</h3><p>None. This step only removes fake data from the front end.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li>The AI's "remaining hits" list is your to-do list for Days 3–8. Paste it into your Day 2 notes.</li>
+    <li>People drawn on Home, How and Features are <b>illustration</b>. They stay forever (roadmap: "Never: illustration").</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s7-search"><span>In Visual Studio, <b>Ctrl+Shift+F</b> for <code>users.json</code>: no results. The file is deleted, in its own commit.</span></li>
+    <li><input type="checkbox" data-k="s7-sim"><span>The room page has no "sample friends" or "everyone submitted" buttons.</span></li>
+    <li><input type="checkbox" data-k="s7-list"><span>You saved the AI's "remaining hits" list.</span></li>
+    <li><input type="checkbox" data-k="s7-commit"><span>Console clean on all 5 pages. Committed.</span></li>
+  </ul>
+</section>
+
+<!-- ============ TEST ============ -->
+<section class="card" id="test">
+  <h2>Test: "Done when" <span class="who test">Test</span> <span class="time">≈ 50 min</span></h2>
+  <p class="lead">The roadmap's five conditions, turned into exact steps, plus the Day 1 leftover. A = normal Edge, B = InPrivate, C = Chrome or an Edge Guest profile.</p>
+  <table class="t">
+    <tr><th></th><th>Done when…</th><th>How to prove it</th></tr>
+    <tr><td><input type="checkbox" data-k="t1"></td><td><b>Create a room, restart the app: it is still there.</b></td><td>As A, create "Restart test". In VS, <b>Shift+F5</b> (stop), then <b>F5</b>. Log in again if asked: the room is on Dashboard and Rooms. SQL: the row is in <code>rooms</code>. (Before today it lived in sessionStorage and would be gone.)</td></tr>
+    <tr><td><input type="checkbox" data-k="t2"></td><td><b>A second browser joins through the link. Both see two members.</b></td><td>A: Invite page → <b>Copy link</b>. B (InPrivate): paste it → invitation card → <b>Accept</b>. Now <b>both</b> refresh <code>/pages/room/room.html?room=&lt;id&gt;</code>: "2 members", with both names. SQL: 2 rows with <code>status = 'joined'</code>.</td></tr>
+    <tr><td><input type="checkbox" data-k="t3"></td><td><b>A third account opening the room gets 404.</b></td><td>C, in Chrome (<b>not</b> another InPrivate window, which would still be B): open <code>/pages/room/room.html?room=&lt;id&gt;</code> → designed 404. Also <code>/pages/invite/invite.html?room=&lt;id&gt;</code> → 404. And <code>/api/rooms</code> as C doesn't list the room.</td></tr>
+    <tr><td><input type="checkbox" data-k="t4"></td><td><b>Only the manager can remove a member.</b></td><td>As B, open F12 → Console on the room page and run the remove call with C's or A's member id, for example <code>await gatherPost('/api/rooms/12/members/7/remove')</code> (use the URL from the AI's summary). Expected: a <code>GatherApiError</code> 403 or 404, and no change in SQL. As A, removing B works: B's status becomes <code>revoked</code>, and B gets a 404 for the room.</td></tr>
+    <tr><td><input type="checkbox" data-k="t5"></td><td><b>A new account shows no sample rooms.</b></td><td>This also covers the <b>Day 1 leftover</b>. In a fresh InPrivate session (close all InPrivate windows first), register a brand-new email (e.g. <code>day2.new@gather.test</code>), open the newest file in <code>App_Data/mail</code>, type the 6-digit code, log out, and log in again. The dashboard and Rooms show your empty state. No Friday Dinner Club, no Lina, Omar or Rana.</td></tr>
+    <tr><td><input type="checkbox" data-k="t6"></td><td><b>Day 1 leftover: full register → verify → login with a fresh email.</b></td><td>Same run as above. SQL: the new user has <code>email_confirmed = 1</code> and a hash that starts with <code>AQAAAA…</code>.</td></tr>
+  </table>
+  <h3>Extra checks worth 10 minutes</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="t7"><span><b>No leaks:</b> as B, F12 → Network → <code>/api/rooms</code> → Response, <b>Ctrl+F</b> for <code>@</code>: no other member's email. No <code>joinCode</code> either, because B isn't the manager.</span></li>
+    <li><input type="checkbox" data-k="t8"><span><b>Invited before registering:</b> as A, invite <code>later.user@gather.test</code> (no account yet). SQL: <code>user_id</code> is NULL. Register and verify that email: <code>user_id</code> is now filled. Day 1's <code>AttachInvitationsAsync</code> did it.</span></li>
+    <li><input type="checkbox" data-k="t9"><span><b>No joining during the vote:</b> SQL <code>UPDATE rooms SET stage = 'vote' WHERE id = &lt;id&gt;;</code>, then join with the link as a new user: friendly refusal. Set it back to <code>'setup'</code>.</span></li>
+    <li><input type="checkbox" data-k="t10"><span><b>Revoked stays out:</b> after A removes B, B pasting the join link gets "Ask the manager to invite you again."</span></li>
+    <li><input type="checkbox" data-k="t11"><span><b>PRG:</b> after creating, press F5 three times on the Invite page: still one new room in SQL.</span></li>
+    <li><input type="checkbox" data-k="t12"><span><b>Random codes:</b> <code>SELECT join_code FROM rooms;</code> 12 characters each, all different, no <code>0</code>, <code>O</code>, <code>1</code> or <code>I</code>.</span></li>
+    <li><input type="checkbox" data-k="t13"><span><b>Design:</b> the 5 pages at 375 px and 1440 px match the before-screenshots (only the data differs). Reveal, confetti and wipe still run.</span></li>
+  </ul>
+  <details><summary>SQL to clean up test data (optional, before the demo)</summary>
+<script type="text/plain" class="code" data-lang="SQL">USE Gather;
+-- Remove the hand-made test room from step 1 (members and notifications first: foreign keys)
+DECLARE @r int = (SELECT id FROM rooms WHERE join_code = 'SQLTESTROOM1');
+DELETE FROM notifications WHERE room_id = @r;
+DELETE FROM room_members  WHERE room_id = @r;
+DELETE FROM rooms         WHERE id = @r;</script>
+  </details>
+</section>
+
+<!-- ============ WRAP ============ -->
+<section class="card" id="wrap">
+  <h2>Wrap: review, explain, merge, tag <span class="who you">You</span> <span class="time">≈ 15 min</span></h2>
+  <h3>Review the AI code (the roadmap's two questions)</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="w1"><span><b>Every room query filters by membership.</b> Search <b>Ctrl+Shift+F</b> for <code>db.Rooms</code> and <code>RoomMembers</code>. Every read has a membership condition or calls <code>FindForMemberAsync</code> first. The only exceptions are your Create (which makes the room) and the join-code preview (filtered by the secret code).</span></li>
+    <li><input type="checkbox" data-k="w2"><span><b>No endpoint accepts a <code>userId</code> from the browser</b> as "who am I". Search for <code>UserId</code> in <code>Controllers/Api</code> and the DTOs posted by the browser. "Me" always comes from <code>User.UserId()</code>. (<code>invite-user</code> takes the <i>other</i> person's id, and the server checks that you share a room with them.)</span></li>
+  </ul>
+  <h3>Explain-back before you commit</h3>
+  <div class="note gold"><b>"How does data travel from SQL Server to the card on the rooms page?"</b>Say it out loud in under a minute, naming the real files.</div>
+  <details><summary>Check your answer</summary>
+    <p><code>rooms.js</code> calls <code>repository.load()</code>, which does <code>fetch('/api/rooms')</code> with the auth cookie. ASP.NET checks <code>[Authorize]</code> and routes to <code>RoomsApiController</code>. The controller reads my id from the cookie with <code>User.UserId()</code> and asks <code>RoomQueryService</code>. That service runs <b>one</b> LINQ query with <code>AsNoTracking</code> and <code>Select</code>, which EF turns into SQL over <code>rooms</code>, <code>room_members</code>, <code>users</code> and <code>cities</code>, keeping only rooms where I'm joined or invited. The rows become small DTO records (my id becomes <code>"me"</code>, and no emails), and they're serialized to JSON in the same shape <code>rooms.json</code> had. Back in the browser, the existing render code builds the cards, so the design didn't change. Only the data source did.</p>
+  </details>
+  <h3>Commit on dev, merge into main, tag</h3>
+<script type="text/plain" class="code" data-lang="PowerShell">git status                                   # anything left?
+git add .
+git commit -m "Day 2: real rooms, join link, invitations"
+git switch main
+git merge dev
+git tag day2
+git switch dev                               # tomorrow starts here
+git log --oneline --decorate -5              # main, dev and day2 on the same commit
+# If you use GitHub:  git push origin main dev --tags</script>
+  <ul class="checks"><li><input type="checkbox" data-k="w3"><span>Merged into <code>main</code> and tagged <code>day2</code>. You're back on <code>dev</code>. Day 2 done.</span></li></ul>
+  <h3>If you're ahead (optional)</h3>
+  <ul class="clean"><li>Invite suggestions: only users with <code>show_in_suggestions = 1</code>.</li><li>A QR code for the join link on the Invite page.</li></ul>
+  <div class="note warn"><b>Fallback if the day goes badly</b>The minimum that's still real: <b>create, list, room page and join link</b>. Email invitations, rotate code, edit and meeting can move to Day 9. Commit what works and <code>git restore .</code> the rest. Don't carry half-working code into Day 3.</div>
+</section>
+
+<!-- ============ STUCK ============ -->
+<section class="card" id="stuck">
+  <h2>If you get stuck</h2>
+  <table class="t">
+    <tr><th>Symptom</th><th>Cause → fix</th></tr>
+    <tr><td>Page stays on <b>"Loading…"</b></td><td>The JSON shape doesn't match. F12 → Network → <code>/api/rooms</code> → Response, and compare it with <code>rooms.json</code>. Common causes: <code>Id</code> instead of <code>id</code>, a number instead of a string id, a missing <code>votes</code>, <code>members</code> or <code>types</code>. The Console shows which check failed ("Invalid room record").</td></tr>
+    <tr><td><code>Unexpected token '&lt;'</code> in <code>response.json()</code></td><td>The server answered with HTML (the login page). Add the <code>X-Requested-With: XMLHttpRequest</code> header so <code>ApiAwareRedirect</code> answers 401 instead.</td></tr>
+    <tr><td>POST returns <b>400</b> with no message</td><td>The antiforgery token is missing. <code>gatherPost</code> adds it. The hidden create form needs an input named <code>__RequestVerificationToken</code>.</td></tr>
+    <tr><td>Create redirects back, but no message appears</td><td><code>TempData</code> is read only once. Read it in <code>Create.cshtml</code> (not in the controller), and make sure <code>create.js</code> reads the attribute.</td></tr>
+    <tr><td>SqlException: <b>CHECK constraint "CK_rooms_event_brief"</b></td><td>A non-event room got an occasion or budget, or an event room is missing one. Check TODO 6 in Exercise 4.</td></tr>
+    <tr><td>SqlException: <b>CK_room_members_joined</b></td><td>The status was set to <code>joined</code> without <code>joined_at</code> or <code>user_id</code>. Set all three together.</td></tr>
+    <tr><td>SqlException 2601 on <b>UX_room_members_person_once</b></td><td>That user already has a row in this room. Find and <b>update</b> the existing row instead of inserting.</td></tr>
+    <tr><td><b>DbUpdateConcurrencyException</b></td><td>Someone (maybe your other tab) saved the room first. Reload the room and try again. That's RowVersion doing its job.</td></tr>
+    <tr><td>Your <b>own</b> room gives 404</td><td>Exercise 5's status condition is wrong, or <code>UserId()</code> reads the wrong claim. Check in SQL that your row has your user id and <code>status = 'joined'</code>.</td></tr>
+    <tr><td>B and C are "the same person"</td><td>Two InPrivate windows share cookies. Use Chrome or an Edge Guest profile for C.</td></tr>
+    <tr><td>"Add preferences" in a real room says it's not found</td><td>Expected. The preferences page still reads <code>rooms.json</code> until Day 3.</td></tr>
+    <tr><td>Build says the <b>.exe is locked</b></td><td>The app is still running. Shift+F5, then build.</td></tr>
+    <tr><td>Past 45 minutes on an exercise</td><td>Roadmap rule: let AI finish it, then make it explain every line back to you.</td></tr>
+  </table>
+</section>
+
+<!-- ============ FILES ============ -->
+<section class="card" id="files">
+  <h2>File map for Day 2</h2>
+  <p class="lead">The exact names may differ slightly: trust the AI's "files created / modified" list, and compare it with this one.</p>
+  <table class="t">
+    <tr><th>File</th><th>Change</th><th>Step</th></tr>
+    <tr><td><code>Services/Accounts/CurrentUserExtensions.cs</code></td><td><span class="tag new">new</span> <code>User.UserId()</code></td><td>2</td></tr>
+    <tr><td><code>Models/Dtos/Rooms/*.cs</code></td><td><span class="tag new">new</span> payload, room, member, meet, notification, <code>RoomAccessDto</code></td><td>2, 5</td></tr>
+    <tr><td><code>Services/Rooms/RoomQueryService.cs</code></td><td><span class="tag new">new</span> payload query + <b>your</b> <code>FindForMemberAsync</code></td><td>2, 5</td></tr>
+    <tr><td><code>Services/Rooms/RoomService.cs</code></td><td><span class="tag new">new</span> join, invite, revoke, edit, meeting rules</td><td>6</td></tr>
+    <tr><td><code>Controllers/Api/RoomsApiController.cs</code></td><td><span class="tag new">new</span> <code>/api/rooms…</code></td><td>2, 6</td></tr>
+    <tr><td><code>Controllers/RoomsController.cs</code></td><td><span class="tag mod">modified</span> <b>your</b> Create POST, Details + Invite 404</td><td>3, 5</td></tr>
+    <tr><td><code>Models/ViewModels/Rooms/CreateRoomViewModel.cs</code></td><td><span class="tag new">new</span> <b>yours</b></td><td>3</td></tr>
+    <tr><td><code>Program.cs</code></td><td><span class="tag mod">modified</span> <code>AddScoped</code> for the two services</td><td>2, 6</td></tr>
+    <tr><td><code>wwwroot/design-data.json</code></td><td><span class="tag new">new</span> types, stages, photos</td><td>2</td></tr>
+    <tr><td><code>wwwroot/pages/{dashboard,rooms,room,invite}/*.js</code></td><td><span class="tag mod">modified</span> load from the API, small POSTs, no samples</td><td>2, 6, 7</td></tr>
+    <tr><td><code>wwwroot/pages/create/create.js</code>, <code>Views/Rooms/Create.cshtml</code></td><td><span class="tag mod">modified</span> hidden form POST, error message</td><td>4</td></tr>
+    <tr><td><code>Views/Dashboard/Index.cshtml</code>, <code>Views/Rooms/*.cshtml</code></td><td><span class="tag mod">modified</span> no <code>rooms-store.js</code></td><td>7</td></tr>
+    <tr><td><code>wwwroot/assets/api.js</code></td><td><span class="tag mod">modified</span> 409 case</td><td>6</td></tr>
+    <tr><td><code>wwwroot/users.json</code></td><td><span class="tag del">deleted</span></td><td>7</td></tr>
+    <tr><td><code>wwwroot/rooms.json</code>, <code>assets/rooms-store.js</code>, <code>assets/app-state.js</code></td><td><span class="tag keep">kept</span> other pages need them (deleted on Day 8)</td><td></td></tr>
+    <tr><td><code>docs/screenshots/day2-before/*</code></td><td><span class="tag new">new</span></td><td>1</td></tr>
+    <tr><td>Database</td><td>No migration. Rows only: <code>rooms</code>, <code>room_members</code>, <code>notifications</code>.</td><td></td></tr>
+  </table>
+</section>
+
+<!-- ============ GLOSSARY ============ -->
+<section class="card" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="term">
+    <dt>Endpoint</dt><dd>One URL plus method that the server answers, e.g. <code>GET /api/rooms</code>.</dd>
+    <dt>JSON</dt><dd>Text that looks like JavaScript objects: <code>{"name": "Day 2 dinner"}</code>. ASP.NET writes property names in camelCase (<code>startDate</code>).</dd>
+    <dt>DTO</dt><dd>Data transfer object: a small class or record that carries only what one page needs.</dd>
+    <dt>Projection</dt><dd><code>.Select(...)</code> in LINQ. SQL reads only the columns you name.</dd>
+    <dt>AsNoTracking</dt><dd>Tells EF "I'm only reading". It's faster, and EF won't watch the objects for changes.</dd>
+    <dt>N+1 query</dt><dd>One query for the list, then one more per item (100 rooms = 101 queries). A single projected query avoids it.</dd>
+    <dt>PRG</dt><dd>Post/Redirect/Get: answer a successful POST with a redirect, so a refresh can't repeat it.</dd>
+    <dt>TempData</dt><dd>A value that survives exactly <b>one</b> redirect. Perfect for "show this error after redirecting back".</dd>
+    <dt>Transaction</dt><dd>A group of SQL changes that all succeed or all fail. One <code>SaveChangesAsync</code> = one transaction.</dd>
+    <dt>Optimistic concurrency</dt><dd>"Assume nobody else is editing, but check at save time." <code>row_version</code> is the check.</dd>
+    <dt>Filtered unique index</dt><dd>A unique rule that applies only to some rows, e.g. "one manager per room" (<code>WHERE role = 'manager'</code>).</dd>
+    <dt>IDOR</dt><dd>Insecure direct object reference: seeing someone else's data by changing an id in the URL. Membership checks prevent it.</dd>
+    <dt>Join code</dt><dd>The random secret in the invite link. Whoever has it can join, so it's long, random and can be rotated.</dd>
+    <dt>The seam</dt><dd>The one load function per page where sample data is replaced by real data, without touching the design.</dd>
+  </dl>
+</section>
+
+<p class="foot">Gather · Day 2 companion · built from your project and gather-roadmap.html on 4 Dec 2026 · ticks are saved in this browser only</p>
+</main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'gather.day2.guide.v1';
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { state = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  // Render code blocks from <script type="text/plain"> so code needs no HTML escaping.
+  function highlight(text, lang) {
+    var esc = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    if (/^Prompt/.test(lang) || /^JSON/.test(lang)) return esc;
+    var isSql = lang === 'SQL', isPs = /PowerShell/.test(lang);
+    return esc.split('\n').map(function (line) {
+      var cm = isSql ? line.indexOf('--') : (isPs ? line.indexOf('#') : line.indexOf('//'));
+      if (cm >= 0 && !isSql && !isPs && line.slice(0, cm).split('"').length % 2 === 0) cm = -1;
+      var head = cm >= 0 ? line.slice(0, cm) : line, tail = cm >= 0 ? '<span class="c">' + line.slice(cm) + '</span>' : '';
+      var kw = isPs ? null : /\b(public|private|readonly|class|record|async|await|return|if|else|var|const|let|new|string|bool|int|decimal|short|using|namespace|null|is|true|false|function|SELECT|FROM|WHERE|JOIN|LEFT|ON|AS|UPDATE|SET|INSERT|INTO|VALUES|DELETE|DECLARE|TOP|ORDER|BY|DESC|USE)\b/;
+      var re = new RegExp("(\"[^\"]*\"|'[^']*')" + (kw ? '|' + kw.source : ''), 'g');
+      head = head.replace(re, function (m, str) { return str ? '<span class="s">' + str + '</span>' : '<span class="k">' + m + '</span>'; });
+      return head + tail;
+    }).join('\n');
+  }
+  document.querySelectorAll('script.code').forEach(function (src) {
+    var lang = src.getAttribute('data-lang') || '';
+    var raw = src.textContent.replace(/^\n+|\s+$/g, '');
+    var wrap = document.createElement('div');
+    wrap.className = 'codewrap' + (src.classList.contains('prompt') ? ' prompt' : '');
+    var head = document.createElement('div'); head.className = 'codehead';
+    var label = document.createElement('span'); label.textContent = lang;
+    var btn = document.createElement('button'); btn.className = 'copy'; btn.type = 'button'; btn.textContent = 'Copy';
+    btn.addEventListener('click', function () {
+      var done = function () { btn.textContent = 'Copied ✓'; setTimeout(function () { btn.textContent = 'Copy'; }, 1400); };
+      function fallback() {
+        var ta = document.createElement('textarea'); ta.value = raw; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { btn.textContent = 'Select manually'; }
+        ta.remove();
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(raw).then(done, fallback);
+      else fallback();
+    });
+    head.appendChild(label); head.appendChild(btn);
+    var pre = document.createElement('pre'); pre.innerHTML = highlight(raw, lang);
+    wrap.appendChild(head); wrap.appendChild(pre);
+    src.replaceWith(wrap);
+  });
+
+  // Checkboxes + progress
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input[type=checkbox][data-k]'));
+  function refresh() {
+    var n = 0;
+    boxes.forEach(function (b) { var li = b.closest('li'); if (li) li.classList.toggle('done', b.checked); if (b.checked) n++; });
+    document.getElementById('meterBar').style.width = (boxes.length ? (n / boxes.length * 100) : 0) + '%';
+    document.getElementById('meterLabel').textContent = n + ' of ' + boxes.length + ' checked';
+    document.querySelectorAll('#toc a').forEach(function (a) {
+      var sec = document.querySelector(a.getAttribute('href'));
+      if (!sec) return;
+      var bs = sec.querySelectorAll('input[type=checkbox][data-k]');
+      var all = bs.length > 0 && Array.prototype.every.call(bs, function (x) { return x.checked; });
+      a.classList.toggle('done', all);
+    });
+  }
+  boxes.forEach(function (b) {
+    b.checked = !!state[b.dataset.k];
+    b.addEventListener('change', function () { state[b.dataset.k] = b.checked; save(); refresh(); });
+  });
+  refresh();
+
+  // Active section in the sidebar
+  var links = Array.prototype.slice.call(document.querySelectorAll('#toc a'));
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) links.forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id); });
+      });
+    }, { rootMargin: '-30% 0px -60% 0px' });
+    document.querySelectorAll('main section[id]').forEach(function (s) { io.observe(s); });
+  }
+
+  // Mobile menu
+  var side = document.getElementById('side'), mb = document.getElementById('menuBtn');
+  mb.addEventListener('click', function () { var o = side.classList.toggle('open'); mb.setAttribute('aria-expanded', o); });
+  links.forEach(function (a) { a.addEventListener('click', function () { side.classList.remove('open'); mb.setAttribute('aria-expanded', 'false'); }); });
+})();
+</script>
+</body>
+</html>

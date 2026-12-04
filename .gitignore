@@ -483,3 +483,6 @@ $RECYCLE.BIN/
 
 # Gather: development emails
 MasterpieceMVC/App_Data/mail/
+
+# Local test account passwords
+docs/test-accounts.md

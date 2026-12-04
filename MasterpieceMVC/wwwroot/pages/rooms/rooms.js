@@ -2,20 +2,21 @@
 (() => {
 'use strict';
     const roomsRepository = {
-      endpoint: new URL('../../rooms.json', document.currentScript.src),
+      endpoint: '/api/rooms',
       async load() {
-            const response = await fetch(this.endpoint, {headers:{Accept:'application/json'}});
+            // X-Requested-With makes the server answer 401 instead of redirecting to the login HTML.
+            const response = await fetch(this.endpoint, {headers:{Accept:'application/json','X-Requested-With':'XMLHttpRequest'}});
+            if (response.status === 401) {
+                location.assign('/pages/login/login.html?returnUrl=' + encodeURIComponent(location.pathname + location.search));
+                return new Promise(() => {});
+            }
             if (!response.ok) throw new Error('Rooms request failed (' + response.status + ')');
             const result = await response.json();
             if (!Array.isArray(result.rooms) || !result.people || !result.types || !result.photos) throw new Error('Invalid rooms data');
             for (const room of result.rooms) {
                 if (!room.id || !room.name || !result.types[room.type] || !Array.isArray(room.members) || !room.votes || !room.window || !result.stages.some(value=>value.k===room.stage)) throw new Error('Invalid room record');
             }
-            if (window.GatherRoomStore) {
-                return window.GatherRoomStore.merge(result);
-            } else {
-                return result;
-            }
+            return result;
         }
     };
     window.GatherRoomsRepository = roomsRepository;

@@ -15,9 +15,23 @@
             return response.json();
         },
 
+        // Rooms come from the server; users.json stays until step 6.
+        async loadRooms() {
+            // X-Requested-With makes the server answer 401 instead of redirecting to the login HTML.
+            const response = await fetch('/api/rooms', {
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            if (response.status === 401) {
+                location.assign('/pages/login/login.html?returnUrl=' + encodeURIComponent(location.pathname + location.search));
+                return new Promise(() => {});
+            }
+            if (!response.ok) throw new Error(`Request failed (${response.status})`);
+            return response.json();
+        },
+
         async load() {
             const [roomsData, usersData] = await Promise.all([
-                this.loadJSON('../../rooms.json'),
+                this.loadRooms(),
                 this.loadJSON('../../users.json')
             ]);
 
@@ -35,7 +49,7 @@
                 ids.add(user.id);
             }
 
-            return { roomsData: store.merge(roomsData), usersData };
+            return { roomsData, usersData };
         },
 
         async saveRoom(updatedRoom) {

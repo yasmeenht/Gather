@@ -2,6 +2,7 @@ using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Services.Accounts;
 using MasterpieceMVC.Services.Email;
+using MasterpieceMVC.Services.Rooms;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
@@ -40,6 +41,7 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options => options.Val
 
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<AccountService>();
+builder.Services.AddScoped<RoomQueryService>();
 if (builder.Environment.IsDevelopment())
     builder.Services.AddSingleton<IEmailSender, FileEmailSender>();
 else
