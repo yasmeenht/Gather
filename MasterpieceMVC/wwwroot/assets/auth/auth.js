@@ -1,15 +1,14 @@
-/* Shared email context and feedback for the three authentication prototypes. */
+/* Shared helpers for the sign-in pages: page links, form errors and the server's one-time notices. */
 (function initializeGatherAuthentication() {
     'use strict';
 
     const projectRoot = new URL('../../', document.currentScript.src);
-    const emailStorageKey = 'gather.auth.email.v1';
 
-    // Only an email address is remembered. Passwords and verification codes are never saved.
+    // The email from the page address, if it is a valid one. Nothing is invented and nothing is stored.
+    // Verify and Reset show the email from the server (the ViewModel), not from this function.
     function getEmailAddress() {
         const requestedEmail = new URLSearchParams(location.search).get('email');
-        if (requestedEmail && isEmailAddress(requestedEmail)) return requestedEmail.trim();
-        return 'lina@example.com';
+        return requestedEmail && isEmailAddress(requestedEmail) ? requestedEmail.trim() : '';
     }
 
     function isEmailAddress(emailAddress) {
@@ -18,8 +17,6 @@
         emailInput.value = emailAddress.trim();
         return Boolean(emailInput.value) && emailInput.checkValidity();
     }
-
-    function rememberEmailAddress(emailAddress) { /* Email is passed through the existing preview links. */ }
 
     function getPageUrl(pageName, emailAddress) {
         const pagePaths = {
@@ -63,5 +60,5 @@
     if (notice && notice.dataset.authNotice && window.GatherPublic) window.GatherPublic.showToast(notice.dataset.authNotice);
 
     // These are small shared browser utilities, not an authentication/session system.
-    window.GatherAuth = { getEmailAddress, rememberEmailAddress, getPageUrl, showFormError, clearFormError };
+    window.GatherAuth = { getEmailAddress, getPageUrl, showFormError, clearFormError };
 })();
