@@ -1,8 +1,6 @@
 /* Gather Create: view and temporary form state. */
 (() => {
     'use strict';
-    const scriptURL = document.currentScript.src;
-    const store = window.GatherRoomStore;
     const today = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Asia/Amman',
         year: 'numeric',
@@ -64,6 +62,50 @@
         const node = document.querySelector('#createError');
         if (node) node.textContent = message;
     }
+    // Page labels → the values CreateRoomViewModel accepts.
+    const regionValues = { 'North Jordan': 'north', 'Central Jordan': 'central', 'South Jordan': 'south', 'Anywhere in Jordan': '' };
+    const planningStageValues = { 'Starting from scratch': 'scratch', 'Venue already chosen': 'venue_chosen', 'Finishing touches': 'finishing' };
+    const supportValues = { 'Full planning': 'full', 'Venue & setup': 'venue_setup', 'Decorations & styling': 'decorations', 'Space only': 'space_only' };
+
+    /** A hidden form with one field per CreateRoomViewModel property, posted to RoomsController.Create. */
+    function createRoomForm(draft) {
+        const isTrip = draft.type === 'tourism';
+        const isEvent = draft.type === 'other';
+        const fields = {
+            Name: (draft.name || '').trim(),
+            GatherType: draft.type,
+            // Trips choose a region; every other type chooses a city.
+            City: isTrip ? '' : draft.city || '',
+            Region: isTrip ? regionValues[draft.city] ?? '' : '',
+            // The event steps don't ask for an area or a note.
+            Area: isEvent ? '' : (draft.area || '').trim(),
+            Note: isEvent ? '' : (draft.note || '').trim(),
+            CoverColor: draft.cover,
+            StartDate: draft.startDate,
+            EndDate: isEvent ? draft.startDate : draft.endDate,
+            WantsGuide: String(isTrip && Boolean(draft.guide)),
+            Occasion: isEvent ? draft.occasion || '' : '',
+            EventBudget: isEvent ? String(draft.totalBudget ?? '') : '',
+            GuestCount: isEvent ? String(draft.groupSize ?? '') : '',
+            PlanningStage: isEvent ? planningStageValues[draft.planningStage] || '' : '',
+            Support: isEvent ? supportValues[draft.support] || '' : '',
+            __RequestVerificationToken: document.querySelector('meta[name="gather-antiforgery"]')?.content || ''
+        };
+        const form = document.createElement('form');
+        form.method = 'post';
+        form.action = '/pages/create/create.html';
+        form.hidden = true;
+        for (const [name, value] of Object.entries(fields)) {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = name;
+            input.value = value ?? '';
+            form.append(input);
+        }
+        document.body.append(form);
+        return form;
+    }
+
     function valid(currentRoom) {
         const creationForm = pageState.create;
         if (creationForm.type === 'other') {
@@ -103,12 +145,14 @@
     }
     async function initializePage() {
         try {
-            response = await fetch(new URL('../../rooms.json', scriptURL), {
+            // Types, stages and photos are design data; the person is the signed-in user.
+            response = await fetch('/design-data.json', {
                 headers: { Accept: 'application/json' }
             });
-            if (!response.ok) throw Error('Rooms data could not load');
-            projectData = store.merge(await response.json());
-            people = projectData.people;
+            if (!response.ok) throw Error('Design data could not load');
+            projectData = await response.json();
+            const me = window.gatherCurrentUser;
+            people = { me: { id: 'me', name: me?.name || 'You', c: 0 } };
             gatherTypes = projectData.types;
             if (!gatherTypes[pageState.create.type]) pageState.create.type = 'restaurant';
             if (!coverColors.includes(pageState.create.cover)) pageState.create.cover = defaults.cover;
@@ -117,6 +161,15 @@
             configureIconPaths();
             configurePhotoCatalog();
             await configurePageRendering();
+            // The server sent the form back (TempData["CreateError"]): show its message on step 1.
+            const serverError = content.dataset.createError;
+            if (serverError) {
+                step = 1;
+                eventStep = 1;
+                if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+                renderPage();
+                error(serverError);
+            }
         } catch (error2) {
             console.error(error2);
             content.innerHTML =
@@ -545,54 +598,24 @@
             busy = true;
             button.disabled = true;
             try {
-                const creationForm = pageState.create,
-                    person = people[projectData.currentUserId || 'me'];
-                const room = {
-                    id: 'gather-' + Date.now().toString(36),
-                    name: creationForm.name.trim(),
-                    type: creationForm.type,
-                    city: creationForm.city,
-                    area: creationForm.area.trim(),
-                    note: creationForm.note.trim(),
-                    cover: creationForm.cover,
-                    stage: 'setup',
-                    created: formatDate(today),
-                    window: formatDate(creationForm.startDate) + ' – ' + formatDate(creationForm.endDate),
-                    date: formatDate(creationForm.startDate),
-                    startDate: creationForm.startDate,
-                    endDate: creationForm.endDate,
-                    time: 'Time to be decided',
-                    members: [{ ...person, host: true, prefs: false, voted: false, joined: true }],
-                    votes: {},
-                    winner: null,
-                    meet: { on: false }
-                };
-                room.members = Object.values(people).slice(0, creationForm.type === 'other' ? Number(creationForm.groupSize) : 3)
-                    .map((member,index)=>({...member,host:index===0,joined:true,prefs:false,voted:false}));
-                room.stage = 'prefs';
-                room.guide = creationForm.guide;
-                if (room.type === 'tourism') room.region = creationForm.city;
-                if (room.type === 'other') {
-                    Object.assign(room,{occasion:creationForm.occasion,planningStage:creationForm.planningStage,support:creationForm.support,totalBudget:Number(creationForm.totalBudget)});
-                    room.preferences = {};
-                    room.members.forEach(member=>{member.prefs=true;room.preferences[member.id]={budget:room.totalBudget/room.members.length,selections:{occasion:[room.occasion]}};});
-                    room.eventRequested = true;
-                    room.recommendations = [];
-                    room.managersRequested = window.GatherProviders.sendEventBrief(room);
-                    room.stage='recs';
-                }
-                await store.create(room);
-                window.GatherPreviewState.removeItem('gather.create.draft.v1');
+                // The server (RoomsController.Create) checks everything again, saves the room and
+                // redirects to Invite. The draft stays until Invite has loaded the real room.
+                const form = createRoomForm(pageState.create);
                 window.GatherMotion.confetti(70);
-                // Open the room created from this form, including its chosen type.
-                window.GatherMotion.navigate((room.type === 'other' ? '../recommendations/recommendations.html?room=' : '../invite/invite.html?room=') + encodeURIComponent(room.id));
+                window.GatherMotion.submit(form);
             } catch (event2) {
-                error('The room preview could not open. Please try again.');
+                error('Your Gather could not be created. Please try again.');
                 console.error(event2);
                 busy = false;
                 button.disabled = false;
             }
         }
+    });
+    // Coming back with the browser's Back button after creating: make the form usable again.
+    window.addEventListener('pageshow', event => {
+        if (!event.persisted || !renderPage) return;
+        busy = false;
+        renderPage();
     });
     window.addEventListener('hashchange', () => {
         if (!renderPage) return;

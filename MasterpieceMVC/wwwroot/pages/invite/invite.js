@@ -337,6 +337,8 @@
                 loadState.textContent = 'This Gather could not be found in this browser.';
                 return;
             }
+            // A real room loaded, so the create form's draft is no longer needed.
+            window.GatherPreviewState?.removeItem('gather.create.draft.v1');
             users = usersData.users;
             currentUserId = usersData.currentUserId || roomsData.currentUserId || 'me';
             const link = new URL('../room/room.html', location.href);

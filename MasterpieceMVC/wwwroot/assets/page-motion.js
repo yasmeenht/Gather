@@ -52,6 +52,21 @@
         setTimeout(() => location.assign(url.href),440);
     }
 
+    // A real form POST leaves the page behind the same wipe as a link does.
+    function submit(form) {
+        if (leaving) return;
+        if (adminPage || reducedMotion.matches) {
+            form.submit();
+            return;
+        }
+        leaving = true;
+        const overlay = createWipe();
+        overlay.className = 'wipe reset';
+        void overlay.offsetWidth;
+        overlay.className = 'wipe go';
+        setTimeout(() => form.submit(),440);
+    }
+
     // In-page steps use the same three strips without reloading the form or its draft.
     async function transition(changeScreen) {
         if (leaving) return false;
@@ -100,7 +115,7 @@
         event.preventDefault();
         navigate(url.href);
     });
-    window.GatherMotion = {navigate,transition,confetti};
+    window.GatherMotion = {navigate,submit,transition,confetti};
     if (!adminPage) {
         revealArrival();
         window.addEventListener('pageshow',event => { if (event.persisted) revealArrival(); });

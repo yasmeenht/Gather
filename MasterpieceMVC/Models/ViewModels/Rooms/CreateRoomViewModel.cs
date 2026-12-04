@@ -13,10 +13,9 @@ public class CreateRoomViewModel : IValidatableObject
     [RegularExpression("^(restaurant|activity|tourism|other)$", ErrorMessage = "Choose a valid type.")]
     public string GatherType { get; set; } = "";
 
-    /// <summary>City name, for example "Amman". The service looks up its id.</summary>
-    [Required(ErrorMessage = "Choose a city.")]
+    /// <summary>City name, for example "Amman". Not used for trips; the controller looks up its id.</summary>
     [StringLength(60)]
-    public string City { get; set; } = "";
+    public string? City { get; set; }
 
     /// <summary>Trips only; empty means anywhere.</summary>
     [RegularExpression("^(north|central|south)$", ErrorMessage = "Choose a valid region.")]
@@ -70,10 +69,8 @@ public class CreateRoomViewModel : IValidatableObject
             if (EventBudget is null)
                 yield return new ValidationResult("Enter a budget for the event.", [nameof(EventBudget)]);
         }
-        else if (!string.IsNullOrWhiteSpace(Occasion) || EventBudget is not null)
-        {
-            yield return new ValidationResult("Occasion and budget are only for events.", [nameof(Occasion)]);
-        }
+        // For other types the controller clears the event fields (the page always sends defaults).
+
         // Today's date in Amman, not the server's clock (UTC can still be "yesterday").
         var amman = TimeZoneInfo.FindSystemTimeZoneById("Asia/Amman");
         var todayInAmman = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, amman));

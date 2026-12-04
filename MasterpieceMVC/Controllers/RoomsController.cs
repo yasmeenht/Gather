@@ -27,11 +27,13 @@ public class RoomsController : Controller
     [HttpPost("/pages/create/create.html")]
     public async Task<IActionResult> Create(CreateRoomViewModel model)
     {
+        var userId = User.UserId();
         int? cityId = null;
 
-        if(model.GatherType == "tourism")
+        // Trips keep Region (null = anywhere) and need no city. Every other type needs a real city.
+        if (model.GatherType == "tourism")
         {
-
+            model.City = null;
         }
         else
         {
@@ -84,7 +86,7 @@ public class RoomsController : Controller
         var room = new Room
         {
             JoinCode = RandomNumberGenerator.GetString("ABCDEFGHJKLMNPQRSTUVWXYZ23456789", 12),
-            CreatedBy = User.UserId(),
+            CreatedBy = userId,
             Name = model.Name.Trim(),
             GatherType = model.GatherType,
             Note = string.IsNullOrWhiteSpace(model.Note) ? null : model.Note.Trim(),
@@ -106,7 +108,7 @@ public class RoomsController : Controller
         // You, as the room's manager. EF fills in RoomId when it saves.
         room.RoomMembers.Add(new RoomMember
         {
-            UserId = User.UserId(),
+            UserId = userId,
             Role = "manager",
             Status = "joined",
             JoinedAt = DateTime.UtcNow
@@ -116,8 +118,8 @@ public class RoomsController : Controller
         _db.Rooms.Add(room);
         await _db.SaveChangesAsync();
 
-        // TODO: redirect to the Invite page (PRG)
-        return View(model);
+        // Post/Redirect/Get: F5 on the Invite page won't create a second room.
+        return Redirect($"/pages/invite/invite.html?room={room.Id}");
     }
 
     [HttpGet("/pages/room/room.html")]
