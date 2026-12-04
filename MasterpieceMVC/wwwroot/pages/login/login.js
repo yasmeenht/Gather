@@ -1,13 +1,9 @@
-/* Browser-local sign-in for the existing Gather prototype. */
+/* Log in: browser checks before the form posts to the server. */
 (function initializeLogin() {
     'use strict';
     const form = document.querySelector('#loginForm');
-    const emailInput = document.querySelector('#loginEmail');
     form.addEventListener('submit', function (event) {
-        event.preventDefault();
-        if (!form.reportValidity()) return;
-        const next = new URLSearchParams(location.search).get('next');
-        const destination = next === 'create' ? '../create/create.html' : '../dashboard/dashboard.html';
-        window.GatherMotion.navigate(new URL(destination, location.href).href);
+        // Block only an invalid form; a valid one is sent to the server.
+        if (!form.reportValidity()) event.preventDefault();
     });
 })();

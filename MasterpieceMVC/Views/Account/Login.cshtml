@@ -1,13 +1,87 @@
+@model MasterpieceMVC.Models.ViewModels.Account.LoginViewModel
 @{
     ViewData["Title"] = "Log in | Gather";
     ViewData["BodyAttributes"] = "data-page=\"login\"";
 }
-@section Head {
-<link rel="stylesheet" href="~/assets/auth/auth-reference.css" asp-append-version="true"><link rel="stylesheet" href="~/assets/auth/auth.css" asp-append-version="true"><script src="~/assets/public/public.js" asp-append-version="true" defer></script><script src="~/assets/auth/auth.js" asp-append-version="true" defer></script><script src="~/assets/crew/crew.js" asp-append-version="true" defer></script><script src="~/assets/auth/auth-crew.js" asp-append-version="true" defer></script><script src="~/pages/login/login.js" asp-append-version="true" defer></script><link rel="stylesheet" href="~/assets/providers.css" asp-append-version="true"><script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
-}
-<main id="app" aria-labelledby="authHeading"><div class="page flush"><div class="auth"><div class="vis pxc has-crew"><a class="brand" href="#/" style="position:absolute;left:36px;top:30px;color:#fff;font-size:26px"><span class="mark"><i></i><i></i><i></i></span>Gather</a>
 
-  <div class="vis-copy" style="position:relative;z-index:5;margin-top:0px"><div class="hand" style="font-size:2rem;color:var(--but)">Good people. Brighter plans.</div><h2 style="margin-top:12px;max-width:13ch">Three friends, three wishes, one Friday night.</h2><p style="margin-top:14px;max-width:38ch;opacity:.85">Everyone adds when they’re free and what they want. Gather works out the rest.</p></div><div class="crew crew-trio" id="gm" aria-hidden="true"></div></div><div class="form"><div class="box"><a class="brand" href="#/"><span class="mark"><i></i><i></i><i></i></span>Gather</a><nav class="provider-signin-tabs" aria-label="Account type"><a asp-controller="Account" asp-action="Login" aria-current="page">Personal</a><a asp-controller="Partners" asp-action="Login">For providers</a></nav><h2 id="authHeading">Welcome back</h2><p class="mut">Log in to see what your groups are planning.</p>
- <form data-form="login" class="mt24" id="loginForm"><label class="field"><span>Email</span><input class="in" type="email" value="lina@@example.com" required="" id="loginEmail" autocomplete="email"></label><label class="field"><span>Password</span><div class="pw"><input class="in" type="password" value="password" autocomplete="current-password" required="" id="loginPassword" minlength="4"><button type="button" class="pwt" data-act="pwt" aria-label="Show password" aria-pressed="false"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></div></label>
- <div class="row sp" style="margin-bottom:22px"><label class="row g8 sm"><input type="checkbox" checked=""> Keep me logged in</label><a class="link sm" href="#/forgot">Forgot password?</a></div><button class="btn blk l">Log in</button><p id="authFormError" class="authFormError" role="alert" hidden=""></p></form>
- <p class="center mt24 sm">New here? <a class="link" href="#/register" data-account-register="true">Create an account</a></p></div></div></div></div></main>
+@section Head {
+    <link rel="stylesheet" href="~/assets/auth/auth-reference.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/assets/auth/auth.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/assets/providers.css" asp-append-version="true">
+
+    <script src="~/assets/public/public.js" asp-append-version="true" defer></script>
+    <script src="~/assets/auth/auth.js" asp-append-version="true" defer></script>
+    <script src="~/assets/crew/crew.js" asp-append-version="true" defer></script>
+    <script src="~/assets/auth/auth-crew.js" asp-append-version="true" defer></script>
+    <script src="~/pages/login/login.js" asp-append-version="true" defer></script>
+    <script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
+}
+
+<main id="app" aria-labelledby="authHeading">
+    <div class="page flush">
+        <div class="auth">
+
+            @* ===== Left side: illustration ===== *@
+            <div class="vis pxc has-crew">
+                <a class="brand" href="#/" style="position:absolute;left:36px;top:30px;color:#fff;font-size:26px"><span class="mark"><i></i><i></i><i></i></span>Gather</a>
+
+                <div class="vis-copy" style="position:relative;z-index:5;margin-top:0px">
+                    <div class="hand" style="font-size:2rem;color:var(--but)">Good people. Brighter plans.</div>
+                    <h2 style="margin-top:12px;max-width:13ch">Three friends, three wishes, one Friday night.</h2>
+                    <p style="margin-top:14px;max-width:38ch;opacity:.85">Everyone adds when they’re free and what they want. Gather works out the rest.</p>
+                </div>
+
+                <div class="crew crew-trio" id="gm" aria-hidden="true"></div>
+            </div>
+
+            @* ===== Right side: the form ===== *@
+            <div class="form">
+                <div class="box">
+                    <a class="brand" href="#/"><span class="mark"><i></i><i></i><i></i></span>Gather</a>
+
+                    <nav class="provider-signin-tabs" aria-label="Account type">
+                        <a asp-controller="Account" asp-action="Login" aria-current="page">Personal</a>
+                        <a asp-controller="Partners" asp-action="Login">For providers</a>
+                    </nav>
+
+                    <h2 id="authHeading">Welcome back</h2>
+                    <p class="mut">Log in to see what your groups are planning.</p>
+
+                    @* ----- Login form ----- *@
+                    <form data-form="login" class="mt24" id="loginForm" method="post" asp-action="Login">
+                        <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]">   
+                        @* Email *@
+                        <label class="field">
+                            <span>Email</span>
+                            <input class="in" type="email" required="" id="loginEmail" autocomplete="email" asp-for="Email">
+                        </label>
+
+                        @* Password *@
+                        <label class="field">
+                            <span>Password</span>
+                            <div class="pw">
+                                <input class="in" type="password" autocomplete="current-password" required="" id="loginPassword" minlength="8" asp-for="Password">
+                                <button type="button" class="pwt" data-act="pwt" aria-label="Show password" aria-pressed="false">
+                                    <svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                                </button>
+                            </div>
+                        </label>
+
+                        @* Remember me + forgot link *@
+                        <div class="row sp" style="margin-bottom:22px">
+                            <label class="row g8 sm"><input type="checkbox" asp-for="RememberMe"> Keep me logged in</label>
+                            <a class="link sm" href="#/forgot">Forgot password?</a>
+                        </div>
+
+                        @* Submit + error message *@
+                        <button class="btn blk l">Log in</button>
+                        <partial name="_AuthFormError" />
+                    </form>
+
+                    <p class="center mt24 sm">New here? <a class="link" href="#/register" data-account-register="true">Create an account</a></p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</main>

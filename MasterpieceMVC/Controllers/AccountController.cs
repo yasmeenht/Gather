@@ -1,9 +1,11 @@
+using MasterpieceMVC.Models;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Models.ViewModels.Account;
 using MasterpieceMVC.Services.Accounts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+
 
 namespace MasterpieceMVC.Controllers;
 
@@ -15,14 +17,63 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
     private const string NoticeKey = "AuthNotice";
 
     [HttpGet("/pages/login/login.html")]
-    public IActionResult Login() => View();
+    public IActionResult Login(string? next, string? returnUrl)
+    {
+        ViewData["ReturnUrl"] = LocalReturnUrl(next, returnUrl);
+        return View(new LoginViewModel());
+    }
+
+
+
+
 
     [HttpPost("/pages/login/login.html")]
-    public Task<IActionResult> Login(LoginViewModel model, string? returnUrl)
+    public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl)
     {
-        // Yours to write.
-        throw new NotImplementedException();
+        const string genericError = "Email or password is incorrect.";
+
+        returnUrl = LocalReturnUrl(null, returnUrl);
+        ViewData["ReturnUrl"] = returnUrl;
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var user = await signIn.UserManager.FindByEmailAsync(model.Email);
+
+        if (user == null || user.Status != UserStatuses.Active)
+        {
+            ModelState.AddModelError("", genericError);
+            model.Password = "";
+            return View(model);
+        }
+
+        var result = await signIn.PasswordSignInAsync(user.UserName!, model.Password, model.RememberMe, lockoutOnFailure: true);
+
+
+        if (result.Succeeded)
+        {
+            return LocalRedirect(returnUrl ?? DashboardUrl);
+     
+        }
+        else if (result.IsLockedOut)
+        {
+            ModelState.AddModelError("", "Too many attempts. Try again in a few minutes.");
+        }
+        else
+        {
+            ModelState.AddModelError("", genericError);
+        }
+
+        model.Password = "";
+        return View(model);
     }
+
+
+
+
+
 
     [HttpGet("/pages/register/register.html")]
     public IActionResult Register(string? next, string? returnUrl)
