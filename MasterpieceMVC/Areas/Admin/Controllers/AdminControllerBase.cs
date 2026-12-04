@@ -1,10 +1,12 @@
+using MasterpieceMVC.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MasterpieceMVC.Areas.Admin.Controllers;
 
 /// <summary>
-/// Shared by every admin controller, so access rules are written once.
-/// When real sign-in works, add [Authorize(Roles = AppRoles.Admin)] here.
+/// Shared by every admin controller, so access rules are written once: only administrators.
 /// </summary>
 [Area("Admin")]
+[Authorize(Roles = AppRoles.Admin)]
 public abstract class AdminControllerBase : Controller;

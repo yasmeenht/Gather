@@ -13,6 +13,7 @@ namespace MasterpieceMVC.Controllers;
 public class AccountController(AccountService accounts, SignInManager<ApplicationUser> signIn) : Controller
 {
     private const string DashboardUrl = "/pages/dashboard/dashboard.html";
+    private const string AdminDashboardUrl = "/pages/admin/dashboard/dashboard.html";
     private const string CreateUrl = "/pages/create/create.html";
     private const string NoticeKey = "AuthNotice";
 
@@ -54,8 +55,14 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
 
         if (result.Succeeded)
         {
+            // Admins always land in the admin area (or the admin page they asked for).
+            if (await signIn.UserManager.IsInRoleAsync(user, AppRoles.Admin))
+            {
+                var adminTarget = returnUrl is not null && returnUrl.StartsWith("/pages/admin/") ? returnUrl : AdminDashboardUrl;
+                return LocalRedirect(adminTarget);
+            }
+
             return LocalRedirect(returnUrl ?? DashboardUrl);
-     
         }
         else if (result.IsLockedOut)
         {

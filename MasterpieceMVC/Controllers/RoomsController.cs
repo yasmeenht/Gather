@@ -1,8 +1,10 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MasterpieceMVC.Controllers;
 
 /// <summary>Gather rooms: list, create, open and invite.</summary>
+[Authorize]
 public class RoomsController : Controller
 {
     [HttpGet("/pages/rooms/rooms.html")]

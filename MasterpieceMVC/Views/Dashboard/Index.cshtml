@@ -10,7 +10,7 @@
 <script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
 }
 
-    <div id="dashboardNavbar"><nav class="nav" aria-label="Dashboard navigation"><div class="bar"><a class="brand" asp-controller="Home" asp-action="Index"><span class="mark"><i></i><i></i><i></i></span>Gather</a><div class="nav-links"><a class="on" aria-current="page" asp-controller="Dashboard" asp-action="Index">Dashboard</a><a asp-controller="Rooms" asp-action="Index">Rooms</a><a asp-controller="Memories" asp-action="Archive">Archive</a><a asp-controller="Profile" asp-action="Index">Profile</a></div><span style="width:8px"></span><button class="bell" type="button" aria-label="Notifications"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15zM10 21h4"/></svg><s></s></button><a class="btn s" asp-controller="Rooms" asp-action="Create">+ New Gather</a><a asp-controller="Profile" asp-action="Index" style="padding:0" aria-label="My profile"><span class="av c0" id="dashboardProfileAvatar">LH</span></a></div></nav></div>
+    <div id="dashboardNavbar"><nav class="nav" aria-label="Dashboard navigation"><div class="bar"><a class="brand" asp-controller="Home" asp-action="Index"><span class="mark"><i></i><i></i><i></i></span>Gather</a><div class="nav-links"><a class="on" aria-current="page" asp-controller="Dashboard" asp-action="Index">Dashboard</a><a asp-controller="Rooms" asp-action="Index">Rooms</a><a asp-controller="Memories" asp-action="Archive">Archive</a><a asp-controller="Profile" asp-action="Index">Profile</a></div><span style="width:8px"></span><button class="bell" type="button" aria-label="Notifications"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15zM10 21h4"/></svg><s></s></button><a class="btn s" asp-controller="Rooms" asp-action="Create">+ New Gather</a><a asp-controller="Profile" asp-action="Index" style="padding:0" aria-label="My profile"><span class="av c0" id="dashboardProfileAvatar">@User.Initials()</span></a></div></nav></div>
 
     <main class="page dashboardPage">
         <div class="wide dashboardContainer">
@@ -19,7 +19,7 @@
             <section class="hello dashboardWelcome">
                 <div class="dashboardWelcomeText">
                     <p class="hand dashboardHandwriting">Thursday evening</p>
-                    <h1 class="dashboardGreeting">Good evening, Yasmeen.</h1>
+                    <h1 class="dashboardGreeting">Good evening, @User.FirstName().</h1>
                     <p class="dashboardWelcomeDescription">3 rooms need something from you.</p>
                 </div>
 

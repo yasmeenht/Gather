@@ -2,6 +2,8 @@ using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Services.Accounts;
 using MasterpieceMVC.Services.Email;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -30,6 +32,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole<int>>(options =>
     })
     .AddEntityFrameworkStores<GatherDbContext>()
     .AddSignInManager<GatherSignInManager>()
+    .AddClaimsPrincipalFactory<GatherClaimsPrincipalFactory>()
     .AddDefaultTokenProviders();
 
 // Re-check the signed-in user (security stamp and Status) every minute, so a suspended user's session ends.
@@ -46,7 +49,19 @@ builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/pages/login/login.html";
     options.AccessDeniedPath = "/error/403";
+    // gatherPost (wwwroot/assets/api.js) gets a status code, not a redirect to an HTML page.
+    options.Events.OnRedirectToLogin = context => ApiAwareRedirect(context, StatusCodes.Status401Unauthorized);
+    options.Events.OnRedirectToAccessDenied = context => ApiAwareRedirect(context, StatusCodes.Status403Forbidden);
 });
+
+static Task ApiAwareRedirect(RedirectContext<CookieAuthenticationOptions> context, int status)
+{
+    if (context.Request.Headers.XRequestedWith == "XMLHttpRequest")
+        context.Response.StatusCode = status;
+    else
+        context.Response.Redirect(context.RedirectUri);
+    return Task.CompletedTask;
+}
 
 var app = builder.Build();
 

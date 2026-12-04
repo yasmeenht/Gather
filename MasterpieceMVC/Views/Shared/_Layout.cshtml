@@ -1,10 +1,20 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    var antiforgery = Antiforgery.GetAndStoreTokens(Context);
+}
 <!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="gather-antiforgery" content="@antiforgery.RequestToken" data-header="@antiforgery.HeaderName">
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <meta name="gather-user" content="@User.FullName()" data-first-name="@User.FirstName()" data-initials="@User.Initials()">
+    }
     <title>@(ViewData["Title"] ?? "Gather")</title>
     <script src="~/assets/app-state.js" asp-append-version="true"></script>
+    <script src="~/assets/api.js" asp-append-version="true"></script>
     @if (ViewData["PageMotion"] as bool? ?? true)
     {
         <link rel="stylesheet" href="~/assets/page-motion.css" asp-append-version="true">

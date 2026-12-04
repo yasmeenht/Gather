@@ -180,9 +180,9 @@
         try {
             data = await repository.load();
             renderRooms(); renderUpcomingPlan(); renderArchive(); initializeAnimations();
-            const name = data.people[currentUserId()]?.name || 'Lina Haddad';
+            const name = window.gatherCurrentUser?.name || data.people[currentUserId()]?.name || 'Lina Haddad';
             text('.dashboardGreeting', 'Good evening, ' + name.split(' ')[0] + '.');
-            text('#dashboardProfileAvatar', name.split(' ').map(word => word[0]).join('').slice(0,2));
+            text('#dashboardProfileAvatar', window.gatherCurrentUser?.initials || name.split(' ').map(word => word[0]).join('').slice(0,2));
         } catch (error) {
             console.error('Dashboard rooms loading failed:', error);
             text('.dashboardWelcomeDescription', 'Your rooms couldn’t be loaded.');

@@ -74,7 +74,7 @@
   async function loadNavbar() {
     const navbar = document.createElement('div');
     navbar.className = 'nav';
-    navbar.innerHTML = '<div class="bar"><a class="brand" href="../home/home.html"><span class="mark"><i></i><i></i><i></i></span>Gather</a><div class="nav-links"><a href="../dashboard/dashboard.html">Dashboard</a><a class="on" aria-current="page" href="../rooms/rooms.html">Rooms</a><a href="../archive/archive.html">Archive</a><a href="../profile/profile.html">Profile</a></div><span style="width:8px"></span><button class="bell" type="button" aria-label="Notifications"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg><s></s></button><a class="btn s" href="../create/create.html"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Gather</a><a href="../profile/profile.html" style="padding:0"><span class="av c0">LH</span></a></div>';
+    navbar.innerHTML = '<div class="bar"><a class="brand" href="../home/home.html"><span class="mark"><i></i><i></i><i></i></span>Gather</a><div class="nav-links"><a href="../dashboard/dashboard.html">Dashboard</a><a class="on" aria-current="page" href="../rooms/rooms.html">Rooms</a><a href="../archive/archive.html">Archive</a><a href="../profile/profile.html">Profile</a></div><span style="width:8px"></span><button class="bell" type="button" aria-label="Notifications"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg><s></s></button><a class="btn s" href="../create/create.html"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Gather</a><a href="../profile/profile.html" style="padding:0"><span class="av c0">' + (window.gatherCurrentUser?.initials || 'LH') + '</span></a></div>';
     navbar.querySelectorAll('.nav-links a').forEach(link => {
       const text = link.textContent.trim();
       const active = text === 'Profile';
@@ -87,7 +87,7 @@
     });
     const profile = navbar.querySelector('.av');
     if (profile) {
-      profile.textContent = (profileState.me.name || 'Lina Haddad').split(' ').map(word => word[0]).join('').slice(0, 2);
+      profile.textContent = (window.gatherCurrentUser?.name || profileState.me.name || 'Lina Haddad').split(' ').map(word => word[0]).join('').slice(0, 2);
       if (profileState.me.avatar) profile.innerHTML = '<img src="' + profileState.me.avatar + '" alt="">';
     }
     document.querySelector('#dashboardNavbar').replaceChildren(navbar);
@@ -834,7 +834,7 @@
 <h3>Settings</h3>
 <div class="mt16">${[['Push notifications', 1], ['Email me when it’s my turn', 1], ['Show me in friends’ suggestions', 0]].map(([settingLabel, enabledByDefault]) => `<div class="setrow"><span>${settingLabel}</span><button class="sw ${enabledByDefault ? 'on' : ''}" data-act="tog" aria-label="${settingLabel}"></button></div>`).join('')}<div class="setrow"><span>Email</span><span class="mut">${escapeHtml(profileState.me.email)}</span></div>
 <div class="setrow"><span>Password</span><a class="link sm" href="#/forgot">Change</a></div>
-<div class="setrow"><span>Log out</span><a class="btn s ghost" href="#/login">Log out</a></div></div></div></div>`;
+<div class="setrow"><span>Log out</span><form method="post" action="/account/logout" style="margin:0"><input type="hidden" name="__RequestVerificationToken" value="${escapeHtml(document.querySelector('meta[name="gather-antiforgery"]')?.content || '')}"><button type="submit" class="btn s ghost">Log out</button></form></div></div></div></div>`;
   }
   function renderProfileTab(tabName) {
     if (tabName === 'tagged') return renderTaggedTab();

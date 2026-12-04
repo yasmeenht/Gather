@@ -36,9 +36,9 @@
     {
     <form id="resetPasswordForm" data-form="reset" novalidate="" class="mt24" method="post" asp-action="Reset">
     <input type="hidden" asp-for="Email"><input type="hidden" asp-for="Token">
-    <label class="field"><span>New password</span><input class="in" id="newPassword" type="password" autocomplete="new-password" required="" minlength="4" asp-for="NewPassword">
+    <label class="field"><span>New password</span><input class="in" id="newPassword" type="password" autocomplete="new-password" required="" minlength="8" asp-for="NewPassword">
     </label>
-    <label class="field"><span>Confirm new password</span><input class="in" id="confirmPassword" type="password" autocomplete="new-password" required="" minlength="4" asp-for="ConfirmPassword">
+    <label class="field"><span>Confirm new password</span><input class="in" id="confirmPassword" type="password" autocomplete="new-password" required="" minlength="8" asp-for="ConfirmPassword">
     </label><button class="btn blk l" type="submit">Save new password</button>
     </form>
     }
