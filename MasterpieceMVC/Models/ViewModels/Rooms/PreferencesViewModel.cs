@@ -39,11 +39,40 @@ public class PreferencesViewModel : IValidatableObject
     // Exercise 6 (written by the project owner).
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        yield break;
+        if (Budget <= 0)
+        {
+            yield return new ValidationResult("Set your budget first.", [nameof(Budget)]);
+        }
+        if (Submit && Slots.Count == 0)
+        {
+            yield return new ValidationResult("Pick at least one day you're free.", [nameof(Slots)]);
+        }
+        foreach (var slot in Slots)
+        {
+            if(slot.FromHour < 9 || slot.ToHour > 24 || (slot.FromHour >= slot.ToHour))
+            {
+                yield return new ValidationResult($"Hours on {slot.Date} must be between 9:00 and 24:00, and end after they start.", [nameof(Slots)]);
+            }
+        }
+        // Rule 5: one slot per day (the database has a unique index on preference_id + available_on).
+        foreach (var repeated in Slots.GroupBy(slot => slot.Date).Where(group => group.Count() > 1))
+        {
+            yield return new ValidationResult($"You picked {repeated.Key} twice.", [nameof(Slots)]);
+        }
     }
 
     // Exercise 6 (written by the project owner). Called by PreferenceService with the room's dates.
-    public IEnumerable<ValidationResult> ValidateRoomDates(DateOnly start, DateOnly end) => [];
+    public IEnumerable<ValidationResult> ValidateRoomDates(DateOnly start, DateOnly end)
+    {
+        // Rule 6: every free day is inside the room's possible dates.
+        foreach (var slot in Slots)
+        {
+            if (slot.Date < start || slot.Date > end)
+            {
+                yield return new ValidationResult($"{slot.Date} is outside this room's dates ({start} – {end}).", [nameof(Slots)]);
+            }
+        }
+    }
 }
 
 /// <summary>One free day: from FromHour to ToHour (24-hour clock).</summary>
