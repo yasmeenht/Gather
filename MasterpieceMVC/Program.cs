@@ -2,6 +2,7 @@ using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Services.Accounts;
 using MasterpieceMVC.Services.Email;
+using MasterpieceMVC.Services.Partners;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -43,6 +44,7 @@ builder.Services.AddMemoryCache();
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<RoomQueryService>();
 builder.Services.AddScoped<RoomService>();
+builder.Services.AddScoped<ProviderQueryService>();
 if (builder.Environment.IsDevelopment())
     builder.Services.AddSingleton<IEmailSender, FileEmailSender>();
 else
@@ -86,4 +88,17 @@ app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
 
 await AdminSeeder.SeedAsync(app.Services);
 
+// dotnet run --project MasterpieceMVC -- --import-demo-providers : import, then exit without starting the server.
+if (args.Contains(DemoProviderImporter.Flag))
+{
+    if (!app.Environment.IsDevelopment())
+    {
+        Console.Error.WriteLine("The demo provider import runs only in Development.");
+        return 1;
+    }
+    await DemoProviderImporter.RunAsync(app.Services, app.Environment.WebRootPath);
+    return 0;
+}
+
 app.Run();
+return 0;

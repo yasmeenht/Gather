@@ -1249,5 +1249,5 @@ labels: [
         }
     }
 
-    initializePage();
+    window.GatherProviders.ready.then(initializePage);
 })();

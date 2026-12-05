@@ -3,11 +3,37 @@
     'use strict';
     const STORAGE_KEY = 'gather.partners.v1';
     const SESSION_KEY = 'gather.provider.session.v1';
-    const samples = window.GatherProviderData.providers;
+    // Member pages (preferences, combine, recommendations) do not load providers-data.js:
+    // they read the visible partners from GET /api/providers once. The partner hub and admin still use the sample file.
+    const fromServer = !window.GatherProviderData;
+    const samples = fromServer ? [] : window.GatherProviderData.providers;
     const assetRoot = document.currentScript.src ? new URL('./', document.currentScript.src) : new URL('assets/', location.href);
+    let serverSnapshot = null;
+
+    function loadFromServer() {
+        return fetch('/api/providers', { credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(response => {
+                if (!response.ok) throw new Error('GET /api/providers returned ' + response.status);
+                return response.json();
+            })
+            .then(list => {
+                samples.push(...list);
+                serverSnapshot = { version: 1, applicationId: null, myApplicationIds: [], reports: [], promos: [],
+                    // The server only returns visible partners, so every one is an approved request.
+                    requests: list.map(provider => ({ id: provider.id, typeId: provider.type, status: 'approved',
+                        business: provider.name, owner: provider.name, city: provider.city, area: provider.area,
+                        details: {}, proof: {}, submitted: '', reason: '' })),
+                    workspaces: Object.fromEntries(list.map(provider => [provider.id, provider.workspace])) };
+            })
+            .catch(error => {
+                console.error('Providers could not be loaded.', error);
+                serverSnapshot = { version: 1, requests: [], applicationId: null, myApplicationIds: [], workspaces: {}, reports: [], promos: [] };
+            });
+    }
 
     /* ---------- SHARED DATA ---------- */
     function readSnapshot() {
+        if (fromServer) return serverSnapshot || { version: 1, requests: [], applicationId: null, myApplicationIds: [], workspaces: {}, reports: [], promos: [] };
         try {
             const saved = JSON.parse(window.GatherPreviewState.getItem(STORAGE_KEY));
             if (saved?.version === 1 && Array.isArray(saved.requests)) return saved;
@@ -153,7 +179,8 @@
 
     // Destinations are places added by Gather, so they never need a subscription.
     function hasSubscription(id, workspace) {
-        return Boolean(samples.find(provider => provider.id === id)?.destination) || subscriptionState(workspace).status === 'active';
+        if (fromServer) return true;   // PartnerVisibility already checked the subscription on the server.
+        returnBoolean(samples.find(provider => provider.id === id)?.destination) || subscriptionState(workspace).status === 'active';
     }
 
     function requestSubscription(id, planId, reference) {
@@ -294,7 +321,9 @@
     function signOut() { window.GatherPreviewState.removeItem(SESSION_KEY); }
 
     function photoURL(key) {
-        const url = window.GatherProviderData.photos?.[key];
+        const url = fromServer
+            ? (key === 'sunset' ? 'img/sunset.jpg' : key ? 'img/providers/' + key + '.jpg' : '')
+            : window.GatherProviderData.photos?.[key];
         return url ? new URL(url, assetRoot).href : '';
     }
 
@@ -371,8 +400,10 @@
             a.quote.total - b.quote.total || a.provider.name.localeCompare(b.provider.name)).slice(0, 3);
     }
 
-    seedAccounts();
-    window.GatherProviders = { STORAGE_KEY, samples, readSnapshot, getProvider, findProvider,
+    if (!fromServer) seedAccounts();
+    // Pages await this before their first render.
+    const ready = fromServer ? loadFromServer() : Promise.resolve();
+    window.GatherProviders = { STORAGE_KEY, ready, samples, readSnapshot, getProvider, findProvider,
         isPublic, available, guidePlaces, guideRate, guideCovers, activityCategories, activityGroup, listingFacts, offerDate, offerStatus, groupOffers, signIn, signOut, session,
         sendRequest, sendEventBrief, eventOffers, photoURL, hasSubscription,
         subscriptions: {plans: subscriptionPlans, state: subscriptionState, request: requestSubscription, decide: decideSubscription} };

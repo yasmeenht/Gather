@@ -1370,5 +1370,5 @@
         renderPage();
     }
 
-    initializePage();
+    window.GatherProviders.ready.then(initializePage);
 })();

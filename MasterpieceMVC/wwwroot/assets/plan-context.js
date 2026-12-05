@@ -116,10 +116,12 @@
                 ['provider-tourism-0','provider-tourism-1','provider-tourism-2'];
             picks = ids.map((id,index) => {
                 const provider = window.GatherProviders.getProvider(id);
+                if (!provider) return null;   // sample ids are not in /api/providers
                 return { ...groups.tourism[index], providerId:id, name:provider.name, ph:provider.photoKey,
                     area:provider.area, cat:provider.category, dist:'Within your region',
                     why:['Within '+room.region,'Fits your chosen interests','A local guide can join your chosen route'] };
-            });
+            }).filter(Boolean);
+            if (!picks.length) picks = null;
         }
         if (!picks && room.type === 'activity') {
             const catalog = groups.allActivities || groups.activity;
