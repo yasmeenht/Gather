@@ -6,15 +6,88 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace MasterpieceMVC.Controllers.Api;
 
-/// <summary>Room data for the page scripts, in the rooms.json shape.</summary>
+/// <summary>Room data for the page scripts (rooms.json shape) and one small POST per room action.</summary>
 [ApiController]
 [Authorize]
 [Route("api/rooms")]
-public class RoomsApiController(RoomQueryService rooms) : ControllerBase
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+public class RoomsApiController(RoomQueryService rooms, RoomService roomService) : ControllerBase
 {
     /// <summary>The signed-in user's rooms (joined or invited), people and latest notifications.</summary>
     [HttpGet]
-    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public Task<RoomsPayloadDto> Get(CancellationToken cancellationToken) =>
         rooms.GetForUserAsync(User.UserId(), User.FullName(), cancellationToken);
+
+    /// <summary>What the join link shows before joining. No emails, no user ids.</summary>
+    [HttpGet("invitation")]
+    public async Task<ActionResult<InvitationPreviewDto>> Invitation([FromQuery] string? code, CancellationToken cancellationToken) =>
+        await rooms.GetInvitationPreviewAsync(code ?? "", cancellationToken) is { } preview
+            ? preview
+            : Problem(statusCode: StatusCodes.Status404NotFound, detail: "This invite link doesn’t work any more. Ask the manager for a new one.");
+
+    /// <summary>Joined members of my other rooms, for the Invite page.</summary>
+    [HttpGet("{id:int}/contacts")]
+    public async Task<ActionResult<IReadOnlyList<PersonDto>>> Contacts(int id, CancellationToken cancellationToken) =>
+        await rooms.GetContactsAsync(id, User.UserId(), cancellationToken) is { } contacts
+            ? Ok(contacts)
+            : NotFoundProblem();
+
+    [HttpPost("join")]
+    public async Task<IActionResult> Join(JoinRoomRequest request) =>
+        Answer(await roomService.JoinAsync(request.Code, User.UserId()));
+
+    [HttpPost("{id:int}/accept")]
+    public async Task<IActionResult> Accept(int id) =>
+        Answer(await roomService.AcceptAsync(id, User.UserId()));
+
+    [HttpPost("{id:int}/decline")]
+    public async Task<IActionResult> Decline(int id) =>
+        Answer(await roomService.DeclineAsync(id, User.UserId()));
+
+    [HttpPost("{id:int}/invite-email")]
+    public async Task<IActionResult> InviteEmail(int id, InviteEmailRequest request) =>
+        Answer(await roomService.InviteEmailAsync(id, User.UserId(), User.FirstName(), request.Email,
+            $"{Request.Scheme}://{Request.Host}/pages/room/room.html?room={id}"));
+
+    [HttpPost("{id:int}/invite-user")]
+    public async Task<IActionResult> InviteUser(int id, InviteUserRequest request) =>
+        Answer(await roomService.InviteUserAsync(id, User.UserId(), User.FirstName(), request.UserId));
+
+    [HttpPost("{id:int}/members/{memberId:int}/revoke")]
+    public async Task<IActionResult> Revoke(int id, int memberId) =>
+        Answer(await roomService.RevokeMemberAsync(id, User.UserId(), memberId, joinedMember: false));
+
+    [HttpPost("{id:int}/members/{memberId:int}/remove")]
+    public async Task<IActionResult> Remove(int id, int memberId) =>
+        Answer(await roomService.RevokeMemberAsync(id, User.UserId(), memberId, joinedMember: true));
+
+    [HttpPost("{id:int}/rotate-code")]
+    public async Task<IActionResult> RotateCode(int id) =>
+        Answer(await roomService.RotateCodeAsync(id, User.UserId()));
+
+    [HttpPost("{id:int}/edit")]
+    public async Task<IActionResult> Edit(int id, EditRoomRequest request) =>
+        Answer(await roomService.EditAsync(id, User.UserId(), request));
+
+    [HttpPost("{id:int}/meeting")]
+    public async Task<IActionResult> Meeting(int id, MeetingRequest request) =>
+        Answer(await roomService.SetMeetingAsync(id, User.UserId(), request));
+
+    [HttpPost("{id:int}/meeting/clear")]
+    public async Task<IActionResult> ClearMeeting(int id) =>
+        Answer(await roomService.ClearMeetingAsync(id, User.UserId()));
+
+    /// <summary>204 when it worked; otherwise a problem answer whose detail the page shows.</summary>
+    private IActionResult Answer(RoomResult result) => result.Outcome switch
+    {
+        RoomOutcome.Ok => NoContent(),
+        RoomOutcome.NotFound => NotFoundProblem(),
+        RoomOutcome.Forbidden => Problem(statusCode: StatusCodes.Status403Forbidden, detail: result.Message),
+        RoomOutcome.Conflict => Problem(statusCode: StatusCodes.Status409Conflict, detail: result.Message),
+        _ => Problem(statusCode: StatusCodes.Status400BadRequest, detail: result.Message)
+    };
+
+    // A body keeps the error page middleware from swapping in the HTML 404 page.
+    private ObjectResult NotFoundProblem() =>
+        Problem(statusCode: StatusCodes.Status404NotFound, detail: "We couldn’t find that room.");
 }

@@ -1,27 +1,39 @@
-/* Gather Room and Meet Online, using shared browser-local room data. */
+/* Gather Room and Meet Online, with room data and actions from the server (/api/rooms). */
 (() => {
     'use strict';
     const requestedId =
         new URLSearchParams(location.search).get('room') ||
         new URLSearchParams(location.search).get('id');
+    // ?join=CODE: the room's invite link.
+    const joinCode = new URLSearchParams(location.search).get('join');
+    const roomUrl = (id) => '/pages/room/room.html?room=' + encodeURIComponent(id);
+    const go = (url) => (window.GatherMotion ? window.GatherMotion.navigate(url) : location.assign(url));
     const repository = {
         async load() {
+            const data = await this.getJSON('/api/rooms');
+            if (!Array.isArray(data.rooms) || !data.people || !data.types || !data.stages)
+                throw Error('Invalid rooms data');
+            return data;
+        },
+        // The safe preview behind a join link, or null when the code doesn't work.
+        async preview(code) {
+            return this.getJSON('/api/rooms/invitation?code=' + encodeURIComponent(code), true);
+        },
+        async getJSON(url, missingIsNull = false) {
             // X-Requested-With makes the server answer 401 instead of redirecting to the login HTML.
-            const response = await fetch('/api/rooms', {
+            const response = await fetch(url, {
                 headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
             });
             if (response.status === 401) {
                 location.assign('/pages/login/login.html?returnUrl=' + encodeURIComponent(location.pathname + location.search));
                 return new Promise(() => {});
             }
-            if (!response.ok) throw Error('Rooms request failed (' + response.status + ')');
-            const data = await response.json();
-            if (!Array.isArray(data.rooms) || !data.people || !data.types || !data.stages)
-                throw Error('Invalid rooms data');
-            return data;
+            if (missingIsNull && response.status === 404) return null;
+            if (!response.ok) throw Error('Request failed (' + response.status + ')');
+            return response.json();
         },
-        async save(room) {
-            return window.GatherRoomStore.update(room);
+        post(id, action, data) {
+            return gatherPost('/api/rooms/' + encodeURIComponent(id) + '/' + action, data);
         }
     };
     window.GatherRoomRepository = repository;
@@ -86,6 +98,36 @@
             (parts[2] ? '&step=' + encodeURIComponent(parts[2]) : '')
         );
     }
+    // After each action the rooms are read again, so the page shows what the server saved.
+    async function reloadRooms() {
+        projectData = await repository.load();
+        rooms = projectData.rooms;
+        people = projectData.people;
+        currentRoom = rooms.find((room) => room.id === currentRoom.id) || currentRoom;
+    }
+
+    // The join-link preview drawn with the existing invitation design: "me" is listed as not joined yet.
+    function roomFromPreview(preview) {
+        return {
+            id: preview.id,
+            name: preview.name,
+            type: preview.type,
+            area: preview.area,
+            window: preview.window,
+            note: '',
+            stage: 'setup',
+            votes: {},
+            adminStatus: preview.adminStatus,
+            members: [
+                ...preview.members.map((member, index) => ({
+                    id: 'p' + index, name: member.name, c: member.c, host: member.host,
+                    joined: true, prefs: false, voted: false
+                })),
+                { id: 'me', name: people.me.name, c: people.me.c, host: false, joined: false, prefs: false, voted: false }
+            ]
+        };
+    }
+
     async function initializePage() {
         try {
             projectData = await repository.load();
@@ -93,7 +135,18 @@
             people = projectData.people;
             gatherTypes = projectData.types;
             gatherStages = projectData.stages;
-            currentRoom = requestedId ? rooms.find((room) => room.id === requestedId) : rooms[0];
+            if (joinCode) {
+                const preview = await repository.preview(joinCode);
+                const mine = preview && rooms.find((room) => room.id === preview.id);
+                // Already in this room: open it instead of the invitation.
+                if (mine?.members.some((member) => member.id === 'me' && member.joined)) {
+                    location.replace(roomUrl(preview.id));
+                    return;
+                }
+                currentRoom = mine || (preview && roomFromPreview(preview));
+            } else {
+                currentRoom = requestedId ? rooms.find((room) => room.id === requestedId) : rooms[0];
+            }
             await loadNavbar();
             if (!currentRoom) {
                 content.innerHTML =
@@ -257,17 +310,40 @@
             </div>
         </div>`;
     }
-    actions.acceptinvite = () => {
-        currentRoom.members.find(member => member.id === 'me').joined = true;
-        currentRoom.stage = 'prefs';
-        renderPage();
-        window.scrollTo({top:0, behavior:'instant'});
-        const heading = content.querySelector('h1');
-        heading.tabIndex = -1;
-        heading.focus({preventScroll:true});
+    actions.acceptinvite = async (button) => {
+        button.disabled = true;
+        try {
+            if (joinCode) {
+                // The join link: join, then open the room itself.
+                await gatherPost('/api/rooms/join', { code: joinCode });
+                go(roomUrl(currentRoom.id));
+                return;
+            }
+            await repository.post(currentRoom.id, 'accept');
+            await reloadRooms();
+            renderPage();
+            window.scrollTo({top:0, behavior:'instant'});
+            const heading = content.querySelector('h1');
+            heading.tabIndex = -1;
+            heading.focus({preventScroll:true});
+        } catch (error) {
+            showToast(error instanceof GatherApiError ? error.message : 'Could not join the room. Please try again.');
+            if (!(error instanceof GatherApiError)) console.error(error);
+            button.disabled = false;
+        }
     };
-    actions.declineinvite = () => {
-        content.innerHTML = '<div class="page wrap"><div class="card"><h2>Invitation declined</h2><p class="mut mt16">You can return to your rooms or review this invitation again.</p><div class="row g8 mt24"><a class="btn" href="../rooms/rooms.html">Back to rooms</a><a class="btn w" href="?room=demo-invited">Review invitation</a></div></div></div>';
+    actions.declineinvite = async (button) => {
+        const back = () => go('/pages/rooms/rooms.html');
+        // A join link with no invitation behind it: nothing to save, just go back.
+        if (joinCode && !rooms.some((room) => room.id === currentRoom.id)) return back();
+        button.disabled = true;
+        try {
+            await repository.post(currentRoom.id, 'decline');
+            back();
+        } catch (error) {
+            showToast(error instanceof GatherApiError ? error.message : 'Could not decline. Please try again.');
+            button.disabled = false;
+        }
     };
     function roomView(id) {
         const invitedRoom = findRoom(id);
@@ -386,9 +462,10 @@
     }
 
     async function handleCopylink() {
-        const link = new URL('../room/room.html', location.href);
-        link.searchParams.set('room', currentRoom.id);
-        link.searchParams.set('view', 'invitation');
+        // Only the manager receives joinCode from /api/rooms.
+        if (!currentRoom.joinCode) return showToast('Only the room manager can share the invite link');
+        const link = new URL('/pages/room/room.html', location.origin);
+        link.searchParams.set('join', currentRoom.joinCode);
         try {
             await navigator.clipboard.writeText(link.href);
             showToast('Invite link copied');
@@ -401,60 +478,22 @@
         }
     }
 
-    async function nudgeMember(button) {
-        const next = structuredClone(currentRoom);
-        next.nudges = [
-            ...(next.nudges || []),
-            { name: button.dataset.n, createdAt: new Date().toISOString() }
-        ];
-        try {
-            await repository.save(next);
-            Object.assign(currentRoom, next);
-            showToast('Nudge saved for ' + button.dataset.n + ' (prototype)');
-        } catch {
-            showToast('Nudge could not be saved');
-        }
+    // Reminders are not saved on the server yet (a later step).
+    function nudgeMember(button) {
+        showToast('Reminders for ' + button.dataset.n + ' are coming soon');
     }
 
     function handlePrototypeAction() {
         return showToast('Prototype — room settings');
     }
 
-    async function simulateJoinedFriends() {
-        const next = structuredClone(currentRoom);
-        if (next.members.length < 2) {
-            const friends = Object.values(people).filter(person => person.id && person.id !== 'me').slice(0, 2);
-            next.members.push(...friends.map(person => ({ ...person, joined: true, prefs: false })));
-        }
-        next.members.forEach(member => { member.joined = true; });
-        next.stage = 'prefs';
-        try {
-            await repository.save(next);
-            Object.assign(currentRoom, next);
-            renderPage();
-            showToast('Sample friends joined — add your preferences');
-        } catch { showToast('Could not save sample friends'); }
+    // Sample friends belonged to the browser-only prototype; real rooms fill up through invitations.
+    function simulateJoinedFriends() {
+        showToast('Invite your friends to fill the room');
     }
 
-    async function simulateSubmittedPreferences() {
-        const next = structuredClone(currentRoom);
-        next.preferences ||= {};
-        const host = next.preferences.me;
-        if (!host) return showToast('Add your own preferences first');
-        next.members.forEach(member => {
-            member.joined = true;
-            member.prefs = true;
-            if (!next.preferences[member.id]) next.preferences[member.id] = structuredClone(host);
-        });
-        next.stage = 'prefs';
-        try {
-            await repository.save(next);
-            Object.assign(currentRoom, next);
-            renderPage();
-            showToast('Everyone submitted');
-        } catch {
-            showToast('Preferences could not be saved');
-        }
+    function simulateSubmittedPreferences() {
+        showToast('Each member adds their own preferences');
     }
     function configurePageHelpers() {
 /* ================= GATHER — core ================= */
@@ -678,33 +717,18 @@
                     error.textContent = 'Choose a date and time.';
                     return;
                 }
-                const next = structuredClone(currentRoom);
-                next.meet = {
-                    on: true,
-                    dateISO,
-                    time24,
-                    date: new Intl.DateTimeFormat('en-GB', {
-                        weekday: 'short',
-                        day: 'numeric',
-                        month: 'short'
-                    }).format(parsed),
-                    time: new Intl.DateTimeFormat('en-US', {
-                        hour: 'numeric',
-                        minute: '2-digit'
-                    }).format(parsed),
-                    link: link.href
-                };
                 const button = scrim.querySelector('[type=submit]');
                 button.disabled = true;
                 try {
-                    await repository.save(next);
-                    Object.assign(currentRoom, next);
+                    // The date and time are Amman time; the server stores UTC.
+                    await repository.post(currentRoom.id, 'meeting', { at: dateISO + 'T' + time24, link: link.href });
+                    await reloadRooms();
                     closeModal();
                     renderPage();
                     showToast('Meeting saved to the room');
                 } catch (event2) {
-                    console.error(event2);
-                    error.textContent = 'Meeting could not be saved. Please try again.';
+                    if (!(event2 instanceof GatherApiError)) console.error(event2);
+                    error.textContent = event2 instanceof GatherApiError ? event2.message : 'Meeting could not be saved. Please try again.';
                     button.disabled = false;
                 }
             });

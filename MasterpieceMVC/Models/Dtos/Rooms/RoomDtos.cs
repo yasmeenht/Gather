@@ -23,7 +23,10 @@ public record MeetDto(
     bool On,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Date = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Time = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Link = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Link = null,
+    // The meeting dialog fills its date and time inputs from these (Amman time).
+    [property: JsonPropertyName("dateISO"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DateIso = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Time24 = null);
 
 public record RoomDto(
     string Id,

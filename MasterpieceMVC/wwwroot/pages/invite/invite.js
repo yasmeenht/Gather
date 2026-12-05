@@ -1,24 +1,13 @@
-/* User lookup, room persistence, and page rendering are kept separate. */
+/* Server data (rooms, contacts, invitations) and page rendering are kept separate. */
 (() => {
     'use strict';
 
     const scriptURL = document.currentScript.src;
     const roomId = new URLSearchParams(location.search).get('room');
-    const store = window.GatherRoomStore;
     const repository = {
-        async loadJSON(relativePath) {
-            const response = await fetch(new URL(relativePath, scriptURL), {
-                headers: { Accept: 'application/json' }
-            });
-
-            if (!response.ok) throw new Error(`Request failed (${response.status})`);
-            return response.json();
-        },
-
-        // Rooms come from the server; users.json stays until step 6.
-        async loadRooms() {
-            // X-Requested-With makes the server answer 401 instead of redirecting to the login HTML.
-            const response = await fetch('/api/rooms', {
+        // X-Requested-With makes the server answer 401 instead of redirecting to the login HTML.
+        async getJSON(url) {
+            const response = await fetch(url, {
                 headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
             });
             if (response.status === 401) {
@@ -29,31 +18,25 @@
             return response.json();
         },
 
-        async load() {
-            const [roomsData, usersData] = await Promise.all([
-                this.loadRooms(),
-                this.loadJSON('../../users.json')
-            ]);
-
-            if (!Array.isArray(roomsData.rooms) || !Array.isArray(usersData.users)) {
-                throw new Error('Invalid rooms or users data');
-            }
-
-            const ids = new Set();
-
-            for (const user of usersData.users) {
-                if (!user.id || !user.name || ids.has(user.id)) {
-                    throw new Error('Each user must have a unique ID and a name');
-                }
-
-                ids.add(user.id);
-            }
-
-            return { roomsData, usersData };
+        async loadRooms() {
+            const roomsData = await this.getJSON('/api/rooms');
+            if (!Array.isArray(roomsData.rooms)) throw new Error('Invalid rooms data');
+            return roomsData;
         },
 
-        async saveRoom(updatedRoom) {
-            return store.update(updatedRoom);
+        // Contacts: joined members of my other rooms (replaces users.json).
+        async loadContacts(id) {
+            const contactsData = await this.getJSON(`/api/rooms/${encodeURIComponent(id)}/contacts`);
+            if (!Array.isArray(contactsData)) throw new Error('Invalid contacts data');
+            return contactsData;
+        },
+
+        inviteUser(id, user) {
+            return gatherPost(`/api/rooms/${encodeURIComponent(id)}/invite-user`, { userId: Number(user.id.slice(1)) });
+        },
+
+        inviteEmail(id, email) {
+            return gatherPost(`/api/rooms/${encodeURIComponent(id)}/invite-email`, { email });
         }
     };
 
@@ -199,51 +182,27 @@
         }
     }
 
+    // After each change the room is read again from the server, so the page shows what was saved.
+    async function reloadRoom() {
+        const roomsData = await repository.loadRooms();
+        room = roomsData.rooms.find((candidate) => candidate.id === room.id) || room;
+    }
+
     async function inviteUser(user) {
         if (room.members.some((member) => member.id === user.id)) {
             announce(`${user.name} is already in this room or invited.`);
             return;
         }
 
-        const next = structuredClone(room);
-        next.members.push({
-            id: user.id,
-            name: user.name,
-            c: user.c || 0,
-            host: false,
-            joined: false,
-            prefs: false,
-            voted: false
-        });
-        next.invitations = (next.invitations || []).filter(
-            (invitation) => invitation.email.toLowerCase() !== user.email?.toLowerCase()
-        );
-        await repository.saveRoom(next);
-        room = next;
+        await repository.inviteUser(room.id, user);
+        await reloadRoom();
         announce(`${user.name} added as a pending invitation.`);
     }
 
     async function addEmail(email) {
-        const normalized = email.toLowerCase();
-
-        if (room.invitations?.some((invitation) => invitation.email.toLowerCase() === normalized)) {
-            announce('That email already has a pending invitation.');
-            return;
-        }
-
-        const next = structuredClone(room);
-        next.invitations = [
-            ...(next.invitations || []),
-            {
-                id: crypto.randomUUID(),
-                email: normalized,
-                status: 'pending',
-                createdAt: new Date().toISOString()
-            }
-        ];
-        await repository.saveRoom(next);
-        room = next;
-        announce('Email added as a pending invitation. No email is sent in this prototype.');
+        await repository.inviteEmail(room.id, email.trim().toLowerCase());
+        await reloadRoom();
+        announce('Invitation sent. It will be waiting when they sign in.');
     }
 
     async function runInvitation(action) {
@@ -256,11 +215,11 @@
             renderContacts();
             renderMembers();
         } catch (error) {
-            console.error(error);
-            announce(
-                'The invitation preview could not update. Please try again.',
-                true
-            );
+            if (error instanceof GatherApiError) announce(error.message, true);
+            else {
+                console.error(error);
+                announce('The invitation could not be saved. Please try again.', true);
+            }
         } finally {
             busy = false;
             document.querySelector('#inviteAdd').disabled = !isManager();
@@ -303,6 +262,7 @@
 
     document.querySelector('#inviteCopy').addEventListener('click', async () => {
         const input = document.querySelector('#inviteLink');
+        if (!actualInviteURL) return announce('Only the room manager can share the invite link.');
 
         try {
             await navigator.clipboard.writeText(actualInviteURL);
@@ -329,22 +289,25 @@
         loadState.textContent = 'Loading your group…';
 
         try {
-            const { roomsData, usersData } = await repository.load();
+            const roomsData = await repository.loadRooms();
             await loadNavbar();
 
             room = roomId ? roomsData.rooms.find((room) => room.id === roomId) : roomsData.rooms[0];
             if (!room) {
-                loadState.textContent = 'This Gather could not be found in this browser.';
+                loadState.textContent = 'This Gather could not be found.';
                 return;
             }
             // A real room loaded, so the create form's draft is no longer needed.
             window.GatherPreviewState?.removeItem('gather.create.draft.v1');
-            users = usersData.users;
-            currentUserId = usersData.currentUserId || roomsData.currentUserId || 'me';
-            const link = new URL('../room/room.html', location.href);
-            link.searchParams.set('room', room.id);
-            link.searchParams.set('view', 'invitation');
-            actualInviteURL = link.href;
+            users = await repository.loadContacts(room.id);
+            currentUserId = roomsData.currentUserId || 'me';
+            // Only the manager receives joinCode; the link is /pages/room/room.html?join=CODE.
+            actualInviteURL = '';
+            if (room.joinCode) {
+                const link = new URL('/pages/room/room.html', location.origin);
+                link.searchParams.set('join', room.joinCode);
+                actualInviteURL = link.href;
+            }
             document.querySelector('#inviteLink').value =
                 actualInviteURL;
             document.querySelector('#inviteRoomName').textContent = room.name;

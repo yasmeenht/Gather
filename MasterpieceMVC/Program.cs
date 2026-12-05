@@ -42,6 +42,7 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options => options.Val
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<RoomQueryService>();
+builder.Services.AddScoped<RoomService>();
 if (builder.Environment.IsDevelopment())
     builder.Services.AddSingleton<IEmailSender, FileEmailSender>();
 else

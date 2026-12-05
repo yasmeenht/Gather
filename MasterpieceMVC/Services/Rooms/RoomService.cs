@@ -1,0 +1,350 @@
+using System.Net;
+using MasterpieceMVC.Data;
+using MasterpieceMVC.Models.Dtos.Rooms;
+using MasterpieceMVC.Models.Entities;
+using MasterpieceMVC.Services.Email;
+using Microsoft.EntityFrameworkCore;
+
+namespace MasterpieceMVC.Services.Rooms;
+
+public enum RoomOutcome { Ok, NotFound, Forbidden, Invalid, Conflict }
+
+/// <summary>What a room action did: Ok, or why not, with a message the page can show.</summary>
+public sealed record RoomResult(RoomOutcome Outcome, string? Message = null)
+{
+    public static readonly RoomResult Ok = new(RoomOutcome.Ok);
+    public static readonly RoomResult NotFound = new(RoomOutcome.NotFound);
+    public static RoomResult Forbidden(string message = "Only the room manager can do that.") => new(RoomOutcome.Forbidden, message);
+    public static RoomResult Invalid(string message) => new(RoomOutcome.Invalid, message);
+    public static RoomResult Conflict(string message) => new(RoomOutcome.Conflict, message);
+}
+
+/// <summary>
+/// The rules for membership, invitations and room settings. The caller passes the signed-in user's id
+/// (always from the cookie); non-members get NotFound, members who aren't the manager get Forbidden.
+/// </summary>
+public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSender email, ILogger<RoomService> logger)
+{
+    private static readonly TimeZoneInfo Amman = TimeZoneInfo.FindSystemTimeZoneById("Asia/Amman");
+    private static readonly string[] OpenStages = ["setup", "prefs"];
+
+    private const string AlreadyIn = "That person is already in this room.";
+    private const string SuspendedMessage = "This room is suspended while an admin reviews it, so it can’t be changed right now.";
+    private const string InviteAgain = "Ask the manager to invite you again.";
+    private const string ClosedMessage = "This room has moved past joining. Ask the manager to start a new Gather.";
+    private const string ChangedMessage = "Someone else changed this room. Reload and try again.";
+
+    // ---------- joining ----------
+
+    /// <summary>Join with the room's invite link. Reuses this user's (or this email's) row instead of adding a second one.</summary>
+    public async Task<RoomResult> JoinAsync(string code, int userId)
+    {
+        code = (code ?? "").Trim().ToUpperInvariant();
+        var room = code.Length == 0 ? null : await db.Rooms.FirstOrDefaultAsync(r => r.JoinCode == code);
+        if (room is null) return RoomResult.NotFound;
+        if (CanEnter(room) is { } closed) return closed;
+
+        var myEmail = await ConfirmedEmailAsync(userId);
+        var row = await db.RoomMembers
+            .Where(m => m.RoomId == room.Id
+                     && (m.UserId == userId || (myEmail != null && m.UserId == null && m.Email == myEmail)))
+            .OrderByDescending(m => m.UserId == userId)
+            .FirstOrDefaultAsync();
+
+        if (row is null)
+        {
+            // Opened the link without an invitation: InvitedBy stays null.
+            row = new RoomMember { RoomId = room.Id, Role = "member" };
+            db.RoomMembers.Add(row);
+        }
+        else if (row.Status == "revoked") return RoomResult.Invalid(InviteAgain);
+        else if (row.Status == "joined") return RoomResult.Ok;
+
+        MarkJoined(row, userId);
+        return await SaveAsync();
+    }
+
+    /// <summary>Accept my own invitation. An email invitation only for the user whose confirmed email matches.</summary>
+    public async Task<RoomResult> AcceptAsync(int roomId, int userId)
+    {
+        var access = await query.FindForMemberAsync(roomId, userId);
+        if (access is null) return RoomResult.NotFound;
+
+        var room = await db.Rooms.FirstAsync(r => r.Id == roomId);
+        if (room.Moderation != "active") return RoomResult.Invalid(SuspendedMessage);
+        if (access.MyStatus == "joined") return RoomResult.Ok;
+        if (CanEnter(room) is { } closed) return closed;
+
+        var row = await db.RoomMembers.FirstAsync(m => m.RoomId == roomId && m.UserId == userId);
+        if (row.Email is not null)
+        {
+            var myEmail = await ConfirmedEmailAsync(userId);
+            if (myEmail is null || !string.Equals(myEmail, row.Email, StringComparison.OrdinalIgnoreCase))
+                return RoomResult.Forbidden("This invitation was sent to a different email address.");
+        }
+
+        MarkJoined(row, userId);
+        return await SaveAsync();
+    }
+
+    /// <summary>Say no to my own invitation.</summary>
+    public async Task<RoomResult> DeclineAsync(int roomId, int userId)
+    {
+        var access = await query.FindForMemberAsync(roomId, userId);
+        if (access is null) return RoomResult.NotFound;
+        if (await IsSuspendedAsync(roomId)) return RoomResult.Invalid(SuspendedMessage);
+        if (access.MyStatus != "invited") return RoomResult.Invalid("You’ve already joined this room.");
+
+        var row = await db.RoomMembers.FirstAsync(m => m.RoomId == roomId && m.UserId == userId);
+        row.Status = "declined";
+        return await SaveAsync();
+    }
+
+    // ---------- inviting (manager only) ----------
+
+    /// <summary>
+    /// Invite by email. When a user with that confirmed email exists, the row is linked to them and they get a notification.
+    /// A development email is written either way.
+    /// </summary>
+    public async Task<RoomResult> InviteEmailAsync(int roomId, int userId, string actorFirstName, string address, string roomLink)
+    {
+        var (room, fail) = await ManagedRoomAsync(roomId, userId);
+        if (fail is not null) return fail;
+        if (!OpenStages.Contains(room!.Stage)) return RoomResult.Invalid(ClosedMessage);
+
+        var normalized = (address ?? "").Trim().ToLowerInvariant();
+        var upper = normalized.ToUpperInvariant();
+        var target = await db.Users
+            .Where(u => u.NormalizedEmail == upper && u.EmailConfirmed)
+            .Select(u => new { u.Id })
+            .FirstOrDefaultAsync();
+
+        var row = await db.RoomMembers
+            .Where(m => m.RoomId == roomId && (m.Email == normalized || (target != null && m.UserId == target.Id)))
+            .FirstOrDefaultAsync();
+        if (row is { Status: "joined" or "invited" }) return RoomResult.Invalid(AlreadyIn);
+
+        if (row is null)
+        {
+            row = new RoomMember { RoomId = roomId, Role = "member" };
+            db.RoomMembers.Add(row);
+        }
+        row.Email = normalized;
+        row.UserId = target?.Id ?? row.UserId;
+        Reinvite(row, userId);
+
+        if (target is not null) Notify(target.Id, userId, actorFirstName, room);
+
+        var saved = await SaveAsync();
+        if (saved.Outcome != RoomOutcome.Ok) return saved;
+
+        try
+        {
+            await email.SendAsync(normalized, $"{actorFirstName} invited you to a Gather",
+                $"""
+                <p>Hi,</p>
+                <p><b>{WebUtility.HtmlEncode(actorFirstName)}</b> invited you to <b>{WebUtility.HtmlEncode(room.Name)}</b> on Gather.</p>
+                <p><a href="{WebUtility.HtmlEncode(roomLink)}">{WebUtility.HtmlEncode(roomLink)}</a></p>
+                <p>New to Gather? Sign up with this email address and the invitation will be waiting for you.</p>
+                """);
+        }
+        catch (Exception ex)
+        {
+            // The invitation is saved; only the email failed.
+            logger.LogWarning(ex, "Room {RoomId}: invitation email could not be written", roomId);
+        }
+        return RoomResult.Ok;
+    }
+
+    /// <summary>Invite a contact: only someone who is already joined in another room with the manager.</summary>
+    public async Task<RoomResult> InviteUserAsync(int roomId, int userId, string actorFirstName, int targetUserId)
+    {
+        var (room, fail) = await ManagedRoomAsync(roomId, userId);
+        if (fail is not null) return fail;
+        if (!OpenStages.Contains(room!.Stage)) return RoomResult.Invalid(ClosedMessage);
+        if (targetUserId == userId) return RoomResult.Invalid(AlreadyIn);
+
+        var sharesARoom = await db.RoomMembers.AnyAsync(m =>
+            m.UserId == targetUserId && m.Status == "joined" && m.RoomId != roomId
+            && m.User!.Status == "active"
+            && m.Room.RoomMembers.Any(me => me.UserId == userId && me.Status == "joined"));
+        if (!sharesARoom) return RoomResult.Invalid("You can only invite people you already share a room with. Use their email instead.");
+
+        var row = await db.RoomMembers.FirstOrDefaultAsync(m => m.RoomId == roomId && m.UserId == targetUserId);
+        if (row is { Status: "joined" or "invited" }) return RoomResult.Invalid(AlreadyIn);
+        if (row is null)
+        {
+            row = new RoomMember { RoomId = roomId, UserId = targetUserId, Role = "member" };
+            db.RoomMembers.Add(row);
+        }
+        Reinvite(row, userId);
+        Notify(targetUserId, userId, actorFirstName, room);
+        return await SaveAsync();
+    }
+
+    /// <summary>Cancel a pending invitation (revoke) or take out a joined member (remove). Both end as "revoked".</summary>
+    public async Task<RoomResult> RevokeMemberAsync(int roomId, int userId, int memberId, bool joinedMember)
+    {
+        var (_, fail) = await ManagedRoomAsync(roomId, userId);
+        if (fail is not null) return fail;
+
+        var row = await db.RoomMembers.FirstOrDefaultAsync(m => m.Id == memberId && m.RoomId == roomId);
+        if (row is null) return RoomResult.NotFound;
+        if (row.Role == "manager") return RoomResult.Invalid("You can’t remove yourself as the room manager.");
+
+        if (joinedMember && row.Status != "joined") return RoomResult.Invalid("Only a joined member can be removed.");
+        if (!joinedMember && row.Status != "invited") return RoomResult.Invalid("Only a pending invitation can be cancelled.");
+
+        row.Status = "revoked";
+        return await SaveAsync();
+    }
+
+    /// <summary>A new invite link; the old one stops working.</summary>
+    public async Task<RoomResult> RotateCodeAsync(int roomId, int userId)
+    {
+        var (room, fail) = await ManagedRoomAsync(roomId, userId);
+        if (fail is not null) return fail;
+        room!.JoinCode = JoinCode.New();
+        return await SaveAsync();
+    }
+
+    // ---------- settings (manager only) ----------
+
+    public async Task<RoomResult> EditAsync(int roomId, int userId, EditRoomRequest request)
+    {
+        var (room, fail) = await ManagedRoomAsync(roomId, userId);
+        if (fail is not null) return fail;
+
+        var start = request.StartDate!.Value;
+        var end = request.EndDate!.Value;
+        if (end < start) return RoomResult.Invalid("The end date can't be before the start date.");
+        // A start date that has already passed may stay; a new one can't be in the past.
+        if (start != room!.StartDate && start < TodayInAmman()) return RoomResult.Invalid("The start date can't be in the past.");
+
+        var name = request.Name.Trim();
+        if (name.Length == 0) return RoomResult.Invalid("Give your Gather a name.");
+
+        room.Name = name;
+        room.Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
+        room.StartDate = start;
+        room.EndDate = end;
+        return await SaveAsync();
+    }
+
+    /// <summary>Set the optional online call. At is Amman time; it is stored in UTC.</summary>
+    public async Task<RoomResult> SetMeetingAsync(int roomId, int userId, MeetingRequest request)
+    {
+        var (room, fail) = await ManagedRoomAsync(roomId, userId);
+        if (fail is not null) return fail;
+
+        if (!Uri.TryCreate(request.Link.Trim(), UriKind.Absolute, out var link) || link.Scheme != Uri.UriSchemeHttps)
+            return RoomResult.Invalid("Enter a valid HTTPS link for your meeting.");
+
+        var local = DateTime.SpecifyKind(request.At!.Value, DateTimeKind.Unspecified);
+        var utc = TimeZoneInfo.ConvertTimeToUtc(local, Amman);
+        if (utc < DateTime.UtcNow) return RoomResult.Invalid("Choose a time that hasn’t passed yet.");
+
+        room!.MeetingAt = utc;
+        room.MeetingLink = link.AbsoluteUri;
+        room.MeetingBy = userId;
+        return await SaveAsync();
+    }
+
+    public async Task<RoomResult> ClearMeetingAsync(int roomId, int userId)
+    {
+        var (room, fail) = await ManagedRoomAsync(roomId, userId);
+        if (fail is not null) return fail;
+        // CK_rooms_meeting: all three together, or none.
+        room!.MeetingAt = null;
+        room.MeetingLink = null;
+        room.MeetingBy = null;
+        return await SaveAsync();
+    }
+
+    // ---------- helpers ----------
+
+    /// <summary>404 for non-members, 403 for members who aren't the manager, 400 when the room is suspended.</summary>
+    private async Task<(Room? Room, RoomResult? Fail)> ManagedRoomAsync(int roomId, int userId)
+    {
+        var access = await query.FindForMemberAsync(roomId, userId);
+        if (access is null) return (null, RoomResult.NotFound);
+        if (!access.IsManager) return (null, RoomResult.Forbidden());
+
+        var room = await db.Rooms.FirstAsync(r => r.Id == roomId);
+        if (room.Moderation != "active") return (null, RoomResult.Invalid(SuspendedMessage));
+        return (room, null);
+    }
+
+    private static RoomResult? CanEnter(Room room)
+    {
+        if (room.Moderation != "active") return RoomResult.Invalid(SuspendedMessage);
+        if (!OpenStages.Contains(room.Stage)) return RoomResult.Invalid(ClosedMessage);
+        return null;
+    }
+
+    private Task<bool> IsSuspendedAsync(int roomId) =>
+        db.Rooms.AnyAsync(r => r.Id == roomId && r.Moderation != "active");
+
+    /// <summary>The user's email, lower case, only when it is confirmed.</summary>
+    private async Task<string?> ConfirmedEmailAsync(int userId)
+    {
+        var address = await db.Users
+            .Where(u => u.Id == userId && u.EmailConfirmed)
+            .Select(u => u.Email)
+            .FirstOrDefaultAsync();
+        return address?.Trim().ToLowerInvariant();
+    }
+
+    // CK_room_members_joined: joined needs joined_at and user_id, set together.
+    private static void MarkJoined(RoomMember row, int userId)
+    {
+        row.UserId = userId;
+        row.Status = "joined";
+        row.JoinedAt = DateTime.UtcNow;
+    }
+
+    private static void Reinvite(RoomMember row, int managerId)
+    {
+        row.Status = "invited";
+        row.InvitedBy = managerId;
+        row.JoinedAt = null;
+    }
+
+    private void Notify(int recipientId, int actorId, string actorFirstName, Room room) =>
+        db.Notifications.Add(new Notification
+        {
+            UserId = recipientId,
+            ActorId = actorId,
+            Kind = "room_invite",
+            RoomId = room.Id,
+            Title = $"{actorFirstName} invited you to a room",
+            Detail = room.Name
+        });
+
+    private static DateOnly TodayInAmman() =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Amman));
+
+    private async Task<RoomResult> SaveAsync()
+    {
+        try
+        {
+            await db.SaveChangesAsync();
+            return RoomResult.Ok;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return RoomResult.Conflict(ChangedMessage);
+        }
+        catch (DbUpdateException ex) when (IsMemberIndex(ex))
+        {
+            // Two requests raced past the checks above; the unique indexes had the last word.
+            return RoomResult.Invalid(AlreadyIn);
+        }
+    }
+
+    private static bool IsMemberIndex(DbUpdateException ex) =>
+        ex.InnerException?.Message is { } message &&
+        (message.Contains("UX_room_members_one_manager") ||
+         message.Contains("UX_room_members_person_once") ||
+         message.Contains("UX_room_members_email_once"));
+}

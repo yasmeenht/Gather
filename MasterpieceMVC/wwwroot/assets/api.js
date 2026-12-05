@@ -32,7 +32,7 @@
      * POST data to url and return the parsed answer (JSON, text or null).
      * data may be FormData or URLSearchParams (sent as a form) or a plain object (sent as JSON).
      * 400 → GatherApiError with .errors; 401 → goes to the login page and returns to this page after;
-     * 403 → GatherApiError. Other failures also throw GatherApiError.
+     * 403 and 409 (someone else changed it) → GatherApiError with the server's detail. Other failures also throw GatherApiError.
      */
     async function gatherPost(url, data = {}) {
         const token = meta('gather-antiforgery');
@@ -70,6 +70,9 @@
             const message = first || answer?.detail || (typeof answer === 'string' ? '' : answer?.title) ||
                 'That didn’t go through. Refresh the page and try again.';
             throw new GatherApiError(400, message, errors);
+        }
+        if (response.status === 409) {
+            throw new GatherApiError(409, answer?.detail || 'Someone else changed this. Reload and try again.');
         }
         if (response.status === 404) {
             throw new GatherApiError(404, 'We couldn’t find that. It may have been removed.');

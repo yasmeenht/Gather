@@ -6,7 +6,6 @@ using MasterpieceMVC.Services.Rooms;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.Security.Cryptography;
 
 namespace MasterpieceMVC.Controllers;
 
@@ -88,7 +87,7 @@ public class RoomsController : Controller
 
         var room = new Room
         {
-            JoinCode = RandomNumberGenerator.GetString("ABCDEFGHJKLMNPQRSTUVWXYZ23456789", 12),
+            JoinCode = JoinCode.New(),
             CreatedBy = userId,
             Name = model.Name.Trim(),
             GatherType = model.GatherType,

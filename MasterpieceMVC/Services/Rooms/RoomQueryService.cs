@@ -62,7 +62,8 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env)
             }).ToList();
 
             var meet = room.MeetingAt is DateTime at && !string.IsNullOrEmpty(room.MeetingLink)
-                ? new MeetDto(true, Day(DateOnly.FromDateTime(ToAmman(at))), ToAmman(at).ToString("h:mm tt", En), room.MeetingLink)
+                ? new MeetDto(true, Day(DateOnly.FromDateTime(ToAmman(at))), ToAmman(at).ToString("h:mm tt", En), room.MeetingLink,
+                    ToAmman(at).ToString("yyyy-MM-dd", En), ToAmman(at).ToString("HH:mm", En))
                 : new MeetDto(false);
 
             return new RoomDto(
@@ -127,6 +128,74 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env)
                              .First()))
             .FirstOrDefaultAsync();
     }
+
+    /// <summary>The join-link preview. Null when no room has this code.</summary>
+    public async Task<InvitationPreviewDto?> GetInvitationPreviewAsync(string code, CancellationToken cancellationToken = default)
+    {
+        code = (code ?? "").Trim().ToUpperInvariant();
+        if (code.Length == 0) return null;
+
+        var room = await db.Rooms
+            .AsNoTracking()
+            .Where(r => r.JoinCode == code)
+            .Select(r => new
+            {
+                r.Id, r.Name, r.GatherType, r.StartDate, r.EndDate, r.Area, r.Moderation,
+                City = r.City != null ? r.City.Name : null,
+                Manager = r.RoomMembers.Where(m => m.Role == "manager").Select(m => m.User!.FullName).FirstOrDefault(),
+                Members = r.RoomMembers
+                    .Where(m => m.Status == "joined" && m.UserId != null)
+                    .OrderBy(m => m.Id)
+                    .Select(m => new { UserId = m.UserId!.Value, m.User!.FullName, Host = m.Role == "manager" })
+                    .ToList()
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (room is null) return null;
+
+        // First names only; the colour comes from the id, but the id itself never leaves the server.
+        var members = room.Members
+            .Select(m => new PreviewMemberDto(FirstName(m.FullName), m.UserId % 6, m.Host))
+            .ToList();
+
+        return new InvitationPreviewDto(
+            Id: room.Id.ToString(En),
+            Name: room.Name,
+            Type: room.GatherType,
+            StartDate: room.StartDate,
+            EndDate: room.EndDate,
+            Window: room.StartDate == room.EndDate ? Day(room.StartDate) : $"{Day(room.StartDate)} – {Day(room.EndDate)}",
+            Area: room.Area ?? room.City ?? "",
+            ManagerName: room.Manager ?? "",
+            MemberCount: members.Count,
+            Members: members,
+            AdminStatus: room.Moderation == "suspended" ? "Suspended" : null);
+    }
+
+    /// <summary>
+    /// People the user can invite: joined members of the user's OTHER rooms (where the user is joined too).
+    /// Null when the user is not a member of this room.
+    /// </summary>
+    public async Task<IReadOnlyList<PersonDto>?> GetContactsAsync(int roomId, int userId, CancellationToken cancellationToken = default)
+    {
+        if (await FindForMemberAsync(roomId, userId) is null) return null;
+
+        var contacts = await db.RoomMembers
+            .AsNoTracking()
+            .Where(m => m.RoomId != roomId
+                     && m.Status == "joined"
+                     && m.UserId != null && m.UserId != userId
+                     && m.User!.Status == "active"
+                     && m.Room.RoomMembers.Any(me => me.UserId == userId && me.Status == "joined"))
+            .Select(m => new { Id = m.UserId!.Value, m.User!.FullName })
+            .Distinct()
+            .OrderBy(c => c.FullName)
+            .ToListAsync(cancellationToken);
+
+        return contacts.Select(c => new PersonDto("u" + c.Id.ToString(En), c.FullName, c.Id % 6)).ToList();
+    }
+
+    private static string FirstName(string? fullName) =>
+        (fullName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
 
     private static DateTime ToAmman(DateTime utc) =>
         TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Amman);
