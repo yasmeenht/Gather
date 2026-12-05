@@ -10,7 +10,6 @@
         rooms,
         currentRoom,
         memberId,
-        draftKey,
         step = Math.max(1, Math.min(6, +params.get('step') || 1));
     let renderPage, saveDraft, calendar;
     let cleanupCallbacks = [];
@@ -20,18 +19,37 @@
     const currentRoute = { args: [] };
     const content = document.querySelector('#app');
     const registerCleanup = (callback) => cleanupCallbacks.push(callback);
+    // Rooms come from /api/rooms; questions and my own answers from /api/rooms/{id}/preferences.
     const repository = {
         async load() {
-            const response = await fetch(new URL('../../rooms.json', scriptURL), {
-                headers: { Accept: 'application/json' }
-            });
-            if (!response.ok) throw Error('Rooms request failed');
-            return window.GatherRoomStore.merge(await response.json());
+            const data = await this.getJSON('/api/rooms');
+            if (!Array.isArray(data.rooms) || !data.people || !data.types) throw Error('Invalid rooms data');
+            return data;
         },
-        async submit(room) {
-            return window.GatherRoomStore.update(room);
+        preferences(id) {
+            return this.getJSON('/api/rooms/' + encodeURIComponent(id) + '/preferences');
+        },
+        // Saves only the signed-in member's answers (draft, or submitted when payload.submit).
+        save(id, payload) {
+            return gatherPut('/api/rooms/' + encodeURIComponent(id) + '/preferences', payload);
+        },
+        async getJSON(url) {
+            // X-Requested-With makes the server answer 401 instead of redirecting to the login HTML.
+            const response = await fetch(url, {
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            if (response.status === 401) {
+                location.assign('/pages/login/login.html?returnUrl=' + encodeURIComponent(location.pathname + location.search));
+                return new Promise(() => {});
+            }
+            if (!response.ok) throw Error('Request failed (' + response.status + ')');
+            return response.json();
         }
     };
+    let serverPreferences = null,
+        optionIds = {},
+        lastSavedDraft = '';
+    const TRIP_REGIONS = { 'North Jordan': 'north', 'Central Jordan': 'central', 'South Jordan': 'south' };
     window.GatherPreferencesRepository = repository;
     let returnFocus;
     function closeModal() {
@@ -73,7 +91,7 @@
                     '">Back to room</a></div>';
                 return;
             }
-            draftKey = 'gather.preferences.draft.v1.' + currentRoom.id + '.' + memberId;
+            serverPreferences = await repository.preferences(currentRoom.id);
 
             if (currentRoom.startDate) {
                 date = new Date(currentRoom.startDate + 'T12:00:00');
@@ -117,6 +135,7 @@
             configurePageHelpers();
             configureIconPaths();
             configurePhotoCatalog();
+            applyServerOptions();
             configureShell();
             configure1Availability();
             configure2Budget();
@@ -132,6 +151,79 @@
                 '<div class="page wrap"><h2>Preferences</h2><p class="mt16" role="alert">We couldn’t load your preferences.</p><a class="btn mt24" href="../rooms/rooms.html">Back to rooms</a></div>';
         }
     }
+    /* ---------- answers from and to the server ---------- */
+
+    // PCFG keeps the icons and photos; the server decides which questions and answers exist.
+    function applyServerOptions() {
+        const settings = PCFG[currentRoom.type] || PCFG.other;
+        const options = serverPreferences?.options || {};
+        optionIds = {};
+        settings.groups = settings.groups
+            .filter((group) => options[group.g]?.length)
+            .map((group) => {
+                const fromServer = options[group.g];
+                const known = new Map(group.o.map((option) => [option[0], option]));
+                optionIds[group.g] = Object.fromEntries(fromServer.map((option) => [option.label, option.id]));
+                return {
+                    ...group,
+                    multi: fromServer[0].allowsMany ? 1 : 0,
+                    o: fromServer.map((option) => known.get(option.label) || [option.label, group.o[0]?.[1]])
+                };
+            });
+    }
+
+    // My saved answers (from the server) replace the page's starting values.
+    function applySavedAnswers() {
+        const mine = serverPreferences?.mine;
+        if (!mine) return;
+        const preference = getCurrentPreferences();
+        preference.av = Object.fromEntries(Object.entries(mine.av).map(([day, hours]) => [Number(day), [...hours]]));
+        preference.budget = Number(mine.budget);
+        for (const group of (PCFG[currentRoom.type] || PCFG.other).groups) preference.sel[group.g] = [...(mine.sel[group.g] || [])];
+        if (mine.area) preference.area = mine.area;
+        if (mine.radius) preference.radius = mine.radius;
+        preference.text = mine.text || '';
+        preference.cons = [...(mine.cons || [])];
+        preference.guide = mine.guide;
+    }
+
+    // The page's values in PreferencesViewModel's shape: days of the room's month → dates, labels → option ids.
+    function preferencesPayload(submit) {
+        const preference = getCurrentPreferences();
+        const pad = (value) => String(value).padStart(2, '0');
+        const trip = currentRoom.type === 'tourism';
+        return {
+            budget: Number(preference.budget),
+            submit,
+            slots: Object.entries(preference.av)
+                .map(([day, hours]) => ({ date: calendar.year + '-' + pad(calendar.month + 1) + '-' + pad(day), fromHour: hours[0], toHour: hours[1] }))
+                .sort((a, b) => a.date.localeCompare(b.date)),
+            optionIds: (PCFG[currentRoom.type] || PCFG.other).groups
+                .flatMap((group) => (preference.sel[group.g] || []).map((label) => optionIds[group.g]?.[label]))
+                .filter(Boolean),
+            area: preference.area || null,
+            region: trip ? TRIP_REGIONS[preference.area] || null : null,
+            maxDistance: preference.radius || null,
+            distanceUnit: trip ? 'minutes' : 'km',
+            details: preference.text || null,
+            limits: preference.cons || [],
+            wantsGuide: Boolean(preference.guide)
+        };
+    }
+
+    // Moving between steps saves a draft, only when something changed since the last save.
+    async function saveServerDraft() {
+        const payload = preferencesPayload(false);
+        const key = JSON.stringify(payload);
+        if (key === lastSavedDraft) return;
+        try {
+            await repository.save(currentRoom.id, payload);
+            lastSavedDraft = key;
+        } catch (error) {
+            showToast(error.message || 'Your draft could not be saved.');
+        }
+    }
+
     // Page-local values are assigned by startup sections in their original order.
     let me, date, year, month;
     let today, start, ending, queryElement;
@@ -194,13 +286,13 @@
         }
         const parts = route.split('/');
         if (parts[0] === 'room') {
-            saveDraft();
-            window.GatherMotion.navigate('../room/room.html?room=' + encodeURIComponent(currentRoom.id));
+            saveServerDraft().finally(() =>
+                window.GatherMotion.navigate('../room/room.html?room=' + encodeURIComponent(currentRoom.id)));
             return;
         }
         if (parts[0] === 'prefs') {
             step = Math.max(1, Math.min(6, +parts[2] || 1));
-            saveDraft();
+            saveServerDraft();
             const url = new URL(location.href);
             url.searchParams.set('room', currentRoom.id);
             url.searchParams.set('step', step);
@@ -438,7 +530,8 @@
             /* ---------- 2 · budget ---------- */
     function pfBudget(room2, preference) {
         const others = room2.members.filter(member => member.id !== 'me' && member.joined)
-            .map(member => [member.name.split(' ')[0], room2.preferences?.[member.id]?.budget || 20]);
+            // Other members' own budgets never leave the server; the group's lowest submitted budget stands in.
+            .map(member => [member.name.split(' ')[0], Number(room2.preferences?.group?.budget) || 20]);
         const caption = Math.min(preference.budget, ...others.map(person => person[1]));
         const isStudy = (preference.sel.occasion || []).includes('Study session');
         const sample = window.GatherProviders.available(room2.type === 'restaurant' ? 'restaurant' : 'activity')
@@ -671,65 +764,15 @@
     async function submitMemberPreferences2(button) {
         if (!valid()) return;
         button.disabled = true;
-        const latest = await repository.load().catch(() => null);
-        const updated = structuredClone(
-            latest?.rooms.find((room) => room.id === currentRoom.id) || currentRoom
-        );
-        const me = updated.members.find((member) => member.id === memberId);
-        if (!me) {
-            showToast('Your membership could not be found');
-            button.disabled = false;
-            return;
-        }
         applySentenceLimits(getCurrentPreferences());
-        const preference = structuredClone(getCurrentPreferences());
-        const iso = (day) =>
-            calendar.year +
-            '-' +
-            String(calendar.month + 1).padStart(2, '0') +
-            '-' +
-            String(day).padStart(2, '0');
-        const groups = (PCFG[currentRoom.type] || PCFG.other).groups.map((group) => group.g);
-        updated.preferences = {
-            ...(updated.preferences || {}),
-            [memberId]: {
-                availability: Object.entries(preference.av).map(([day, hours]) => ({
-                    date: iso(+day),
-                    fromHour: hours[0],
-                    toHour: hours[1]
-                })),
-                budget: preference.budget,
-                currency: 'JOD',
-                selections: Object.fromEntries(
-                    groups.map((group) => [group, preference.sel[group] || []])
-                ),
-                area: preference.area,
-                radius: preference.radius,
-                radiusUnit: currentRoom.type === 'tourism' ? 'minutes' : 'km',
-                details: preference.text,
-                constraints: preference.cons,
-                draft: preference,
-                submittedAt: new Date().toISOString()
-            }
-        };
-        me.prefs = true;
-        updated.guide = Boolean(preference.guide);
-        if (updated.type === 'tourism') updated.region = preference.area;
-        for(const member of updated.members) {
-            member.joined=true; member.prefs=true;
-            if(!updated.preferences[member.id]) updated.preferences[member.id]=structuredClone(updated.preferences[memberId]);
-        }
         try {
-            if(updated.type === 'other') {
-                Object.assign(updated,{occasion:preference.sel.occasion?.[0] || 'Birthday',planningStage:updated.planningStage || 'Starting from scratch',support:updated.support || 'Full planning',totalBudget:preference.budget*updated.members.length});
-                const groups=(await (await fetch(new URL('../../recommendations.json',scriptURL))).json()).groups;
-                updated.recommendations=window.GatherPlanContext.occasionOffers(updated,groups);
-            }
-            await repository.submit(updated);
-            Object.assign(currentRoom, updated);
+            // Only my own answers go to the server; it saves them for the signed-in member.
+            await repository.save(currentRoom.id, preferencesPayload(true));
+            lastSavedDraft = JSON.stringify(preferencesPayload(false));
+            me.prefs = true;
+            const progress = (await repository.preferences(currentRoom.id).catch(() => null))?.progress;
             confetti(90);
-            /* No draft is stored. */
-            const all = currentRoom.members.every((member) => member.prefs);
+            const all = Boolean(progress) && progress.submitted >= progress.joined;
             const dialog = openModal(
                 `<div class="center"><div style="font-size:64px">✦</div><h2 style="font-size:2.8rem;margin:10px 0">You’re in.</h2><p class="mut">${all ? 'Everyone has submitted. Time to find your top 3.' : 'Your preferences are with the group. We’ll let you know when everyone’s done.'}</p><div class="row g16 mt24" style="justify-content:center"><a class="btn w" href="../room/room.html?room=${encodeURIComponent(currentRoom.id)}">Back to room</a>${all ? `<a class="btn" href="../combine/combine.html?room=${encodeURIComponent(currentRoom.id)}">Find the top 3 ${icon('arrow')}</a>` : ''}</div></div>`
             );
@@ -739,7 +782,8 @@
             showToast('Preferences submitted — nice one');
         } catch (error) {
             console.error(error);
-            showToast('Preferences could not be saved. Please try again.');
+            // A 400 carries the server's reason (for example "Preferences are closed for this room.").
+            showToast(error.message || 'Preferences could not be saved. Please try again.');
             button.disabled = false;
         }
     }
@@ -1202,15 +1246,14 @@
                 if (day <= calendar.days) pageState.pref.av[day] = [18, 22];
         }
 
-        try {
-            const draft = JSON.parse(window.GatherPreviewState.getItem(draftKey));
-            if (draft && draft.sel && draft.av) pageState.pref = draft;
-        } catch (error) { /* Keep the existing defaults if a draft is damaged. */ }
-        submitted = currentRoom.preferences?.[memberId];
+        submitted = Boolean(serverPreferences?.mine?.submitted);
         getCurrentPreferences().guide ??= Boolean(currentRoom.guide);
-        if(currentRoom.type === 'tourism') getCurrentPreferences().area = currentRoom.region || 'North Jordan';
+        // The room stores its region as north / central / south; the page shows "North Jordan" etc.
+        if(currentRoom.type === 'tourism') getCurrentPreferences().area =
+            Object.keys(TRIP_REGIONS).find((label) => TRIP_REGIONS[label] === currentRoom.region) || 'North Jordan';
 
-        if (submitted?.draft) pageState.pref = structuredClone(submitted.draft);
+        // My saved draft or submitted answers come from the server, not from this browser.
+        applySavedAnswers();
 
         const preference = getCurrentPreferences();
         if (currentRoom.type === 'activity') preference.sel.act = [...new Set((preference.sel.act || []).map(window.GatherProviders.activityGroup))];
@@ -1231,14 +1274,15 @@
             getCurrentPreferences().cons = parseText(getCurrentPreferences().text);
             getCurrentPreferences().parsePending = false;
         }
+
+        // What the server already has: moving between steps without changes saves nothing.
+        if (serverPreferences?.mine) lastSavedDraft = JSON.stringify(preferencesPayload(false));
     }
 
     function configureBrowserPersistence() {
 
-        saveDraft = () => {
-            try { window.GatherPreviewState.setItem(draftKey, JSON.stringify(getCurrentPreferences())); }
-            catch (error) { showToast('Your preference draft could not be saved in this browser.'); }
-        };
+        // Drafts live on the server now (saveServerDraft, on each step change), not in this browser.
+        saveDraft = () => {};
 
         next = actionHandlers.pnext;
 

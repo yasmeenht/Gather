@@ -33,9 +33,32 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env)
                 r.RoomMembers
                     .Where(m => VisibleStatuses.Contains(m.Status))
                     .OrderBy(m => m.Id)
-                    .Select(m => new MemberRow(m.Id, m.UserId, m.User != null ? m.User.FullName : null, m.Email, m.Role, m.Status))
+                    .Select(m => new MemberRow(m.Id, m.UserId, m.User != null ? m.User.FullName : null, m.Email, m.Role, m.Status,
+                        m.Preference != null && m.Preference.SubmittedAt != null))
                     .ToList()))
             .ToListAsync(cancellationToken);
+
+        // The group summary for the combine page: the lowest submitted budget and every chosen label.
+        // Nobody's own budget, days or text leaves the server.
+        var roomIds = rooms.Select(r => r.Id).ToList();
+        var submitted = await db.Preferences
+            .AsNoTracking()
+            .Where(p => roomIds.Contains(p.Member.RoomId) && p.Member.Status == "joined" && p.SubmittedAt != null)
+            .Select(p => new
+            {
+                p.Member.RoomId,
+                p.Budget,
+                Choices = p.PreferenceChoices.Select(c => new { c.Option.Question, c.Option.Label, c.Option.SortOrder }).ToList()
+            })
+            .ToListAsync(cancellationToken);
+        var groupByRoom = submitted
+            .GroupBy(p => p.RoomId)
+            .ToDictionary(g => g.Key, g => new GroupPreferenceDto(
+                g.Min(p => p.Budget),
+                g.SelectMany(p => p.Choices)
+                    .OrderBy(c => c.SortOrder)
+                    .GroupBy(c => c.Question)
+                    .ToDictionary(q => q.Key, q => (IReadOnlyList<string>)q.Select(c => c.Label).Distinct().ToList())));
 
         var notifications = await db.Notifications
             .AsNoTracking()
@@ -58,7 +81,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env)
                     : new PersonDto("e" + m.MemberId, (m.Email ?? "").Split('@')[0], m.MemberId % 6);
                 people.TryAdd(person.Id, person);
                 return new MemberDto(person.Id, person.Name, person.C,
-                    Host: m.Role == "manager", Joined: m.Status == "joined", Prefs: false, Voted: false);
+                    Host: m.Role == "manager", Joined: m.Status == "joined", Prefs: m.Status == "joined" && m.Submitted, Voted: false);
             }).ToList();
 
             var meet = room.MeetingAt is DateTime at && !string.IsNullOrEmpty(room.MeetingLink)
@@ -89,7 +112,10 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env)
                 Meet: meet,
                 JoinCode: room.JoinCode,
                 AdminStatus: room.Moderation == "suspended" ? "Suspended" : null,
-                Version: Convert.ToBase64String(room.RowVersion));
+                Version: Convert.ToBase64String(room.RowVersion),
+                Preferences: groupByRoom.TryGetValue(room.Id, out var group)
+                    ? new Dictionary<string, GroupPreferenceDto> { ["group"] = group }
+                    : null);
         }).ToList();
 
         var notificationDtos = notifications.Select(n =>
@@ -221,7 +247,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env)
         string CoverColor, string Stage, string Moderation, DateOnly StartDate, DateOnly EndDate,
         DateTime CreatedAt, DateTime? MeetingAt, string? MeetingLink, byte[] RowVersion, string? JoinCode, List<MemberRow> Members);
 
-    private sealed record MemberRow(int MemberId, int? UserId, string? FullName, string? Email, string Role, string Status);
+    private sealed record MemberRow(int MemberId, int? UserId, string? FullName, string? Email, string Role, string Status, bool Submitted);
 
     private sealed record NotificationRow(string Title, string? Detail, int? ActorId, string? ActorName, int? RoomId);
 }

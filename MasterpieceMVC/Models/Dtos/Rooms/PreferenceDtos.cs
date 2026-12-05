@@ -1,0 +1,36 @@
+namespace MasterpieceMVC.Models.Dtos.Rooms;
+
+/// <summary>
+/// GET /api/rooms/{id}/preferences: the questions for this room's type, my own saved answers
+/// (in the preferences page's shape) and how many joined members have submitted.
+/// </summary>
+public record PreferencesPayloadDto(
+    IReadOnlyDictionary<string, IReadOnlyList<PreferenceOptionDto>> Options,
+    MyPreferencesDto? Mine,
+    PreferenceProgressDto Progress);
+
+/// <summary>One answer button. Options are grouped by question ("cuisine", "mood", …).</summary>
+public record PreferenceOptionDto(int Id, string Label, bool AllowsMany, short SortOrder);
+
+/// <summary>
+/// My answers in the page's own shape: av = day of the month → [from hour, to hour],
+/// sel = question → chosen labels, radius = max distance, text = details, cons = limits.
+/// </summary>
+public record MyPreferencesDto(
+    IReadOnlyDictionary<string, int[]> Av,
+    decimal Budget,
+    IReadOnlyDictionary<string, IReadOnlyList<string>> Sel,
+    string? Area,
+    int? Radius,
+    string? Text,
+    IReadOnlyList<string> Cons,
+    bool Guide,
+    bool Submitted);
+
+public record PreferenceProgressDto(int Joined, int Submitted);
+
+/// <summary>
+/// The only preference data /api/rooms sends: one "group" entry for the combine page's summary chips.
+/// No member's own budget, days or text.
+/// </summary>
+public record GroupPreferenceDto(decimal Budget, IReadOnlyDictionary<string, IReadOnlyList<string>> Selections);

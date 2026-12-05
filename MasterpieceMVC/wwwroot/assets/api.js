@@ -1,5 +1,6 @@
 /* Talking to the server from page scripts.
    - gatherPost(url, data): one small POST with the antiforgery token from <meta name="gather-antiforgery"> (see _Layout).
+   - gatherPut(url, data): the same, as a PUT.
    - gatherCurrentUser: the signed-in user's name and initials from <meta name="gather-user">, or null when signed out. */
 (() => {
     const meta = name => document.querySelector(`meta[name="${name}"]`);
@@ -34,7 +35,16 @@
      * 400 → GatherApiError with .errors; 401 → goes to the login page and returns to this page after;
      * 403 and 409 (someone else changed it) → GatherApiError with the server's detail. Other failures also throw GatherApiError.
      */
-    async function gatherPost(url, data = {}) {
+    function gatherPost(url, data = {}) {
+        return gatherSend('POST', url, data);
+    }
+
+    /** PUT data to url: the same token, body and errors as gatherPost. */
+    function gatherPut(url, data = {}) {
+        return gatherSend('PUT', url, data);
+    }
+
+    async function gatherSend(method, url, data) {
         const token = meta('gather-antiforgery');
         const headers = { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
         if (token?.content) headers[token.dataset.header || 'RequestVerificationToken'] = token.content;
@@ -49,7 +59,7 @@
 
         let response;
         try {
-            response = await fetch(url, { method: 'POST', headers, body, credentials: 'same-origin' });
+            response = await fetch(url, { method, headers, body, credentials: 'same-origin' });
         } catch {
             throw new GatherApiError(0, 'You seem to be offline. Check your connection and try again.');
         }
@@ -89,5 +99,6 @@
 
     window.GatherApiError = GatherApiError;
     window.gatherPost = gatherPost;
+    window.gatherPut = gatherPut;
     window.gatherCurrentUser = currentUser;
 })();

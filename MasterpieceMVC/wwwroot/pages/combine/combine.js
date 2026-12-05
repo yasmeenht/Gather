@@ -6,7 +6,6 @@
     const requestedId =
         new URLSearchParams(location.search).get('room') ||
         new URLSearchParams(location.search).get('id');
-    const store = window.GatherRoomStore;
     const repository = {
         async json(relative) {
             const response = await fetch(new URL(relative, scriptURL), {
@@ -15,11 +14,23 @@
             if (!response.ok) throw Error('Request failed (' + response.status + ')');
             return response.json();
         },
+        // Rooms, members and who has submitted come from the server (no other member's own answers).
         async load() {
-            return store.merge(await this.json('../../rooms.json'));
+            const response = await fetch('/api/rooms', {
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            if (response.status === 401) {
+                location.assign('/pages/login/login.html?returnUrl=' + encodeURIComponent(location.pathname + location.search));
+                return new Promise(() => {});
+            }
+            if (!response.ok) throw Error('Request failed (' + response.status + ')');
+            const data = await response.json();
+            if (!Array.isArray(data.rooms) || !data.people || !data.types || !data.stages) throw Error('Invalid rooms data');
+            return data;
         },
+        // Moving the room on (stage, top 3) is saved by the server in step 6; until then changes stay on this page.
         async save(room) {
-            return store.update(room);
+            return room;
         },
         async change(id, mutate) {
             const room = currentRoom?.id === id ? currentRoom : (await this.load()).rooms.find(room => room.id === id);
@@ -217,9 +228,22 @@
     }
 
             /* ================= COMBINE ================= */
+    // Real numbers for the combine animation: joined members, the group's lowest budget and its first wish.
+    // "Free on", "places still possible" and "best matches" come with the top 3 (step 6).
+    function combineFacts(room2) {
+        const group = room2.preferences?.group;
+        const wish = Object.values(group?.selections || {}).flat()[0];
+        return {
+            people: String(getJoinedMembers(room2).length),
+            budget: group ? '≤' + Number(group.budget) : '≤20',
+            wish: wish || 'Outdoor'
+        };
+    }
+
     function renderCombinationPage(id = 'r1') {
         const room2 = findRoom(id);
-        const roomMembers = getRoomMembers(room2).slice(0, 6);
+        const facts = combineFacts(room2);
+        const roomMembers = getRoomMembers(room2).filter((member) => member.joined).slice(0, 6);
         const pos = [
             [-260, -200, -12],
             [240, -210, 9],
@@ -229,16 +253,16 @@
             [210, 240, 10]
         ];
         const rows = [
-            ['6', 'people in the room'],
+            [facts.people, 'people in the room'],
             ['4', 'free on Friday'],
-            ['≤20', 'JD common budget'],
-            ['Outdoor', 'preferred by 4 of 6'],
+            [facts.budget, 'JD common budget'],
+            [facts.wish, 'a group wish'],
             ['12', 'places still possible'],
             ['3', 'best matches']
         ];
         return `<div class="comb"><a class="chip" href="#/room/${room2.id}" style="position:absolute;left:24px;top:22px;background:#ffffff1f;color:#fff;z-index:9">${icon('back')}Room</a>
-   <div class="core">${roomMembers.map((member, index) => `<div class="pc" style="--sx:${pos[index][0]}px;--sy:${pos[index][1]}px;--sr:${pos[index][2]}deg" data-pc>${renderAvatar(member, 'sm')}<div><b>${member.name.split(' ')[0]}</b><small>${['Fri 6–10 PM · 20 JD', 'Fri–Sat · 25 JD', 'Fri 7–11 PM · 20 JD', 'Sat · 35 JD', 'Fri · 22 JD', 'Fri 6–10 PM · 30 JD'][index]}</small></div></div>`).join('')}
-    <div class="orb" id="orb"></div><div class="stat"><div class="cap" style="opacity:.7" id="clab">Combining ${roomMembers.length} people</div><div class="n" id="cnum">6</div></div></div>
+   <div class="core">${roomMembers.map((member, index) => `<div class="pc" style="--sx:${pos[index][0]}px;--sy:${pos[index][1]}px;--sr:${pos[index][2]}deg" data-pc>${renderAvatar(member, 'sm')}<div><b>${member.name.split(' ')[0]}</b><small>${member.prefs ? 'Submitted ✓' : 'Waiting'}</small></div></div>`).join('')}
+    <div class="orb" id="orb"></div><div class="stat"><div class="cap" style="opacity:.7" id="clab">Combining ${roomMembers.length} people</div><div class="n" id="cnum">${facts.people}</div></div></div>
    <div style="position:relative;z-index:3;text-align:center;margin-top:-30px"><h2 style="font-size:clamp(2rem,4vw,3.4rem)" id="chead">Gather is combining your group…</h2></div>
    <div class="funnel" id="funnel">${rows.map((item, index) => `<div class="fr" data-fr="${index}"><i>${icon('check')}</i><b>${item[0]}</b><span>${item[1]}</span></div>`).join('')}</div>
    <div class="placepile" id="pile">${['terrace', 'platter', 'cafe', 'mezze', 'falafel', 'dips', 'mideast', 'coffee2', 'market1', 'lanterns', 'icedcoffee', 'picnic'].map((key, index) => `<div class="pp ph" style="--g1:#8aa0ff;--g2:#3347FF;position:relative" data-pp="${index}">${photo(key, { w: 100, style: 'position:absolute;inset:0' })}</div>`).join('')}</div>
@@ -251,9 +275,10 @@
         const animationTimers = [];
         const scheduleAnimationStep = (durationMs, onAnimationStep) => animationTimers.push(setTimeout(onAnimationStep, durationMs));
         registerCleanup(() => animationTimers.forEach(clearTimeout));
-        const progressValues = ['6', '4', '≤20', 'Outdoor', '12', '3'],
+        const facts = combineFacts(room2);
+        const progressValues = [facts.people, '4', facts.budget, facts.wish, '12', '3'],
             progressLabels = [
-                'Combining 6 people',
+                'Combining ' + facts.people + ' people',
                 'Free on Friday',
                 'Common budget (JD)',
                 'Group wish',
@@ -1221,8 +1246,14 @@ labels: [
         if (pageMode === 'combine') {
             const members = getJoinedMembers(currentRoom);
             if (members.some((member) => !member.prefs)) {
+                // Real progress from /api/rooms: who has submitted (prefs comes from submitted_at).
+                const done = members.filter((member) => member.prefs).length;
+                const progress = members
+                    .map((member) => escapeHtml(member.name.split(' ')[0]) + (member.prefs ? ' ✓' : ' · waiting'))
+                    .join(', ');
                 content.innerHTML =
-                    '<div class="page wrap"><h2>Waiting for everyone’s preferences</h2><p class="mt16 mut">Your group needs to finish their answers first.</p><a class="btn mt24" href="' +
+                    '<div class="page wrap"><h2>Waiting for everyone’s preferences</h2><p class="mt16 mut">Your group needs to finish their answers first.</p>' +
+                    '<p class="mt16"><b>' + done + ' of ' + members.length + ' submitted</b></p><p class="mut">' + progress + '</p><a class="btn mt24" href="' +
                     destination('#/room/' + currentRoom.id) +
                     '">Back to room</a></div>';
                 return;

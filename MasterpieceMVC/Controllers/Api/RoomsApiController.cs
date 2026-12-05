@@ -1,4 +1,5 @@
 using MasterpieceMVC.Models.Dtos.Rooms;
+using MasterpieceMVC.Models.ViewModels.Rooms;
 using MasterpieceMVC.Services.Accounts;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.AspNetCore.Authorization;
@@ -11,7 +12,7 @@ namespace MasterpieceMVC.Controllers.Api;
 [Authorize]
 [Route("api/rooms")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class RoomsApiController(RoomQueryService rooms, RoomService roomService) : ControllerBase
+public class RoomsApiController(RoomQueryService rooms, RoomService roomService, PreferenceService preferences) : ControllerBase
 {
     /// <summary>The signed-in user's rooms (joined or invited), people and latest notifications.</summary>
     [HttpGet]
@@ -79,6 +80,18 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService)
     [HttpPost("{id:int}/meeting/clear")]
     public async Task<IActionResult> ClearMeeting(int id, RoomVersionRequest? request) =>
         Answer(await roomService.ClearMeetingAsync(id, User.UserId(), request?.Version));
+
+    /// <summary>The questions for this room's type, my saved answers and how many have submitted.</summary>
+    [HttpGet("{id:int}/preferences")]
+    public async Task<ActionResult<PreferencesPayloadDto>> Preferences(int id, CancellationToken cancellationToken) =>
+        await preferences.GetAsync(id, User.UserId(), cancellationToken) is { } payload
+            ? payload
+            : NotFoundProblem();
+
+    /// <summary>Save my own preferences (draft, or submitted when Submit is true). Always the signed-in member.</summary>
+    [HttpPut("{id:int}/preferences")]
+    public async Task<IActionResult> SavePreferences(int id, PreferencesViewModel model, CancellationToken cancellationToken) =>
+        Answer(await preferences.SaveAsync(id, User.UserId(), model, cancellationToken));
 
     /// <summary>204 when it worked; otherwise a problem answer whose detail the page shows.</summary>
     private IActionResult Answer(RoomResult result) => result.Outcome switch
