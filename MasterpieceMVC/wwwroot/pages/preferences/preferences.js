@@ -211,14 +211,38 @@
         };
     }
 
+    // The server draft is the real draft. Changes not sent yet wait in sessionStorage (this tab only)
+    // under a key with the room id, so a reload before the next step change keeps them.
+    const unsentKey = () => 'gather.prefs.unsent.' + currentRoom.id;
+    function bufferUnsent() {
+        try {
+            if (JSON.stringify(preferencesPayload(false)) === lastSavedDraft) sessionStorage.removeItem(unsentKey());
+            else sessionStorage.setItem(unsentKey(), JSON.stringify(getCurrentPreferences()));
+        } catch { /* storage full or blocked: the next step change still saves to the server */ }
+    }
+    function clearUnsent() {
+        try { sessionStorage.removeItem(unsentKey()); } catch { /* nothing to clear */ }
+    }
+    function restoreUnsent() {
+        let saved = null;
+        try { saved = JSON.parse(sessionStorage.getItem(unsentKey())); } catch { saved = null; }
+        if (!saved || typeof saved !== 'object') return;
+        const preference = getCurrentPreferences();
+        if (saved.av) preference.av = Object.fromEntries(Object.entries(saved.av).map(([day, hours]) => [Number(day), [...hours]]));
+        for (const key of ['budget', 'area', 'radius', 'text', 'guide']) if (key in saved) preference[key] = saved[key];
+        if (Array.isArray(saved.cons)) preference.cons = [...saved.cons];
+        if (saved.sel && typeof saved.sel === 'object') Object.assign(preference.sel, saved.sel);
+    }
+
     // Moving between steps saves a draft, only when something changed since the last save.
     async function saveServerDraft() {
         const payload = preferencesPayload(false);
         const key = JSON.stringify(payload);
-        if (key === lastSavedDraft) return;
+        if (key === lastSavedDraft) { clearUnsent(); return; }
         try {
             await repository.save(currentRoom.id, payload);
             lastSavedDraft = key;
+            clearUnsent();
         } catch (error) {
             showToast(error.message || 'Your draft could not be saved.');
         }
@@ -233,7 +257,9 @@
     let renderAvatarStack, createMemberRecord, sticker, getRoomType;
     let findRoom, pageViews, PF_STEPS, DOWN;
     let dname, hfmt, hshort, minimumHour;
-    let maximumHour, SEED, PFBG, PCFG;
+    let maximumHour, PFBG, PCFG;
+    // The budget slider runs from 5 to 60 JD (pfBudget); a new answer starts in the middle.
+    const BUDGET_MIN = 5, BUDGET_MAX = 60, BUDGET_MIDDLE = Math.round((BUDGET_MIN + BUDGET_MAX) / 2);
     let AREAS_AMMAN, AREAS_TRIP, EXAMPLE, CCLS;
     let submitted, validAreas, next;
 
@@ -334,29 +360,16 @@
     function getCurrentPreferences() {
         if (!pageState.pref)
             pageState.pref = {
-                av: { 9: [18, 22], 10: [14, 20] },
+                // Neutral starting values: no days, the budget slider's middle, empty text.
+                // Single-choice questions get their first option when the page starts (configure6Review).
+                av: {},
                 apply: false,
-                budget: 20,
-                sel: {
-                    cuisine: ['Levantine'],
-                    diet: ['Vegetarian options'],
-                    mood: ['Quiet'],
-                    env: ['Outdoor'],
-                    kind: ['History'],
-                    walk: ['Moderate'],
-                    len: ['Full day'],
-                    act: ['Hiking'],
-                    inout: [currentRoom.type === 'other' ? 'Indoor' : 'Outdoor'],
-                    level: ['Moderate'],
-                    vibe: ['Cozy & relaxed'],
-                    occasion: [/study|exam/i.test(currentRoom.name) ? 'Study session' : /graduat/i.test(currentRoom.name) ? 'Graduation' : 'Birthday'],
-                    space: [/study|exam/i.test(currentRoom.name) ? 'Study house' : 'Private venue'],
-                    support: ['Space only']
-                },
-                area: 'Jabal Amman',
+                budget: BUDGET_MIDDLE,
+                sel: {},
+                area: '',
                 radius: 12,
-                text: SEED,
-                cons: parseText(SEED),
+                text: '',
+                cons: [],
                 pfDir: 'f'
             };
         return pageState.pref;
@@ -769,6 +782,7 @@
             // Only my own answers go to the server; it saves them for the signed-in member.
             await repository.save(currentRoom.id, preferencesPayload(true));
             lastSavedDraft = JSON.stringify(preferencesPayload(false));
+            clearUnsent();
             me.prefs = true;
             const progress = (await repository.preferences(currentRoom.id).catch(() => null))?.progress;
             confetti(90);
@@ -968,8 +982,6 @@
 
         minimumHour = 9;
         maximumHour = 24;
-
-        SEED = currentRoom.type === 'restaurant' ? 'I’m free Friday after 6, under 20 JD, somewhere quiet with outdoor seating, and I don’t want to drive too far.' : '';
 
         PFBG = [
             ['var(--lil)', 'var(--ink)', '#C9C2FF'],
@@ -1237,14 +1249,8 @@
 
         pageInitializers.prefs = initializePreferenceControls2;
 
-            // Defaults mirror the reference. New rooms use their own date window.
+        // A new answer starts with no days chosen; the calendar still shows the room's window in lilac.
         getCurrentPreferences();
-
-        if (currentRoom.startDate) {
-            pageState.pref.av = {};
-            for (const day of calendar.windowDays.slice(0, 2))
-                if (day <= calendar.days) pageState.pref.av[day] = [18, 22];
-        }
 
         submitted = Boolean(serverPreferences?.mine?.submitted);
         getCurrentPreferences().guide ??= Boolean(currentRoom.guide);
@@ -1260,7 +1266,8 @@
         for (const group of (PCFG[currentRoom.type] || PCFG.other).groups) {
             const valid = group.o.map(option => option[0]);
             preference.sel[group.g] = (preference.sel[group.g] || []).filter(value => valid.includes(value));
-            if (!group.multi && !preference.sel[group.g].length) preference.sel[group.g] = [valid[0]];
+            // A skipped "pick one" question: "Either" where it exists (indoor/outdoor), so it costs no points; else the first option.
+            if (!group.multi && !preference.sel[group.g].length) preference.sel[group.g] = [valid.includes('Either') ? 'Either' : valid[0]];
         }
         if (currentRoom.type === 'tourism') {
             validAreas = AREAS_TRIP;
@@ -1277,12 +1284,14 @@
 
         // What the server already has: moving between steps without changes saves nothing.
         if (serverPreferences?.mine) lastSavedDraft = JSON.stringify(preferencesPayload(false));
+        // Then changes made in this tab that never reached the server.
+        restoreUnsent();
     }
 
     function configureBrowserPersistence() {
 
-        // Drafts live on the server now (saveServerDraft, on each step change), not in this browser.
-        saveDraft = () => {};
+        // Drafts live on the server (saveServerDraft, on each step change); edits in between are buffered.
+        saveDraft = bufferUnsent;
 
         next = actionHandlers.pnext;
 
@@ -1297,8 +1306,11 @@
     function configurePageRendering() {
 
         renderPage = () => {
-            const notice = window.GatherRoomStore.suspensionNotice(currentRoom);
-            if (notice) { content.innerHTML = notice; return; }
+            // The same suspension check as room.js (adminStatus comes from /api/rooms).
+            if (currentRoom.adminStatus === 'Suspended') {
+                content.innerHTML = '<div class="page wrap"><h1>This room is suspended</h1><p class="mut mt16">The room is unavailable while it is under admin review.</p><a class="btn mt24" href="../rooms/rooms.html">Back to rooms</a></div>';
+                return;
+            }
             cleanupCallbacks.forEach((clean) => clean());
             cleanupCallbacks = [];
             clearTimeout(window._ait);

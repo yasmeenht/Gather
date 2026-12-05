@@ -1181,8 +1181,11 @@ labels: [
     /* ---------- Render the page, then attach its presentation and controls ---------- */
     // Separate page markup, permission controls, and animation setup for easier maintenance.
     function renderCurrentPlanningPage() {
-        const notice = window.GatherRoomStore.suspensionNotice(currentRoom);
-        if (notice) { content.innerHTML = notice; return; }
+        // The same suspension check as room.js (adminStatus comes from /api/rooms).
+        if (currentRoom.adminStatus === 'Suspended') {
+            content.innerHTML = '<div class="page wrap"><h1>This room is suspended</h1><p class="mut mt16">The room is unavailable while it is under admin review.</p><a class="btn mt24" href="../rooms/rooms.html">Back to rooms</a></div>';
+            return;
+        }
         cleanupCallbacks.forEach((clean) => clean());
         cleanupCallbacks = [];
         if (pageMode === 'final' && !['final', 'done'].includes(currentRoom.stage)) {

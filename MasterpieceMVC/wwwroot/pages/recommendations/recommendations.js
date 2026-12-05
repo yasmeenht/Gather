@@ -6,7 +6,6 @@
     const requestedId =
         new URLSearchParams(location.search).get('room') ||
         new URLSearchParams(location.search).get('id');
-    const store = window.GatherRoomStore;
     const repository = {
         async json(relative) {
             const response = await fetch(new URL(relative, scriptURL), {
@@ -29,8 +28,9 @@
             if (!Array.isArray(data.rooms) || !data.people || !data.types || !data.stages) throw Error('Invalid rooms data');
             return data;
         },
+        // Voting is saved by the server on Day 4; until then changes stay on this page.
         async save(room) {
-            return store.update(room);
+            return room;
         },
         // The room's top 3 from recommendations rows (GET reads them; POST finds them once everyone has submitted).
         async recommendations(room, generate = false) {
@@ -1169,8 +1169,11 @@ labels: [
     /* ---------- Render the page, then attach its presentation and controls ---------- */
     // Separate page markup, permission controls, and animation setup for easier maintenance.
     function renderCurrentPlanningPage() {
-        const notice = window.GatherRoomStore.suspensionNotice(currentRoom);
-        if (notice) { content.innerHTML = notice; return; }
+        // The same suspension check as room.js (adminStatus comes from /api/rooms).
+        if (currentRoom.adminStatus === 'Suspended') {
+            content.innerHTML = '<div class="page wrap"><h1>This room is suspended</h1><p class="mut mt16">The room is unavailable while it is under admin review.</p><a class="btn mt24" href="../rooms/rooms.html">Back to rooms</a></div>';
+            return;
+        }
         cleanupCallbacks.forEach((clean) => clean());
         cleanupCallbacks = [];
         if (pageMode === 'final' && !['final', 'done'].includes(currentRoom.stage)) {
