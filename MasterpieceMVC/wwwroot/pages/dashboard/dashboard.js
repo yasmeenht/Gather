@@ -33,7 +33,10 @@
     const roomsURL = '../rooms/rooms.html';
 
     function getRoomStatus(room) {
-        if (room.members.some(member => member.id === currentUserId() && !member.joined)) return { text: 'Omar invited you · invitation pending', action: 'View invitation', page: '../room/room.html', needsYou: true };
+        if (room.members.some(member => member.id === currentUserId() && !member.joined)) {
+            const host = (room.members.find(member => member.host)?.name || '').split(' ')[0] || 'Someone';
+            return { text: `${host} invited you · invitation pending`, action: 'View invitation', page: '../room/room.html', needsYou: true };
+        }
         const total = room.members.length;
         const submitted = room.members.filter(member => member.prefs).length;
         const voted = Object.keys(room.votes).length;
@@ -92,7 +95,15 @@
         card.querySelector('.dashboardAvatarStack').append(avatars(room.members));
         return card;
     }
+    // A new account: one sentence and the way to start, in place of the room cards.
+    function renderEmptyState() {
+        text('.dashboardWelcomeDescription', 'No rooms yet.');
+        text('.dashboardWaitingBadge', '0 waiting');
+        yourTurn.innerHTML = '<div class="card"><p>You don’t have any Gathers yet. Start one and invite your people.</p><a class="btn mt16" href="/pages/create/create.html">New Gather</a></div>';
+        document.querySelector('#dashboardInProgressSection').hidden = true;
+    }
     function renderRooms() {
+        if (!data.rooms.length) return renderEmptyState();
         const needsYou = data.rooms.filter(room => getRoomStatus(room).needsYou);
         text('.dashboardWelcomeDescription', `${needsYou.length} room${needsYou.length === 1 ? ' needs' : 's need'} something from you.`);
         text('.dashboardWaitingBadge', `${needsYou.length} waiting`);
@@ -126,14 +137,7 @@
         upcoming.classList.add('rv', 'z', 'dashboardReveal', 'dashboardRevealZoom');
     }
 
-    // Archive data remains independent of active rooms until an archive API exists.
-    const archive = [
-        {id:'a1',name:'Strike Night',date:'19 Sep 2026',imageKey:'bowl1',photos:4},
-        {id:'a2',name:'Girls’ Day in Ajloun',date:'23 Aug 2026',imageKey:'castle',photos:5},
-        {id:'a3',name:'Rainbow Street Food Crawl',date:'11 Jul 2026',imageKey:'mezze',photos:4},
-        {id:'a4',name:'Wadi Rum Weekend',date:'18 Apr 2026',imageKey:'desert1',photos:4},
-        {id:'a5',name:'Jerash Morning',date:'2 May 2026',imageKey:'ruins2',photos:3}
-    ];
+    // Only the user's own completed rooms; there are no sample Gathers any more.
     const archiveImages = {bowl1:'1545056453-f0359c3df6db',castle:'1689423685716-89f5e25eaed6',mezze:'1542528180-0c79567c66de',desert1:'1558985040-ed4d5029dd50',ruins2:'1680423139832-49a9b706fb00'};
     function completedArchiveItems() {
         return (data?.rooms || []).filter(room => room.stage === 'done').map(room => {
@@ -152,9 +156,11 @@
     function renderArchive() {
         const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
         const dateOf = item => { const [day,month,year] = item.date.split(' '); return new Date(+year, monthNames.indexOf(month), +day); };
-        const recent = [...completedArchiveItems(), ...archive];
+        const recent = completedArchiveItems();
         recent.sort((firstItem,secondItem) => dateOf(secondItem) - dateOf(firstItem));
-        document.querySelector('#dashboardRecentArchive').replaceChildren(...recent.map((item,index) => {
+        const gallery = document.querySelector('#dashboardRecentArchive');
+        if (!recent.length) { gallery.textContent = data ? 'No completed Gathers yet.' : 'Loading…'; return; }
+        gallery.replaceChildren(...recent.map((item,index) => {
             const card = document.createElement('a'); card.className = 'pol-card rv dashboardArchiveCard dashboardReveal';
             card.href = `../gallery/gallery.html?archive=${encodeURIComponent(item.id)}`;
             card.style.setProperty('--r', [-3,2,-1.5,3,-2][index % 5] + 'deg');
@@ -180,9 +186,9 @@
         try {
             data = await repository.load();
             renderRooms(); renderUpcomingPlan(); renderArchive(); initializeAnimations();
-            const name = window.gatherCurrentUser?.name || data.people[currentUserId()]?.name || 'Lina Haddad';
-            text('.dashboardGreeting', 'Good evening, ' + name.split(' ')[0] + '.');
-            text('#dashboardProfileAvatar', window.gatherCurrentUser?.initials || name.split(' ').map(word => word[0]).join('').slice(0,2));
+            const user = window.gatherCurrentUser;
+            if (user?.firstName) text('.dashboardGreeting', 'Good evening, ' + user.firstName + '.');
+            if (user?.initials) text('#dashboardProfileAvatar', user.initials);
         } catch (error) {
             console.error('Dashboard rooms loading failed:', error);
             text('.dashboardWelcomeDescription', 'Your rooms couldn’t be loaded.');

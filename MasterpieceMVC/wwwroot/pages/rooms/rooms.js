@@ -114,7 +114,7 @@
      ${photo(target.ph,{cls:'zoom',w:700,style:'height:200px',inner:`<span class="chip sm ov" style="left:14px;top:14px;background:${target.color};color:#fff">${icon(target.ic)}${target.short}</span><span class="chip sm ov" style="right:14px;top:14px">${room.window.split(',')[0]}</span>`})}
      <div style="padding:20px 22px 22px"><h3 style="font-size:1.7rem">${escapeHtml(room.name)}</h3><p class="sm mut mt8">${icon('pin')} ${escapeHtml(room.area)}</p>
       <div class="row sp mt16"><span class="sm b roomStatus">${escapeHtml(value.text)}</span></div>${prog(percentage(room),'cob mt8')}
-      <div class="row sp mt16 roomFooter">${renderAvatarStack(getRoomMembers(room),'sm')}<span class="btn s ${value.cls==='a'?'y':value.cls==='b'?'':'m'}">${escapeHtml(value.cta)}</span></div></div></a>`}).join('')||'<p class="roomsMessage" role="status">Nothing here.</p>'}</div>
+      <div class="row sp mt16 roomFooter">${renderAvatarStack(getRoomMembers(room),'sm')}<span class="btn s ${value.cls==='a'?'y':value.cls==='b'?'':'m'}">${escapeHtml(value.cta)}</span></div></div></a>`}).join('')||(rooms.length?'<p class="roomsMessage" role="status">Nothing here.</p>':'<div class="card"><p>You don’t have any Gathers yet. Start one and invite your people.</p><a class="btn mt16" href="/pages/create/create.html">New Gather</a></div>')}</div>
   </div></div>`; }
     function configurePageHelpers() {
 /* ================= GATHER — core ================= */

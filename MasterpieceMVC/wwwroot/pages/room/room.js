@@ -72,7 +72,7 @@
         const navbar = document.createElement('div');
         navbar.className = 'nav';
         navbar.innerHTML =
-            '<div class="bar"><a class="brand" href="../home/home.html"><span class="mark"><i></i><i></i><i></i></span>Gather</a><div class="nav-links"><a href="../dashboard/dashboard.html">Dashboard</a><a class="on" aria-current="page" href="../rooms/rooms.html">Rooms</a><a href="../archive/archive.html">Archive</a><a href="../profile/profile.html">Profile</a></div><span style="width:8px"></span><button class="bell" type="button" aria-label="Notifications"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg><s></s></button><a class="btn s" href="../create/create.html"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Gather</a><a href="../profile/profile.html" style="padding:0"><span class="av c0">' + (window.gatherCurrentUser?.initials || 'LH') + '</span></a></div>';
+            '<div class="bar"><a class="brand" href="../home/home.html"><span class="mark"><i></i><i></i><i></i></span>Gather</a><div class="nav-links"><a href="../dashboard/dashboard.html">Dashboard</a><a class="on" aria-current="page" href="../rooms/rooms.html">Rooms</a><a href="../archive/archive.html">Archive</a><a href="../profile/profile.html">Profile</a></div><span style="width:8px"></span><button class="bell" type="button" aria-label="Notifications"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg><s></s></button><a class="btn s" href="../create/create.html"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Gather</a><a href="../profile/profile.html" style="padding:0"><span class="av c0">' + (window.gatherCurrentUser?.initials || '') + '</span></a></div>';
         document.querySelector('#dashboardNavbar').replaceChildren(navbar);
     }
 
@@ -398,7 +398,7 @@
              .join(
      ''
  )}</div><div class="row g8 mt16" style="background:var(--fog);border-radius:16px;padding:12px 14px">${icon('link')}<span class="sm" style="flex:1">gather.app/join/${room2.id}</span><button data-act="copylink" class="chip sm">${icon('copy')}</button></div></div>
-     ${isRoomManager(room2) ? `<div class="card flat rv"><h4>Room manager</h4>${room2.stage === 'setup' || room2.members.some(member => !member.joined) || room2.members.length < 2 ? `<p class="sm mut mt16">Try the full journey with sample friends.</p><button class="btn y mt16" data-act="simjoin">Continue with sample friends</button>` : ''}${room2.members.find(member => member.id === 'me')?.prefs && room2.members.some(member => !member.prefs) ? `<p class="sm mut mt16">Your preferences are saved. Let sample friends join in.</p><button class="btn y mt16" data-act="simprefs">Fill sample friends’ preferences</button>` : ''}<div class="row g8 w mt16"><a class="btn s w" href="#/invite/${room2.id}">Edit members</a><button class="btn s ghost" data-act="soon" data-msg="Prototype — room settings">Room settings</button></div></div>` : ''}
+     ${isRoomManager(room2) ? `<div class="card flat rv"><h4>Room manager</h4><div class="row g8 w mt16"><a class="btn s w" href="#/invite/${room2.id}">Edit members</a><button class="btn s ghost" data-act="soon" data-msg="Prototype — room settings">Room settings</button></div></div>` : ''}
     </div></div></div></div>`;
     }
 
@@ -478,23 +478,15 @@
         }
     }
 
-    // Reminders are not saved on the server yet (a later step).
-    function nudgeMember(button) {
-        showToast('Reminders for ' + button.dataset.n + ' are coming soon');
+    // Reminders arrive on Day 3; nothing is saved yet.
+    function nudgeMember() {
+        showToast('Coming soon');
     }
 
     function handlePrototypeAction() {
         return showToast('Prototype — room settings');
     }
 
-    // Sample friends belonged to the browser-only prototype; real rooms fill up through invitations.
-    function simulateJoinedFriends() {
-        showToast('Invite your friends to fill the room');
-    }
-
-    function simulateSubmittedPreferences() {
-        showToast('Each member adds their own preferences');
-    }
     function configurePageHelpers() {
 /* ================= GATHER — core ================= */
         queryElement = (selector, rootElement = document) => rootElement.querySelector(selector);
@@ -656,8 +648,10 @@
     function configurePageRendering() {
 
         renderPage = () => {
-            const notice = window.GatherRoomStore.suspensionNotice(currentRoom);
-            if (notice) { content.innerHTML = notice; return; }
+            if (currentRoom.adminStatus === 'Suspended') {
+                content.innerHTML = '<div class="page wrap"><h1>This room is suspended</h1><p class="mut mt16">The room is unavailable while it is under admin review.</p><a class="btn mt24" href="../rooms/rooms.html">Back to rooms</a></div>';
+                return;
+            }
             content.innerHTML = roomView(currentRoom.id);
             content.classList.add('roomBody');
             content
@@ -744,8 +738,6 @@
 
         actions.soon = handlePrototypeAction;
 
-        actions.simprefs = simulateSubmittedPreferences;
-        actions.simjoin = simulateJoinedFriends;
 
         renderPage();
     }
