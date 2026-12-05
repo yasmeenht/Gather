@@ -1,3 +1,4 @@
+using MasterpieceMVC.Services.Matching;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Services.Accounts;
@@ -45,6 +46,8 @@ builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<RoomQueryService>();
 builder.Services.AddScoped<RoomService>();
 builder.Services.AddScoped<PreferenceService>();
+builder.Services.AddScoped<CandidateService>();
+builder.Services.AddScoped<RecommendationService>();
 builder.Services.AddScoped<ProviderQueryService>();
 if (builder.Environment.IsDevelopment())
     builder.Services.AddSingleton<IEmailSender, FileEmailSender>();

@@ -1,0 +1,286 @@
+using MasterpieceMVC.Data;
+using MasterpieceMVC.Services.Partners;
+using Microsoft.EntityFrameworkCore;
+
+namespace MasterpieceMVC.Services.Matching;
+
+/// <summary>What one room's group wants, plus the numbers the services need around the scorer.</summary>
+public sealed record GroupContext(
+    int RoomId,
+    string GatherType,
+    string? Region,
+    int GroupSize,
+    int TripMinutes,
+    GroupFacts Facts);
+
+/// <summary>One option that passed every hard filter, with what the pages show about it.</summary>
+public sealed record Candidate(
+    int? PartnerId,
+    int? PlaceId,
+    int? SessionId,
+    string Title,
+    string? Area,
+    CandidateFacts Facts);
+
+/// <summary>The group, every candidate that passed the hard filters, and why there are none when there are none.</summary>
+public sealed record CandidateSet(GroupContext Group, IReadOnlyList<Candidate> Candidates, string? EmptyReason);
+
+/// <summary>
+/// Builds GroupFacts from submitted preferences and finds the candidates for a room. Every hard filter
+/// (visibility, type, dates, seats, group size and the lowest budget) is in the SQL; RuleScorer ranks the rest.
+/// Paying for a subscription only makes a partner visible (PartnerVisibility); it never reaches the score.
+/// </summary>
+public class CandidateService(GatherDbContext db)
+{
+    private const int MealMinutes = 120;
+    private static readonly string[] SettingQuestions = ["env", "inout"];
+
+    /// <summary>Null when the room does not exist. Only submitted preferences of joined members count.</summary>
+    public async Task<CandidateSet?> FindAsync(int roomId, CancellationToken cancellationToken = default)
+    {
+        var group = await GroupAsync(roomId, cancellationToken);
+        if (group is null) return null;
+
+        var budget = group.Facts.LowestBudget;
+        var today = PartnerVisibility.AmmanToday();
+        var (candidates, empty) = group.GatherType switch
+        {
+            "restaurant" => (await RestaurantsAsync(group, today, cancellationToken),
+                $"No restaurant fits everyone's budget of {Money(budget)} JD."),
+            "activity" => (await ActivitiesAsync(group, today, cancellationToken),
+                $"No open session fits your dates, your group of {group.GroupSize} and everyone's budget of {Money(budget)} JD."),
+            "tourism" => (await DestinationsAsync(group, cancellationToken),
+                $"No destination {(group.Region is null ? "" : "in your region ")}fits everyone's budget of {Money(budget)} JD."),
+            _ => ([], "Event offers come from partners. This opens on Day 7.")
+        };
+        return new CandidateSet(group, candidates, candidates.Count == 0 ? empty : null);
+    }
+
+    private async Task<GroupContext?> GroupAsync(int roomId, CancellationToken cancellationToken)
+    {
+        var room = await db.Rooms
+            .AsNoTracking()
+            .Where(r => r.Id == roomId)
+            .Select(r => new
+            {
+                r.GatherType, r.StartDate, r.EndDate, r.Region,
+                City = r.City != null ? r.City.Name : null,
+                Joined = r.RoomMembers.Count(m => m.Status == "joined")
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (room is null) return null;
+
+        var answers = await db.Preferences
+            .AsNoTracking()
+            .Where(p => p.Member.RoomId == roomId && p.Member.Status == "joined" && p.SubmittedAt != null)
+            .Select(p => new
+            {
+                p.Budget,
+                Slots = p.PreferenceSlots.Select(s => new FreeSlot(s.AvailableOn, s.FromHour, s.ToHour)).ToList(),
+                Choices = p.PreferenceChoices.Select(c => new
+                {
+                    c.Option.Question,
+                    c.Option.Label,
+                    // Interests are tag names; setting tags (Indoor/Outdoor) belong to the setting check instead.
+                    Tags = c.Option.OptionTags.Where(t => t.Tag.Kind != "setting").Select(t => t.Tag.Name).ToList()
+                }).ToList()
+            })
+            .AsSplitQuery()
+            .ToListAsync(cancellationToken);
+
+        var choices = answers.SelectMany(a => a.Choices).ToList();
+        var facts = new GroupFacts(
+            room.StartDate,
+            room.EndDate,
+            room.GatherType == "tourism" ? null : room.City,
+            answers.Count == 0 ? 0 : answers.Min(a => a.Budget),
+            answers.Select(a => (IReadOnlyList<FreeSlot>)a.Slots).ToList(),
+            choices.SelectMany(c => c.Tags).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+            choices.Where(c => SettingQuestions.Contains(c.Question)).Select(c => c.Label).Distinct().ToList());
+
+        return new GroupContext(roomId, room.GatherType, room.Region, Math.Max(1, room.Joined),
+            TripMinutes(choices.Where(c => c.Question == "len").Select(c => c.Label)), facts);
+    }
+
+    // ---------- restaurants ----------
+
+    private async Task<List<Candidate>> RestaurantsAsync(GroupContext group, DateOnly today, CancellationToken cancellationToken)
+    {
+        var budget = group.Facts.LowestBudget;
+        // Hard filters in SQL: visible partner, restaurant, and the average price of its visible,
+        // not sold-out dishes at or under the lowest budget.
+        var rows = await db.Partners
+            .AsNoTracking()
+            .Where(PartnerVisibility.IsVisible(today))
+            .Where(p => p.PartnerType == "restaurant")
+            .Where(p => p.MenuItems.Any(m => m.Listing.Moderation == "visible" && !m.IsSoldOut))
+            .Where(p => p.MenuItems.Where(m => m.Listing.Moderation == "visible" && !m.IsSoldOut).Average(m => m.Price) <= budget)
+            .Select(p => new
+            {
+                p.Id, p.Name, p.Area,
+                City = p.City.Name,
+                Price = p.MenuItems.Where(m => m.Listing.Moderation == "visible" && !m.IsSoldOut).Average(m => m.Price),
+                Hours = p.PartnerHours.Select(h => new OpeningHours(h.Weekday, h.IsClosed, h.OpensAt, h.ClosesAt)).ToList(),
+                Tags = p.PartnerTags.Select(t => t.Tag.Name).ToList()
+            })
+            .AsSplitQuery()
+            .ToListAsync(cancellationToken);
+
+        return rows.Select(p =>
+        {
+            var (date, start) = CommonSlot(group.Facts, MealMinutes, (day, start) => IsOpen(p.Hours, day, start, MealMinutes));
+            var facts = new CandidateFacts(p.City, Math.Round(p.Price, 2), date, start, MealMinutes,
+                p.Tags.Contains("Outdoor", StringComparer.OrdinalIgnoreCase), p.Tags);
+            return new Candidate(p.Id, null, null, p.Name, p.Area, facts);
+        }).ToList();
+    }
+
+    // ---------- activities ----------
+
+    private async Task<List<Candidate>> ActivitiesAsync(GroupContext group, DateOnly today, CancellationToken cancellationToken)
+    {
+        var (budget, size) = (group.Facts.LowestBudget, (short)group.GroupSize);
+        var (start, end) = (group.Facts.StartDate, group.Facts.EndDate);
+
+        // Hard filters in SQL: visible activity partner -> visible listing -> active activity in budget and
+        // group size -> open session inside the room's dates with enough free seats.
+        var sessions = await db.Partners
+            .AsNoTracking()
+            .Where(PartnerVisibility.IsVisible(today))
+            .Where(p => p.PartnerType == "activity")
+            .SelectMany(p => p.Listings
+                .Where(l => l.Kind == "activity" && l.Moderation == "visible" && l.Activity != null
+                         && l.Activity.Status == "active" && l.Activity.Price <= budget
+                         && l.Activity.MinGroup <= size && l.Activity.MaxGroup >= size)
+                .SelectMany(l => l.Activity!.ActivitySessions
+                    .Where(s => s.Status == "open" && s.SessionDate >= start && s.SessionDate <= end
+                             && s.SessionDate >= today && s.Capacity - s.SeatsBooked >= size)
+                    .Select(s => new
+                    {
+                        PartnerId = p.Id, PartnerName = p.Name, p.Area, City = p.City.Name,
+                        ListingId = l.Id, l.Activity!.Name, l.Activity.Category, l.Activity.Price, l.Activity.DurationMinutes,
+                        SessionId = s.Id, s.SessionDate, s.StartTime
+                    })))
+            .ToListAsync(cancellationToken);
+        if (sessions.Count == 0) return [];
+
+        // Tags in one more query for all those partners and listings (no query per session).
+        var partnerIds = sessions.Select(s => s.PartnerId).Distinct().ToList();
+        var listingIds = sessions.Select(s => s.ListingId).Distinct().ToList();
+        var partnerTags = (await db.PartnerTags.AsNoTracking()
+                .Where(t => partnerIds.Contains(t.PartnerId)).Select(t => new { t.PartnerId, t.Tag.Name })
+                .ToListAsync(cancellationToken))
+            .ToLookup(t => t.PartnerId, t => t.Name);
+        var listingTags = (await db.ListingTags.AsNoTracking()
+                .Where(t => listingIds.Contains(t.ListingId)).Select(t => new { t.ListingId, t.Tag.Name })
+                .ToListAsync(cancellationToken))
+            .ToLookup(t => t.ListingId, t => t.Name);
+
+        // One candidate per session; the best session of each activity is kept (by score, then earliest).
+        return sessions
+            .Select(s =>
+            {
+                var tags = partnerTags[s.PartnerId].Concat(listingTags[s.ListingId]).Append(s.Category)
+                    .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                var facts = new CandidateFacts(s.City, s.Price, s.SessionDate, s.StartTime, s.DurationMinutes,
+                    tags.Contains("Outdoor", StringComparer.OrdinalIgnoreCase), tags);
+                return (s.ListingId, s.SessionDate, s.StartTime,
+                    Candidate: new Candidate(s.PartnerId, null, s.SessionId, s.Name, s.Area, facts));
+            })
+            .GroupBy(x => x.ListingId)
+            .Select(g => g
+                .OrderByDescending(x => RuleScorer.Score(group.Facts, x.Candidate.Facts).Score)
+                .ThenBy(x => x.SessionDate).ThenBy(x => x.StartTime)
+                .First().Candidate)
+            .ToList();
+    }
+
+    // ---------- tourism ----------
+
+    private async Task<List<Candidate>> DestinationsAsync(GroupContext group, CancellationToken cancellationToken)
+    {
+        var (budget, region) = (group.Facts.LowestBudget, group.Region);
+        var rows = await db.Places
+            .AsNoTracking()
+            .Where(p => p.Kind == "destination" && p.Status == "live")
+            .Where(p => region == null || (p.City != null && p.City.Region == region))
+            .Where(p => (p.PriceFrom ?? 0) <= budget)
+            .Select(p => new
+            {
+                p.Id, p.Name, p.Area,
+                City = p.City != null ? p.City.Name : "",
+                Price = p.PriceFrom ?? 0,
+                Tags = p.PlaceTags.Select(t => t.Tag.Name).ToList()
+            })
+            .ToListAsync(cancellationToken);
+
+        var (date, start) = CommonSlot(group.Facts, group.TripMinutes, (_, _) => true);
+        return rows.Select(p =>
+        {
+            var facts = new CandidateFacts(p.City, p.Price, date, start, group.TripMinutes,
+                p.Tags.Contains("Outdoor", StringComparer.OrdinalIgnoreCase) || p.Tags.Contains("Nature", StringComparer.OrdinalIgnoreCase),
+                p.Tags);
+            return new Candidate(null, p.Id, null, p.Name, p.Area, facts);
+        }).ToList();
+    }
+
+    // ---------- shared helpers ----------
+
+    private sealed record OpeningHours(byte Weekday, bool IsClosed, TimeOnly? OpensAt, TimeOnly? ClosesAt);
+
+    /// <summary>
+    /// The earliest day in the room's window where every member has a slot (and the place is open),
+    /// starting at the latest common from_hour. A day where the whole visit also fits everyone wins over one
+    /// where it only starts in time. (null, null) when no such day exists; the scorer then fails dates and hours.
+    /// </summary>
+    private static (DateOnly? Date, TimeOnly? Start) CommonSlot(GroupFacts facts, int minutes, Func<DateOnly, TimeOnly, bool> open)
+    {
+        if (facts.MemberSlots.Count == 0) return (null, null);
+        (DateOnly, TimeOnly)? fallback = null;
+
+        for (var day = facts.StartDate; day <= facts.EndDate; day = day.AddDays(1))
+        {
+            var slots = facts.MemberSlots
+                .Select(member => member.Where(s => s.Date == day).OrderBy(s => s.FromHour).FirstOrDefault())
+                .ToList();
+            if (slots.Any(s => s is null)) continue;
+
+            var startHour = slots.Max(s => s!.FromHour);
+            var endHour = slots.Min(s => s!.ToHour);
+            if (startHour >= 24) continue;
+            var start = new TimeOnly(startHour, 0);
+            if (!open(day, start)) continue;
+
+            if (startHour * 60 + minutes <= endHour * 60) return (day, start);
+            fallback ??= (day, start);
+        }
+        return fallback is { } f ? (f.Item1, f.Item2) : (null, null);
+    }
+
+    /// <summary>
+    /// partner_hours for that weekday (0 = Sunday, like DayOfWeek): not closed, open by the start, and still open at the end.
+    /// No row means the hours are unknown: open. Closing at or before opening means after midnight.
+    /// </summary>
+    private static bool IsOpen(IReadOnlyList<OpeningHours> hours, DateOnly day, TimeOnly start, int minutes)
+    {
+        var today = hours.FirstOrDefault(h => h.Weekday == (byte)day.DayOfWeek);
+        if (today is null) return true;
+        if (today.IsClosed) return false;
+        if (today.OpensAt is { } opens && start < opens) return false;
+        if (today.ClosesAt is { } closes && closes > (today.OpensAt ?? TimeOnly.MinValue))
+            return start.ToTimeSpan().TotalMinutes + minutes <= closes.ToTimeSpan().TotalMinutes;
+        return true;
+    }
+
+    /// <summary>The "len" answer: the most chosen length, the shorter one on a tie. Half day 240, Full day / Weekend 480.</summary>
+    private static int TripMinutes(IEnumerable<string> lengths)
+    {
+        static int Minutes(string label) => label == "Half day" ? 240 : 480;
+        var chosen = lengths.GroupBy(l => l)
+            .OrderByDescending(g => g.Count()).ThenBy(g => Minutes(g.Key))
+            .Select(g => g.Key).FirstOrDefault();
+        return chosen is null ? 480 : Minutes(chosen);
+    }
+
+    private static string Money(decimal value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+}

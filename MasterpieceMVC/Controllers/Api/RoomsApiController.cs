@@ -1,6 +1,7 @@
 using MasterpieceMVC.Models.Dtos.Rooms;
 using MasterpieceMVC.Models.ViewModels.Rooms;
 using MasterpieceMVC.Services.Accounts;
+using MasterpieceMVC.Services.Matching;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,7 +13,8 @@ namespace MasterpieceMVC.Controllers.Api;
 [Authorize]
 [Route("api/rooms")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class RoomsApiController(RoomQueryService rooms, RoomService roomService, PreferenceService preferences) : ControllerBase
+public class RoomsApiController(RoomQueryService rooms, RoomService roomService, PreferenceService preferences,
+    RecommendationService recommendations) : ControllerBase
 {
     /// <summary>The signed-in user's rooms (joined or invited), people and latest notifications.</summary>
     [HttpGet]
@@ -92,6 +94,25 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService,
     [HttpPut("{id:int}/preferences")]
     public async Task<IActionResult> SavePreferences(int id, PreferencesViewModel model, CancellationToken cancellationToken) =>
         Answer(await preferences.SaveAsync(id, User.UserId(), model, cancellationToken));
+
+    /// <summary>The room's saved top 3 (the same three on every reload). Joined members only.</summary>
+    [HttpGet("{id:int}/recommendations")]
+    public async Task<ActionResult<RecommendationsPayloadDto>> Recommendations(int id, CancellationToken cancellationToken) =>
+        await recommendations.GetAsync(id, User.UserId(), cancellationToken) is { } payload
+            ? payload
+            : NotFoundProblem();
+
+    /// <summary>
+    /// Find the top 3 once everyone has submitted. Saved rows come back unchanged;
+    /// { regenerate: true } replaces them (manager only, before voting).
+    /// </summary>
+    [HttpPost("{id:int}/recommendations")]
+    public async Task<IActionResult> GenerateRecommendations(
+        int id, GenerateRecommendationsRequest? request, CancellationToken cancellationToken)
+    {
+        var (payload, fail) = await recommendations.GenerateAsync(id, User.UserId(), request?.Regenerate ?? false, cancellationToken);
+        return payload is not null ? Ok(payload) : Answer(fail ?? RoomResult.NotFound);
+    }
 
     /// <summary>204 when it worked; otherwise a problem answer whose detail the page shows.</summary>
     private IActionResult Answer(RoomResult result) => result.Outcome switch

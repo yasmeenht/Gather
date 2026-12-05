@@ -32,6 +32,21 @@
         async save(room) {
             return room;
         },
+        // The room's top 3 from recommendations rows (GET reads them; POST finds them once everyone has submitted).
+        async recommendations(room, generate = false) {
+            const url = '/api/rooms/' + encodeURIComponent(room.id) + '/recommendations';
+            let payload;
+            if (generate) payload = await window.gatherPost(url, {});
+            else {
+                const response = await fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+                if (!response.ok) throw Error('Request failed (' + response.status + ')');
+                payload = await response.json();
+            }
+            room.recommendations = payload.items || [];
+            room.recommendationMessage = payload.message || '';
+            room.candidateCount = payload.candidates;
+            return room.recommendations;
+        },
         async change(id, mutate) {
             const room = currentRoom?.id === id ? currentRoom : (await this.load()).rooms.find(room => room.id === id);
             if (!room) throw Error('Room not found');
@@ -102,15 +117,11 @@
     }
     async function initializePage() {
         try {
-            ([data, catalog] = await Promise.all([
-                repository.load(),
-                repository.json('../../recommendations.json')
-            ]));
+            data = await repository.load();
             projectData = data;
             people = data.people;
             gatherTypes = data.types;
             rooms = data.rooms;
-            recommendationGroups = catalog.groups;
             currentRoom = requestedId
                 ? rooms.find((room) => room.id === requestedId)
                 : rooms.find(
@@ -120,6 +131,7 @@
                   ) || rooms[0];
             await loadNavbar();
             if (!currentRoom) throw Error('Gather not found');
+            if (currentRoom.stage !== 'setup' && currentRoom.stage !== 'prefs') await repository.recommendations(currentRoom);
 
             configurePageHelpers();
             configureIconPaths();
@@ -257,8 +269,8 @@
             ['4', 'free on Friday'],
             [facts.budget, 'JD common budget'],
             [facts.wish, 'a group wish'],
-            ['12', 'places still possible'],
-            ['3', 'best matches']
+            [String(room2.candidateCount ?? getRoomRecommendations(room2).length), 'places still possible'],
+            [String(getRoomRecommendations(room2).length), 'best matches']
         ];
         return `<div class="comb"><a class="chip" href="#/room/${room2.id}" style="position:absolute;left:24px;top:22px;background:#ffffff1f;color:#fff;z-index:9">${icon('back')}Room</a>
    <div class="core">${roomMembers.map((member, index) => `<div class="pc" style="--sx:${pos[index][0]}px;--sy:${pos[index][1]}px;--sr:${pos[index][2]}deg" data-pc>${renderAvatar(member, 'sm')}<div><b>${member.name.split(' ')[0]}</b><small>${member.prefs ? 'Submitted ✓' : 'Waiting'}</small></div></div>`).join('')}
@@ -271,12 +283,11 @@
 
     function initializeCombinationProgressAnimation(id = 'r1') {
         const room2 = findRoom(id);
-        if (['setup', 'prefs'].includes(room2.stage)) room2.stage = 'recs';
         const animationTimers = [];
         const scheduleAnimationStep = (durationMs, onAnimationStep) => animationTimers.push(setTimeout(onAnimationStep, durationMs));
         registerCleanup(() => animationTimers.forEach(clearTimeout));
         const facts = combineFacts(room2);
-        const progressValues = [facts.people, '4', facts.budget, facts.wish, '12', '3'],
+        const progressValues = [facts.people, '4', facts.budget, facts.wish, String(room2.candidateCount ?? getRoomRecommendations(room2).length), String(getRoomRecommendations(room2).length)],
             progressLabels = [
                 'Combining ' + facts.people + ' people',
                 'Free on Friday',
@@ -345,9 +356,9 @@
 ['pin', firstItem.area],
 ['clock', firstItem.hours],
 ['wallet', firstItem.price],
-['compass', room2.type === 'tourism' ? firstItem.dist : firstItem.dist + ' away'],
-['star', firstItem.rating + ' (' + firstItem.reviews + ')']
-]
+['compass', room2.type === 'tourism' || !/\d/.test(firstItem.dist) ? firstItem.dist : firstItem.dist + ' away'],
+['star', firstItem.rating == null ? null : firstItem.rating + ' (' + firstItem.reviews + ')']
+].filter((value) => value[1])
     .map((value) => `<span class="st">${icon(value[0])}${escapeHtml(value[1])}</span>`)
     .join(
     ''
@@ -456,7 +467,7 @@ labels: [
                          )
                                      .join('')
            }</div>
-      <div class="bd" style="padding-top:34px"><h3 style="font-size:1.7rem">${escapeHtml(item.name)}</h3><div class="sm mut mt8">${icon('pin')} ${escapeHtml(item.area)} · ★ ${item.rating} · ${escapeHtml(item.price)}</div>
+      <div class="bd" style="padding-top:34px"><h3 style="font-size:1.7rem">${escapeHtml(item.name)}</h3><div class="sm mut mt8">${icon('pin')} ${escapeHtml(item.area)}${item.rating == null ? '' : ' · ★ ' + item.rating} · ${escapeHtml(item.price)}</div>
        <ul class="why mt16" style="padding:0;font-size:14px">${item.why
                                      .slice(0, 2)
                                      .map((width) => `<li>${escapeHtml(width)}</li>`)
@@ -1026,7 +1037,9 @@ labels: [
             return [members.length + ' people', 'Up to ' + caption + ' JD', ...wishes.slice(0, 3)];
         };
 
-        getRoomRecommendations = (room2) => window.GatherPlanContext.recommendations(room2, recommendationGroups);
+        // Saved rows from the server; an item without a photo uses its room type's photo.
+        getRoomRecommendations = (room2) =>
+            (room2.recommendations || []).map((item) => ({ ...item, ph: item.ph || getRoomType(room2)?.ph }));
 
         stageIndex = (key) => projectData.stages.findIndex((stage) => stage.k === key);
     }
@@ -1128,15 +1141,21 @@ labels: [
 
         renderPage = renderCurrentPlanningPage;
 
+        // Everyone submitted: the server finds and saves the top 3 (or returns the saved ones) before the animation.
         if (
             pageMode === 'combine' &&
             getJoinedMembers(currentRoom).every((member) => member.prefs) &&
-            ['setup', 'prefs'].includes(currentRoom.stage)
+            ['setup', 'prefs', 'recs'].includes(currentRoom.stage)
         ) {
-            currentRoom = await repository.change(currentRoom.id, (room2) => {
-                room2.stage = 'recs';
-            });
-            rooms = rooms.map((room2) => (room2.id === currentRoom.id ? currentRoom : room2));
+            try {
+                await repository.recommendations(currentRoom, true);
+                if (currentRoom.type !== 'other') currentRoom.stage = 'recs';
+            } catch (error) {
+                content.innerHTML =
+                    '<div class="page wrap"><h2>We couldn’t find your top 3</h2><p class="mt16" role="alert">' + escapeHtml(error.message) +
+                    '</p><a class="btn mt24" href="' + destination('#/room/' + currentRoom.id) + '">Back to room</a></div>';
+                return;
+            }
         }
 
         content.addEventListener('click', (event) => {
@@ -1181,8 +1200,9 @@ labels: [
             updatePlanningControls();
             return;
         }
-        if (['recs','vote','combine'].includes(pageMode) && !matching.length || pageMode === 'recs' && matching.length < 3) {
-            content.innerHTML = window.GatherProviderUI.matchingFallback(currentRoom,matching);
+        const waiting = pageMode === 'combine' && getJoinedMembers(currentRoom).some((member) => !member.prefs);
+        if (!waiting && (['recs','vote','combine'].includes(pageMode) && !matching.length || pageMode === 'recs' && matching.length < 3)) {
+            content.innerHTML = window.GatherProviderUI.matchingFallback(currentRoom,matching,currentRoom.recommendationMessage);
             initializePlanningMarkup(); return;
         }
         window.GatherPlanContext.set(currentRoom, matching[currentRoom.winner ?? 0], matching);

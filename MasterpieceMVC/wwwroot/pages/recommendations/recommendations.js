@@ -15,11 +15,37 @@
             if (!response.ok) throw Error('Request failed (' + response.status + ')');
             return response.json();
         },
+        // Rooms, members and who has submitted come from the server (no other member's own answers).
         async load() {
-            return store.merge(await this.json('../../rooms.json'));
+            const response = await fetch('/api/rooms', {
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            if (response.status === 401) {
+                location.assign('/pages/login/login.html?returnUrl=' + encodeURIComponent(location.pathname + location.search));
+                return new Promise(() => {});
+            }
+            if (!response.ok) throw Error('Request failed (' + response.status + ')');
+            const data = await response.json();
+            if (!Array.isArray(data.rooms) || !data.people || !data.types || !data.stages) throw Error('Invalid rooms data');
+            return data;
         },
         async save(room) {
             return store.update(room);
+        },
+        // The room's top 3 from recommendations rows (GET reads them; POST finds them once everyone has submitted).
+        async recommendations(room, generate = false) {
+            const url = '/api/rooms/' + encodeURIComponent(room.id) + '/recommendations';
+            let payload;
+            if (generate) payload = await window.gatherPost(url, {});
+            else {
+                const response = await fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+                if (!response.ok) throw Error('Request failed (' + response.status + ')');
+                payload = await response.json();
+            }
+            room.recommendations = payload.items || [];
+            room.recommendationMessage = payload.message || '';
+            room.candidateCount = payload.candidates;
+            return room.recommendations;
         },
         async change(id, mutate) {
             const room = currentRoom?.id === id ? currentRoom : (await this.load()).rooms.find(room => room.id === id);
@@ -91,15 +117,11 @@
     }
     async function initializePage() {
         try {
-            ([data, catalog] = await Promise.all([
-                repository.load(),
-                repository.json('../../recommendations.json')
-            ]));
+            data = await repository.load();
             projectData = data;
             people = data.people;
             gatherTypes = data.types;
             rooms = data.rooms;
-            recommendationGroups = catalog.groups;
             currentRoom = requestedId
                 ? rooms.find((room) => room.id === requestedId)
                 : rooms.find(
@@ -109,6 +131,7 @@
                   ) || rooms[0];
             await loadNavbar();
             if (!currentRoom) throw Error('Gather not found');
+            if (currentRoom.stage !== 'setup' && currentRoom.stage !== 'prefs') await repository.recommendations(currentRoom);
 
             configurePageHelpers();
             configureIconPaths();
@@ -322,9 +345,9 @@
 ['pin', firstItem.area],
 ['clock', firstItem.hours],
 ['wallet', firstItem.price],
-['compass', room2.type === 'tourism' ? firstItem.dist : firstItem.dist + ' away'],
-['star', firstItem.rating + ' (' + firstItem.reviews + ')']
-]
+['compass', room2.type === 'tourism' || !/\d/.test(firstItem.dist) ? firstItem.dist : firstItem.dist + ' away'],
+['star', firstItem.rating == null ? null : firstItem.rating + ' (' + firstItem.reviews + ')']
+].filter((value) => value[1])
     .map((value) => `<span class="st">${icon(value[0])}${escapeHtml(value[1])}</span>`)
     .join(
     ''
@@ -433,7 +456,7 @@ labels: [
                          )
                                      .join('')
            }</div>
-      <div class="bd" style="padding-top:34px"><h3 style="font-size:1.7rem">${escapeHtml(item.name)}</h3>${window.GatherProviderUI.detailsButton(item)}<div class="sm mut mt8">${icon('pin')} ${escapeHtml(item.area)} · ★ ${item.rating} · ${escapeHtml(item.price)}</div>
+      <div class="bd" style="padding-top:34px"><h3 style="font-size:1.7rem">${escapeHtml(item.name)}</h3>${window.GatherProviderUI.detailsButton(item)}<div class="sm mut mt8">${icon('pin')} ${escapeHtml(item.area)}${item.rating == null ? '' : ' · ★ ' + item.rating} · ${escapeHtml(item.price)}</div>
        <ul class="why mt16" style="padding:0;font-size:14px">${item.why
                                      .slice(0, 2)
                                      .map((width) => `<li>${escapeHtml(width)}</li>`)
@@ -1005,7 +1028,9 @@ labels: [
             return [members.length + ' people', 'Up to ' + caption + ' JD', ...wishes.slice(0, 3)];
         };
 
-        getRoomRecommendations = (room2) => window.GatherPlanContext.recommendations(room2, recommendationGroups);
+        // Saved rows from the server; an item without a photo uses its room type's photo.
+        getRoomRecommendations = (room2) =>
+            (room2.recommendations || []).map((item) => ({ ...item, ph: item.ph || getRoomType(room2)?.ph }));
 
         stageIndex = (key) => projectData.stages.findIndex((stage) => stage.k === key);
     }
@@ -1164,7 +1189,7 @@ labels: [
             return;
         }
         if (['recs','vote','combine'].includes(pageMode) && !matching.length || pageMode === 'recs' && matching.length < 3) {
-            content.innerHTML = window.GatherProviderUI.matchingFallback(currentRoom,matching);
+            content.innerHTML = window.GatherProviderUI.matchingFallback(currentRoom,matching,currentRoom.recommendationMessage);
             initializePlanningMarkup(); return;
         }
         window.GatherPlanContext.set(currentRoom, matching[currentRoom.winner ?? 0], matching);
