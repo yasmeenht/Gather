@@ -106,7 +106,27 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env)
     }
 
     // Exercise 5 (written by the project owner).
-    public Task<RoomAccessDto?> FindForMemberAsync(int roomId, int userId) => throw new NotImplementedException();
+
+    public async Task<RoomAccessDto?> FindForMemberAsync(int roomId, int userId)
+    {
+        return await db.Rooms
+            .AsNoTracking()
+            // This room AND I have a joined/invited row in it — one check, one query.
+            .Where(r => r.Id == roomId
+                     && r.RoomMembers.Any(m => m.UserId == userId
+                                            && VisibleStatuses.Contains(m.Status)))
+            .Select(r => new RoomAccessDto(
+                r.Id,
+                r.Name,
+                r.Stage,
+                // IsManager: is my row the manager row?
+                r.RoomMembers.Any(m => m.UserId == userId && m.Role == "manager"),
+                // MyStatus: the status of my row ("joined" or "invited")
+                r.RoomMembers.Where(m => m.UserId == userId)
+                             .Select(m => m.Status)
+                             .First()))
+            .FirstOrDefaultAsync();
+    }
 
     private static DateTime ToAmman(DateTime utc) =>
         TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Amman);

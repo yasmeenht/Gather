@@ -2,6 +2,7 @@ using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Models.ViewModels.Rooms;
 using MasterpieceMVC.Services.Accounts;
+using MasterpieceMVC.Services.Rooms;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -14,9 +15,11 @@ namespace MasterpieceMVC.Controllers;
 public class RoomsController : Controller
 {
     private readonly GatherDbContext _db;
-    public RoomsController(GatherDbContext db)
+    private readonly RoomQueryService _roomQueryService;
+    public RoomsController(GatherDbContext db, RoomQueryService roomQueryService)
     {
-        _db = db;   
+        _db = db;
+        _roomQueryService = roomQueryService;
     }
     [HttpGet("/pages/rooms/rooms.html")]
     public IActionResult Index() => View();
@@ -123,8 +126,26 @@ public class RoomsController : Controller
     }
 
     [HttpGet("/pages/room/room.html")]
-    public IActionResult Details() => View();
+    public async Task<IActionResult> Details(int? room, string? join)
+    {
+        if (!string.IsNullOrEmpty(join)) return View();
+
+        if (room is null) return RedirectToAction(nameof(Index));
+
+        var access = await _roomQueryService.FindForMemberAsync(room.Value, User.UserId());
+        if (access is null) return NotFound();
+
+        return View();
+    }
 
     [HttpGet("/pages/invite/invite.html")]
-    public IActionResult Invite() => View();
+    public async Task<IActionResult> Invite(int room)
+    {
+        var access = await _roomQueryService.FindForMemberAsync(room, User.UserId());
+        if (access != null && access.MyStatus == "joined")
+        {
+            return View();
+        }
+        return NotFound();
+    }
 }
