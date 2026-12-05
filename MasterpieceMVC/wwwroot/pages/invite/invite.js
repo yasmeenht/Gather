@@ -24,7 +24,7 @@
             return roomsData;
         },
 
-        // Contacts: joined members of my other rooms (replaces users.json).
+        // Contacts: joined members of my other rooms, from the server.
         async loadContacts(id) {
             const contactsData = await this.getJSON(`/api/rooms/${encodeURIComponent(id)}/contacts`);
             if (!Array.isArray(contactsData)) throw new Error('Invalid contacts data');
