@@ -97,9 +97,14 @@
     }
     // A new account: one sentence and the way to start, in place of the room cards.
     function renderEmptyState() {
-        text('.dashboardWelcomeDescription', 'No rooms yet.');
-        text('.dashboardWaitingBadge', '0 waiting');
-        yourTurn.innerHTML = '<div class="card"><p>You don’t have any Gathers yet. Start one and invite your people.</p><a class="btn mt16" href="/pages/create/create.html">New Gather</a></div>';
+        text('.dashboardWelcomeDescription', 'Your first plan starts with one room.');
+        document.querySelector('.dashboardWaitingBadge').style.display = 'none';
+        yourTurn.innerHTML = gatherEmptyState({
+            note: 'your first plan starts here',
+            title: 'No Gathers yet',
+            text: 'Pick what you’re planning, invite your people, and Gather turns everyone’s answers into one plan.',
+            action: { label: 'Start a Gather →', href: '/pages/create/create.html' }
+        });
         document.querySelector('#dashboardInProgressSection').hidden = true;
     }
     function renderRooms() {
@@ -108,6 +113,7 @@
         text('.dashboardWelcomeDescription', `${needsYou.length} room${needsYou.length === 1 ? ' needs' : 's need'} something from you.`);
         text('.dashboardWaitingBadge', `${needsYou.length} waiting`);
         yourTurn.replaceChildren(...needsYou.map(roomCard));
+        document.querySelector('.dashboardWaitingBadge').style.display = '';
         if (!needsYou.length) yourTurn.textContent = 'All caught up.';
         const rest = data.rooms.filter(room => !needsYou.includes(room));
         const section = document.querySelector('#dashboardInProgressSection');
@@ -118,7 +124,12 @@
         upcoming.innerHTML = upcomingTemplate;
         const room = data.rooms.find(room => room.stage === 'final');
         upcoming.classList.remove('rv', 'z', 'vis', 'dashboardReveal', 'dashboardRevealZoom');
-        if (!room) { upcoming.textContent = 'No upcoming plans yet.'; return; }
+        upcoming.classList.toggle('ticketcard', !!room);
+        if (!room) {
+            upcoming.innerHTML = gatherEmptyState({ compact: true, icon: 'calendar', tone: 'mint',
+                title: 'Nothing locked in yet', text: 'When a room picks its final plan, it shows up here.' });
+            return;
+        }
         const plan = room.finalPlan || {};
         text('#upcomingDate', room.date || 'Date to be confirmed');
         text('#upcomingTitle', plan.name || room.destination || room.name);
@@ -159,7 +170,12 @@
         const recent = completedArchiveItems();
         recent.sort((firstItem,secondItem) => dateOf(secondItem) - dateOf(firstItem));
         const gallery = document.querySelector('#dashboardRecentArchive');
-        if (!recent.length) { gallery.textContent = data ? 'No completed Gathers yet.' : 'Loading…'; return; }
+        if (!recent.length) {
+            if (!data) { gallery.textContent = 'Loading…'; return; }
+            gallery.innerHTML = gatherEmptyState({ compact: true, icon: 'camera', tone: 'but',
+                title: 'No memories yet', text: 'Finished Gathers and their photos land here.' });
+            return;
+        }
         gallery.replaceChildren(...recent.map((item,index) => {
             const card = document.createElement('a'); card.className = 'pol-card rv dashboardArchiveCard dashboardReveal';
             card.href = `../gallery/gallery.html?archive=${encodeURIComponent(item.id)}`;

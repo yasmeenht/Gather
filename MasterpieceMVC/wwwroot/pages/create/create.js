@@ -120,6 +120,11 @@
             document.querySelector('#cname')?.focus();
             return false;
         }
+        if (currentRoom === 3 && (!creationForm.startDate || creationForm.startDate < today)) {
+            error('The start date can’t be in the past.');
+            document.querySelector('#cfrom')?.focus();
+            return false;
+        }
         if (currentRoom === 3 && (!creationForm.startDate || !creationForm.endDate || creationForm.endDate < creationForm.startDate)) {
             error('Choose an end date on or after the start date.');
             document.querySelector('#cto')?.focus();
@@ -235,7 +240,7 @@
         const photos = ['terrace', 'friends2', 'platter', 'picnic', 'mezze', 'museum2', 'skyline'];
         let body;
         if (eventStep === 1) body = `<div class="cap">Step 1 of 3</div><h1 class="pfq">What are we celebrating?</h1><p class="pfsub">Give your event a name, then pick the occasion.</p>
-            <label class="field event-name-field"><span>Event name</span><input class="in" id="cname" required maxlength="100" value="${escapeHtml(form.name)}" placeholder="Something worth celebrating"></label>
+            <label class="field event-name-field"><span>Event name</span><input class="in" id="cname" autocomplete="off" required maxlength="100" value="${escapeHtml(form.name)}" placeholder="Something worth celebrating"></label>
             <div class="event-type-grid" role="group" aria-label="Event type">${types.map((type,index)=>`<button type="button" class="event-type-card ${form.occasion===type?'on':''}" data-act="eventtype" data-value="${type}" aria-pressed="${form.occasion===type}"><img src="../../assets/img/providers/${photos[index]}.jpg" alt=""><span class="event-type-check" aria-hidden="true">${icon('check')}</span><span>${type}</span></button>`).join('')}</div>`;
         if (eventStep === 2) body = `<div class="cap">Step 2 of 3</div><h1 class="pfq">When, and how much?</h1><p class="pfsub">A date to save and a total budget for the event managers to work with.</p>
             <div class="event-practical-grid"><section><label class="field event-date-field"><span>Event date</span><input class="in" id="cfrom" type="date" min="${today}" required value="${escapeHtml(form.startDate)}"></label>
@@ -262,8 +267,8 @@
         let body = '';
         if (count === 1)
             body = `<div class="cap">New Gather · 1 of 4</div><h1 class="pfq" style="font-size:clamp(2.6rem,6vw,5.6rem);margin:16px 0 12px">What are we planning?</h1><p class="sm" style="font-size:1.1rem;max-width:44ch">Give it a name your group will recognise in a notification.</p>
-    <div class="mt32" style="max-width:720px"><label class="field"><span>Gather name</span><input class="in big" id="cname" required maxlength="100" placeholder="Friday Dinner Club" value="${escapeHtml(creationForm.name)}" style="color:var(--ink);border-color:var(--ink)"></label>
-    <label class="field mt24"><span>A line about it <small class="mut">(optional)</small></span><input class="in" id="cnote" maxlength="240" placeholder="Somewhere we can actually hear each other" value="${escapeHtml(creationForm.note || '')}"></label>
+    <div class="mt32" style="max-width:720px"><label class="field"><span>Gather name</span><input class="in big" id="cname" autocomplete="off" required maxlength="100" placeholder="Friday Dinner Club" value="${escapeHtml(creationForm.name)}" style="color:var(--ink);border-color:var(--ink)"></label>
+    <label class="field mt24"><span>A line about it <small class="mut">(optional)</small></span><input class="in" id="cnote" autocomplete="off" maxlength="240" placeholder="Somewhere we can actually hear each other" value="${escapeHtml(creationForm.note || '')}"></label>
     <div class="field mt24"><span>Pick a cover colour</span><div class="covers">${coverChoices.map(key => `<button style="background:${key}" class="${creationForm.cover === key ? 'on' : ''}" data-act="ccover" data-k="${key}" aria-label="${coverColorNames[key]}" aria-pressed="${creationForm.cover === key}"></button>`).join('')}</div></div></div>`;
         if (count === 2)
             body = `<div class="cap">New Gather · 2 of 4</div><h1 class="pfq" style="font-size:clamp(2.6rem,6vw,5.6rem);margin:16px 0 28px">What kind of plan?</h1>
@@ -277,8 +282,8 @@
         if (count === 3)
             body = `<div class="cap">New Gather · 3 of 4</div><h1 class="pfq" style="font-size:clamp(2.6rem,6vw,5.6rem);margin:16px 0 28px">Where & when could this happen?</h1>
     <div class="grid g2" style="gap:24px;align-items:start"><div><label class="field"><span>City</span><select class="in" id="ccity">${['Amman', 'Irbid', 'Ajloun', 'Jerash', 'Aqaba', 'Madaba'].map(item => `<option ${item === creationForm.city ? 'selected' : ''}>${item}</option>`).join('')}</select></label>
-     <label class="field"><span>Area or neighbourhood <small class="mut">(optional)</small></span><input class="in" id="carea" maxlength="140" value="${escapeHtml(creationForm.area)}" placeholder="Rainbow Street, Jabal Amman…"></label>
-     <div class="field"><span>Possible dates</span><div class="dateInputs"><label class="field"><span>From</span><input class="in" type="date" id="cfrom" value="${escapeHtml(creationForm.startDate)}" required></label><label class="field"><span>To</span><input class="in" type="date" id="cto" value="${escapeHtml(creationForm.endDate)}" required></label></div></div></div>
+     <label class="field"><span>Area or neighbourhood <small class="mut">(optional)</small></span><input class="in" id="carea" autocomplete="off" maxlength="140" value="${escapeHtml(creationForm.area)}" placeholder="Rainbow Street, Jabal Amman…"></label>
+     <div class="field"><span>Possible dates</span><div class="dateInputs"><label class="field"><span>From</span><input class="in" type="date" id="cfrom" min="${today}" value="${escapeHtml(creationForm.startDate)}" required></label><label class="field"><span>To</span><input class="in" type="date" id="cto" value="${escapeHtml(creationForm.endDate)}" required></label></div></div></div>
      <div class="mapbox rv z" style="height:400px">${mapSvg({
     w: 700,
     h: 520,

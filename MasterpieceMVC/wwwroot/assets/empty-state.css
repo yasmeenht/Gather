@@ -1,0 +1,89 @@
+/* Empty states for the member pages (dashboard, rooms).
+   Same language as the gallery's dashed "add photos" card: a dashed rounded frame,
+   the four gather-type colours as tilted sticker tiles, a Caveat note and the display font. */
+.emptyState {
+    grid-column: 1 / -1;
+    box-sizing: border-box;
+    width: 100%;
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 36px;
+    padding: 40px 44px;
+    border: 3px dashed var(--line);
+    border-radius: 32px;
+    background: color-mix(in srgb, var(--white) 70%, transparent);
+    color: var(--ink);
+}
+
+.emptyStateStickers {
+    display: grid;
+    grid-template-columns: repeat(2, 64px);
+    gap: 12px;
+}
+
+.emptyStateSticker {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 20px;
+    color: var(--ink);
+    box-shadow: var(--sh);
+    rotate: var(--tilt, 0deg);
+    transition: rotate .4s var(--spring), translate .4s var(--spring);
+}
+
+.emptyState:hover .emptyStateSticker { rotate: 0deg; translate: 0 -3px; }
+.emptyStateSticker svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.emptyStateSticker.cob { background: var(--cob); color: var(--white); --tilt: -6deg; }
+.emptyStateSticker.mint { background: var(--mint); --tilt: 5deg; }
+.emptyStateSticker.but { background: var(--but); --tilt: 4deg; }
+.emptyStateSticker.coral { background: var(--coral); color: var(--white); --tilt: -5deg; }
+
+.emptyStateNote {
+    margin: 0;
+    font: 600 1.6rem/1 var(--hand);
+    color: var(--cob);
+    rotate: -2deg;
+    transform-origin: left;
+}
+
+.emptyStateTitle {
+    margin: 6px 0 0;
+    font: 800 clamp(1.7rem, 3vw, 2.3rem)/1.05 var(--disp);
+    letter-spacing: -.02em;
+}
+
+.emptyStateText {
+    margin: 10px 0 0;
+    max-width: 46ch;
+    color: var(--mut);
+    line-height: 1.5;
+}
+
+.emptyStateAction { margin-top: 22px; }
+
+/* The small version: one icon and one line, for sections that fill in later. */
+.emptyState.compact {
+    grid-template-columns: auto 1fr;
+    gap: 18px;
+    padding: 22px 26px;
+    border-radius: 26px;
+}
+
+.emptyState.compact .emptyStateStickers { grid-template-columns: 48px; }
+.emptyState.compact .emptyStateSticker { width: 48px; height: 48px; border-radius: 16px; }
+.emptyState.compact .emptyStateSticker svg { width: 22px; height: 22px; }
+.emptyState.compact .emptyStateTitle { margin: 0; font-size: 1.2rem; }
+.emptyState.compact .emptyStateText { margin-top: 4px; font-size: .95rem; }
+
+@media (max-width: 640px) {
+    .emptyState { grid-template-columns: 1fr; gap: 24px; padding: 30px 24px; }
+    .emptyState.compact { grid-template-columns: auto 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .emptyStateSticker { transition: none; }
+}

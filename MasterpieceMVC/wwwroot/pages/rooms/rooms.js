@@ -108,13 +108,15 @@
         const percentage=room=>({setup:8,prefs:30,recs:52,vote:72,final:92,done:100}[room.stage]);
         return `<div class="page"><div class="wide">
    <div class="row sp w g24" style="align-items:flex-end"><div><div class="cap" style="color:var(--cob)">Your rooms</div><h1 class="mt16" style="font-size:clamp(3rem,7vw,6rem)">Rooms</h1></div><a class="btn l" href="../create/create.html">${icon('plus')}Create a Gather</a></div>
-   <div class="filters mt32">${[['all','All'],['need','Needs you'],['plan','Planning'],['final','Locked in']].map(([key,l])=>`<button class="chip ${filterName===key?'on':''}" data-act="rfilter" data-k="${key}" aria-pressed="${filterName===key}">${l}</button>`).join('')}</div>
+   <div class="filters mt32"${rooms.length?'':' style="display:none"'}>${[['all','All'],['need','Needs you'],['plan','Planning'],['final','Locked in']].map(([key,l])=>`<button class="chip ${filterName===key?'on':''}" data-act="rfilter" data-k="${key}" aria-pressed="${filterName===key}">${l}</button>`).join('')}</div>
    <div class="grid mt24 roomsGrid" style="grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:26px">${list.map((room,index)=>{ const value=getRoomStatus(room),target=getRoomType(room); return `
     <a class="tilt rv" href="../room/room.html?id=${encodeURIComponent(room.id)}" style="--i:${index};--hr:${[-1.5,1.2][index%2]}deg;background:#fff;border-radius:32px;overflow:hidden;box-shadow:var(--sh);text-decoration:none;display:block">
      ${photo(target.ph,{cls:'zoom',w:700,style:'height:200px',inner:`<span class="chip sm ov" style="left:14px;top:14px;background:${target.color};color:#fff">${icon(target.ic)}${target.short}</span><span class="chip sm ov" style="right:14px;top:14px">${room.window.split(',')[0]}</span>`})}
      <div style="padding:20px 22px 22px"><h3 style="font-size:1.7rem">${escapeHtml(room.name)}</h3><p class="sm mut mt8">${icon('pin')} ${escapeHtml(room.area)}</p>
       <div class="row sp mt16"><span class="sm b roomStatus">${escapeHtml(value.text)}</span></div>${prog(percentage(room),'cob mt8')}
-      <div class="row sp mt16 roomFooter">${renderAvatarStack(getRoomMembers(room),'sm')}<span class="btn s ${value.cls==='a'?'y':value.cls==='b'?'':'m'}">${escapeHtml(value.cta)}</span></div></div></a>`}).join('')||(rooms.length?'<p class="roomsMessage" role="status">Nothing here.</p>':'<div class="card"><p>You don’t have any Gathers yet. Start one and invite your people.</p><a class="btn mt16" href="/pages/create/create.html">New Gather</a></div>')}</div>
+      <div class="row sp mt16 roomFooter">${renderAvatarStack(getRoomMembers(room),'sm')}<span class="btn s ${value.cls==='a'?'y':value.cls==='b'?'':'m'}">${escapeHtml(value.cta)}</span></div></div></a>`}).join('')||(rooms.length
+      ?gatherEmptyState({compact:true,icon:'calendar',tone:'mint',title:'Nothing here right now',text:'No room matches this filter. Try “All”.'})
+      :gatherEmptyState({note:'your first plan starts here',title:'No rooms yet',text:'A room is where your group answers a few questions and Gather finds the plan that fits everyone.',action:{label:'Start a Gather →',href:'/pages/create/create.html'}}))}</div>
   </div></div>`; }
     function configurePageHelpers() {
 /* ================= GATHER — core ================= */

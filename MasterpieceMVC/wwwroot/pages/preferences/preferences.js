@@ -376,7 +376,7 @@
             room2,
             preference
         );
-        if (count === 3 && room2.type === 'tourism') inner += `<label class="field mt24"><span class="row g8"><input type="checkbox" id="tourGuideChoice" ${preference.guide?'checked':''}> Include a local guide in the plan</span><small>Contact your guide after the group chooses a destination.</small></label>`;
+        if (count === 3 && room2.type === 'tourism') inner += `<label class="guideToggle mt24 ${preference.guide?'on':''}" for="tourGuideChoice"><span class="guideToggleIcon">${icon('flag')}</span><span class="guideToggleText"><b>Add a local guide</b><small>Someone who knows the place shows the group around. You’ll contact them after the group chooses a destination.</small></span><input type="checkbox" class="sw" role="switch" id="tourGuideChoice" ${preference.guide?'checked':''}></label>`;
         if (count === 3) inner = window.GatherProviderUI.preferenceTabs(room2, preference, inner);
         const last = count === 6;
         return `<div class="pf anim-in ${preference.pfDir === 'b' ? 'back' : ''} pxc" style="background:${backgroundColor};color:${foregroundColor};--bgf:${backgroundFill}" data-step="${count}">
@@ -1365,6 +1365,10 @@
         });
 
         document.addEventListener('input', (event) => {
+            if (event.target.id === 'tourGuideChoice') {
+                getCurrentPreferences().guide = event.target.checked;
+                event.target.closest('.guideToggle')?.classList.toggle('on', event.target.checked);
+            }
             if (content.contains(event.target)) {
                 saveDraft();
                 if (event.target.id === 'aitext') setTimeout(saveDraft, 450);

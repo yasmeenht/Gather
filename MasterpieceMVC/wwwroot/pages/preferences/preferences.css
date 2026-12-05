@@ -990,6 +990,44 @@ textarea.in {
     left: 25px;
 }
 
+/* The tourism "local guide" choice: a whole-row toggle card. */
+.guideToggle {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    max-width: 640px;
+    padding: 18px 22px;
+    border: 3px solid transparent;
+    border-radius: 26px;
+    background: #ffffffcc;
+    box-shadow: var(--sh);
+    cursor: pointer;
+    transition: border-color 0.25s, background 0.25s, translate 0.3s var(--spring);
+}
+.guideToggle:hover { translate: 0 -2px; }
+.guideToggle.on { border-color: var(--cob); background: var(--white); }
+.guideToggle:has(.sw:focus-visible) { outline: 3px solid var(--cob); outline-offset: 3px; }
+.guideToggleIcon {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    flex: none;
+    border-radius: 18px;
+    background: var(--but);
+    color: var(--ink);
+    rotate: -5deg;
+    transition: rotate 0.4s var(--spring), background 0.25s, color 0.25s;
+}
+.guideToggle.on .guideToggleIcon { background: var(--cob); color: var(--white); rotate: 0deg; }
+.guideToggleIcon .ic, .guideToggleIcon svg { width: 24px; height: 24px; }
+.guideToggleText { flex: 1; display: grid; gap: 4px; }
+.guideToggleText b { font: 800 1.15rem var(--disp); color: var(--ink); }
+.guideToggleText small { color: var(--mut); line-height: 1.45; }
+input.sw { appearance: none; margin: 0; cursor: pointer; }
+input.sw:checked { background: var(--cob); }
+input.sw:checked::after { left: 25px; }
+
 /* ---------- reveal / motion ---------- */
 .rv {
     opacity: 0;

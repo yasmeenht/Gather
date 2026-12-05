@@ -180,7 +180,7 @@
     // Destinations are places added by Gather, so they never need a subscription.
     function hasSubscription(id, workspace) {
         if (fromServer) return true;   // PartnerVisibility already checked the subscription on the server.
-        returnBoolean(samples.find(provider => provider.id === id)?.destination) || subscriptionState(workspace).status === 'active';
+        return Boolean(samples.find(provider => provider.id === id)?.destination) || subscriptionState(workspace).status === 'active';
     }
 
     function requestSubscription(id, planId, reference) {
