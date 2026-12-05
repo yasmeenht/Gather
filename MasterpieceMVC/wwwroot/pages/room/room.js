@@ -15,11 +15,11 @@
                 throw Error('Invalid rooms data');
             return data;
         },
-        // The safe preview behind a join link, or null when the code doesn't work.
+        // The safe preview behind a join link, or null when the code doesn't work (204).
         async preview(code) {
-            return this.getJSON('/api/rooms/invitation?code=' + encodeURIComponent(code), true);
+            return this.getJSON('/api/rooms/invitation?code=' + encodeURIComponent(code));
         },
-        async getJSON(url, missingIsNull = false) {
+        async getJSON(url) {
             // X-Requested-With makes the server answer 401 instead of redirecting to the login HTML.
             const response = await fetch(url, {
                 headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
@@ -28,7 +28,7 @@
                 location.assign('/pages/login/login.html?returnUrl=' + encodeURIComponent(location.pathname + location.search));
                 return new Promise(() => {});
             }
-            if (missingIsNull && response.status === 404) return null;
+            if (response.status === 204) return null;
             if (!response.ok) throw Error('Request failed (' + response.status + ')');
             return response.json();
         },
@@ -144,6 +144,12 @@
                     return;
                 }
                 currentRoom = mine || (preview && roomFromPreview(preview));
+                if (!currentRoom) {
+                    await loadNavbar();
+                    content.innerHTML =
+                        '<div class="page wrap"><h2>This link is no longer valid</h2><p class="mt16 mut">The room manager may have made a new invite link. Ask them to send it again.</p><a class="btn mt24" href="../rooms/rooms.html">Rooms</a></div>';
+                    return;
+                }
             } else {
                 currentRoom = requestedId ? rooms.find((room) => room.id === requestedId) : rooms[0];
             }
@@ -715,7 +721,7 @@
                 button.disabled = true;
                 try {
                     // The date and time are Amman time; the server stores UTC.
-                    await repository.post(currentRoom.id, 'meeting', { at: dateISO + 'T' + time24, link: link.href });
+                    await repository.post(currentRoom.id, 'meeting', { at: dateISO + 'T' + time24, link: link.href, version: currentRoom.version });
                     await reloadRooms();
                     closeModal();
                     renderPage();

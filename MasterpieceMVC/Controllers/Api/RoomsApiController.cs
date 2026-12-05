@@ -18,12 +18,15 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService)
     public Task<RoomsPayloadDto> Get(CancellationToken cancellationToken) =>
         rooms.GetForUserAsync(User.UserId(), User.FullName(), cancellationToken);
 
-    /// <summary>What the join link shows before joining. No emails, no user ids.</summary>
+    /// <summary>
+    /// What the join link shows before joining. No emails, no user ids.
+    /// 204 when the code matches no room (an old link is expected, not an error).
+    /// </summary>
     [HttpGet("invitation")]
     public async Task<ActionResult<InvitationPreviewDto>> Invitation([FromQuery] string? code, CancellationToken cancellationToken) =>
         await rooms.GetInvitationPreviewAsync(code ?? "", cancellationToken) is { } preview
             ? preview
-            : Problem(statusCode: StatusCodes.Status404NotFound, detail: "This invite link doesn’t work any more. Ask the manager for a new one.");
+            : NoContent();
 
     /// <summary>Joined members of my other rooms, for the Invite page.</summary>
     [HttpGet("{id:int}/contacts")]
@@ -74,8 +77,8 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService)
         Answer(await roomService.SetMeetingAsync(id, User.UserId(), request));
 
     [HttpPost("{id:int}/meeting/clear")]
-    public async Task<IActionResult> ClearMeeting(int id) =>
-        Answer(await roomService.ClearMeetingAsync(id, User.UserId()));
+    public async Task<IActionResult> ClearMeeting(int id, RoomVersionRequest? request) =>
+        Answer(await roomService.ClearMeetingAsync(id, User.UserId(), request?.Version));
 
     /// <summary>204 when it worked; otherwise a problem answer whose detail the page shows.</summary>
     private IActionResult Answer(RoomResult result) => result.Outcome switch

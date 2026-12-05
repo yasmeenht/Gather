@@ -27,7 +27,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env)
                 r.Id, r.Name, r.GatherType,
                 r.City != null ? r.City.Name : null,
                 r.Region, r.Area, r.Note, r.CoverColor, r.Stage, r.Moderation,
-                r.StartDate, r.EndDate, r.CreatedAt, r.MeetingAt, r.MeetingLink,
+                r.StartDate, r.EndDate, r.CreatedAt, r.MeetingAt, r.MeetingLink, r.RowVersion,
                 // The join code never leaves the database for anyone but the manager.
                 r.RoomMembers.Any(m => m.UserId == userId && m.Role == "manager") ? r.JoinCode : null,
                 r.RoomMembers
@@ -88,7 +88,8 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env)
                 Winner: null,
                 Meet: meet,
                 JoinCode: room.JoinCode,
-                AdminStatus: room.Moderation == "suspended" ? "Suspended" : null);
+                AdminStatus: room.Moderation == "suspended" ? "Suspended" : null,
+                Version: Convert.ToBase64String(room.RowVersion));
         }).ToList();
 
         var notificationDtos = notifications.Select(n =>
@@ -218,7 +219,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env)
     private sealed record RoomRow(
         int Id, string Name, string GatherType, string? City, string? Region, string? Area, string? Note,
         string CoverColor, string Stage, string Moderation, DateOnly StartDate, DateOnly EndDate,
-        DateTime CreatedAt, DateTime? MeetingAt, string? MeetingLink, string? JoinCode, List<MemberRow> Members);
+        DateTime CreatedAt, DateTime? MeetingAt, string? MeetingLink, byte[] RowVersion, string? JoinCode, List<MemberRow> Members);
 
     private sealed record MemberRow(int MemberId, int? UserId, string? FullName, string? Email, string Role, string Status);
 

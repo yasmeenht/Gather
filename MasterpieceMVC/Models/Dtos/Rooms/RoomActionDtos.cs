@@ -21,14 +21,19 @@ public record EditRoomRequest(
     [StringLength(240, ErrorMessage = "The note can be at most 240 characters.")]
     string? Note,
     [Required(ErrorMessage = "Start date is missing.")] DateOnly? StartDate,
-    [Required(ErrorMessage = "End date is missing.")] DateOnly? EndDate);
+    [Required(ErrorMessage = "End date is missing.")] DateOnly? EndDate,
+    string? Version = null);
 
 /// <summary>At is the meeting's date and time in Amman, for example 2026-12-20T20:30.</summary>
 public record MeetingRequest(
     [Required(ErrorMessage = "Choose a date and time.")] DateTime? At,
     [Required(ErrorMessage = "Enter a valid HTTPS link for your meeting.")]
     [StringLength(500, ErrorMessage = "That link is too long.")]
-    string Link);
+    string Link,
+    string? Version = null);
+
+/// <summary>Version is the room's version from /api/rooms; when sent, a newer room answers 409.</summary>
+public record RoomVersionRequest(string? Version = null);
 
 /// <summary>GET /api/rooms/invitation?code=: what someone with the join link may see before joining. No emails, no user ids.</summary>
 public record InvitationPreviewDto(

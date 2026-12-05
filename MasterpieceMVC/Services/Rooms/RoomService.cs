@@ -214,6 +214,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
     {
         var (room, fail) = await ManagedRoomAsync(roomId, userId);
         if (fail is not null) return fail;
+        if (ExpectVersion(room!, request.Version) is { } stale) return stale;
 
         var start = request.StartDate!.Value;
         var end = request.EndDate!.Value;
@@ -236,6 +237,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
     {
         var (room, fail) = await ManagedRoomAsync(roomId, userId);
         if (fail is not null) return fail;
+        if (ExpectVersion(room!, request.Version) is { } stale) return stale;
 
         if (!Uri.TryCreate(request.Link.Trim(), UriKind.Absolute, out var link) || link.Scheme != Uri.UriSchemeHttps)
             return RoomResult.Invalid("Enter a valid HTTPS link for your meeting.");
@@ -250,10 +252,11 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         return await SaveAsync();
     }
 
-    public async Task<RoomResult> ClearMeetingAsync(int roomId, int userId)
+    public async Task<RoomResult> ClearMeetingAsync(int roomId, int userId, string? version = null)
     {
         var (room, fail) = await ManagedRoomAsync(roomId, userId);
         if (fail is not null) return fail;
+        if (ExpectVersion(room!, version) is { } stale) return stale;
         // CK_rooms_meeting: all three together, or none.
         room!.MeetingAt = null;
         room.MeetingLink = null;
@@ -273,6 +276,21 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         var room = await db.Rooms.FirstAsync(r => r.Id == roomId);
         if (room.Moderation != "active") return (null, RoomResult.Invalid(SuspendedMessage));
         return (room, null);
+    }
+
+    /// <summary>
+    /// Save only if the room is still the version the page loaded: EF adds "WHERE row_version = @old"
+    /// to the UPDATE, and a changed room ends in DbUpdateConcurrencyException (409).
+    /// </summary>
+    private RoomResult? ExpectVersion(Room room, string? version)
+    {
+        if (string.IsNullOrEmpty(version)) return null;
+        byte[] loaded;
+        try { loaded = Convert.FromBase64String(version); }
+        catch (FormatException) { return RoomResult.Conflict(ChangedMessage); }
+        if (!loaded.AsSpan().SequenceEqual(room.RowVersion)) return RoomResult.Conflict(ChangedMessage);
+        db.Entry(room).Property(r => r.RowVersion).OriginalValue = loaded;
+        return null;
     }
 
     private static RoomResult? CanEnter(Room room)

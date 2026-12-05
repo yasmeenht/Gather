@@ -51,7 +51,9 @@ public record RoomDto(
     // Only for the room's manager.
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? JoinCode,
     // "Suspended" when an admin suspended the room.
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? AdminStatus);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? AdminStatus,
+    // The room's RowVersion as loaded; edit and meeting send it back so a stale tab gets 409.
+    string Version);
 
 public record NotificationDto(string Title, string Detail, string? PersonId, string? RoomId);
 
