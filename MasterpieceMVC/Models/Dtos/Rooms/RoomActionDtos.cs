@@ -35,6 +35,9 @@ public record MeetingRequest(
 /// <summary>Version is the room's version from /api/rooms; when sent, a newer room answers 409.</summary>
 public record RoomVersionRequest(string? Version = null);
 
+/// <summary>Date and time are required for plans without a session. RecommendationId breaks an equal-score revote tie.</summary>
+public record LockPlanRequest(int? RecommendationId, DateOnly? Date, TimeOnly? Time);
+
 /// <summary>GET /api/rooms/invitation?code=: what someone with the join link may see before joining. No emails, no user ids.</summary>
 public record InvitationPreviewDto(
     string Id,

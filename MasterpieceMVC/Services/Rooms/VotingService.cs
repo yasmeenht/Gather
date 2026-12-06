@@ -321,6 +321,10 @@ public class VotingService(GatherDbContext db)
             if (latest is null || latest.Status is not ("open" or "tied"))
                 return RoomResult.Invalid("Only an open or tied vote can be restarted.");
 
+            // A final-plan lock may have finished while this request waited for the round.
+            if (!await db.Rooms.AnyAsync(r => r.Id == roomId && r.Stage == "vote", cancellationToken))
+                return RoomResult.Invalid(NotVotingMessage);
+
             // Close the old round first (its own save), so the one-open-round index never sees two.
             latest.Status = "reset";
             latest.ClosedAt = DateTime.UtcNow;
@@ -369,7 +373,7 @@ public class VotingService(GatherDbContext db)
         db.VoteRounds.AnyAsync(r => r.RoomId == roomId && r.RoundNo == roundNo - 1 && r.Status == "tied", cancellationToken);
 
     // The latest round, locked until commit (tracked, so its status can change).
-    private async Task<VoteRound?> LockLatestRoundAsync(int roomId, CancellationToken cancellationToken) =>
+    internal async Task<VoteRound?> LockLatestRoundAsync(int roomId, CancellationToken cancellationToken) =>
         (await db.VoteRounds
             .FromSql($"SELECT TOP (1) * FROM vote_rounds WITH (UPDLOCK, ROWLOCK) WHERE room_id = {roomId} ORDER BY round_no DESC")
             .ToListAsync(cancellationToken))

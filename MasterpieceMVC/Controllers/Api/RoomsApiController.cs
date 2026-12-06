@@ -14,7 +14,7 @@ namespace MasterpieceMVC.Controllers.Api;
 [Route("api/rooms")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class RoomsApiController(RoomQueryService rooms, RoomService roomService, PreferenceService preferences,
-    RecommendationService recommendations, VotingService voting) : ControllerBase
+    RecommendationService recommendations, VotingService voting, FinalPlanService finalPlans) : ControllerBase
 {
     /// <summary>The signed-in user's rooms (joined or invited), people and latest notifications.</summary>
     [HttpGet]
@@ -137,6 +137,10 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService,
     [HttpPost("{id:int}/voting/reset")]
     public async Task<IActionResult> ResetVoting(int id, CancellationToken cancellationToken) =>
         Answer(await voting.ResetAsync(id, User.UserId(), cancellationToken));
+
+    [HttpPost("{id:int}/final/lock")]
+    public async Task<IActionResult> LockPlan(int id, LockPlanRequest request, CancellationToken cancellationToken) =>
+        Answer(await finalPlans.LockAsync(id, User.UserId(), request, cancellationToken));
 
     /// <summary>204 when it worked; otherwise a problem answer whose detail the page shows.</summary>
     private IActionResult Answer(RoomResult result) => result.Outcome switch
