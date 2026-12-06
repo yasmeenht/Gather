@@ -381,7 +381,7 @@ labels: [
 ]
 })}<div class="hud" style="left:16px;top:16px">${sticker(icon('pin') + ' Where they are', '', 'background:#fff;color:var(--ink)')}</div></div></div>
 
-   <div class="card ink mt48 rv" style="padding:36px"><div class="row sp w g24"><div><h2 style="font-size:2.4rem">${room2.recommendations?.[0]?.offer ? 'Which offer feels right?' : 'Happy with these three?'}</h2><p class="mt8" style="opacity:.8">${isRoomManager(room2) ? 'Send them to the group. Everyone gets one vote, results stay sealed until the last one lands.' : 'The host will open voting once they’re happy with the shortlist.'}</p></div><div class="row g16 w"><button class="btn y l" data-act="openvote" data-r="${room2.id}">Start voting ${icon('arrow')}</button></div></div></div>
+   <div class="card ink mt48 rv" style="padding:36px"><div class="row sp w g24"><div><h2 style="font-size:2.4rem">${room2.recommendations?.[0]?.offer ? 'Which offer feels right?' : 'Happy with these three?'}</h2><p class="mt8" style="opacity:.8">${isRoomManager(room2) ? 'Send them to the group. Everyone gets one vote, results stay sealed until the last one lands.' : 'The host will open voting once they’re happy with the shortlist.'}</p></div><div class="row g16 w">${isRoomManager(room2) && !room2.recommendations?.[0]?.offer ? `<button class="btn w l" data-act="findnew">Find new matches</button>` : ''}<button class="btn y l" data-act="openvote" data-r="${room2.id}">Start voting ${icon('arrow')}</button></div></div></div>
   </div></div>`;
     }
 
@@ -701,6 +701,25 @@ labels: [
             else {
                 console.error(error);
                 showToast('Changes could not be saved');
+            }
+        } finally {
+            busy = false;
+        }
+    }
+
+    // The manager scores the options again (for example after someone changed their wishes).
+    // The server allows it only before voting starts; then the page reloads to show the new top 3.
+    async function findNewMatches() {
+        if (busy) return;
+        busy = true;
+        try {
+            await window.gatherPost('/api/rooms/' + encodeURIComponent(currentRoom.id) + '/recommendations', { regenerate: true });
+            location.reload();
+        } catch (error) {
+            if (error instanceof window.GatherApiError) showToast(error.message);
+            else {
+                console.error(error);
+                showToast('New matches could not be found');
             }
         } finally {
             busy = false;
@@ -1093,6 +1112,7 @@ labels: [
         };
 
         actionHandlers.openvote = openGroupVoting2;
+        actionHandlers.findnew = findNewMatches;
 
         actionHandlers.castvote = castMemberVote2;
 
@@ -1229,6 +1249,8 @@ labels: [
         if (pageMode === 'recs') {
             const voteButton = content.querySelector('[data-act=openvote]');
             if (voteButton) voteButton.disabled = !isRoomManager(currentRoom) || ['vote', 'final', 'done'].includes(currentRoom.stage);
+            const findButton = content.querySelector('[data-act=findnew]');
+            if (findButton) findButton.disabled = ['vote', 'final', 'done'].includes(currentRoom.stage);
         }
         if (pageMode === 'final' && currentRoom.stage === 'done') {
             const button = content.querySelector('[data-act=complete]');
