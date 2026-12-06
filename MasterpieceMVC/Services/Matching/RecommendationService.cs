@@ -208,17 +208,18 @@ public class RecommendationService(GatherDbContext db, CandidateService candidat
         return new RecommendationsPayloadDto(items, message, candidateCount);
     }
 
-    /// <summary>Why there are fewer than three: what the hard filters were.</summary>
+    /// <summary>Why there are fewer than three: what removes a place (CandidateService).</summary>
     private static string FewMessage(CandidateSet set, int count)
     {
         if (count == 0) return set.EmptyReason ?? "Nothing fits everyone yet.";
-        var budget = Money(set.Group.Facts.LowestBudget);
+        var cap = Money(set.Group.Facts.LowestBudget * CandidateService.BudgetCap);
         var only = count == 1 ? "Only 1" : $"Only {count}";
+        var diet = set.Group.DietNeeds.Count == 0 ? "" : ", covers everyone's diet";
         return set.Group.GatherType switch
         {
-            "restaurant" => $"{only} restaurant{(count == 1 ? "" : "s")} fit{(count == 1 ? "s" : "")} everyone's budget of {budget} JD.",
-            "activity" => $"{only} {(count == 1 ? "activity has" : "activities have")} an open session for your dates, your group of {set.Group.GroupSize} and everyone's budget of {budget} JD.",
-            _ => $"{only} destination{(count == 1 ? "" : "s")} {(set.Group.Region is null ? "" : "in your region ")}fit{(count == 1 ? "s" : "")} everyone's budget of {budget} JD."
+            "restaurant" => $"{only} restaurant{(count == 1 ? " is" : "s are")} open when everyone is free{diet} and under {cap} JD per person.",
+            "activity" => $"{only} {(count == 1 ? "activity has" : "activities have")} an open session for your dates and your group of {set.Group.GroupSize}{diet}, under {cap} JD.",
+            _ => $"{only} destination{(count == 1 ? "" : "s")} {(set.Group.Region is null ? "" : "in your region ")}under {cap} JD."
         };
     }
 

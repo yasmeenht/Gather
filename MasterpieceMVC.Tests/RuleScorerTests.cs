@@ -2,12 +2,12 @@ using MasterpieceMVC.Services.Matching;
 
 namespace MasterpieceMVC.Tests;
 
-/// <summary>Exercise 7: a perfect candidate scores 100, and each check costs exactly its points.</summary>
+/// <summary>Exercise 7 with partial credit: each check earns points × fit (0 to 1).</summary>
 public class RuleScorerTests
 {
     private static readonly DateOnly Friday = new(2026, 12, 18);
 
-    // Two members, both free on Friday 18:00-23:00; they want Amman, music, outdoors, at most 20 JD.
+    // Two members, both free on Friday 18:00-23:00 / 17:00-22:00; Amman, music, outdoors, 20 JD each.
     private static GroupFacts Group() => new(
         StartDate: new DateOnly(2026, 12, 17),
         EndDate: new DateOnly(2026, 12, 19),
@@ -18,155 +18,205 @@ public class RuleScorerTests
             [new FreeSlot(Friday, 18, 23)],
             [new FreeSlot(Friday, 17, 22), new FreeSlot(Friday.AddDays(1), 10, 14)]
         ],
-        Interests: ["Music"],
-        Settings: ["Outdoor"]);
+        Members: [Wants(20, ["Music"], ["Outdoor"]), Wants(20, ["Music"], ["Outdoor"])]);
 
-    // Friday 19:00 for 2 hours, 15 JD, outdoors in Amman, tagged music: fits everything.
+    private static MemberWants Wants(decimal budget, string[] interests, string[] settings) => new(budget, interests, settings);
+
+    // Friday 19:00 for 2 hours, free, outdoors in Amman, tagged music: fits everything.
     private static CandidateFacts Perfect() => new(
         City: "Amman",
-        PricePerPerson: 15,
+        PricePerPerson: 0,
         Date: Friday,
         Start: new TimeOnly(19, 0),
         DurationMinutes: 120,
         Outdoor: true,
         Tags: ["Music", "Live"]);
 
+    private static ScoreResult Score(CandidateFacts candidate, GroupFacts? group = null) =>
+        RuleScorer.Score(group ?? Group(), candidate);
+
     [Fact]
-    public void PerfectCandidate_Scores100()
+    public void PerfectCandidate_Scores100_AndPartsAddUp()
     {
-        var result = RuleScorer.Score(Group(), Perfect());
+        var result = Score(Perfect());
 
         Assert.Equal(100, result.Score);
         Assert.Equal(3, result.Reasons.Count);
-        Assert.Equal(100, result.Parts.Values.Sum());
+        Assert.Equal(result.Score, result.Parts.Values.Sum());
+    }
+
+    // ---------- budget: partial credit ----------
+
+    [Fact]
+    public void Cheaper_BeatsPricier_BothInBudget()
+    {
+        var cheap = Score(Perfect() with { PricePerPerson = 5 });
+        var pricey = Score(Perfect() with { PricePerPerson = 18 });
+
+        Assert.True(cheap.Parts["budget"] > pricey.Parts["budget"]);
+        Assert.Equal("Within your budget", pricey.Reasons.First(r => r.Contains("budget")));
     }
 
     [Fact]
-    public void OutsideTheDates_Costs20()
+    public void ExactlyTheBudget_KeepsTheFloor()
     {
-        var candidate = Perfect() with { Date = new DateOnly(2026, 12, 25) };
-
-        var result = RuleScorer.Score(Group(), candidate);
-
-        // Both date and hours fail: a day outside the range is also a day nobody is free.
-        Assert.Equal(0, result.Parts["dates"]);
-        Assert.Equal("Outside your dates", result.Reasons[0]);
+        // 15 points × 0.4 = 6.
+        Assert.Equal(6, Score(Perfect() with { PricePerPerson = 20 }).Parts["budget"]);
     }
 
     [Fact]
-    public void NoDate_FailsDates()
+    public void OverBudget_StillScores_ButLessThanInBudget()
     {
-        var result = RuleScorer.Score(Group(), Perfect() with { Date = null });
+        var atBudget = Score(Perfect() with { PricePerPerson = 20 });
+        var over = Score(Perfect() with { PricePerPerson = 24 });   // 20% over
 
-        Assert.Equal(0, result.Parts["dates"]);
+        Assert.InRange(over.Parts["budget"], 1, atBudget.Parts["budget"] - 1);
+        Assert.Equal("Over your budget", over.Reasons[0]);
     }
 
     [Fact]
-    public void OneMemberNotFree_Costs20()
+    public void FarOverBudget_EarnsNothing()
     {
-        // Starts 21:00 for 2 hours = ends 23:00; the second member's slot ends at 22:00.
-        var result = RuleScorer.Score(Group(), Perfect() with { Start = new TimeOnly(21, 0) });
+        Assert.Equal(0, Score(Perfect() with { PricePerPerson = 30 }).Parts["budget"]);   // 50% over
+    }
 
-        Assert.Equal(80, result.Score);
-        Assert.Equal(0, result.Parts["hours"]);
+    [Fact]
+    public void TheTightestMember_DecidesTheBudget()
+    {
+        var group = Group() with { Members = [Wants(10, ["Music"], []), Wants(55, ["Music"], [])] };
+
+        // 9 JD is nearly all of the 10 JD budget: low fit, even though it's cheap for the other member.
+        Assert.Equal(Score(Perfect() with { PricePerPerson = 9 }, group).Parts["budget"],
+                     Score(Perfect() with { PricePerPerson = 9 }, Group() with { Members = [Wants(10, [], [])] }).Parts["budget"]);
+    }
+
+    // ---------- hours: share of members ----------
+
+    [Fact]
+    public void OneOfTwoMembersNotFree_EarnsHalfTheHours()
+    {
+        // 21:00 for 2 hours ends 23:00; the second member's slot ends at 22:00.
+        var result = Score(Perfect() with { Start = new TimeOnly(21, 0) });
+
+        Assert.Equal(10, result.Parts["hours"]);
         Assert.Equal("Not everyone is free then", result.Reasons[0]);
-    }
-
-    [Fact]
-    public void StartingBeforeTheSlot_Costs20()
-    {
-        var result = RuleScorer.Score(Group(), Perfect() with { Start = new TimeOnly(17, 30) });
-
-        Assert.Equal(80, result.Score);
     }
 
     [Fact]
     public void EndingExactlyAtTheSlotEnd_Fits()
     {
-        // 20:00 + 2 hours = 22:00, the second member's last hour.
-        var result = RuleScorer.Score(Group(), Perfect() with { Start = new TimeOnly(20, 0) });
-
-        Assert.Equal(100, result.Score);
+        Assert.Equal(20, Score(Perfect() with { Start = new TimeOnly(20, 0) }).Parts["hours"]);
     }
 
     [Fact]
-    public void OverBudget_Costs15()
+    public void NoDate_FailsDatesAndHours()
     {
-        var result = RuleScorer.Score(Group(), Perfect() with { PricePerPerson = 21 });
+        var result = Score(Perfect() with { Date = null });
 
-        Assert.Equal(85, result.Score);
-        Assert.Equal(0, result.Parts["budget"]);
+        Assert.Equal(0, result.Parts["dates"]);
+        Assert.Equal(0, result.Parts["hours"]);
     }
 
     [Fact]
-    public void ExactlyTheBudget_Fits()
+    public void OutsideTheDates_Costs20()
     {
-        var result = RuleScorer.Score(Group(), Perfect() with { PricePerPerson = 20 });
+        var result = Score(Perfect() with { Date = new DateOnly(2026, 12, 25) });
 
-        Assert.Equal(100, result.Score);
+        Assert.Equal(0, result.Parts["dates"]);
+        Assert.Equal("Outside your dates", result.Reasons[0]);
     }
+
+    // ---------- city ----------
 
     [Fact]
     public void OtherCity_Costs15()
     {
-        var result = RuleScorer.Score(Group(), Perfect() with { City = "Irbid" });
-
-        Assert.Equal(85, result.Score);
-        Assert.Equal(0, result.Parts["city"]);
+        Assert.Equal(0, Score(Perfect() with { City = "Irbid" }).Parts["city"]);
     }
 
     [Fact]
     public void CityIgnoresCase_AndTripsHaveNoCity()
     {
-        Assert.Equal(100, RuleScorer.Score(Group(), Perfect() with { City = "AMMAN" }).Score);
-        Assert.Equal(100, RuleScorer.Score(Group() with { City = null }, Perfect() with { City = "Petra" }).Score);
+        Assert.Equal(15, Score(Perfect() with { City = "AMMAN" }).Parts["city"]);
+        Assert.Equal(15, Score(Perfect() with { City = "Petra" }, Group() with { City = null }).Parts["city"]);
+    }
+
+    // ---------- interests: share of members ----------
+
+    [Fact]
+    public void MoreMembersMatched_EarnsMore()
+    {
+        var group = Group() with
+        {
+            Members = [Wants(20, ["Music"], []), Wants(20, ["Music"], []), Wants(20, ["Food"], [])]
+        };
+
+        var two = Score(Perfect() with { Tags = ["Music"] }, group);           // 2 of 3
+        var one = Score(Perfect() with { Tags = ["Food"] }, group);            // 1 of 3
+
+        Assert.Equal(10, two.Parts["interests"]);
+        Assert.Equal(5, one.Parts["interests"]);
     }
 
     [Fact]
-    public void NoWantedInterest_Costs15()
+    public void NoInterestsWanted_IsHappyAnywhere()
     {
-        var result = RuleScorer.Score(Group(), Perfect() with { Tags = ["Food"] });
+        var group = Group() with { Members = [Wants(20, [], ["Outdoor"])] };
 
-        Assert.Equal(85, result.Score);
-        Assert.Equal(0, result.Parts["interests"]);
+        Assert.Equal(15, Score(Perfect() with { Tags = ["Food"] }, group).Parts["interests"]);
+    }
+
+    // ---------- setting: share of members ----------
+
+    [Fact]
+    public void WrongSettingForEveryone_Costs10()
+    {
+        Assert.Equal(0, Score(Perfect() with { Outdoor = false }).Parts["setting"]);
     }
 
     [Fact]
-    public void NoInterestsWanted_Passes()
+    public void EitherOrMatching_CountsAsHappy()
     {
-        var result = RuleScorer.Score(Group() with { Interests = [] }, Perfect() with { Tags = ["Food"] });
+        var group = Group() with { Members = [Wants(20, ["Music"], ["Either"]), Wants(20, ["Music"], ["indoor"])] };
 
-        Assert.Equal(100, result.Score);
+        Assert.Equal(10, Score(Perfect() with { Outdoor = false }, group).Parts["setting"]);
     }
 
     [Fact]
-    public void WrongSetting_Costs10()
+    public void HalfTheMembersGetTheirSetting_EarnsHalf()
     {
-        var result = RuleScorer.Score(Group(), Perfect() with { Outdoor = false });
+        var group = Group() with { Members = [Wants(20, ["Music"], ["Outdoor"]), Wants(20, ["Music"], ["Indoor"])] };
 
-        Assert.Equal(90, result.Score);
-        Assert.Equal(0, result.Parts["setting"]);
+        Assert.Equal(5, Score(Perfect(), group).Parts["setting"]);
     }
 
-    [Theory]
-    [InlineData("Either")]
-    [InlineData("indoor")]
-    public void SettingEitherOrMatching_Passes(string setting)
-    {
-        var result = RuleScorer.Score(Group() with { Settings = [setting] }, Perfect() with { Outdoor = false });
-
-        Assert.Equal(100, result.Score);
-    }
+    // ---------- totals ----------
 
     [Fact]
     public void EverythingFails_LeavesTheBase_AndAtMostThreeReasons()
     {
         var candidate = new CandidateFacts("Aqaba", 99, null, null, 60, false, ["Food"]);
 
-        var result = RuleScorer.Score(Group(), candidate);
+        var result = Score(candidate);
 
         Assert.Equal(RuleScorer.Base, result.Score);
-        Assert.Equal(3, result.Reasons.Count);
         Assert.Equal(["Outside your dates", "Not everyone is free then", "Over your budget"], result.Reasons);
+    }
+
+    [Fact]
+    public void SimilarPlaces_NoLongerTie()
+    {
+        // Same day, city and setting; only price and interests differ. The old scorer gave all three 100.
+        var group = Group() with { Members = [Wants(20, ["Music"], []), Wants(20, ["Food"], [])] };
+
+        var scores = new[]
+        {
+            Score(Perfect() with { PricePerPerson = 8, Tags = ["Music", "Food"] }, group).Score,
+            Score(Perfect() with { PricePerPerson = 15, Tags = ["Music"] }, group).Score,
+            Score(Perfect() with { PricePerPerson = 19, Tags = ["Food"] }, group).Score
+        };
+
+        Assert.Equal(3, scores.Distinct().Count());
+        Assert.Equal(scores.OrderByDescending(s => s), scores);
     }
 }

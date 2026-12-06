@@ -3,15 +3,20 @@ namespace MasterpieceMVC.Services.Matching;
 /// <summary>One free day of one member.</summary>
 public record FreeSlot(DateOnly Date, int FromHour, int ToHour);
 
+/// <summary>What one member asked for. Kept per member so the scorer can count who is happy.</summary>
+public record MemberWants(
+    decimal Budget,                                // JD per person
+    IReadOnlyCollection<string> Interests,         // tag names from their chips (option_tags)
+    IReadOnlyCollection<string> Settings);         // "Indoor", "Outdoor", "Either"; empty = no answer
+
 /// <summary>What the whole group wants. Built by CandidateService from SQL.</summary>
 public record GroupFacts(
     DateOnly StartDate,
     DateOnly EndDate,
     string? City,                                  // null for trips
-    decimal LowestBudget,                          // JD per person
+    decimal LowestBudget,                          // JD per person, for messages and the price cap
     IReadOnlyList<IReadOnlyList<FreeSlot>> MemberSlots,   // one list per submitted member
-    IReadOnlyCollection<string> Interests,         // tag names from the chips (option_tags)
-    IReadOnlyCollection<string> Settings);         // "Indoor", "Outdoor", "Either"
+    IReadOnlyList<MemberWants> Members);           // one entry per submitted member
 
 /// <summary>One option: a session, a restaurant at a proposed time, or a destination.</summary>
 public record CandidateFacts(
@@ -25,32 +30,43 @@ public record CandidateFacts(
 
 public record ScoreResult(int Score, IReadOnlyList<string> Reasons, IReadOnlyDictionary<string, int> Parts);
 
-/// <summary>Exercise 7: group facts + one candidate in, a score from 0 to 100 and the reasons out. No database inside.</summary>
-
+/// <summary>
+/// Exercise 7, with partial credit: each check earns its points × a fit from 0 to 1, so a place that suits
+/// more members (or costs less) scores higher. Group facts + one candidate in, 0 to 100 out. No database inside.
+/// </summary>
 public static class RuleScorer
 {
     public const int Base = 5;
 
-    // Exercise 7 (written by the project owner).
+    // In budget: fit runs from 1 (free) down to this floor (exactly the budget).
+    private const double InBudgetFloor = 0.4;
+    // Over budget: fit drops from the floor to 0 by this much over (0.5 = 50% over).
+    private const double OverBudgetRange = 0.5;
+
     public static ScoreResult Score(GroupFacts group, CandidateFacts candidate)
     {
-        // One row per check: its name, its points, did it pass, the reason if yes, the reason if no.
-        var checks = new (string Name, int Points, bool Ok, string Yes, string No)[]
+        var interests = InterestsFit(group, candidate);
+        var setting = SettingFit(group, candidate);
+
+        // One row per check: its name, its points, the fit (0..1), did it pass, the reason if yes, the reason if no.
+        var checks = new (string Name, int Points, double Fit, bool Ok, string Yes, string No)[]
         {
-            ("dates",     20, InDates(group, candidate),      "Within your dates",       "Outside your dates"),
-            ("hours",     20, FitsEveryone(group, candidate), "Fits everyone's hours",   "Not everyone is free then"),
-            ("budget",    15, candidate.PricePerPerson <= group.LowestBudget, "Within your budget", "Over your budget"),
-            ("city",      15, SameCity(group, candidate),     "In your city",            "In another city"),
-            ("interests", 15, MatchesInterests(group, candidate), "Matches your interests", "Not one of your interests"),
-            ("setting",   10, MatchesSetting(group, candidate),   "The setting you wanted", "Not the setting you wanted")
+            Check("dates",     20, InDates(group, candidate) ? 1 : 0, "Within your dates", "Outside your dates"),
+            Check("hours",     20, HoursFit(group, candidate),         "Fits everyone's hours", "Not everyone is free then"),
+            ("budget",         15, BudgetFit(group, candidate), candidate.PricePerPerson <= group.LowestBudget,
+                                   "Within your budget", "Over your budget"),
+            Check("city",      15, SameCity(group, candidate) ? 1 : 0, "In your city", "In another city"),
+            ("interests",      15, interests, interests >= 0.5, "Matches your interests", "Not one of your interests"),
+            ("setting",        10, setting, setting >= 0.5, "The setting you wanted", "Not the setting you wanted")
         };
 
-        // Start from the base, then add the points of every check that passed.
-        var score = Base;
+        // Points earned = points × fit, rounded. The total is the base plus every part.
+        var parts = new Dictionary<string, int> { ["base"] = Base };
         foreach (var check in checks)
         {
-            if (check.Ok) score += check.Points;
+            parts[check.Name] = (int)Math.Round(check.Points * check.Fit, MidpointRounding.AwayFromZero);
         }
+        var score = parts.Values.Sum();
 
         // Reasons: what failed first (the group should know), then what passed; three at most.
         var reasons = checks.Where(check => !check.Ok).Select(check => check.No)
@@ -58,32 +74,48 @@ public static class RuleScorer
             .Take(3)
             .ToList();
 
-        // Parts for the scores JSON: points earned per check (0 when it failed), plus the base.
-        var parts = new Dictionary<string, int> { ["base"] = Base };
-        foreach (var check in checks)
-        {
-            parts[check.Name] = check.Ok ? check.Points : 0;
-        }
-
         return new ScoreResult(score, reasons, parts);
     }
+
+    // A check passes only with a full fit (dates, hours, city).
+    private static (string, int, double, bool, string, string) Check(string name, int points, double fit, string yes, string no) =>
+        (name, points, fit, fit >= 1, yes, no);
 
     // Dates: the candidate's date is between the room's start and end. No date at all fails.
     private static bool InDates(GroupFacts group, CandidateFacts candidate) =>
         candidate.Date is DateOnly day && day >= group.StartDate && day <= group.EndDate;
 
-    // Hours: every member has a slot on the candidate's day that covers its whole time: start to start + duration.
-    private static bool FitsEveryone(GroupFacts group, CandidateFacts candidate)
+    // Hours: the share of members with a slot on that day covering the whole visit (start to start + duration).
+    private static double HoursFit(GroupFacts group, CandidateFacts candidate)
     {
-        if (candidate.Date is not DateOnly day || candidate.Start is not TimeOnly start) return false;
+        if (candidate.Date is not DateOnly day || candidate.Start is not TimeOnly start) return 0;
+        if (group.MemberSlots.Count == 0) return 1;
 
         var startMinutes = start.Hour * 60 + start.Minute;
         var endMinutes = startMinutes + candidate.DurationMinutes;
 
-        return group.MemberSlots.All(memberSlots => memberSlots.Any(slot =>
+        return Share(group.MemberSlots, memberSlots => memberSlots.Any(slot =>
             slot.Date == day &&
             startMinutes >= slot.FromHour * 60 &&
             endMinutes <= slot.ToHour * 60));
+    }
+
+    // Budget: each member's own fit, and the tightest member decides (the one who can spend least).
+    private static double BudgetFit(GroupFacts group, CandidateFacts candidate)
+    {
+        var budgets = group.Members.Select(m => m.Budget).Where(b => b > 0).ToList();
+        if (budgets.Count == 0)
+        {
+            if (group.LowestBudget <= 0) return 1;     // nobody set a budget
+            budgets.Add(group.LowestBudget);
+        }
+
+        return budgets.Min(budget =>
+        {
+            var used = (double)(candidate.PricePerPerson / budget);      // 0.5 = half the budget
+            if (used <= 1) return 1 - (1 - InBudgetFloor) * used;          // 1.0 free … 0.4 at the budget
+            return Math.Max(0, InBudgetFloor * (1 - (used - 1) / OverBudgetRange)); // 0.4 … 0 at 50% over
+        });
     }
 
     // City: no city wanted (trips), or the same city, ignoring case.
@@ -91,15 +123,20 @@ public static class RuleScorer
         string.IsNullOrWhiteSpace(group.City) ||
         string.Equals(group.City.Trim(), candidate.City?.Trim(), StringComparison.OrdinalIgnoreCase);
 
-    // Interests: none wanted, or at least one of the candidate's tags is wanted.
-    private static bool MatchesInterests(GroupFacts group, CandidateFacts candidate) =>
-        group.Interests.Count == 0 ||
-        candidate.Tags.Any(tag => group.Interests.Contains(tag, StringComparer.OrdinalIgnoreCase));
+    // Interests: the share of members who get at least one of their interests. No interests = happy anywhere.
+    private static double InterestsFit(GroupFacts group, CandidateFacts candidate) =>
+        Share(group.Members, member =>
+            member.Interests.Count == 0 ||
+            candidate.Tags.Any(tag => member.Interests.Contains(tag, StringComparer.OrdinalIgnoreCase)));
 
-    // Setting: none chosen, "Either", or the one that matches indoor/outdoor.
-    private static bool MatchesSetting(GroupFacts group, CandidateFacts candidate)
-    {
-        if (group.Settings.Count == 0 || group.Settings.Contains("Either", StringComparer.OrdinalIgnoreCase)) return true;
-        return group.Settings.Contains(candidate.Outdoor ? "Outdoor" : "Indoor", StringComparer.OrdinalIgnoreCase);
-    }
+    // Setting: the share of members with no answer, "Either", or the one that matches indoor/outdoor.
+    private static double SettingFit(GroupFacts group, CandidateFacts candidate) =>
+        Share(group.Members, member =>
+            member.Settings.Count == 0 ||
+            member.Settings.Contains("Either", StringComparer.OrdinalIgnoreCase) ||
+            member.Settings.Contains(candidate.Outdoor ? "Outdoor" : "Indoor", StringComparer.OrdinalIgnoreCase));
+
+    // Share of items that pass; an empty group counts as everyone happy.
+    private static double Share<T>(IReadOnlyCollection<T> items, Func<T, bool> pass) =>
+        items.Count == 0 ? 1 : (double)items.Count(pass) / items.Count;
 }

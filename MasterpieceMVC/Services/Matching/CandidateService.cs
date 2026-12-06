@@ -11,7 +11,8 @@ public sealed record GroupContext(
     string? Region,
     int GroupSize,
     int TripMinutes,
-    GroupFacts Facts);
+    GroupFacts Facts,
+    IReadOnlyCollection<string> DietNeeds);       // dietary tags any member needs: a place must have all of them
 
 /// <summary>One option that passed every hard filter, with what the pages show about it.</summary>
 public sealed record Candidate(
@@ -26,14 +27,19 @@ public sealed record Candidate(
 public sealed record CandidateSet(GroupContext Group, IReadOnlyList<Candidate> Candidates, string? EmptyReason);
 
 /// <summary>
-/// Builds GroupFacts from submitted preferences and finds the candidates for a room. Every hard filter
-/// (visibility, type, dates, seats, group size and the lowest budget) is in the SQL; RuleScorer ranks the rest.
+/// Builds GroupFacts from submitted preferences and finds the candidates for a room.
+/// Removed (can't work): not visible, wrong type, no seats or wrong group size, far over budget (the cap),
+/// no day everyone is free while it's open, or missing a member's diet. RuleScorer ranks the rest;
+/// being over budget below the cap only costs points.
 /// Paying for a subscription only makes a partner visible (PartnerVisibility); it never reaches the score.
 /// </summary>
 public class CandidateService(GatherDbContext db)
 {
     private const int MealMinutes = 120;
+    /// <summary>Over budget is scored, not removed, up to this much: 1.5 = 50% over the lowest budget.</summary>
+    public const decimal BudgetCap = 1.5m;
     private static readonly string[] SettingQuestions = ["env", "inout"];
+    private const string DietQuestion = "diet";
 
     /// <summary>Null when the room does not exist. Only submitted preferences of joined members count.</summary>
     public async Task<CandidateSet?> FindAsync(int roomId, CancellationToken cancellationToken = default)
@@ -41,19 +47,31 @@ public class CandidateService(GatherDbContext db)
         var group = await GroupAsync(roomId, cancellationToken);
         if (group is null) return null;
 
-        var budget = group.Facts.LowestBudget;
+        var cap = Money(group.Facts.LowestBudget * BudgetCap);
         var today = PartnerVisibility.AmmanToday();
-        var (candidates, empty) = group.GatherType switch
+        var (found, kind, empty) = group.GatherType switch
         {
-            "restaurant" => (await RestaurantsAsync(group, today, cancellationToken),
-                $"No restaurant fits everyone's budget of {Money(budget)} JD."),
-            "activity" => (await ActivitiesAsync(group, today, cancellationToken),
-                $"No open session fits your dates, your group of {group.GroupSize} and everyone's budget of {Money(budget)} JD."),
-            "tourism" => (await DestinationsAsync(group, cancellationToken),
-                $"No destination {(group.Region is null ? "" : "in your region ")}fits everyone's budget of {Money(budget)} JD."),
-            _ => ([], "Event offers come from partners. This opens on Day 7.")
+            "restaurant" => (await RestaurantsAsync(group, today, cancellationToken), "restaurant",
+                $"No restaurant costs under {cap} JD per person."),
+            "activity" => (await ActivitiesAsync(group, today, cancellationToken), "activity",
+                $"No open session fits your dates, your group of {group.GroupSize} and a price under {cap} JD."),
+            "tourism" => (await DestinationsAsync(group, cancellationToken), "destination",
+                $"No destination {(group.Region is null ? "" : "in your region ")}costs under {cap} JD."),
+            _ => (new List<Candidate>(), "", "Event offers come from partners. This opens on Day 7.")
         };
-        return new CandidateSet(group, candidates, candidates.Count == 0 ? empty : null);
+        if (found.Count == 0) return new CandidateSet(group, [], empty);
+
+        // No day where everyone is free (and the place is open): it can't happen, so it goes.
+        var dated = found.Where(c => c.Facts.Date is not null).ToList();
+        if (dated.Count == 0)
+            return new CandidateSet(group, [], $"No day in your dates works for everyone{(kind == "restaurant" ? " while a restaurant is open" : "")}.");
+
+        // Diet is a must: the place needs every dietary tag any member chose.
+        var safe = dated.Where(c => group.DietNeeds.All(need => c.Facts.Tags.Contains(need, StringComparer.OrdinalIgnoreCase))).ToList();
+        if (safe.Count == 0)
+            return new CandidateSet(group, [], $"No {kind} covers everyone's diet: {string.Join(", ", group.DietNeeds)}.");
+
+        return new CandidateSet(group, safe, null);
     }
 
     private async Task<GroupContext?> GroupAsync(int roomId, CancellationToken cancellationToken)
@@ -89,26 +107,38 @@ public class CandidateService(GatherDbContext db)
             .ToListAsync(cancellationToken);
 
         var choices = answers.SelectMany(a => a.Choices).ToList();
+
+        // One entry per member, so the scorer can count who is happy. Diet answers are not interests:
+        // they are a must, checked in FindAsync.
+        var members = answers.Select(a => new MemberWants(
+            a.Budget,
+            a.Choices.Where(c => c.Question != DietQuestion).SelectMany(c => c.Tags)
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+            a.Choices.Where(c => SettingQuestions.Contains(c.Question)).Select(c => c.Label).Distinct().ToList()))
+            .ToList();
+
         var facts = new GroupFacts(
             room.StartDate,
             room.EndDate,
             room.GatherType == "tourism" ? null : room.City,
             answers.Count == 0 ? 0 : answers.Min(a => a.Budget),
             answers.Select(a => (IReadOnlyList<FreeSlot>)a.Slots).ToList(),
-            choices.SelectMany(c => c.Tags).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
-            choices.Where(c => SettingQuestions.Contains(c.Question)).Select(c => c.Label).Distinct().ToList());
+            members);
+
+        var dietNeeds = choices.Where(c => c.Question == DietQuestion).SelectMany(c => c.Tags)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
         return new GroupContext(roomId, room.GatherType, room.Region, Math.Max(1, room.Joined),
-            TripMinutes(choices.Where(c => c.Question == "len").Select(c => c.Label)), facts);
+            TripMinutes(choices.Where(c => c.Question == "len").Select(c => c.Label)), facts, dietNeeds);
     }
 
     // ---------- restaurants ----------
 
     private async Task<List<Candidate>> RestaurantsAsync(GroupContext group, DateOnly today, CancellationToken cancellationToken)
     {
-        var budget = group.Facts.LowestBudget;
-        // Hard filters in SQL: visible partner, restaurant, and the average price of its visible,
-        // not sold-out dishes at or under the lowest budget.
+        var budget = group.Facts.LowestBudget * BudgetCap;
+        // Filters in SQL: visible partner, restaurant, and the average price of its visible,
+        // not sold-out dishes under the cap (over the budget itself only costs points).
         var rows = await db.Partners
             .AsNoTracking()
             .Where(PartnerVisibility.IsVisible(today))
@@ -139,10 +169,10 @@ public class CandidateService(GatherDbContext db)
 
     private async Task<List<Candidate>> ActivitiesAsync(GroupContext group, DateOnly today, CancellationToken cancellationToken)
     {
-        var (budget, size) = (group.Facts.LowestBudget, (short)group.GroupSize);
+        var (budget, size) = (group.Facts.LowestBudget * BudgetCap, (short)group.GroupSize);
         var (start, end) = (group.Facts.StartDate, group.Facts.EndDate);
 
-        // Hard filters in SQL: visible activity partner -> visible listing -> active activity in budget and
+        // Filters in SQL: visible activity partner -> visible listing -> active activity under the price cap and
         // group size -> open session inside the room's dates with enough free seats.
         var sessions = await db.Partners
             .AsNoTracking()
@@ -199,7 +229,7 @@ public class CandidateService(GatherDbContext db)
 
     private async Task<List<Candidate>> DestinationsAsync(GroupContext group, CancellationToken cancellationToken)
     {
-        var (budget, region) = (group.Facts.LowestBudget, group.Region);
+        var (budget, region) = (group.Facts.LowestBudget * BudgetCap, group.Region);
         var rows = await db.Places
             .AsNoTracking()
             .Where(p => p.Kind == "destination" && p.Status == "live")
