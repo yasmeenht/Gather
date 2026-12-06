@@ -1,0 +1,21 @@
+namespace MasterpieceMVC.Services.Rooms;
+
+/// <summary>
+/// The only moves rooms.stage may make. Check CanMove before every stage change.
+/// Everything else is refused: moving backwards, skipping ahead, and unknown stage names.
+/// </summary>
+public static class RoomStageGuard
+{
+    private static readonly HashSet<(string From, string To)> Allowed =
+    [
+        ("setup", "prefs"),   // the first preferences are saved
+        ("setup", "recs"),    // matches found before anyone answered
+        ("prefs", "recs"),    // matches found
+        ("recs", "recs"),     // find new matches
+        ("recs", "vote"),     // the manager opens voting
+        ("vote", "final"),    // the plan is locked
+        ("final", "done")     // the gather is marked complete
+    ];
+
+    public static bool CanMove(string from, string to) => Allowed.Contains((from, to));
+}

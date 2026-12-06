@@ -148,7 +148,7 @@ public class PreferenceService(GatherDbContext db)
             preference.PreferenceChoices.Add(new PreferenceChoice { OptionId = id });
 
         // The first answer opens the preferences stage. Inside the same transaction, guarded on the stage.
-        if (me.Stage == "setup")
+        if (RoomStageGuard.CanMove(me.Stage, "prefs"))
             await db.Rooms.Where(r => r.Id == roomId && r.Stage == "setup")
                 .ExecuteUpdateAsync(s => s.SetProperty(r => r.Stage, "prefs"), cancellationToken);
 

@@ -73,6 +73,10 @@ public class RecommendationService(GatherDbContext db, CandidateService candidat
             return (await ReadAsync(roomId, null, null, cancellationToken), null);
         }
 
+        // The checks above already allow only setup, prefs and recs; the guard is the single rule book.
+        if (!RoomStageGuard.CanMove(room.Stage, "recs"))
+            return (null, RoomResult.Invalid("Matches can't change at this stage."));
+
         var set = await candidates.FindAsync(roomId, cancellationToken);
         if (set is null) return (null, RoomResult.NotFound);
 
