@@ -12,7 +12,8 @@ public sealed record GroupContext(
     int GroupSize,
     int TripMinutes,
     GroupFacts Facts,
-    IReadOnlyCollection<string> DietNeeds);       // dietary tags any member needs: a place must have all of them
+    IReadOnlyCollection<string> DietNeeds,        // dietary tags any member needs: a place must have all of them
+    IReadOnlyList<string> MemberNames);          // for redacting free text before building a provider request
 
 /// <summary>One option that passed every hard filter, with what the pages show about it.</summary>
 public sealed record Candidate(
@@ -21,7 +22,9 @@ public sealed record Candidate(
     int? SessionId,
     string Title,
     string? Area,
-    CandidateFacts Facts);
+    CandidateFacts Facts,
+    string Category,
+    string? Description);
 
 /// <summary>The group, every candidate that passed the hard filters, and why there are none when there are none.</summary>
 public sealed record CandidateSet(GroupContext Group, IReadOnlyList<Candidate> Candidates, string? EmptyReason);
@@ -91,9 +94,11 @@ public class CandidateService(GatherDbContext db)
         var answers = await db.Preferences
             .AsNoTracking()
             .Where(p => p.Member.RoomId == roomId && p.Member.Status == "joined" && p.SubmittedAt != null)
+            .OrderBy(p => p.MemberId)
             .Select(p => new
             {
-                p.Budget,
+                p.Budget, p.Details, p.Wishes,
+                MemberName = p.Member.User == null ? null : p.Member.User.FullName,
                 Slots = p.PreferenceSlots.Select(s => new FreeSlot(s.AvailableOn, s.FromHour, s.ToHour)).ToList(),
                 Choices = p.PreferenceChoices.Select(c => new
                 {
@@ -114,7 +119,8 @@ public class CandidateService(GatherDbContext db)
             a.Budget,
             a.Choices.Where(c => c.Question != DietQuestion).SelectMany(c => c.Tags)
                 .Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
-            a.Choices.Where(c => SettingQuestions.Contains(c.Question)).Select(c => c.Label).Distinct().ToList()))
+            a.Choices.Where(c => SettingQuestions.Contains(c.Question)).Select(c => c.Label).Distinct().ToList(),
+            a.Details, a.Wishes))
             .ToList();
 
         var facts = new GroupFacts(
@@ -128,8 +134,11 @@ public class CandidateService(GatherDbContext db)
         var dietNeeds = choices.Where(c => c.Question == DietQuestion).SelectMany(c => c.Tags)
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
+        var memberNames = answers.Select(a => a.MemberName).OfType<string>()
+            .SelectMany(name => new[] { name.Trim(), name.Trim().Split(' ')[0] })
+            .Where(name => name.Length > 1).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         return new GroupContext(roomId, room.GatherType, room.Region, Math.Max(1, room.Joined),
-            TripMinutes(choices.Where(c => c.Question == "len").Select(c => c.Label)), facts, dietNeeds);
+            TripMinutes(choices.Where(c => c.Question == "len").Select(c => c.Label)), facts, dietNeeds, memberNames);
     }
 
     // ---------- restaurants ----------
@@ -147,7 +156,7 @@ public class CandidateService(GatherDbContext db)
             .Where(p => p.MenuItems.Where(m => m.Listing.Moderation == "visible" && !m.IsSoldOut).Average(m => m.Price) <= budget)
             .Select(p => new
             {
-                p.Id, p.Name, p.Area,
+                p.Id, p.Name, p.Area, p.Category, p.Description,
                 City = p.City.Name,
                 Price = p.MenuItems.Where(m => m.Listing.Moderation == "visible" && !m.IsSoldOut).Average(m => m.Price),
                 Hours = p.PartnerHours.Select(h => new OpeningHours(h.Weekday, h.IsClosed, h.OpensAt, h.ClosesAt)).ToList(),
@@ -161,7 +170,7 @@ public class CandidateService(GatherDbContext db)
             var (date, start) = CommonSlot(group.Facts, MealMinutes, (day, start) => IsOpen(p.Hours, day, start, MealMinutes));
             var facts = new CandidateFacts(p.City, Math.Round(p.Price, 2), date, start, MealMinutes,
                 p.Tags.Contains("Outdoor", StringComparer.OrdinalIgnoreCase), p.Tags);
-            return new Candidate(p.Id, null, null, p.Name, p.Area, facts);
+            return new Candidate(p.Id, null, null, p.Name, p.Area, facts, p.Category ?? "Restaurant", p.Description);
         }).ToList();
     }
 
@@ -188,7 +197,7 @@ public class CandidateService(GatherDbContext db)
                     .Select(s => new
                     {
                         PartnerId = p.Id, PartnerName = p.Name, p.Area, City = p.City.Name,
-                        ListingId = l.Id, l.Activity!.Name, l.Activity.Category, l.Activity.Price, l.Activity.DurationMinutes,
+                        ListingId = l.Id, l.Activity!.Name, l.Activity.Category, l.Activity.Description, l.Activity.Price, l.Activity.DurationMinutes,
                         SessionId = s.Id, s.SessionDate, s.StartTime
                     })))
             .ToListAsync(cancellationToken);
@@ -215,7 +224,7 @@ public class CandidateService(GatherDbContext db)
                 var facts = new CandidateFacts(s.City, s.Price, s.SessionDate, s.StartTime, s.DurationMinutes,
                     tags.Contains("Outdoor", StringComparer.OrdinalIgnoreCase), tags);
                 return (s.ListingId, s.SessionDate, s.StartTime,
-                    Candidate: new Candidate(s.PartnerId, null, s.SessionId, s.Name, s.Area, facts));
+                    Candidate: new Candidate(s.PartnerId, null, s.SessionId, s.Name, s.Area, facts, s.Category, s.Description));
             })
             .GroupBy(x => x.ListingId)
             .Select(g => g
@@ -237,7 +246,7 @@ public class CandidateService(GatherDbContext db)
             .Where(p => (p.PriceFrom ?? 0) <= budget)
             .Select(p => new
             {
-                p.Id, p.Name, p.Area,
+                p.Id, p.Name, p.Area, p.Category, p.Description,
                 City = p.City != null ? p.City.Name : "",
                 Price = p.PriceFrom ?? 0,
                 Tags = p.PlaceTags.Select(t => t.Tag.Name).ToList()
@@ -250,7 +259,7 @@ public class CandidateService(GatherDbContext db)
             var facts = new CandidateFacts(p.City, p.Price, date, start, group.TripMinutes,
                 p.Tags.Contains("Outdoor", StringComparer.OrdinalIgnoreCase) || p.Tags.Contains("Nature", StringComparer.OrdinalIgnoreCase),
                 p.Tags);
-            return new Candidate(null, p.Id, null, p.Name, p.Area, facts);
+            return new Candidate(null, p.Id, null, p.Name, p.Area, facts, p.Category, p.Description);
         }).ToList();
     }
 

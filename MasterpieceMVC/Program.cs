@@ -1,4 +1,5 @@
 using MasterpieceMVC.Services.Matching;
+using MasterpieceMVC.Services.Ai;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Services.Accounts;
@@ -48,6 +49,14 @@ builder.Services.AddScoped<RoomService>();
 builder.Services.AddScoped<PreferenceService>();
 builder.Services.AddScoped<CandidateService>();
 builder.Services.AddScoped<RecommendationService>();
+builder.Services.AddOptions<AiOptions>().BindConfiguration("Ai")
+    .Validate(options => options.AttemptSeconds > 0 && options.TotalSeconds > 0, "AI timeouts must be positive.");
+builder.Services.AddSingleton<RuleRanker>();
+builder.Services.AddSingleton<FakeAiRanker>();
+builder.Services.AddScoped<IOptionRanker, AiRanker>();
+builder.Services.AddHttpClient<AiChatClient>(client => client.Timeout = Timeout.InfiniteTimeSpan)
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
+    .RemoveAllLoggers();
 builder.Services.AddScoped<VotingService>();
 builder.Services.AddScoped<FinalPlanService>();
 builder.Services.AddScoped<ProviderQueryService>();

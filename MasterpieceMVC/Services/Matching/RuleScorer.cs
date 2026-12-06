@@ -7,7 +7,9 @@ public record FreeSlot(DateOnly Date, int FromHour, int ToHour);
 public record MemberWants(
     decimal Budget,                                // JD per person
     IReadOnlyCollection<string> Interests,         // tag names from their chips (option_tags)
-    IReadOnlyCollection<string> Settings);         // "Indoor", "Outdoor", "Either"; empty = no answer
+    IReadOnlyCollection<string> Settings,         // "Indoor", "Outdoor", "Either"; empty = no answer
+    string? Notes = null,
+    string? Wish = null);
 
 /// <summary>What the whole group wants. Built by CandidateService from SQL.</summary>
 public record GroupFacts(

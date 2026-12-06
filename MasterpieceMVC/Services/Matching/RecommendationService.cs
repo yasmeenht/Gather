@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Dtos.Rooms;
 using MasterpieceMVC.Models.Entities;
+using MasterpieceMVC.Services.Ai;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,7 +14,8 @@ namespace MasterpieceMVC.Services.Matching;
 /// The room's top 3: generate once everyone has submitted, save atomically, read back the saved rows.
 /// Only joined members get anything; everyone else gets NotFound (404).
 /// </summary>
-public class RecommendationService(GatherDbContext db, CandidateService candidates, RoomQueryService rooms)
+public class RecommendationService(
+    GatherDbContext db, CandidateService candidates, RoomQueryService rooms, IOptionRanker ranker)
 {
     public const string WaitingMessage = "Waiting for everyone's preferences.";
     public const string EventMessage = "Event offers come from partners. This opens on Day 7.";
@@ -32,7 +34,9 @@ public class RecommendationService(GatherDbContext db, CandidateService candidat
 
     private sealed record SavedScores(
         [property: JsonPropertyName("parts")] IReadOnlyDictionary<string, int>? Parts,
-        [property: JsonPropertyName("max")] IReadOnlyDictionary<string, int>? Maxima);
+        [property: JsonPropertyName("max")] IReadOnlyDictionary<string, int>? Maxima,
+        [property: JsonPropertyName("maxReasons"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        IReadOnlyDictionary<string, string>? MaximaReasons = null);
 
     /// <summary>The saved top 3. Null when I'm not a joined member.</summary>
     public async Task<RecommendationsPayloadDto?> GetAsync(int roomId, int userId, CancellationToken cancellationToken = default)
@@ -52,7 +56,8 @@ public class RecommendationService(GatherDbContext db, CandidateService candidat
         var access = await rooms.FindForMemberAsync(roomId, userId);
         if (access is null || access.MyStatus != "joined") return (null, RoomResult.NotFound);
 
-        var room = await db.Rooms.FirstAsync(r => r.Id == roomId, cancellationToken);
+        var room = await db.Rooms.AsNoTracking().FirstOrDefaultAsync(r => r.Id == roomId, cancellationToken);
+        if (room is null) return (null, RoomResult.NotFound);
         if (room.Moderation != "active") return (null, RoomResult.Invalid("This room is suspended."));
 
         // Event rooms: offers come from partners (Day 7). Nothing to save.
@@ -90,26 +95,50 @@ public class RecommendationService(GatherDbContext db, CandidateService candidat
 
         var maxima = RoomMaxima.Calculate(wishFocuses.Select(Parse<Dictionary<string, string>>)
             .OfType<IReadOnlyDictionary<string, string>>());
-        // Keep the eight highest-scoring candidates in memory. Only the first three are saved.
+        // The ranker sees only the eight highest-scoring eligible candidates.
         var shortlist = set.Candidates
-            .Select(c => (Candidate: c, Result: RuleScorer.Score(set.Group.Facts, c.Facts, maxima)))
-            .OrderByDescending(x => x.Result.Score)
+            .Select(c => new RankedCandidate(c, RuleScorer.Score(set.Group.Facts, c.Facts, maxima)))
+            .OrderByDescending(x => x.RuleScore.Score)
             .ThenBy(x => x.Candidate.Facts.Date ?? DateOnly.MaxValue)
             .ThenBy(x => x.Candidate.Facts.Start ?? TimeOnly.MaxValue)
             .ThenBy(x => x.Candidate.Title, StringComparer.OrdinalIgnoreCase)
             .Take(ShortlistSize)
             .ToList();
 
-        // One transaction: old rows out, new rows in, stage = recs. Two members pressing at once:
-        // the room's row_version makes the second save fail, and that member just reads the first one's rows.
+        var outcome = await ranker.RankAsync(new OptionRankingRequest(set.Group, maxima, shortlist), cancellationToken);
+
+        // Ranking may make an HTTP call. Lock and check the room again only when ready to write.
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
+            var writableRoom = (await db.Rooms
+                .FromSql($"SELECT * FROM rooms WITH (UPDLOCK, ROWLOCK) WHERE id = {roomId}")
+                .ToListAsync(cancellationToken)).SingleOrDefault();
+            if (writableRoom is null) return (null, RoomResult.NotFound);
+            var currentAccess = await rooms.FindForMemberAsync(roomId, userId);
+            if (currentAccess is null || currentAccess.MyStatus != "joined") return (null, RoomResult.NotFound);
+            if (regenerate && !currentAccess.IsManager)
+                return (null, RoomResult.Forbidden("Only the room manager can find new matches."));
+            if (writableRoom.Moderation != "active") return (null, RoomResult.Invalid("This room is suspended."));
+            if (!regenerate && await db.Recommendations.AnyAsync(r => r.RoomId == roomId, cancellationToken))
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return (await ReadAsync(roomId, null, null, cancellationToken), null);
+            }
+            if (!RoomStageGuard.CanMove(writableRoom.Stage, "recs") ||
+                await db.VoteRounds.AnyAsync(v => v.RoomId == roomId, cancellationToken))
+                return (null, RoomResult.Invalid("Voting has started, so the top 3 can't change now."));
+            if (!writableRoom.RowVersion.AsSpan().SequenceEqual(room.RowVersion))
+                return (null, RoomResult.Conflict("The room changed while finding matches. Try again."));
+
             await db.Recommendations.Where(r => r.RoomId == roomId).ExecuteDeleteAsync(cancellationToken);
             var rank = (byte)1;
-            foreach (var (candidate, result) in shortlist.Take(Keep))
+            foreach (var pick in outcome.Ranking.Picks)
             {
-                var scores = JsonSerializer.Serialize(new SavedScores(result.Parts, maxima), Json);
+                var (candidate, ruleScore) = shortlist[pick.CandidateId - 1];
+                var ruleScores = JsonSerializer.Serialize(new SavedScores(ruleScore.Parts, maxima), Json);
+                var scores = outcome.RankedBy == "rules" ? ruleScores : JsonSerializer.Serialize(
+                    new SavedScores(pick.Parts, outcome.Ranking.Maxima, outcome.Ranking.MaximaReasons), Json);
                 db.Recommendations.Add(new Recommendation
                 {
                     RoomId = roomId,
@@ -119,15 +148,16 @@ public class RecommendationService(GatherDbContext db, CandidateService candidat
                     SessionId = candidate.SessionId,
                     Title = Cut(candidate.Title, 120),
                     Area = candidate.Area is null ? null : Cut(candidate.Area, 140),
-                    MatchScore = (byte)Math.Clamp(result.Score, 0, 100),
+                    MatchScore = (byte)pick.Total,
                     EstimatedSpend = candidate.Facts.PricePerPerson * set.Group.GroupSize,
-                    Reasons = JsonSerializer.Serialize(result.Reasons, Json),
+                    Reasons = JsonSerializer.Serialize(pick.Reasons, Json),
                     Scores = scores,
-                    RuleScores = scores,
-                    RankedBy = "rules"
+                    RuleScores = ruleScores,
+                    RankedBy = outcome.RankedBy,
+                    RankNote = outcome.Note
                 });
             }
-            room.Stage = "recs";
+            writableRoom.Stage = "recs";
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
