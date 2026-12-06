@@ -16,7 +16,10 @@ window.GatherProviderData = {
                 "Outdoor seating",
                 "Quiet corners",
                 "Vegetarian options",
-                "Garden"
+                "Garden",
+                "Vegan",
+                "Gluten-free",
+                "Allergy requests"
             ],
             "password": "gatherdemo",
             "destination": false,
@@ -387,7 +390,10 @@ window.GatherProviderData = {
                 "Indoor",
                 "Lively",
                 "Groups welcome",
-                "Halal"
+                "Halal",
+                "Vegan",
+                "Gluten-free",
+                "Allergy requests"
             ],
             "password": "gatherdemo",
             "destination": false,
@@ -757,7 +763,9 @@ window.GatherProviderData = {
             "tags": [
                 "Budget friendly",
                 "Rooftop",
-                "Vegan options"
+                "Vegan options",
+                "Vegan",
+                "Allergy requests"
             ],
             "password": "gatherdemo",
             "destination": false,
@@ -3034,7 +3042,10 @@ window.GatherProviderData = {
             "tags": [
                 "Views",
                 "Outdoor",
-                "Dinner"
+                "Dinner",
+                "Vegan",
+                "Gluten-free",
+                "Allergy requests"
             ],
             "password": "gatherdemo",
             "destination": false,
@@ -4748,7 +4759,9 @@ window.GatherProviderData = {
                 "Outdoor seating",
                 "Quiet corners",
                 "Vegetarian options",
-                "Garden"
+                "Garden",
+                "Vegan",
+                "Gluten-free"
             ],
             "password": "gatherdemo",
             "destination": false,
