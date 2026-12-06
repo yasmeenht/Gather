@@ -28,9 +28,10 @@
             if (!Array.isArray(data.rooms) || !data.people || !data.types || !data.stages) throw Error('Invalid rooms data');
             return data;
         },
-        // Locking the plan is saved by the server in the next step; until then changes stay on this page.
-        async save(room) {
-            return room;
+        // Locking and completing are saved by the server in the next step (Exercise 9). Until then nothing is
+        // pretended: the change is refused, so the page never shows a plan the database doesn't have.
+        async save() {
+            throw Error('Locking the plan isn’t connected to the server yet.');
         },
         // The room's top 3 from recommendations rows (GET reads them; POST finds them once everyone has submitted).
         async recommendations(room, generate = false) {
@@ -57,8 +58,10 @@
             return room.voting;
         },
         async change(id, mutate) {
-            const room = currentRoom?.id === id ? currentRoom : (await this.load()).rooms.find(room => room.id === id);
-            if (!room) throw Error('Room not found');
+            const found = currentRoom?.id === id ? currentRoom : (await this.load()).rooms.find(room => room.id === id);
+            if (!found) throw Error('Room not found');
+            // A copy, so a refused save leaves the page's room as the server sent it.
+            const room = structuredClone(found);
             await mutate(room);
             await this.save(room);
             return room;
