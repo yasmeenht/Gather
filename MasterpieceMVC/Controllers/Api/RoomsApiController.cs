@@ -142,6 +142,10 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService,
     public async Task<IActionResult> LockPlan(int id, LockPlanRequest request, CancellationToken cancellationToken) =>
         Answer(await finalPlans.LockAsync(id, User.UserId(), request, cancellationToken));
 
+    [HttpPost("{id:int}/final/complete")]
+    public async Task<IActionResult> CompletePlan(int id, CancellationToken cancellationToken) =>
+        Answer(await finalPlans.CompleteAsync(id, User.UserId(), cancellationToken));
+
     /// <summary>204 when it worked; otherwise a problem answer whose detail the page shows.</summary>
     private IActionResult Answer(RoomResult result) => result.Outcome switch
     {

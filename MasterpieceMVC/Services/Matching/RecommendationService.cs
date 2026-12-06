@@ -199,7 +199,10 @@ public class RecommendationService(GatherDbContext db, CandidateService candidat
                 r.Reviews,
                 r.PartnerTags.Count > 0 ? r.PartnerTags : r.PlaceTags,
                 r.EstimatedSpend,
-                r.SessionId);
+                r.SessionId,
+                r.SessionId is int sessionId && r.SessionDate is DateOnly sessionDate && r.StartTime is TimeOnly sessionTime
+                    ? new RecommendationSessionDto(sessionId, sessionDate, sessionTime.ToString("HH:mm", CultureInfo.InvariantCulture))
+                    : null);
         }).ToList();
 
         string? message = null;

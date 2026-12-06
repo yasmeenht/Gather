@@ -22,7 +22,10 @@ public record RecommendationItemDto(
     int? Reviews,
     IReadOnlyList<string> Tags,
     decimal? EstimatedSpend,
-    int? SessionId);
+    int? SessionId,
+    RecommendationSessionDto? Session = null);
+
+public record RecommendationSessionDto(int Id, DateOnly Date, string Time);
 
 /// <summary>GET/POST /api/rooms/{id}/recommendations. Message explains fewer than three; Candidates is how many passed the hard filters.</summary>
 public record RecommendationsPayloadDto(

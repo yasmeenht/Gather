@@ -485,9 +485,10 @@ labels: [
         const recommendations = getRoomRecommendations(room2);
         const item = recommendations[width];
         const roomMembers = getRoomMembers(room2);
-        const voteCount = Object.keys(room2.votes).length || room2.members.length;
+        const voteCount = room2.voting?.voted ?? roomMembers.length;
+        const decision = room2.decidedBy === 'manager' ? 'Picked by the manager' : 'Decided by ' + voteCount + ' people';
         return `<div class="page flush">
-   <section class="fhero">${photo(item.ph, { w: 1800, provider: item })}<div class="wrap"><div class="row g16 w rv"><a class="chip" href="#/room/${room2.id}" style="background:#ffffff26;color:#fff">${icon('back')}${escapeHtml(room2.name)}</a><span class="chip" style="background:var(--but);color:var(--ink)">Decided by ${voteCount} people</span></div>
+   <section class="fhero">${photo(item.ph, { w: 1800, provider: item })}<div class="wrap"><div class="row g16 w rv"><a class="chip" href="#/room/${room2.id}" style="background:#ffffff26;color:#fff">${icon('back')}${escapeHtml(room2.name)}</a><span class="chip" style="background:var(--but);color:var(--ink)">${decision}</span></div>
      <div class="hand rv mt24" style="--i:1;font-size:2.6rem;color:var(--but);rotate:-2deg">we actually decided.</div><h1 class="rv" style="--i:2;margin-top:8px">It’s ${escapeHtml(item.name)}</h1><div class="row g8 w">${window.GatherProviderUI.detailsButton(item)}${window.GatherProviderUI.serviceDiscoveryButton(room2)}${window.GatherMessages.link(room2.id)}</div>
      <p class="rv mt16" style="--i:3;font-size:1.35rem;opacity:.9">${escapeHtml(room2.date)}, ${escapeHtml(room2.time)} · ${escapeHtml(item.area)}</p><div class="row g16 mt24 w rv" style="--i:4">${renderAvatarStack(roomMembers, '', 7)}<span class="stamp" style="color:var(--but);rotate:-5deg">plan locked ✓</span></div></div></section>
    <div class="wrap" style="padding-bottom:100px"><div class="bigticket rv z"><div><div class="cap mut">Date</div><div class="v">${escapeHtml(room2.date)}</div></div><div><div class="cap mut">Time</div><div class="v">${escapeHtml(room2.time)}</div></div><div><div class="cap mut">Place</div><div class="v" style="font-size:1.45rem">${escapeHtml(item.name)}</div></div><div><div class="cap mut">Typical spend</div><div class="v">${escapeHtml(item.price)}</div></div></div>
@@ -504,45 +505,6 @@ labels: [
         confetti(70);
     }
 
-    function completeGather(button) {
-        const room2 = findRoom(button.dataset.r);
-        const item = getRoomRecommendations(room2)[room2.winner == null ? 0 : room2.winner];
-        room2.stage = 'done';
-        if (!ARCHIVE.some((firstItem) => firstItem.id === 'a-' + room2.id))
-            ARCHIVE.unshift({
-                id: 'a-' + room2.id,
-                name: room2.name,
-                type: room2.type,
-                place: item.name,
-                location: item.area,
-                date: '8 Oct 2026',
-                mon: 'Oct 2026',
-                ph: item.ph,
-                members: room2.members.map((member) => member.id),
-                note: 'Just happened — add the first memory.',
-                photos: [
-                    {
-                        id: 'n1',
-                        k: item.ph,
-                        cap: 'We made it',
-                        people: [],
-                        loc: item.area,
-                        lay: 'ls'
-                    },
-                    {
-                        id: 'n2',
-                        k: 'friends1',
-                        cap: 'The whole crew',
-                        people: [],
-                        loc: item.area,
-                        lay: 't'
-                    }
-                ]
-            });
-        confetti(80);
-        showToast('Moved to your archive');
-        navigateToPage('gallery/a-' + room2.id);
-    }
 
     async function change(mutate) {
         if (busy) return;
@@ -569,76 +531,33 @@ labels: [
         return room2.members.filter((member) => member.joined);
     }
 
-    function schedule() {
-        const monthNames = [
-            'Jan',
-            'Feb',
-            'Mar',
-            'Apr',
-            'May',
-            'Jun',
-            'Jul',
-            'Aug',
-            'Sep',
-            'Oct',
-            'Nov',
-            'Dec'
-        ];
-        const dateParts = (currentRoom.date || '').match(/(\d{1,2})\s+([A-Za-z]{3})/);
-        const matchedSession = getRoomRecommendations(currentRoom)[getVotingStatus(currentRoom).winner ?? 0]?.session;
-        const defaultDate =
-            matchedSession?.date || currentRoom.startDate ||
-            (dateParts
-                ? '2026-' +
-                  String(monthNames.indexOf(dateParts[2]) + 1).padStart(2, '0') +
-                  '-' +
-                  dateParts[1].padStart(2, '0')
-                : '2026-10-10');
+    function schedule(winner) {
+        const matchedSession = winner.session;
+        const defaultDate = matchedSession?.date || currentRoom.startDate;
         const dialog = openModal(
             `<div class="row sp"><h3>Lock the final plan</h3><button class="chip" data-close aria-label="Close">${icon('x')}</button></div><form id="lockForm" class="mt24"><label class="field"><span>Date</span><input class="in" id="planDate" type="date" value="${escapeHtml(defaultDate)}" ${matchedSession?'readonly':''} required></label><label class="field"><span>Time</span><input class="in" id="planTime" type="time" value="${matchedSession?.time || '20:00'}" ${matchedSession?'readonly':''} required></label><p class="planError" id="lockError" role="alert"></p><button class="btn y blk" type="submit">Lock the final plan ${icon('check')}</button></form>`
         );
-        dialog.querySelector('#lockForm').addEventListener('submit', async (event) => {
+        const form = dialog.querySelector('#lockForm');
+        const submit = form.querySelector('[type=submit]');
+        const errorMessage = dialog.querySelector('#lockError');
+        form.addEventListener('submit', async (event) => {
             event.preventDefault();
-            const dateISO = matchedSession?.date || dialog.querySelector('#planDate').value,
-                time24 = matchedSession?.time || dialog.querySelector('#planTime').value,
-                date = new Date(dateISO + 'T' + time24 + ':00');
-            if (Number.isNaN(+date)) return;
-            const updated = await change((room2) => {
-                requireRoomManager(room2);
-                const state = getVotingStatus(room2);
-                if (state.winner === null)
-                    throw Error('Everyone must vote and the tie must be resolved first');
-                const winner = state.R[state.winner];
-                room2.winner = state.winner;
-                room2.stage = 'final';
-                room2.date = new Intl.DateTimeFormat('en-GB', {
-                    weekday: 'short',
-                    day: 'numeric',
-                    month: 'short'
-                }).format(date);
-                room2.time = new Intl.DateTimeFormat('en-US', {
-                    hour: 'numeric',
-                    minute: '2-digit'
-                }).format(date);
-                room2.finalPlan = {
-                    candidateId: winner.id,
-                    providerId: winner.providerId,
-                    name: winner.name,
-                    category: winner.cat,
-                    area: winner.area,
-                    price: winner.price,
-                    dateISO,
-                    time24,
-                    image: window.GatherProviders.findProvider(winner)?.photos?.[0]?.url || (photoCatalog[winner.ph] ? unsplashUrl(photoCatalog[winner.ph][0], 900) : ''),
-                    lockedAt: new Date().toISOString()
-                };
-            });
-            if (updated) {
+            if (submit.disabled) return;
+            submit.disabled = true;
+            errorMessage.textContent = '';
+            try {
+                await window.gatherPost('/api/rooms/' + encodeURIComponent(currentRoom.id) + '/final/lock', {
+                    recommendationId: winner.id,
+                    date: form.querySelector('#planDate').value,
+                    time: form.querySelector('#planTime').value.slice(0, 5) + ':00'
+                });
                 closeModal();
                 navigateToPage('final/' + currentRoom.id);
-            } else
-                dialog.querySelector('#lockError').textContent =
-                    'The final plan could not be locked. Please check voting is complete.';
+            } catch (error) {
+                errorMessage.textContent = error.message || 'The final plan could not be locked.';
+            } finally {
+                submit.disabled = false;
+            }
         });
     }
 
@@ -713,9 +632,14 @@ labels: [
         if (await votingAction('reset')) showToast('Voting restarted');
     }
 
-    function lockFinalPlan2() {
-        if (isRoomManager(currentRoom)) schedule();
-        else showToast('Only the manager can lock the plan');
+    function lockFinalPlan2(button) {
+        if (!isRoomManager(currentRoom)) return showToast('Only the manager can lock the plan');
+        const state = getVotingStatus(currentRoom);
+        const index = state.managerPicks ? Number(button.dataset.w) : state.winner;
+        const winner = state.R[index];
+        if (!winner || (state.managerPicks && !state.top.includes(index)))
+            return showToast('Everyone must vote and the tie must be resolved first');
+        schedule(winner);
     }
 
     function handlePrototypeAction(button) {
@@ -760,24 +684,15 @@ labels: [
         return navigateToPage('room/' + currentRoom.id);
     }
 
-    async function completeGather2() {
-        const updated = await change((room2) => {
-            requireRoomManager(room2);
-            if (room2.stage !== 'final') throw Error('Lock the plan first');
-            room2.stage = 'done';
-            room2.completedAt = new Date().toISOString();
-            room2.archive = {
-                id: 'a-' + room2.id,
-                name: room2.name,
-                type: room2.type,
-                place: room2.finalPlan?.name || getRoomRecommendations(room2)[room2.winner ?? 0].name,
-                location: room2.finalPlan?.area || room2.area,
-                date: room2.date,
-                members: room2.members.map((member) => member.id),
-                photos: []
-            };
-        });
-        if (updated) navigateToPage('gallery/a-' + currentRoom.id);
+    async function completeGather2(button) {
+        button.disabled = true;
+        try {
+            await window.gatherPost('/api/rooms/' + encodeURIComponent(currentRoom.id) + '/final/complete', {});
+            navigateToPage('gallery/a-' + currentRoom.id);
+        } catch (error) {
+            showToast(error.message || 'The plan could not be completed.');
+            button.disabled = false;
+        }
     }
     function configurePageHelpers() {
 /* ================= GATHER — core ================= */
@@ -998,7 +913,7 @@ labels: [
 
         pageInitializers.final = renderFinalPlanPage2;
 
-        actionHandlers.complete = completeGather;
+
 
             // The server's sealed status (GET /voting) in the shape the cards read. Counts stay null until the round closes.
         getVotingStatus = (room2) => {
@@ -1161,11 +1076,11 @@ labels: [
             const voteButton = content.querySelector('[data-act=openvote]');
             if (voteButton) voteButton.disabled = !isRoomManager(currentRoom) || ['vote', 'final', 'done'].includes(currentRoom.stage);
         }
-        if (pageMode === 'final' && currentRoom.stage === 'done') {
+        if (pageMode === 'final') {
             const button = content.querySelector('[data-act=complete]');
             if (button) {
-                button.disabled = true;
-                button.textContent = 'Completed ✓';
+                button.disabled = currentRoom.stage === 'done' || !isRoomManager(currentRoom);
+                if (currentRoom.stage === 'done') button.textContent = 'Completed ✓';
             }
         }
     }

@@ -12,6 +12,7 @@
     }
 
     function dateISO(room) {
+        if (room.plannedDate) return room.plannedDate;
         if (room.finalPlan?.dateISO) return room.finalPlan.dateISO;
         if (room.startDate) return room.startDate;
         const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];

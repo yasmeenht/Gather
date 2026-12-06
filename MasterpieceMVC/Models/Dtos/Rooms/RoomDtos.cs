@@ -55,7 +55,9 @@ public record RoomDto(
     // The room's RowVersion as loaded; edit and meeting send it back so a stale tab gets 409.
     string Version,
     // { "group": { budget, selections } } once someone has submitted: the combine page's summary chips.
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyDictionary<string, GroupPreferenceDto>? Preferences = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyDictionary<string, GroupPreferenceDto>? Preferences = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DecidedBy = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateOnly? PlannedDate = null);
 
 public record NotificationDto(string Title, string Detail, string? PersonId, string? RoomId);
 

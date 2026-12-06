@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MasterpieceMVC.Services.Rooms;
 
 /// <summary>Reads rooms for the signed-in user in the shape the room pages already use (wwwroot/rooms.json).</summary>
-public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env)
+public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, VotingService voting)
 {
     private const string Me = "me";
     private static readonly TimeZoneInfo Amman = TimeZoneInfo.FindSystemTimeZoneById("Asia/Amman");
@@ -73,7 +73,14 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env)
         var people = new Dictionary<string, PersonDto> { [Me] = new(Me, myName, userId % 6) };
         string PersonKey(int id) => id == userId ? Me : "u" + id;
 
-        var roomDtos = rooms.Select(room =>
+        var finalRoomIds = rooms.Where(r => (r.Stage is "final" or "done") &&
+            r.Members.Any(m => m.UserId == userId && m.Status == "joined")).Select(r => r.Id).ToList();
+        var lockedPlans = await db.Recommendations.AsNoTracking()
+            .Where(r => finalRoomIds.Contains(r.RoomId) && r.IsFinal)
+            .Select(r => new { r.RoomId, r.Rank, r.PlannedDate, r.PlannedTime })
+            .ToDictionaryAsync(r => r.RoomId, cancellationToken);
+        var roomDtos = new List<RoomDto>(rooms.Count);
+        foreach (var room in rooms)
         {
             var members = room.Members.Select(m =>
             {
@@ -91,7 +98,11 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env)
                     ToAmman(at).ToString("yyyy-MM-dd", En), ToAmman(at).ToString("HH:mm", En))
                 : new MeetDto(false);
 
-            return new RoomDto(
+            lockedPlans.TryGetValue(room.Id, out var plan);
+            var decidedBy = plan is null ? null :
+                (await voting.GetAsync(room.Id, userId, cancellationToken))?.ManagerPicks == true ? "manager" : "vote";
+
+            roomDtos.Add(new RoomDto(
                 Id: room.Id.ToString(En),
                 Name: room.Name,
                 Type: room.GatherType,
@@ -105,20 +116,21 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env)
                 EndDate: room.EndDate,
                 Created: ToAmman(room.CreatedAt).ToString("MMM d", En),
                 Window: room.StartDate == room.EndDate ? Day(room.StartDate) : $"{Day(room.StartDate)} – {Day(room.EndDate)}",
-                Date: Day(room.StartDate),
-                // Rooms store days only; the pages show "Time to be confirmed" for an empty time.
-                Time: "",
+                Date: Day(plan?.PlannedDate ?? room.StartDate),
+                Time: plan?.PlannedTime?.ToString("h:mm tt", En) ?? "",
                 Members: members,
                 Votes: new Dictionary<string, string>(),
-                Winner: null,
+                Winner: plan is null ? null : (plan.Rank - 1).ToString(En),
                 Meet: meet,
                 JoinCode: room.JoinCode,
                 AdminStatus: room.Moderation == "suspended" ? "Suspended" : null,
                 Version: Convert.ToBase64String(room.RowVersion),
                 Preferences: groupByRoom.TryGetValue(room.Id, out var group)
                     ? new Dictionary<string, GroupPreferenceDto> { ["group"] = group }
-                    : null);
-        }).ToList();
+                    : null,
+                DecidedBy: decidedBy,
+                PlannedDate: plan?.PlannedDate));
+        }
 
         var notificationDtos = notifications.Select(n =>
         {

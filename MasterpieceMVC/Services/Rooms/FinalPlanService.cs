@@ -1,5 +1,6 @@
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Dtos.Rooms;
+using MasterpieceMVC.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Services.Rooms;
@@ -7,6 +8,8 @@ namespace MasterpieceMVC.Services.Rooms;
 /// <summary>Persists the winning plan and moves the room to final.</summary>
 public class FinalPlanService(GatherDbContext db, RoomQueryService rooms, VotingService voting)
 {
+    private static readonly TimeZoneInfo Amman = TimeZoneInfo.FindSystemTimeZoneById("Asia/Amman");
+
     public async Task<RoomResult> LockAsync(
         int roomId, int userId, LockPlanRequest request, CancellationToken cancellationToken = default)
     {
@@ -48,6 +51,21 @@ public class FinalPlanService(GatherDbContext db, RoomQueryService rooms, Voting
             plan.LockedAt = DateTime.UtcNow;
             room.Stage = "final";
 
+            var recipients = await db.RoomMembers
+                .Where(m => m.RoomId == roomId && m.Status == "joined" && m.UserId != null && m.UserId != userId)
+                .Select(m => m.UserId!.Value)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+            db.Notifications.AddRange(recipients.Select(recipient => new Notification
+            {
+                UserId = recipient,
+                ActorId = userId,
+                Kind = "plan_locked",
+                RoomId = roomId,
+                Title = "The final plan is locked",
+                Detail = room.Name
+            }));
+
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return RoomResult.Ok;
@@ -62,5 +80,47 @@ public class FinalPlanService(GatherDbContext db, RoomQueryService rooms, Voting
             r => r.Id == roomId && (r.Stage == "final" || r.Stage == "done"), cancellationToken)
             ? RoomResult.Ok
             : RoomResult.Conflict("Someone else changed this room. Reload and try again.");
+    }
+
+    public async Task<RoomResult> CompleteAsync(int roomId, int userId, CancellationToken cancellationToken = default)
+    {
+        var access = await rooms.FindForMemberAsync(roomId, userId);
+        if (access is null || access.MyStatus != "joined") return RoomResult.NotFound;
+        if (!access.IsManager) return RoomResult.Forbidden("Only the room manager can complete the plan.");
+
+        var room = await db.Rooms.Include(r => r.Album)
+            .FirstOrDefaultAsync(r => r.Id == roomId, cancellationToken);
+        if (room is null) return RoomResult.NotFound;
+        if (room.Stage == "done") return RoomResult.Ok;
+        if (room.Moderation != "active") return RoomResult.Invalid("This room is suspended.");
+        if (!RoomStageGuard.CanMove(room.Stage, "done")) return RoomResult.Invalid("Lock the plan first.");
+
+        var plannedDate = await db.Recommendations
+            .Where(r => r.RoomId == roomId && r.IsFinal)
+            .Select(r => r.PlannedDate)
+            .SingleOrDefaultAsync(cancellationToken);
+        if (plannedDate is null) return RoomResult.Invalid("Lock the plan first.");
+
+        var now = DateTime.UtcNow;
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(now, Amman));
+        if (today < plannedDate) return RoomResult.Invalid("You can complete it after the day.");
+
+        room.Stage = "done";
+        room.CompletedAt = now;
+        if (room.Album is null)
+            db.Albums.Add(new Album { RoomId = roomId, Title = room.Name });
+
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return RoomResult.Ok;
+        }
+        catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException ||
+            exception.InnerException?.Message.Contains("IX_albums_room_id", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            return await db.Rooms.AsNoTracking().AnyAsync(r => r.Id == roomId && r.Stage == "done", cancellationToken)
+                ? RoomResult.Ok
+                : RoomResult.Conflict("Someone else changed this room. Reload and try again.");
+        }
     }
 }
