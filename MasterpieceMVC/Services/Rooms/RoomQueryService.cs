@@ -34,7 +34,9 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env)
                     .Where(m => VisibleStatuses.Contains(m.Status))
                     .OrderBy(m => m.Id)
                     .Select(m => new MemberRow(m.Id, m.UserId, m.User != null ? m.User.FullName : null, m.Email, m.Role, m.Status,
-                        m.Preference != null && m.Preference.SubmittedAt != null))
+                        m.Preference != null && m.Preference.SubmittedAt != null,
+                        // Who voted in the open round is public; what they chose is not.
+                        m.Votes.Any(v => v.VoteRound.Status == "open")))
                     .ToList()))
             .ToListAsync(cancellationToken);
 
@@ -81,7 +83,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env)
                     : new PersonDto("e" + m.MemberId, (m.Email ?? "").Split('@')[0], m.MemberId % 6);
                 people.TryAdd(person.Id, person);
                 return new MemberDto(person.Id, person.Name, person.C,
-                    Host: m.Role == "manager", Joined: m.Status == "joined", Prefs: m.Status == "joined" && m.Submitted, Voted: false);
+                    Host: m.Role == "manager", Joined: m.Status == "joined", Prefs: m.Status == "joined" && m.Submitted, Voted: m.Status == "joined" && m.Voted);
             }).ToList();
 
             var meet = room.MeetingAt is DateTime at && !string.IsNullOrEmpty(room.MeetingLink)
@@ -247,7 +249,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env)
         string CoverColor, string Stage, string Moderation, DateOnly StartDate, DateOnly EndDate,
         DateTime CreatedAt, DateTime? MeetingAt, string? MeetingLink, byte[] RowVersion, string? JoinCode, List<MemberRow> Members);
 
-    private sealed record MemberRow(int MemberId, int? UserId, string? FullName, string? Email, string Role, string Status, bool Submitted);
+    private sealed record MemberRow(int MemberId, int? UserId, string? FullName, string? Email, string Role, string Status, bool Submitted, bool Voted);
 
     private sealed record NotificationRow(string Title, string? Detail, int? ActorId, string? ActorName, int? RoomId);
 }

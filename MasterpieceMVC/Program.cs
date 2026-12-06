@@ -48,6 +48,7 @@ builder.Services.AddScoped<RoomService>();
 builder.Services.AddScoped<PreferenceService>();
 builder.Services.AddScoped<CandidateService>();
 builder.Services.AddScoped<RecommendationService>();
+builder.Services.AddScoped<VotingService>();
 builder.Services.AddScoped<ProviderQueryService>();
 if (builder.Environment.IsDevelopment())
     builder.Services.AddSingleton<IEmailSender, FileEmailSender>();

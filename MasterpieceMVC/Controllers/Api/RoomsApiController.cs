@@ -14,7 +14,7 @@ namespace MasterpieceMVC.Controllers.Api;
 [Route("api/rooms")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class RoomsApiController(RoomQueryService rooms, RoomService roomService, PreferenceService preferences,
-    RecommendationService recommendations) : ControllerBase
+    RecommendationService recommendations, VotingService voting) : ControllerBase
 {
     /// <summary>The signed-in user's rooms (joined or invited), people and latest notifications.</summary>
     [HttpGet]
@@ -113,6 +113,30 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService,
         var (payload, fail) = await recommendations.GenerateAsync(id, User.UserId(), request?.Regenerate ?? false, cancellationToken);
         return payload is not null ? Ok(payload) : Answer(fail ?? RoomResult.NotFound);
     }
+
+    /// <summary>The latest voting round. Sealed while open: who voted and my own choice only.</summary>
+    [HttpGet("{id:int}/voting")]
+    public async Task<ActionResult<VotingStatusDto>> Voting(int id, CancellationToken cancellationToken) =>
+        await voting.GetAsync(id, User.UserId(), cancellationToken) is { } status
+            ? status
+            : NotFoundProblem();
+
+    [HttpPost("{id:int}/voting/open")]
+    public async Task<IActionResult> OpenVoting(int id, CancellationToken cancellationToken) =>
+        Answer(await voting.OpenAsync(id, User.UserId(), User.FirstName(), cancellationToken));
+
+    /// <summary>My vote. The voter is always the signed-in member, never an id from the body.</summary>
+    [HttpPost("{id:int}/voting/cast")]
+    public async Task<IActionResult> CastVote(int id, CastVoteRequest request, CancellationToken cancellationToken) =>
+        Answer(await voting.CastAsync(id, User.UserId(), request.RecommendationId, cancellationToken));
+
+    [HttpPost("{id:int}/voting/revote")]
+    public async Task<IActionResult> Revote(int id, CancellationToken cancellationToken) =>
+        Answer(await voting.RevoteAsync(id, User.UserId(), cancellationToken));
+
+    [HttpPost("{id:int}/voting/reset")]
+    public async Task<IActionResult> ResetVoting(int id, CancellationToken cancellationToken) =>
+        Answer(await voting.ResetAsync(id, User.UserId(), cancellationToken));
 
     /// <summary>204 when it worked; otherwise a problem answer whose detail the page shows.</summary>
     private IActionResult Answer(RoomResult result) => result.Outcome switch
