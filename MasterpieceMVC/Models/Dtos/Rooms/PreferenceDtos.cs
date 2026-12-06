@@ -14,7 +14,7 @@ public record PreferenceOptionDto(int Id, string Label, bool AllowsMany, short S
 
 /// <summary>
 /// My answers in the page's own shape: av = day of the month → [from hour, to hour],
-/// sel = question → chosen labels, radius = max distance, text = details, cons = limits.
+/// sel = question → chosen labels, radius = max distance, text = details, cons = limits, wish = what matters most.
 /// </summary>
 public record MyPreferencesDto(
     IReadOnlyDictionary<string, int[]> Av,
@@ -25,7 +25,8 @@ public record MyPreferencesDto(
     string? Text,
     IReadOnlyList<string> Cons,
     bool Guide,
-    bool Submitted);
+    bool Submitted,
+    string? Wish);
 
 public record PreferenceProgressDto(int Joined, int Submitted);
 

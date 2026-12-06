@@ -125,6 +125,7 @@ public class PreferenceConfiguration : IEntityTypeConfiguration<Preference>
         builder.Property(x => x.Details).HasMaxLength(1500).HasColumnType("nvarchar(1500)");
         builder.Property(x => x.Limits).HasMaxLength(1000).HasColumnType("nvarchar(1000)");
         builder.Property(x => x.WantsGuide).HasColumnType("bit").HasDefaultValue(false);
+        builder.Property(x => x.Wishes).HasMaxLength(300).HasColumnType("nvarchar(300)");
         builder.Property(x => x.SubmittedAt).HasColumnType("datetime2(0)");
         builder.Property(x => x.UpdatedAt).HasColumnType("datetime2(0)").HasDefaultValueSql("SYSUTCDATETIME()");
 

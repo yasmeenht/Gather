@@ -2387,6 +2387,11 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("wants_guide");
 
+                    b.Property<string>("Wishes")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)")
+                        .HasColumnName("wishes");
+
                     b.HasKey("Id");
 
                     b.HasIndex("MemberId")

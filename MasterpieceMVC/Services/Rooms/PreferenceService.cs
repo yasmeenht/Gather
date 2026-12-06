@@ -38,7 +38,7 @@ public class PreferenceService(GatherDbContext db)
             .Where(p => p.MemberId == me.MemberId)
             .Select(p => new
             {
-                p.Budget, p.Area, p.MaxDistance, p.Details, p.Limits, p.WantsGuide, p.SubmittedAt,
+                p.Budget, p.Area, p.MaxDistance, p.Details, p.Limits, p.WantsGuide, p.SubmittedAt, p.Wishes,
                 Slots = p.PreferenceSlots.OrderBy(s => s.AvailableOn).Select(s => new { s.AvailableOn, s.FromHour, s.ToHour }).ToList(),
                 Choices = p.PreferenceChoices.OrderBy(c => c.Option.SortOrder).Select(c => new { c.Option.Question, c.Option.Label }).ToList()
             })
@@ -60,7 +60,8 @@ public class PreferenceService(GatherDbContext db)
             Text: saved.Details,
             Cons: ReadLimits(saved.Limits),
             Guide: saved.WantsGuide,
-            Submitted: saved.SubmittedAt is not null);
+            Submitted: saved.SubmittedAt is not null,
+            Wish: saved.Wishes);
 
         return new PreferencesPayloadDto(
             options.GroupBy(o => o.Question)
@@ -122,6 +123,7 @@ public class PreferenceService(GatherDbContext db)
         preference.Details = string.IsNullOrWhiteSpace(model.Details) ? null : model.Details.Trim();
         preference.Limits = limitsJson;
         preference.WantsGuide = model.WantsGuide;
+        preference.Wishes = string.IsNullOrWhiteSpace(model.Wishes) ? null : model.Wishes.Trim();
         preference.SubmittedAt = model.Submit ? now : null;
         preference.UpdatedAt = now;
 

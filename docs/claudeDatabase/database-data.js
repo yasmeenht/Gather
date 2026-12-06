@@ -428,7 +428,7 @@
       columns: [
         id(),
         c('member_id', 'INT', 'fk uq'),
-        c('budget', 'DECIMAL(10,2)', '', { note: 'JOD per person, a hard limit for the group' }),
+        c('budget', 'DECIMAL(10,2)', '', { note: 'JOD per person; scored, and places over 1.5× the lowest budget are removed' }),
         c('area', 'NVARCHAR(80)', 'null', { note: 'Preferred neighbourhood' }),
         oneOf('region', REGIONS, null, 'null', 'Trips only; null means anywhere'),
         c('max_distance', 'SMALLINT', 'null'),
@@ -436,6 +436,7 @@
         c('details', 'NVARCHAR(1500)', 'null', { note: 'The “anything else?” sentence' }),
         c('limits', 'NVARCHAR(1000)', 'null', { note: 'JSON list of chips read from the sentence, e.g. QUIET' }),
         bit('wants_guide', 0),
+        c('wishes', 'NVARCHAR(300)', 'null', { note: '“What matters most this time?” Read by the AI on Day 5' }),
         c('submitted_at', 'DATETIME2(0)', 'null', { note: 'Null means still a draft' }),
         c('updated_at', 'DATETIME2(0)', '', { default: NOW })
       ],

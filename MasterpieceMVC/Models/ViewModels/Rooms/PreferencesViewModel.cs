@@ -36,6 +36,10 @@ public class PreferencesViewModel : IValidatableObject
 
     public bool WantsGuide { get; set; }
 
+    /// <summary>"What matters most this time?" Optional.</summary>
+    [StringLength(300)]
+    public string? Wishes { get; set; }
+
     // Exercise 6 (written by the project owner).
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
