@@ -385,16 +385,6 @@ labels: [
   </div></div>`;
     }
 
-    function openGroupVoting(button) {
-        const room2 = findRoom(button.dataset.r);
-        room2.stage = 'vote';
-        if (!room2.votes || room2.stage !== 'vote' || true) {
-            room2.votes = room2.votes || {};
-        }
-        confetti(30);
-        navigateToPage('vote/' + room2.id);
-    }
-
             /* ================= VOTING ================= */
     function getVotingStatus(room2) {
         const recommendations = getRoomRecommendations(room2),
@@ -699,22 +689,21 @@ labels: [
         });
     }
 
+    // The manager opens voting on the server (round 1 with the saved top 3), then goes to the vote page.
     async function openGroupVoting2() {
-        const updated = await change((room2) => {
-            requireRoomManager(room2);
-            if (getJoinedMembers(room2).some((member) => !member.prefs))
-                throw Error('Everyone must submit preferences before voting starts');
-            if (['final', 'done'].includes(room2.stage))
-                throw Error('This plan is already locked');
-            const shortlist = getRoomRecommendations(room2);
-            if (!shortlist.length) throw Error('Wait for at least one submitted offer before voting.');
-            room2.recommendations = structuredClone(shortlist);
-            room2.stage = 'vote';
-            room2.votes = room2.votes || {};
-        });
-        if (updated) {
-            confetti(30);
+        if (busy) return;
+        busy = true;
+        try {
+            await window.gatherPost('/api/rooms/' + encodeURIComponent(currentRoom.id) + '/voting/open', {});
             navigateToPage('vote/' + currentRoom.id);
+        } catch (error) {
+            if (error instanceof window.GatherApiError) showToast(error.message);
+            else {
+                console.error(error);
+                showToast('Changes could not be saved');
+            }
+        } finally {
+            busy = false;
         }
     }
 
@@ -1054,8 +1043,6 @@ labels: [
         ];
 
         pageViews.recs = renderRecommendationsPage;
-
-        actionHandlers.openvote = openGroupVoting;
     }
 
     function configureVotingFeatures() {

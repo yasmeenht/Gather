@@ -6,7 +6,6 @@
     const requestedId =
         new URLSearchParams(location.search).get('room') ||
         new URLSearchParams(location.search).get('id');
-    const store = window.GatherRoomStore;
     const repository = {
         async json(relative) {
             const response = await fetch(new URL(relative, scriptURL), {
@@ -15,11 +14,47 @@
             if (!response.ok) throw Error('Request failed (' + response.status + ')');
             return response.json();
         },
+        // Rooms, members and who has voted come from the server (never what another member chose).
         async load() {
-            return store.merge(await this.json('../../rooms.json'));
+            const response = await fetch('/api/rooms', {
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            if (response.status === 401) {
+                location.assign('/pages/login/login.html?returnUrl=' + encodeURIComponent(location.pathname + location.search));
+                return new Promise(() => {});
+            }
+            if (!response.ok) throw Error('Request failed (' + response.status + ')');
+            const data = await response.json();
+            if (!Array.isArray(data.rooms) || !data.people || !data.types || !data.stages) throw Error('Invalid rooms data');
+            return data;
         },
+        // Locking the plan is saved by the server in the next step; until then changes stay on this page.
         async save(room) {
-            return store.update(room);
+            return room;
+        },
+        // The room's top 3 from recommendations rows (GET reads them; POST finds them once everyone has submitted).
+        async recommendations(room, generate = false) {
+            const url = '/api/rooms/' + encodeURIComponent(room.id) + '/recommendations';
+            let payload;
+            if (generate) payload = await window.gatherPost(url, {});
+            else {
+                const response = await fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+                if (!response.ok) throw Error('Request failed (' + response.status + ')');
+                payload = await response.json();
+            }
+            room.recommendations = payload.items || [];
+            room.recommendationMessage = payload.message || '';
+            room.candidateCount = payload.candidates;
+            return room.recommendations;
+        },
+        // The latest voting round, sealed by the server: counts and others' choices only after it closes.
+        async voting(room) {
+            const response = await fetch('/api/rooms/' + encodeURIComponent(room.id) + '/voting', {
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            if (!response.ok) throw Error('Request failed (' + response.status + ')');
+            room.voting = await response.json();
+            return room.voting;
         },
         async change(id, mutate) {
             const room = currentRoom?.id === id ? currentRoom : (await this.load()).rooms.find(room => room.id === id);
@@ -31,7 +66,7 @@
     };
     window.GatherPlanRepository = repository;
     let projectData, people, gatherTypes, rooms;
-    let recommendationGroups, currentRoom, renderPage;
+    let recommendationGroups, currentRoom, renderPage, getVotingStatus;
     const pageState = { me: {} };
     const actionHandlers = {},
         pageInitializers = {},
@@ -91,15 +126,11 @@
     }
     async function initializePage() {
         try {
-            ([data, catalog] = await Promise.all([
-                repository.load(),
-                repository.json('../../recommendations.json')
-            ]));
+            data = await repository.load();
             projectData = data;
             people = data.people;
             gatherTypes = data.types;
             rooms = data.rooms;
-            recommendationGroups = catalog.groups;
             currentRoom = requestedId
                 ? rooms.find((room) => room.id === requestedId)
                 : rooms.find(
@@ -109,6 +140,8 @@
                   ) || rooms[0];
             await loadNavbar();
             if (!currentRoom) throw Error('Gather not found');
+            if (currentRoom.stage !== 'setup' && currentRoom.stage !== 'prefs') await repository.recommendations(currentRoom);
+            if (['vote', 'final', 'done'].includes(currentRoom.stage)) await repository.voting(currentRoom);
 
             configurePageHelpers();
             configureIconPaths();
@@ -322,9 +355,9 @@
 ['pin', firstItem.area],
 ['clock', firstItem.hours],
 ['wallet', firstItem.price],
-['compass', room2.type === 'tourism' ? firstItem.dist : firstItem.dist + ' away'],
-['star', firstItem.rating + ' (' + firstItem.reviews + ')']
-]
+['compass', room2.type === 'tourism' || !/\d/.test(firstItem.dist) ? firstItem.dist : firstItem.dist + ' away'],
+['star', firstItem.rating == null ? null : firstItem.rating + ' (' + firstItem.reviews + ')']
+].filter((value) => value[1])
     .map((value) => `<span class="st">${icon(value[0])}${escapeHtml(value[1])}</span>`)
     .join(
     ''
@@ -362,43 +395,14 @@ labels: [
   </div></div>`;
     }
 
-    function openGroupVoting(button) {
-        const room2 = findRoom(button.dataset.r);
-        room2.stage = 'vote';
-        if (!room2.votes || room2.stage !== 'vote' || true) {
-            room2.votes = room2.votes || {};
-        }
-        confetti(30);
-        navigateToPage('vote/' + room2.id);
-    }
-
             /* ================= VOTING ================= */
-    function getVotingStatus(room2) {
-        const recommendations = getRoomRecommendations(room2),
-            allowed = room2.revote || recommendations.map((_,index)=>index);
-        const total = room2.members.length,
-            entries = Object.entries(room2.votes || {});
-        const voted = entries.length,
-            complete = voted === total;
-        const counts = recommendations.map(()=>0);
-        entries.forEach(([, value]) => counts[value]++);
-        const maximumVisible = Math.max(...counts);
-        const leadingOptions = counts.map((color, index) => (color === maximumVisible ? index : -1)).filter((index) => index >= 0);
-        const isTie = complete && leadingOptions.length > 1;
-        let winner;
-        if (complete && !isTie) {
-            winner = leadingOptions[0];
-        } else {
-            winner = null;
-        }
-        return { R: recommendations, allowed, total, voted, complete, counts, max: maximumVisible, top: leadingOptions, tie: isTie, winner };
-    }
-
+    // The round as the server sees it (GET /voting). Sealed until it closes: counts are null and votes holds "me" only.
     function renderVotingPage(id = 'r2') {
         const room2 = findRoom(id);
         const value = getVotingStatus(room2);
-        const me = room2.votes.me;
+        const me = value.mine;
         const roomMembers = getRoomMembers(room2);
+        const leaderNames = value.top.map((index) => escapeHtml(value.R[index]?.name)).join(' and ');
 
         let sealedNote;
         if (!value.complete) {
@@ -406,22 +410,43 @@ labels: [
         } else {
             sealedNote = '';
         }
+
+        // A tie: the manager runs a revote; after a tied revote with equal match scores too, the manager picks.
+        let tieCard = '';
+        if (value.tie && value.managerPicks) {
+            tieCard = isRoomManager(room2)
+                ? `<div class="card but mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div class="row g16"><span style="font-size:44px">⚖️</span><div><h3>It’s a tie!</h3><p class="sm">${leaderNames} each have ${value.max} votes and the same match score. You choose.</p></div></div><div class="row g8 w">${value.top.map((index) => `<button class="btn k" data-act="lockplan" data-r="${room2.id}" data-w="${index}">${icon('check')}Lock this one: ${escapeHtml(value.R[index]?.name)}</button>`).join('')}</div></div>`
+                : `<div class="card but mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div class="row g16"><span style="font-size:44px">⚖️</span><div><h3>It’s a tie!</h3><p class="sm">Still tied, same match score: the manager is choosing between ${leaderNames}.</p></div></div></div>`;
+        } else if (value.tie) {
+            tieCard = `<div class="card but mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div class="row g16"><span style="font-size:44px">⚖️</span><div><h3>It’s a tie!</h3><p class="sm">${leaderNames} each have ${value.max} votes. Run a quick revote between them.</p></div></div><button class="btn k" data-act="revote" data-r="${room2.id}" data-top="${value.top.join(',')}">${icon('shuffle')}Revote between tied options</button></div>`;
+        }
+
+        // A tied revote broken by the best match: one line under the winner.
+        let tieBreakLine = '';
+        if (value.tieBreak === 'match' && value.winner !== null) {
+            const scoreOf = (index) => value.matchScores[value.top.indexOf(index)];
+            const others = value.top.filter((index) => index !== value.winner);
+            tieBreakLine = `<p class="sm">Tie broken by best match: ${escapeHtml(value.R[value.winner]?.name)} (${scoreOf(value.winner)}) over ${others.map((index) => `${escapeHtml(value.R[index]?.name)} (${scoreOf(index)})`).join(' and ')}.</p>`;
+        }
+
         return `<div class="page" style="background:linear-gradient(180deg,var(--lil) 0,var(--fog) 560px)"><div class="wide">
    <a class="chip" href="#/room/${room2.id}" style="background:#fff">${icon('back')}${escapeHtml(room2.name)}</a>
-   <div class="row sp w g24 mt24" style="align-items:flex-end"><div style="max-width:760px"><h1 class="rv" style="font-size:clamp(3rem,7vw,6.2rem)">Now your group decides.</h1><p class="rv mt16" style="--i:1;font-size:1.2rem">One vote each. Choices stay hidden until the last person has voted, so nobody follows the crowd.${room2.revote ? ' <b>Revote: only the tied options remain.</b>' : ''}</p></div>
-    <div class="card rv z" style="min-width:min(420px,100%);rotate:1.5deg"><div class="row sp"><b class="d" style="font-size:1.6rem">${value.voted} of ${value.total} voted</b>${value.complete ? '<span class="chip mint sm">all in</span>' : ''}</div>${prog((value.voted / value.total) * 100, 'cob mt8')}<div class="row g8 w mt16">${roomMembers
+   <div class="row sp w g24 mt24" style="align-items:flex-end"><div style="max-width:760px"><h1 class="rv" style="font-size:clamp(3rem,7vw,6.2rem)">Now your group decides.</h1><p class="rv mt16" style="--i:1;font-size:1.2rem">One vote each. Choices stay hidden until the last person has voted, so nobody follows the crowd.${value.revote ? ' <b>Revote: only the tied options remain.</b>' : ''}</p></div>
+    <div class="card rv z" style="min-width:min(420px,100%);rotate:1.5deg"><div class="row sp"><b class="d" style="font-size:1.6rem">${value.voted} of ${value.total} voted</b>${value.complete ? '<span class="chip mint sm">all in</span>' : ''}</div>${prog(value.total ? (value.voted / value.total) * 100 : 0, 'cob mt8')}<div class="row g8 w mt16">${roomMembers
+            .filter((member) => member.joined)
             .map((member) => {
-            const done = member.id in room2.votes;
+            // Open round: member.voted from /api/rooms. Closed round: everyone in the revealed votes.
+            const done = value.complete ? member.id in value.votes : !!member.voted;
             return `<span class="chip sm ${done ? 'mint' : 'line'}" style="${done ? '' : 'opacity:.6'}">${member.name.split(' ')[0]}${done ? icon('check') : ''}</span>`;
         })
                 .join('')}</div></div></div>
-   ${value.tie ? `<div class="card but mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div class="row g16"><span style="font-size:44px">⚖️</span><div><h3>It’s a tie!</h3><p class="sm">${value.top.map((index) => value.R[index].name).join(' and ')} each have ${value.max} votes. Run a quick revote between them.</p></div></div><button class="btn k" data-act="revote" data-r="${room2.id}" data-top="${value.top.join(',')}">${icon('shuffle')}Revote between tied options</button></div>` : ''}
-   ${value.winner !== null ? `<div class="card cob mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div class="row g16"><span class="stamp" style="color:var(--but);font-size:1rem">winner</span><div><h3>${escapeHtml(value.R[value.winner].name)} won with ${value.counts[value.winner]} of ${value.total} votes</h3></div></div><button class="btn y l" data-act="lockplan" data-r="${room2.id}" data-w="${value.winner}">Lock the final plan ${icon('check')}</button></div>` : ''}
+   ${tieCard}
+   ${value.winner !== null ? `<div class="card cob mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div class="row g16"><span class="stamp" style="color:var(--but);font-size:1rem">winner</span><div><h3>${escapeHtml(value.R[value.winner].name)} won with ${value.counts[value.winner]} of ${value.total} votes</h3>${tieBreakLine}</div></div><button class="btn y l" data-act="lockplan" data-r="${room2.id}" data-w="${value.winner}">Lock the final plan ${icon('check')}</button></div>` : ''}
    <div class="vote-grid mt32">${value.R.map((item, index) => {
             const result = !value.allowed.includes(index);
             const mine = me === index;
             const winningOption = value.winner === index;
-            const voters = roomMembers.filter((member) => room2.votes[member.id] === index);
+            const voters = value.complete ? roomMembers.filter((member) => value.votes[member.id] === index) : [];
             return `<article class="vcard rv z ${mine ? 'mine' : ''} ${result ? 'out' : ''} ${winningOption ? 'win' : ''}" style="--i:${index}">${photo(item.ph, { cls: 'zoom', w: 800, provider: item, attr: window.GatherProviderUI.imageAttributes(item), inner: `<span class="chip sm ov" style="left:16px;top:16px;background:#0e1630;color:#fff">${item.match}% match</span>${winningOption ? `<span class="ov" style="right:16px;top:16px">${sticker('👑 winner', '', 'background:var(--but);color:var(--ink)')}</span>` : ''}` })}
       <div class="slots">${
                value.complete
@@ -433,7 +458,7 @@ labels: [
                          )
                                      .join('')
            }</div>
-      <div class="bd" style="padding-top:34px"><h3 style="font-size:1.7rem">${escapeHtml(item.name)}</h3>${window.GatherProviderUI.detailsButton(item)}<div class="sm mut mt8">${icon('pin')} ${escapeHtml(item.area)} · ★ ${item.rating} · ${escapeHtml(item.price)}</div>
+      <div class="bd" style="padding-top:34px"><h3 style="font-size:1.7rem">${escapeHtml(item.name)}</h3>${window.GatherProviderUI.detailsButton(item)}<div class="sm mut mt8">${icon('pin')} ${escapeHtml(item.area)}${item.rating == null ? '' : ' · ★ ' + item.rating} · ${escapeHtml(item.price)}</div>
        <ul class="why mt16" style="padding:0;font-size:14px">${item.why
                                      .slice(0, 2)
                                      .map((width) => `<li>${escapeHtml(width)}</li>`)
@@ -442,69 +467,7 @@ labels: [
        <button class="btn blk mt16 ${mine ? 'm' : 'k'}" data-act="castvote" data-r="${room2.id}" data-i="${index}" ${value.complete || result ? 'disabled' : ''}>${mine ? icon('check') + ' Your vote' : 'Vote for this'}</button></div></article>`;
         }).join('')}</div>
    ${sealedNote}
-   ${isRoomManager(room2) && !value.complete ? `<div class="row g16 w mt24 sample-progress"><span class="cap">Group preview</span><p class="sm mt8">Your vote stays yours. Add sample friends’ votes to reveal the result.</p><button class="chip line" data-act="simvotes">Add sample friends’ votes</button></div>` : ''}
   </div></div>`;
-    }
-
-    function castMemberVote(button) {
-        const room2 = findRoom(button.dataset.r);
-        if (getVotingStatus(room2).complete) return;
-        room2.votes.me = Number(button.dataset.i);
-        const value = getVotingStatus(room2);
-        showToast(
-            value.complete
-                ? 'That was the last vote — results revealed'
-                : 'Vote cast — results stay sealed',
-            'vote'
-        );
-        if (value.complete) confetti(40);
-        refreshPage();
-    }
-
-    function simulateRemainingVotes(button) {
-        const room2 = findRoom(button.dataset.r);
-        const al = room2.revote || [0, 1, 2];
-        room2.members.forEach((member, index) => {
-            if (!(member.id in room2.votes))
-                room2.votes[member.id] = al[index % 3 === 2 ? Math.min(1, al.length - 1) : 0];
-        });
-        if (getVotingStatus(room2).complete) confetti(40);
-        refreshPage();
-    }
-
-    function simulateVotingTie(button) {
-        const room2 = findRoom(button.dataset.r);
-        const al = room2.revote || [0, 1, 2];
-        const count = room2.members.length,
-            host = Math.floor(count / 2);
-        room2.votes = {};
-        room2.members.forEach((member, index) => {
-            room2.votes[member.id] =
-                index < host ? al[0] : index < 2 * host ? al[1] : al[2] !== undefined ? al[2] : al[0];
-        });
-        refreshPage();
-    }
-
-    function restartTiedVote(button) {
-        const room2 = findRoom(button.dataset.r);
-        room2.revote = button.dataset.top.split(',').map(Number);
-        room2.votes = {};
-        showToast('Revote started — only tied options remain', 'shuffle');
-        refreshPage();
-    }
-
-    function resetRoomVotes(button) {
-        const room2 = findRoom(button.dataset.r);
-        room2.votes = room2.id === 'r2' ? { mariam: 0, sara: 0, yasmeen: 1 } : {};
-        room2.revote = null;
-        refreshPage();
-    }
-
-    function lockFinalPlan(button) {
-        const room2 = findRoom(button.dataset.r);
-        room2.winner = Number(button.dataset.w);
-        room2.stage = 'final';
-        navigateToPage('final/' + room2.id);
     }
 
             /* ================= FINAL PLAN ================= */
@@ -676,88 +639,75 @@ labels: [
         });
     }
 
+    // One small POST to /voting/{action}. A refusal shows the server's message. The caller reloads either way:
+    // a 409 means someone else changed the round, so the page should show what is saved now.
+    async function postVoting(action, body = {}) {
+        try {
+            await window.gatherPost('/api/rooms/' + encodeURIComponent(currentRoom.id) + '/voting/' + action, body);
+            return true;
+        } catch (error) {
+            if (error instanceof window.GatherApiError) showToast(error.message);
+            else {
+                console.error(error);
+                showToast('Changes could not be saved');
+            }
+            return false;
+        }
+    }
+
+    // The server's view again: /api/rooms for the voted chips, /voting for the round. Then draw it.
+    async function reloadVoting() {
+        try {
+            const fresh = (await repository.load()).rooms.find((room) => room.id === currentRoom.id);
+            if (fresh) Object.assign(currentRoom, fresh);
+            await repository.voting(currentRoom);
+        } catch (error) {
+            console.error(error);
+            showToast('We couldn’t refresh the vote. Reload the page.');
+        }
+        renderPage();
+    }
+
+    // Runs one voting action at a time, then reloads. Returns whether the server accepted it.
+    async function votingAction(action, body = {}) {
+        if (busy) return false;
+        busy = true;
+        try {
+            const ok = await postVoting(action, body);
+            await reloadVoting();
+            return ok;
+        } finally {
+            busy = false;
+        }
+    }
+
     async function openGroupVoting2() {
-        const updated = await change((room2) => {
-            requireRoomManager(room2);
-            if (getJoinedMembers(room2).some((member) => !member.prefs))
-                throw Error('Everyone must submit preferences before voting starts');
-            if (['final', 'done'].includes(room2.stage))
-                throw Error('This plan is already locked');
-            const shortlist = getRoomRecommendations(room2);
-            if (!shortlist.length) throw Error('Wait for at least one submitted offer before voting.');
-            room2.recommendations = structuredClone(shortlist);
-            room2.stage = 'vote';
-            room2.votes = room2.votes || {};
-        });
-        if (updated) {
-            confetti(30);
-            navigateToPage('vote/' + currentRoom.id);
+        if (busy) return;
+        busy = true;
+        try {
+            if (await postVoting('open')) navigateToPage('vote/' + currentRoom.id);
+        } finally {
+            busy = false;
         }
     }
 
     async function castMemberVote2(button) {
-        const index = Number(button.dataset.i);
-        const updated = await change((room2) => {
-            if (room2.stage !== 'vote') throw Error('The manager must start voting first');
-            if (!room2.members.some((member) => member.id === memberId && member.joined))
-                throw Error('Join the room before voting');
-            const state = getVotingStatus(room2);
-            if (state.complete) throw Error('Voting is complete');
-            if (!state.allowed.includes(index)) throw Error('Choose a remaining option');
-            room2.votes = { ...(room2.votes || {}), [memberId]: index };
-        });
-        if (updated && getVotingStatus(updated).complete) confetti(40);
+        const item = getRoomRecommendations(currentRoom)[Number(button.dataset.i)];
+        if (!item) return;
+        const wasComplete = getVotingStatus(currentRoom).complete;
+        if (!(await votingAction('cast', { recommendationId: item.id }))) return;
+        // Confetti only when the server says this vote closed the round.
+        const closed = !wasComplete && getVotingStatus(currentRoom).complete;
+        showToast(closed ? 'That was the last vote — results revealed' : 'Vote cast — results stay sealed');
+        if (closed) confetti(40);
     }
 
-    function simulateRemainingVotes2() {
-        return change((room2) => {
-            requireRoomManager(room2);
-            if (room2.stage !== 'vote') throw Error('Start voting first');
-            const allowed = room2.revote || getRoomRecommendations(room2).map((_,index)=>index);
-            getJoinedMembers(room2).forEach((member, index) => {
-                if (!(member.id in room2.votes))
-                    room2.votes[member.id] =
-                        allowed[index % 3 === 2 ? Math.min(1, allowed.length - 1) : 0];
-            });
-        });
+    async function restartTiedVote2() {
+        if (await votingAction('revote')) showToast('Revote started — only tied options remain');
     }
 
-    function simulateVotingTie2() {
-        return change((room2) => {
-            requireRoomManager(room2);
-            if (room2.stage !== 'vote') throw Error('Start voting first');
-            const allowed = room2.revote || getRoomRecommendations(room2).map((_,index)=>index),
-                members = getJoinedMembers(room2),
-                half = Math.floor(members.length / 2);
-            room2.votes = {};
-            members.forEach(
-                (member, index) =>
-                    (room2.votes[member.id] =
-                        index < half
-                            ? allowed[0]
-                            : index < 2 * half
-                              ? allowed[1]
-                              : (allowed[2] ?? allowed[0]))
-            );
-        });
-    }
-
-    function restartTiedVote2() {
-        return change((room2) => {
-            requireRoomManager(room2);
-            if (!getVotingStatus(room2).tie) throw Error('There is no tie to revote');
-            room2.revote = getVotingStatus(room2).top;
-            room2.votes = {};
-        });
-    }
-
-    function resetRoomVotes2() {
-        return change((room2) => {
-            requireRoomManager(room2);
-            if (['final', 'done'].includes(room2.stage)) throw Error('The plan is locked');
-            room2.votes = {};
-            room2.revote = null;
-        });
+    async function resetRoomVotes2() {
+        if (await votingAction('reset')) showToast('Voting restarted');
     }
 
     function lockFinalPlan2() {
@@ -1005,7 +955,9 @@ labels: [
             return [members.length + ' people', 'Up to ' + caption + ' JD', ...wishes.slice(0, 3)];
         };
 
-        getRoomRecommendations = (room2) => window.GatherPlanContext.recommendations(room2, recommendationGroups);
+        // Saved rows from the server; an item without a photo uses its room type's photo.
+        getRoomRecommendations = (room2) =>
+            (room2.recommendations || []).map((item) => ({ ...item, ph: item.ph || getRoomType(room2)?.ph }));
 
         stageIndex = (key) => projectData.stages.findIndex((stage) => stage.k === key);
     }
@@ -1029,25 +981,11 @@ labels: [
         ];
 
         pageViews.recs = renderRecommendationsPage;
-
-        actionHandlers.openvote = openGroupVoting;
     }
 
     function configureVotingFeatures() {
 
         pageViews.vote = renderVotingPage;
-
-        actionHandlers.castvote = castMemberVote;
-
-        actionHandlers.simvotes = simulateRemainingVotes;
-
-        actionHandlers.simtie = simulateVotingTie;
-
-        actionHandlers.revote = restartTiedVote;
-
-        actionHandlers.resetvotes = resetRoomVotes;
-
-        actionHandlers.lockplan = lockFinalPlan;
     }
 
     function configureFinalPlanFeatures() {
@@ -1059,34 +997,36 @@ labels: [
 
         actionHandlers.complete = completeGather;
 
-            // Count eligible members and allowed options only; ties remain sealed until complete.
+            // The server's sealed status (GET /voting) in the shape the cards read. Counts stay null until the round closes.
         getVotingStatus = (room2) => {
             const recommendations = getRoomRecommendations(room2),
-                allowed = room2.revote || recommendations.map((_,index)=>index),
-                getJoinedMembers2 = room2.members.filter((member) => member.joined),
-                recordIds = new Set(getJoinedMembers2.map((member) => member.id));
-            const entries = Object.entries(room2.votes || {}).filter(
-                ([id, value]) => recordIds.has(id) && allowed.includes(value)
-            );
-            const total = getJoinedMembers2.length,
-                voted = entries.length,
-                complete = total > 0 && voted === total,
-                counts = [0, 0, 0];
-            entries.forEach(([, value]) => counts[value]++);
-            const maximumVisible = Math.max(...allowed.map((index) => counts[index])),
-                leadingOptions = allowed.filter((index) => counts[index] === maximumVisible),
-                isTie = complete && leadingOptions.length > 1,
-                winner = complete && !isTie ? leadingOptions[0] : null;
-            return { R: recommendations, allowed, total, voted, complete, counts, max: maximumVisible, top: leadingOptions, tie: isTie, winner };
+                server = room2.voting || {},
+                counts = server.counts || null,
+                top = server.top || [];
+            return {
+                R: recommendations,
+                allowed: server.allowed || [],
+                total: server.total ?? getJoinedMembers(room2).length,
+                voted: server.voted || 0,
+                complete: !!server.complete,
+                counts,
+                max: counts && top.length ? counts[top[0]] : 0,
+                top,
+                // A tied revote broken by the best match shows like any decided round.
+                tie: !!server.tie && server.tieBreak !== 'match',
+                winner: server.winner ?? null,
+                mine: server.mine ?? null,
+                votes: server.votes || {},
+                revote: !!server.revote,
+                managerPicks: !!server.managerPicks,
+                tieBreak: server.tieBreak || null,
+                matchScores: server.matchScores || []
+            };
         };
 
         actionHandlers.openvote = openGroupVoting2;
 
         actionHandlers.castvote = castMemberVote2;
-
-        actionHandlers.simvotes = simulateRemainingVotes2;
-
-        actionHandlers.simtie = simulateVotingTie2;
 
         actionHandlers.revote = restartTiedVote2;
 
@@ -1144,8 +1084,11 @@ labels: [
     /* ---------- Render the page, then attach its presentation and controls ---------- */
     // Separate page markup, permission controls, and animation setup for easier maintenance.
     function renderCurrentPlanningPage() {
-        const notice = window.GatherRoomStore.suspensionNotice(currentRoom);
-        if (notice) { content.innerHTML = notice; return; }
+        // The same suspension check as room.js (adminStatus comes from /api/rooms).
+        if (currentRoom.adminStatus === 'Suspended') {
+            content.innerHTML = '<div class="page wrap"><h1>This room is suspended</h1><p class="mut mt16">The room is unavailable while it is under admin review.</p><a class="btn mt24" href="../rooms/rooms.html">Back to rooms</a></div>';
+            return;
+        }
         cleanupCallbacks.forEach((clean) => clean());
         cleanupCallbacks = [];
         if (pageMode === 'final' && !['final', 'done'].includes(currentRoom.stage)) {
@@ -1164,7 +1107,7 @@ labels: [
             return;
         }
         if (['recs','vote','combine'].includes(pageMode) && !matching.length || pageMode === 'recs' && matching.length < 3) {
-            content.innerHTML = window.GatherProviderUI.matchingFallback(currentRoom,matching);
+            content.innerHTML = window.GatherProviderUI.matchingFallback(currentRoom,matching,currentRoom.recommendationMessage);
             initializePlanningMarkup(); return;
         }
         window.GatherPlanContext.set(currentRoom, matching[currentRoom.winner ?? 0], matching);
@@ -1207,7 +1150,7 @@ labels: [
             if (!isRoomManager(currentRoom))
                 content
                     .querySelectorAll(
-                        '[data-act=simvotes],[data-act=simtie],[data-act=resetvotes],[data-act=revote],[data-act=lockplan]'
+                        '[data-act=resetvotes],[data-act=revote],[data-act=lockplan]'
                     )
                             .forEach((button) => (button.disabled = true));
         }
@@ -1249,5 +1192,5 @@ labels: [
         }
     }
 
-    initializePage();
+    window.GatherProviders.ready.then(initializePage);
 })();
