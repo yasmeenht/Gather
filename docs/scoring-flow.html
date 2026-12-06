@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gather: how the top 3 is chosen</title>
+<style>
+  :root {
+    --bg: #f7f7fb; --card: #ffffff; --ink: #1c1d26; --muted: #6a6d7c; --line: #e3e4ec;
+    --brand: #3347ff; --brand-soft: #e8eaff; --ok: #16804a; --ok-soft: #e3f5ea;
+    --bad: #c4322b; --bad-soft: #fbe7e6; --warn: #9a6500; --warn-soft: #fff3d6;
+    --ai: #7a3cd6; --ai-soft: #f1e9ff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #13141b; --card: #1c1d27; --ink: #ecedf3; --muted: #9a9db0; --line: #2e3040;
+      --brand: #8592ff; --brand-soft: #252a52; --ok: #5fd08f; --ok-soft: #173826;
+      --bad: #ff7d75; --bad-soft: #3d1c1a; --warn: #f3bd4f; --warn-soft: #3a2d10;
+      --ai: #b892ff; --ai-soft: #2c2142;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 28px; margin: 0 0 6px; }
+  h2 { font-size: 20px; margin: 0; }
+  h3 { font-size: 15px; margin: 18px 0 8px; }
+  p { margin: 6px 0; }
+  .lead { color: var(--muted); max-width: 760px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-top: 18px; overflow-x: auto; }
+  .members, .results { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)) !important; }
+  .step-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .num { width: 30px; height: 30px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; font-weight: 700; flex: none; }
+  .tag { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 99px; white-space: nowrap; }
+  .t-built { background: var(--ok-soft); color: var(--ok); }
+  .t-day4 { background: var(--brand-soft); color: var(--brand); }
+  .t-day5 { background: var(--ai-soft); color: var(--ai); }
+  .t-later { background: var(--warn-soft); color: var(--warn); }
+  .who { color: var(--muted); font-size: 13px; margin-left: auto; }
+  .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 14px; font-size: 13px; }
+  .flow span.box { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+  .flow span.box.code { border-color: var(--ok); }
+  .flow span.box.ai { border-color: var(--ai); }
+  .flow .arrow { color: var(--muted); }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 99px; padding: 6px 14px; }
+  button:hover { border-color: var(--brand); }
+  button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .members { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-top: 14px; }
+  .member { border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .member h4 { margin: 0 0 8px; font-size: 15px; }
+  label.row { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; flex-wrap: wrap; }
+  label.row > span:first-child { width: 70px; color: var(--muted); flex: none; }
+  input[type=number] { width: 70px; }
+  input, select, textarea { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; }
+  textarea { width: 100%; min-height: 54px; resize: vertical; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip { font-size: 12px; padding: 3px 9px; border-radius: 99px; border: 1px solid var(--line); cursor: pointer; user-select: none; }
+  .chip.on { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }
+  .chip.diet.on { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+  .slot { display: flex; gap: 6px; align-items: center; font-size: 12px; margin: 3px 0; }
+  .slot b { width: 34px; font-weight: 600; }
+  .slot select { padding: 1px 4px; font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.out td { color: var(--muted); }
+  .pill { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 99px; }
+  .p-ok { background: var(--ok-soft); color: var(--ok); }
+  .p-bad { background: var(--bad-soft); color: var(--bad); }
+  .p-ai { background: var(--ai-soft); color: var(--ai); }
+  .p-warn { background: var(--warn-soft); color: var(--warn); }
+  .explain { background: var(--bg); border-radius: 10px; padding: 12px 14px; margin-top: 12px; font-size: 13px; }
+  .explain code, td code { font-size: 12px; }
+  .note { border-left: 3px solid var(--warn); background: var(--warn-soft); padding: 10px 14px; border-radius: 0 10px 10px 0; margin-top: 12px; font-size: 13px; }
+  .note.ai { border-color: var(--ai); background: var(--ai-soft); }
+  .note.ok { border-color: var(--ok); background: var(--ok-soft); }
+  .results { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; margin-top: 12px; }
+  .result { border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .result .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .result .score { font-size: 26px; font-weight: 700; }
+  .bar { display: grid; grid-template-columns: 74px 1fr 52px; gap: 8px; align-items: center; font-size: 12px; margin: 5px 0; }
+  .track { height: 8px; border-radius: 99px; background: var(--line); position: relative; overflow: hidden; }
+  .fill { position: absolute; inset: 0 auto 0 0; background: var(--brand); border-radius: 99px; }
+  .fill.ai { background: var(--ai); }
+  .ghost { position: absolute; top: 0; bottom: 0; border-right: 2px solid var(--ink); opacity: .45; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+  .muted { color: var(--muted); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+  .vote-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 6px 0; font-size: 13px; }
+  .vote-row input { width: 56px; }
+  .outcome { font-weight: 600; margin-top: 10px; }
+  details summary { cursor: pointer; color: var(--brand); font-size: 13px; margin-top: 8px; }
+  .understood { font-size: 12px; margin-top: 6px; }
+  .mini th, .mini td { padding: 5px 8px; }
+  .up { color: var(--ok); font-weight: 600; }
+  .down { color: var(--bad); font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>How Gather chooses the top 3</h1>
+  <p class="lead">Change anything below: members' answers, wish sentences, prices, what the AI does. Every step recalculates live
+    with the same rules as the C# code. The AI parts are <b>simulated</b> with simple rules so you can see the flow; the real AI reads like a person.</p>
+  <p style="margin-top:10px">
+    <span class="tag t-built">Built (Day 3)</span>
+    <span class="tag t-day4">Day 4</span>
+    <span class="tag t-day5">Day 5</span>
+    <span class="tag t-later">Later</span>
+  </p>
+
+  <div class="flow">
+    <span class="box">1 · Members answer</span><span class="arrow">→</span>
+    <span class="box ai">2 · AI #1 reads each wish</span><span class="arrow">→</span>
+    <span class="box code">3 · Code removes what can't work</span><span class="arrow">→</span>
+    <span class="box code">4 · Code moves the maximums</span><span class="arrow">→</span>
+    <span class="box code">5 · Code scores, keeps 8</span><span class="arrow">→</span>
+    <span class="box ai">6 · AI #2 judges the 8</span><span class="arrow">→</span>
+    <span class="box code">7 · Code checks the AI</span><span class="arrow">→</span>
+    <span class="box">8 · Top 3 + chart</span><span class="arrow">→</span>
+    <span class="box">9 · Vote</span>
+  </div>
+
+  <!-- 1 -->
+  <section class="card">
+    <div class="step-head"><div class="num">1</div><h2>Members answer</h2><span class="tag t-built">Built (Day 3)</span>
+      <span class="tag t-day5">wish sentence: stored Day 3, used Day 5</span><span class="who">Preferences page</span></div>
+    <p class="muted">A room in Amman, Fri 18 – Sun 20 Dec. Try a case:</p>
+    <div class="presets" id="presets"></div>
+    <div class="members" id="members"></div>
+  </section>
+
+  <!-- 2 -->
+  <section class="card">
+    <div class="step-head"><div class="num">2</div><h2>AI #1 reads each wish</h2><span class="tag t-day5">Day 5</span>
+      <span class="who">When the member submits</span></div>
+    <p>The AI turns the sentence and its tone into fixed labels that code can use: <b>high</b>, <b>medium</b> or <b>don't care</b> for a part.
+      "Just / only / really" reads as high; "kinda / a bit / prefer" reads as medium. The member sees "We understood…" under their sentence and can fix it.
+      If the AI fails, that wish moves nothing.</p>
+    <table id="labelTable" class="mini"></table>
+  </section>
+
+  <!-- 3 -->
+  <section class="card">
+    <div class="step-head"><div class="num">3</div><h2>Code removes what can't work</h2><span class="tag t-built">Built (Day 3)</span>
+      <span class="who">CandidateService</span></div>
+    <p>A place is removed only when the group <b>can't</b> go. Everything else stays and is scored.</p>
+    <div class="explain">
+      <b>Price cap:</b> more than 1.5 × the lowest budget (here <span id="capText"></span> JD). Over budget but under the cap only costs points.<br>
+      <b>No shared day:</b> no day where every member is free and the place is open for 2 hours from the shared start time.<br>
+      <b>Diet:</b> the place must have every diet any member chose (<span id="dietText"></span>).<br>
+      <b>Distance:</b> <span class="tag t-later">Later</span> places only have an area name ("Amman") and members type their area as free text, so there's nothing to measure yet.
+    </div>
+    <table id="filterTable"></table>
+  </section>
+
+  <!-- 4 -->
+  <section class="card">
+    <div class="step-head"><div class="num">4</div><h2>Code moves the maximums</h2><span class="tag t-day5">Day 5</span>
+      <span class="who">Code, from AI #1's labels</span></div>
+    <p>Each part is worth a number of points (its maximum). The wishes move points between parts, with fixed rules:</p>
+    <div class="explain">
+      <b>Equal influence:</b> every member can add at most <b>10 points</b>. A high wish asks for +10, a medium one for +5.
+      If a member asks for more than 10 in total (three high wishes = 30), it's scaled down to 10, so a long wish never outweighs a short one.<br>
+      <b>Don't care:</b> takes up to 5 from that part (10 per member at most).<br>
+      <b>Limits:</b> every part stays between <b>5 and 35</b>, and the total stays <b>95</b> (+5 base = 100).<br>
+      <b>Opposite wishes</b> (one wants outdoor, one indoor) both raise <i>setting</i>: they both care about it. The scoring in step 5 then shows who's happy.
+    </div>
+    <table id="maxTable" class="mini"></table>
+  </section>
+
+  <!-- 5 -->
+  <section class="card">
+    <div class="step-head"><div class="num">5</div><h2>Code scores, keeps the top 8</h2><span class="tag t-built">Built (Day 3, normal maximums)</span>
+      <span class="tag t-day5">room maximums: Day 5</span><span class="who">RuleScorer</span></div>
+    <p>Each part earns <b>its maximum × a fit from 0 to 1</b>. Total = 5 base + the parts. Click a row to see why.</p>
+    <table id="scoreTable"></table>
+    <div class="explain" id="scoreExplain"></div>
+    <details><summary>The fit rules</summary>
+      <div class="explain">
+        <b>Dates:</b> 1 if the shared day is inside the room's dates, otherwise 0.<br>
+        <b>Hours:</b> share of members free for the whole visit (2 of 3 → 0.67).<br>
+        <b>Budget:</b> per member: free = 1.0, half the budget = 0.7, exactly the budget = 0.4, 25% over = 0.2, 50% over = 0. The member who can spend least decides.<br>
+        <b>City:</b> 1 if it's in the room's city, otherwise 0.<br>
+        <b>Interests:</b> share of members who get at least one of their chips (cuisine, mood). No chips = happy anywhere.<br>
+        <b>Setting:</b> share of members whose Indoor/Outdoor matches, or who chose Either.<br>
+        <b>Ties:</b> same score → earlier day → earlier time → name A–Z.
+      </div>
+    </details>
+  </section>
+
+  <!-- 6 + 7 -->
+  <section class="card">
+    <div class="step-head"><div class="num">6</div><h2>AI #2 judges the 8</h2><span class="tag t-day5">Day 5</span>
+      <span class="who">AI ranker (simulated here)</span></div>
+    <p>The AI gets the 8, the room maximums, everyone's answers and wish sentences. It does two things:</p>
+    <div class="explain">
+      <b>a) Fine-tunes the maximums, ±5 each</b>, but only for a reason about <b>these places</b>, never because of a wish (the wishes are already in step 4,
+      so they can't count twice). Example: "all 8 places are outdoor, so setting doesn't separate them".<br>
+      <b>b) Scores every part</b> from 0 to its maximum, and picks 3.
+    </div>
+    <div class="controls"><span class="muted">What the AI does:</span><span id="aiModes"></span></div>
+    <div id="aiMaxBox"></div>
+    <table id="aiTable"></table>
+
+    <div class="step-head" style="margin-top:22px"><div class="num">7</div><h2>Code checks the AI</h2><span class="tag t-day5">Day 5 · Exercise 10</span>
+      <span class="who">AiResponseValidator</span></div>
+    <table id="checkTable"></table>
+    <div id="checkOutcome"></div>
+  </section>
+
+  <!-- 8 -->
+  <section class="card">
+    <div class="step-head"><div class="num">8</div><h2>Top 3 and the chart</h2><span class="tag t-built">chart: Day 3</span><span class="tag t-day5">AI ranked: Day 5</span>
+      <span class="who">Recommendations page</span></div>
+    <p id="sourceLine"></p>
+    <div class="results" id="results"></div>
+  </section>
+
+  <!-- 9 -->
+  <section class="card">
+    <div class="step-head"><div class="num">9</div><h2>Vote</h2><span class="tag t-day4">Day 4</span>
+      <span class="who">VoteTally + VotingService</span></div>
+    <p>Votes stay sealed until everyone has voted. Type the votes for each round.</p>
+    <div class="two">
+      <div>
+        <h3>Round 1 (all three options)</h3>
+        <div id="r1"></div>
+        <h3 id="r2Title">Round 2 (revote between the leaders)</h3>
+        <div id="r2"></div>
+      </div>
+      <div>
+        <h3>Result</h3>
+        <div id="voteOutcome" class="explain"></div>
+        <div class="explain">
+          <b>Rules:</b><br>
+          1. Most votes wins.<br>
+          2. A tie → a revote between the leaders only.<br>
+          3. The revote ties too → the leader with the <b>best match score</b> wins.<br>
+          4. Their match scores are equal too → <b>the manager picks</b>, and everyone sees that.
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  // ---------- data ----------
+  const PARTS = [["dates", "Dates"], ["hours", "Hours"], ["budget", "Budget"], ["city", "City"], ["interests", "Interests"], ["setting", "Setting"]];
+  const DEFAULT_MAX = { dates: 20, hours: 20, budget: 15, city: 15, interests: 15, setting: 10 };
+  const BASE = 5, CAP = 1.5, VISIT_H = 2, ROOM_CITY = "Amman", TOTAL = 95, MIN = 5, MAX = 35, INFLUENCE = 10, DONT_CARE = 5, AI_STEP = 5;
+  const DAYS = [["fri", "Fri"], ["sat", "Sat"], ["sun", "Sun"]];
+  const DIETS = ["Vegan", "Gluten-free", "Allergy requests"];
+  const INTERESTS = ["Levantine", "Grill", "Street food", "Café & dessert", "Vegetarian options", "Quiet", "Lively", "Rooftop", "Garden"];
+  const label = k => PARTS.find(p => p[0] === k)[1];
+
+  const allWeek = (f, t) => ({ fri: [f, t], sat: [f, t], sun: [f, t] });
+  const PLACES = [
+    { name: "Green Café", city: "Amman", price: 8, outdoor: true, open: allWeek(9, 24),
+      tags: ["Café & dessert", "Vegetarian options", "Garden", "Quiet", "Vegan", "Gluten-free", "Allergy requests"] },
+    { name: "Hashem Levantine", city: "Amman", price: 5, outdoor: false, open: allWeek(8, 24),
+      tags: ["Levantine", "Vegetarian options", "Lively", "Vegan", "Gluten-free", "Allergy requests"] },
+    { name: "Rooftop Grill", city: "Amman", price: 12, outdoor: true, open: allWeek(12, 24),
+      tags: ["Grill", "Rooftop", "Lively", "Vegan", "Allergy requests"] },
+    { name: "Night Market", city: "Amman", price: 6, outdoor: true, open: { fri: [18, 24], sat: [18, 24], sun: null },
+      tags: ["Street food", "Lively", "Vegan"] },
+    { name: "Sky Lounge", city: "Amman", price: 22, outdoor: true, open: allWeek(17, 24),
+      tags: ["Rooftop", "Quiet", "Vegan", "Gluten-free", "Allergy requests"] },
+    { name: "Pasta Corner", city: "Amman", price: 10, outdoor: false, open: allWeek(12, 23),
+      tags: ["Vegetarian options", "Quiet"] },
+    { name: "Garden House", city: "Irbid", price: 7, outdoor: true, open: allWeek(10, 23),
+      tags: ["Levantine", "Garden", "Vegan", "Gluten-free", "Allergy requests"] },
+    { name: "Closed Bistro", city: "Amman", price: 9, outdoor: false, open: { fri: null, sat: null, sun: null },
+      tags: ["Levantine", "Vegan", "Gluten-free", "Allergy requests"] }
+  ];
+
+  const baseMembers = () => [
+    { name: "Sami", manager: true, budget: 10, diet: ["Vegan", "Allergy requests"], interests: ["Street food", "Rooftop", "Garden"],
+      setting: "Outdoor", slots: { fri: [15, 21], sat: [19, 23], sun: null }, wish: "I just want to be outdoors, food doesn't matter much." },
+    { name: "Rana", budget: 25, diet: ["Vegan", "Gluten-free"], interests: ["Vegetarian options", "Café & dessert", "Lively"],
+      setting: "Either", slots: { fri: [16, 22], sat: [12, 23], sun: [17, 22] }, wish: "Keep it cheap, I'm saving money." },
+    { name: "Omar", budget: 55, diet: ["Allergy requests"], interests: ["Vegetarian options", "Rooftop"],
+      setting: "Outdoor", slots: { fri: [18, 24], sat: null, sun: [13, 17] }, wish: "" }
+  ];
+
+  const PRESETS = [
+    ["Your room", m => m],
+    ["Everyone wants outdoors", m => { m.forEach(x => { x.wish = "Only outdoors please."; x.setting = "Outdoor"; }); return m; }],
+    ["Soft wishes", m => { m[0].wish = "I'd kinda prefer outside if possible."; m[1].wish = "A bit cheaper would be nice."; return m; }],
+    ["One long wish (equal influence)", m => { m[0].wish = "It must be cheap and outdoors and quiet, I really mean it."; m[1].wish = ""; return m; }],
+    ["Opposite wishes", m => { m[0].wish = "Only outdoors."; m[1].wish = "Only indoors, it's cold."; m[1].setting = "Indoor"; return m; }],
+    ["No wishes at all", m => { m.forEach(x => x.wish = ""); return m; }],
+    ["Nobody needs a diet", m => { m.forEach(x => x.diet = []); return m; }],
+    ["Tight budget (Sami 6 JD)", m => { m[0].budget = 6; return m; }],
+    ["No shared day", m => { m[0].slots = { fri: null, sat: [19, 23], sun: null }; m[2].slots = { fri: [18, 24], sat: null, sun: [13, 17] }; return m; }]
+  ];
+
+  let members = baseMembers(), aiMode = "works", preset = 0, selected = null;
+  const AI_MODES = [["works", "Answers correctly"], ["timeout", "Times out"], ["badId", "Picks a place it wasn't sent"],
+                    ["overStep", "Moves a maximum by 9"], ["noReason", "Changes a maximum without a reason"]];
+
+  // ---------- helpers ----------
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const share = (list, pass) => list.length === 0 ? 1 : list.filter(pass).length / list.length;
+  const hour = h => (h === 24 ? "24:00" : String(h).padStart(2, "0") + ":00");
+  const lowestBudget = () => Math.min(...members.map(m => m.budget).filter(b => b > 0));
+  const dietNeeds = () => [...new Set(members.flatMap(m => m.diet))];
+  const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+
+  // ---------- 2: AI #1, simulated: sentence + tone -> labels ----------
+  function readWish(text) {
+    const t = (text || "").toLowerCase(), labels = {};
+    if (!t.trim()) return labels;
+    const level = /\b(kinda|kind of|a bit|prefer|would be nice|maybe|if possible|-ish|ish)\b/.test(t) ? "medium" : "high";
+    if (/food (doesn.?t|does not) matter|don.?t care about (the )?food|any food|food is not/.test(t)) labels.interests = "dont_care";
+    if (/money (isn.?t|is not) an issue|price doesn.?t matter|don.?t care about (the )?(price|money)/.test(t)) labels.budget = "dont_care";
+    if (/outdoor|outside|open air|fresh air|indoor|inside/.test(t)) labels.setting = level;
+    if (!labels.budget && /cheap|budget|money|sav|afford|price/.test(t)) labels.budget = level;
+    if (!labels.interests && /quiet|calm|talk|lively|music|party|rooftop|view|cuisine/.test(t)) labels.interests = level;
+    if (/\b(early|late|evening|morning|time)\b/.test(t)) labels.hours = level;
+    return labels;
+  }
+
+  // ---------- 4: code moves the maximums ----------
+  function normalize(w) {
+    // Clamp to 5..35, scale the free parts so the total is 95, repeat; then round and fix the remainder.
+    const locked = new Set();
+    for (let i = 0; i < 8; i++) {
+      PARTS.forEach(([k]) => { if (w[k] <= MIN) { w[k] = MIN; locked.add(k); } if (w[k] >= MAX) { w[k] = MAX; locked.add(k); } });
+      const lockedSum = [...locked].reduce((a, k) => a + w[k], 0);
+      const free = PARTS.map(p => p[0]).filter(k => !locked.has(k));
+      const freeSum = free.reduce((a, k) => a + w[k], 0);
+      if (!free.length || Math.abs(lockedSum + freeSum - TOTAL) < 1e-9) break;
+      const f = (TOTAL - lockedSum) / freeSum;
+      free.forEach(k => w[k] *= f);
+    }
+    PARTS.forEach(([k]) => w[k] = Math.round(w[k]));
+    let diff = TOTAL - sum(w);
+    const order = PARTS.map(p => p[0]).sort((a, b) => w[b] - w[a]);
+    for (let guard = 0; diff !== 0 && guard < 50; guard++) {
+      const k = order[guard % order.length];
+      if (diff > 0 && w[k] < MAX) { w[k]++; diff--; }
+      else if (diff < 0 && w[k] > MIN) { w[k]--; diff++; }
+    }
+    return w;
+  }
+  function roomMaxima(labelsList) {
+    const w = { ...DEFAULT_MAX }, influence = [];
+    labelsList.forEach((labels, i) => {
+      const plus = Object.entries(labels).filter(([, v]) => v !== "dont_care");
+      // High asks for 10, medium for 5; more than 10 in total is scaled down to 10 (equal influence).
+      const asked = plus.reduce((a, [, v]) => a + (v === "high" ? 10 : 5), 0);
+      const scale = asked > INFLUENCE ? INFLUENCE / asked : 1;
+      const moves = {};
+      plus.forEach(([k, v]) => { const add = (v === "high" ? 10 : 5) * scale; w[k] += add; moves[k] = add; });
+      const minus = Object.keys(labels).filter(k => labels[k] === "dont_care");
+      const cut = minus.length ? Math.min(DONT_CARE, INFLUENCE / minus.length) : 0;
+      minus.forEach(k => { w[k] -= cut; moves[k] = -cut; });
+      influence.push(moves);
+    });
+    return { max: normalize(w), influence };
+  }
+
+  // ---------- 3: CommonSlot + removals (CandidateService) ----------
+  function commonSlot(place) {
+    let fallback = null;
+    for (const [day] of DAYS) {
+      const slots = members.map(m => m.slots[day]);
+      if (slots.some(s => !s)) continue;
+      const start = Math.max(...slots.map(s => s[0])), end = Math.min(...slots.map(s => s[1]));
+      if (start >= 24) continue;
+      const open = place.open[day];
+      if (!open || start < open[0] || start + VISIT_H > open[1]) continue;
+      if (start + VISIT_H <= end) return { day, start };
+      fallback = fallback || { day, start };
+    }
+    return fallback;
+  }
+  function filterPlaces() {
+    const cap = lowestBudget() * CAP, needs = dietNeeds();
+    return PLACES.map(p => {
+      const slot = commonSlot(p), missing = needs.filter(n => !p.tags.includes(n));
+      let out = null;
+      if (p.price > cap) out = `Price ${p.price} JD is over the cap of ${+cap.toFixed(2)} JD`;
+      else if (!slot) out = "No day where everyone is free while it's open";
+      else if (missing.length) out = "Missing diet: " + missing.join(", ");
+      return { ...p, slot, out };
+    });
+  }
+
+  // ---------- 5: RuleScorer ----------
+  function budgetFitFor(price, budget) {
+    const used = price / budget;
+    return used <= 1 ? 1 - 0.6 * used : Math.max(0, 0.4 * (1 - (used - 1) / 0.5));
+  }
+  function fitsOf(p) {
+    const s = p.slot;
+    return {
+      dates: s ? 1 : 0,
+      hours: !s ? 0 : share(members, m => { const x = m.slots[s.day]; return x && s.start >= x[0] && s.start + VISIT_H <= x[1]; }),
+      budget: Math.min(...members.filter(m => m.budget > 0).map(m => budgetFitFor(p.price, m.budget))),
+      city: p.city === ROOM_CITY ? 1 : 0,
+      interests: share(members, m => m.interests.length === 0 || m.interests.some(t => p.tags.includes(t))),
+      setting: share(members, m => m.setting === "Either" || m.setting === (p.outdoor ? "Outdoor" : "Indoor"))
+    };
+  }
+  function scoreWith(fits, max) {
+    const parts = {};
+    PARTS.forEach(([k]) => parts[k] = Math.round(max[k] * fits[k]));
+    return { parts, total: BASE + sum(parts) };
+  }
+  const dayIndex = p => p.slot ? DAYS.findIndex(d => d[0] === p.slot.day) : 9;
+  const byRank = (a, b) => b.total - a.total || dayIndex(a) - dayIndex(b) || (a.slot?.start ?? 99) - (b.slot?.start ?? 99) || a.name.localeCompare(b.name);
+
+  // ---------- 6: AI #2, simulated: ±5 for reasons about the places ----------
+  function aiMaxima(sent, roomMax) {
+    const max = { ...roomMax }, reasons = {};
+    if (sent.length < 2) return { max, reasons };
+    const spread = {};
+    PARTS.forEach(([k]) => { const f = sent.map(p => p.fits[k]); spread[k] = Math.max(...f) - Math.min(...f); });
+    let freed = 0;
+    PARTS.forEach(([k]) => {
+      if (spread[k] === 0 && max[k] > MIN) {
+        const cut = Math.min(AI_STEP, max[k] - MIN);
+        if (cut > 0) { max[k] -= cut; freed += cut; reasons[k] = `All ${sent.length} places score the same on ${label(k).toLowerCase()}, so it doesn't separate them.`; }
+      }
+    });
+    const receivers = PARTS.map(p => p[0]).filter(k => spread[k] > 0).sort((a, b) => spread[b] - spread[a]);
+    for (const k of receivers) {
+      if (!freed) break;
+      const add = Math.min(AI_STEP, MAX - max[k], freed);
+      if (add > 0) {
+        max[k] += add; freed -= add;
+        const f = sent.map(p => p.fits[k]);
+        reasons[k] = `${label(k)} differs most between these places (fit ${Math.min(...f).toFixed(2)} to ${Math.max(...f).toFixed(2)}), so it decides more.`;
+      }
+    }
+    if (freed) {   // nowhere to put it: give it back
+      for (const k of Object.keys(reasons)) { if (!freed) break; if (max[k] < roomMax[k]) { const back = Math.min(freed, roomMax[k] - max[k]); max[k] += back; freed -= back; if (max[k] === roomMax[k]) delete reasons[k]; } }
+    }
+    return { max, reasons };
+  }
+
+  // ---------- render: members ----------
+  function renderPresets() {
+    $("presets").innerHTML = PRESETS.map(([l], i) => `<button class="${i === preset ? "on" : ""}" data-preset="${i}">${esc(l)}</button>`).join("");
+  }
+  function hourOptions(sel) {
+    let o = "";
+    for (let h = 9; h <= 24; h++) o += `<option value="${h}" ${h === sel ? "selected" : ""}>${hour(h)}</option>`;
+    return o;
+  }
+  function renderMembers() {
+    $("members").innerHTML = members.map((m, i) => `
+      <div class="member">
+        <h4>${esc(m.name)}${m.manager ? ' <span class="pill p-warn">manager</span>' : ""}</h4>
+        <label class="row"><span>Budget</span><input type="number" min="1" max="200" value="${m.budget}" data-m="${i}" data-f="budget"> JD per person</label>
+        <div style="display:flex;gap:8px;font-size:13px;margin:6px 0"><span style="width:70px;color:var(--muted);flex:none">Diet</span>
+          <div class="chips">${DIETS.map(d => `<span class="chip diet ${m.diet.includes(d) ? "on" : ""}" data-m="${i}" data-list="diet" data-v="${esc(d)}">${esc(d)}</span>`).join("")}</div></div>
+        <div style="display:flex;gap:8px;font-size:13px;margin:6px 0"><span style="width:70px;color:var(--muted);flex:none">Likes</span>
+          <div class="chips">${INTERESTS.map(d => `<span class="chip ${m.interests.includes(d) ? "on" : ""}" data-m="${i}" data-list="interests" data-v="${esc(d)}">${esc(d)}</span>`).join("")}</div></div>
+        <label class="row"><span>Setting</span><select data-m="${i}" data-f="setting">${["Indoor", "Outdoor", "Either"].map(s => `<option ${s === m.setting ? "selected" : ""}>${s}</option>`).join("")}</select></label>
+        <div style="font-size:13px;color:var(--muted);margin-top:6px">Free</div>
+        ${DAYS.map(([d, l]) => {
+          const s = m.slots[d];
+          return `<div class="slot"><b>${l}</b><input type="checkbox" ${s ? "checked" : ""} data-m="${i}" data-day="${d}" data-slot="on">
+            ${s ? `<select data-m="${i}" data-day="${d}" data-slot="0">${hourOptions(s[0])}</select> to
+                   <select data-m="${i}" data-day="${d}" data-slot="1">${hourOptions(s[1])}</select>` : '<span class="muted">not free</span>'}</div>`;
+        }).join("")}
+        <div style="font-size:13px;margin-top:8px"><span class="muted">What matters most this time?</span></div>
+        <textarea data-m="${i}" data-f="wish" placeholder="Leave empty if nothing special">${esc(m.wish)}</textarea>
+        <div class="understood" id="und-${i}"></div>
+      </div>`).join("");
+  }
+  const describe = labels => {
+    const e = Object.entries(labels);
+    if (!e.length) return "nothing special: normal weights";
+    return e.map(([k, v]) => v === "dont_care" ? `${label(k).toLowerCase()} doesn't matter` : `${label(k).toLowerCase()} matters ${v === "high" ? "a lot" : "a bit more"}`).join(", ");
+  };
+
+  // ---------- render: steps 2-8 ----------
+  function renderAll() {
+    const labelsList = members.map(m => readWish(m.wish));
+    members.forEach((m, i) => { const el = $(`und-${i}`); if (el) el.innerHTML = m.wish.trim() ? `<span class="pill p-ai">We understood</span> ${esc(describe(labelsList[i]))}` : ""; });
+
+    // 2
+    $("labelTable").innerHTML = `<tr><th>Member</th><th>Sentence</th>${PARTS.filter(([k]) => !["dates", "city"].includes(k)).map(([, l]) => `<th>${l}</th>`).join("")}</tr>` +
+      members.map((m, i) => `<tr><td>${esc(m.name)}</td><td>${m.wish.trim() ? `“${esc(m.wish)}”` : '<span class="muted">(empty)</span>'}</td>${
+        PARTS.filter(([k]) => !["dates", "city"].includes(k)).map(([k]) => { const v = labelsList[i][k];
+          return `<td>${v ? `<span class="pill ${v === "dont_care" ? "p-bad" : "p-ai"}">${v === "dont_care" ? "don't care" : v}</span>` : '<span class="muted">—</span>'}</td>`; }).join("")}</tr>`).join("");
+
+    // 3
+    const cap = lowestBudget() * CAP;
+    $("capText").textContent = `${lowestBudget()} × 1.5 = ${+cap.toFixed(2)}`;
+    const needs = dietNeeds();
+    $("dietText").textContent = needs.length ? needs.join(", ") : "nobody chose one";
+    const places = filterPlaces();
+    $("filterTable").innerHTML = `<tr><th>Place</th><th class="n">Price</th><th>Shared time</th><th>Result</th></tr>` +
+      places.map(p => `<tr class="${p.out ? "out" : ""}"><td>${esc(p.name)} <span class="muted">${esc(p.city)} · ${p.outdoor ? "outdoor" : "indoor"}</span></td>
+        <td class="n">${p.price} JD</td><td>${p.slot ? `${DAYS.find(d => d[0] === p.slot.day)[1]} ${hour(p.slot.start)}` : "—"}</td>
+        <td>${p.out ? `<span class="pill p-bad">Removed</span> ${esc(p.out)}` : '<span class="pill p-ok">Stays</span>'}</td></tr>`).join("");
+
+    // 4
+    const { max: roomMax, influence } = roomMaxima(labelsList);
+    $("maxTable").innerHTML = `<tr><th>Part</th><th class="n">Normal</th>${members.map(m => `<th class="n">${esc(m.name)}</th>`).join("")}<th class="n">This room</th></tr>` +
+      PARTS.map(([k, l]) => `<tr><td>${l}</td><td class="n">${DEFAULT_MAX[k]}</td>${influence.map(inf => {
+          const v = inf[k]; return `<td class="n">${v ? `<span class="${v > 0 ? "up" : "down"}">${v > 0 ? "+" : ""}${+v.toFixed(1)}</span>` : '<span class="muted">·</span>'}</td>`; }).join("")}
+        <td class="n"><b>${roomMax[k]}</b></td></tr>`).join("") +
+      `<tr><td><b>Total</b></td><td class="n">95</td>${members.map(() => "<td></td>").join("")}<td class="n"><b>${sum(roomMax)}</b></td></tr>`;
+
+    // 5
+    const kept = places.filter(p => !p.out).map(p => { const fits = fitsOf(p); return { ...p, fits, ...scoreWith(fits, roomMax) }; }).sort(byRank);
+    kept.forEach((p, i) => p.ruleRank = i + 1);
+    $("scoreTable").innerHTML = kept.length === 0
+      ? `<tr><td class="muted">Nothing left to score. The page shows why: the first check that removed everything.</td></tr>`
+      : `<tr><th>#</th><th>Place</th>${PARTS.map(([k, l]) => `<th class="n">${l} /${roomMax[k]}</th>`).join("")}<th class="n">Total</th></tr>` +
+        kept.map(p => `<tr data-pick="${esc(p.name)}" style="cursor:pointer${selected === p.name ? ";background:var(--brand-soft)" : ""}">
+          <td>${p.ruleRank}${p.ruleRank <= 8 ? "" : ' <span class="muted">(not sent)</span>'}</td><td>${esc(p.name)}</td>${PARTS.map(([k]) => `<td class="n">${p.parts[k]}</td>`).join("")}<td class="n"><b>${p.total}</b></td></tr>`).join("");
+    const focus = kept.find(p => p.name === selected) || kept[0];
+    $("scoreExplain").innerHTML = focus ? explainScore(focus, roomMax) : "";
+
+    // 6
+    const sent = kept.slice(0, 8);
+    const { max: aiMax, reasons: maxReasons } = aiMaxima(sent, roomMax);
+    const ai = sent.map(p => ({ ...p, ai: scoreWith(p.fits, aiMax) })).sort((a, b) => b.ai.total - a.ai.total || a.ruleRank - b.ruleRank);
+    const changed = PARTS.map(p => p[0]).filter(k => aiMax[k] !== roomMax[k]);
+    $("aiMaxBox").innerHTML = sent.length === 0 ? "" :
+      `<div class="explain"><b>a) Maximums after the AI</b><br>${PARTS.map(([k, l]) => aiMax[k] === roomMax[k] ? `${l} ${aiMax[k]}`
+        : `${l} ${roomMax[k]} → <b style="color:var(--ai)">${aiMax[k]}</b>`).join(" · ")}${changed.length
+        ? "<br>" + changed.map(k => `<span class="muted">${label(k)}:</span> ${esc(maxReasons[k] || "")}`).join("<br>")
+        : `<br><span class="muted">${sent.length < 2 ? "Only one place: nothing to compare, so no changes." : "Every part separates these places, so the AI keeps the room's maximums."}</span>`}</div>`;
+    $("aiTable").innerHTML = sent.length === 0 ? "" :
+      `<tr><th>b) Place</th>${PARTS.map(([k, l]) => `<th class="n">${l} /${aiMax[k]}</th>`).join("")}<th class="n">Code</th><th class="n">AI</th></tr>` +
+      ai.map(p => `<tr><td>${esc(p.name)}</td>${PARTS.map(([k]) => {
+          const was = p.parts[k], now = p.ai.parts[k];
+          return `<td class="n">${was !== now ? `<span class="muted" style="text-decoration:line-through">${was}</span> <b style="color:var(--ai)">${now}</b>` : now}</td>`;
+        }).join("")}<td class="n">${p.total}</td><td class="n"><b>${p.ai.total}</b></td></tr>`).join("") +
+      `<tr><td colspan="${PARTS.length + 3}" class="muted" style="font-size:12px">Simulated: here the AI agrees with the code's fits, so only the maximums move the scores.
+        The real AI may also give more or fewer points inside a part from details in the sentences ("a garden counts as outdoors").</td></tr>`;
+
+    // 7
+    let answer = { max: { ...aiMax }, reasons: { ...maxReasons }, picks: ai.slice(0, 3).map(p => ({ id: p.name, parts: { ...p.ai.parts } })) }, timedOut = false;
+    if (aiMode === "timeout") timedOut = true;
+    if (aiMode === "badId" && answer.picks.length) answer.picks[answer.picks.length - 1].id = "Sunset Terrace";
+    if (aiMode === "overStep") { answer.max.setting = roomMax.setting + 9; answer.max.dates = roomMax.dates - 9; }
+    if (aiMode === "noReason") {
+      const k = PARTS.map(p => p[0]).find(x => roomMax[x] > MIN + 1) || "dates";
+      const other = PARTS.map(p => p[0]).find(x => x !== k && roomMax[x] < MAX);
+      answer.max = { ...roomMax }; answer.reasons = {};
+      answer.max[k] = roomMax[k] - 1; answer.max[other] = roomMax[other] + 1;
+      answer.picks.forEach(p => PARTS.forEach(([x]) => p.parts[x] = Math.min(p.parts[x], answer.max[x])));
+    }
+    const want = Math.min(3, sent.length), sentIds = new Set(sent.map(p => p.name)), ids = answer.picks.map(p => p.id);
+    const checks = [
+      ["Answered within 10 seconds", !timedOut],
+      ["Every maximum within ±5 of the room's, between 5 and 35", timedOut || PARTS.every(([k]) => Math.abs(answer.max[k] - roomMax[k]) <= AI_STEP && answer.max[k] >= MIN && answer.max[k] <= MAX)],
+      ["Maximums add up to 95", timedOut || sum(answer.max) === TOTAL],
+      ["Every changed maximum has a reason", timedOut || PARTS.every(([k]) => answer.max[k] === roomMax[k] || !!answer.reasons[k])],
+      [`Exactly ${want} pick${want === 1 ? "" : "s"}, all from the places sent, no duplicates`, timedOut || (answer.picks.length === want && ids.every(id => sentIds.has(id)) && new Set(ids).size === ids.length)],
+      ["Every part is a whole number from 0 to its maximum", timedOut || answer.picks.every(p => PARTS.every(([k]) => Number.isInteger(p.parts[k]) && p.parts[k] >= 0 && p.parts[k] <= answer.max[k]))],
+      ["Totals are added by code, not taken from the AI", true]
+    ];
+    const valid = sent.length > 0 && checks.every(c => c[1]), firstFail = checks.find(c => !c[1]);
+    $("checkTable").innerHTML = sent.length === 0 ? "" : checks.map(([l, ok]) =>
+      `<tr><td>${ok ? '<span class="pill p-ok">pass</span>' : '<span class="pill p-bad">fail</span>'}</td><td>${esc(l)}</td></tr>`).join("");
+    $("checkOutcome").innerHTML = sent.length === 0 ? "" : valid
+      ? `<div class="note ok">All checks pass. The AI's maximums, part scores and picks are saved; the code's are saved next to them.</div>`
+      : `<div class="note">Rejected at “${esc(firstFail[0])}”. Nothing from the AI is used: the code's top 3 (with the room maximums from step 4) is shown as <b>Rule ranked</b>.</div>`;
+
+    // 8
+    const final = valid
+      ? ai.slice(0, 3).map(p => ({ name: p.name, parts: p.ai.parts, total: p.ai.total, max: aiMax, ghost: p.parts, ghostMax: roomMax, ai: true, p }))
+      : kept.slice(0, 3).map(p => ({ name: p.name, parts: p.parts, total: p.total, max: roomMax, ghost: null, ai: false, p }));
+    $("sourceLine").innerHTML = final.length === 0 ? '<span class="muted">No places to show. The page shows the reason from step 3.</span>'
+      : valid ? `<span class="pill p-ai">AI ranked</span> Bars show the AI's scores against its maximums. The thin mark is where the code scored it.`
+              : `<span class="pill p-ok">Rule ranked</span> Bars show the code's scores against the room maximums.`;
+    $("results").innerHTML = final.map((r, i) => `
+      <div class="result">
+        <div class="top"><div><span class="muted">#${i + 1}</span> <b>${esc(r.name)}</b><br>
+          <span class="muted" style="font-size:12px">${r.p.price} JD · ${DAYS.find(d => d[0] === r.p.slot.day)[1]} ${hour(r.p.slot.start)} · ${r.p.outdoor ? "outdoor" : "indoor"}</span></div>
+          <div class="score">${r.total}</div></div>
+        ${PARTS.map(([k, l]) => {
+          const pct = r.max[k] ? 100 * r.parts[k] / r.max[k] : 0;
+          const ghost = r.ghost ? `<span class="ghost" style="left:${Math.min(100, 100 * r.ghost[k] / r.ghostMax[k])}%"></span>` : "";
+          return `<div class="bar"><span>${l}</span><span class="track"><span class="fill ${r.ai ? "ai" : ""}" style="width:${pct}%"></span>${ghost}</span><span style="text-align:right">${r.parts[k]}/${r.max[k]}</span></div>`;
+        }).join("")}
+      </div>`).join("");
+
+    renderVote(final);
+  }
+
+  function explainScore(p, max) {
+    const s = p.slot, dayLabel = DAYS.find(d => d[0] === s.day)[1], f = p.fits, L = [];
+    L.push(`<b>${esc(p.name)}: ${p.total} = 5 base + ${PARTS.map(([k]) => p.parts[k]).join(" + ")}</b>`);
+    L.push(`Dates: ${dayLabel} is inside the room's dates → 1 × ${max.dates} = ${p.parts.dates}`);
+    const free = members.filter(m => { const x = m.slots[s.day]; return x && s.start >= x[0] && s.start + VISIT_H <= x[1]; }).map(m => m.name);
+    L.push(`Hours: ${dayLabel} ${hour(s.start)}–${hour(s.start + VISIT_H)}, free: ${free.join(", ") || "nobody"} (${free.length} of ${members.length}) → ${f.hours.toFixed(2)} × ${max.hours} = ${p.parts.hours}`);
+    L.push(`Budget: ${p.price} JD. ${members.map(m => `${esc(m.name)} ${budgetFitFor(p.price, m.budget).toFixed(2)}`).join(", ")} → lowest ${f.budget.toFixed(2)} × ${max.budget} = ${p.parts.budget}`);
+    L.push(`City: ${esc(p.city)} ${p.city === ROOM_CITY ? "is" : "isn't"} the room's city → ${f.city} × ${max.city} = ${p.parts.city}`);
+    const liked = members.filter(m => m.interests.length === 0 || m.interests.some(t => p.tags.includes(t))).map(m => m.name);
+    L.push(`Interests: happy: ${liked.join(", ") || "nobody"} (${liked.length} of ${members.length}) → ${f.interests.toFixed(2)} × ${max.interests} = ${p.parts.interests}`);
+    const set = members.filter(m => m.setting === "Either" || m.setting === (p.outdoor ? "Outdoor" : "Indoor")).map(m => m.name);
+    L.push(`Setting: ${p.outdoor ? "outdoor" : "indoor"}, happy: ${set.join(", ") || "nobody"} (${set.length} of ${members.length}) → ${f.setting.toFixed(2)} × ${max.setting} = ${p.parts.setting}`);
+    return L.join("<br>");
+  }
+
+  // ---------- 9: vote ----------
+  let r1 = null, r2 = null, managerPick = null, lastNames = "", equalScores = false;
+  function renderVote(final) {
+    const names = final.map(f => f.name), voters = members.length;
+    if (names.join("|") !== lastNames) { lastNames = names.join("|"); r1 = names.map(() => 1); r2 = null; managerPick = null; }
+    if (!names.length) { $("r1").innerHTML = '<p class="muted">No options to vote on.</p>'; $("r2").innerHTML = ""; $("r2Title").style.display = "none"; $("voteOutcome").textContent = ""; return; }
+    $("r1").innerHTML = names.map((n, i) => `<div class="vote-row"><input type="number" min="0" max="${voters}" value="${r1[i]}" data-r="1" data-i="${i}"> ${esc(n)} <span class="muted">(match ${final[i].total})</span></div>`).join("") +
+      `<p class="muted" style="font-size:12px">${voters} voters. Votes stay hidden until all ${voters} have voted.</p>`;
+    const out = [], sum1 = r1.reduce((a, b) => a + b, 0);
+    if (sum1 !== voters) { $("r2Title").style.display = "none"; $("r2").innerHTML = ""; $("voteOutcome").innerHTML = `<span class="pill p-warn">Sealed</span> ${sum1} of ${voters} voted. Nothing is shown until everyone has voted.`; return; }
+    const max1 = Math.max(...r1), leaders1 = names.map((n, i) => i).filter(i => r1[i] === max1);
+    if (leaders1.length === 1) { $("r2Title").style.display = "none"; $("r2").innerHTML = ""; $("voteOutcome").innerHTML = `<span class="pill p-ok">Decided in round 1</span> <b>${esc(names[leaders1[0]])}</b> wins with ${max1} votes.`; return; }
+    out.push(`Round 1 tied: ${leaders1.map(i => esc(names[i])).join(", ")} have ${max1} each. Round 2 opens with only them.`);
+    if (!r2 || r2.length !== leaders1.length) r2 = leaders1.map((_, k) => (k === 0 ? voters : 0));
+    $("r2Title").style.display = "";
+    $("r2").innerHTML = leaders1.map((i, k) => `<div class="vote-row"><input type="number" min="0" max="${voters}" value="${r2[k]}" data-r="2" data-i="${k}"> ${esc(names[i])} <span class="muted">(match ${final[i].total})</span></div>`).join("") +
+      `<p class="muted" style="font-size:12px">Tip: make it a tie again to see the tie-break.</p>
+       <label class="row"><input type="checkbox" id="equalScores" ${equalScores ? "checked" : ""}> <span style="width:auto">Pretend the leaders' match scores are equal (rare)</span></label>`;
+    const sum2 = r2.reduce((a, b) => a + b, 0);
+    if (sum2 !== voters) { out.push(`<span class="pill p-warn">Sealed</span> Round 2: ${sum2} of ${voters} voted.`); $("voteOutcome").innerHTML = out.join("<br>"); return; }
+    const max2 = Math.max(...r2), leaders2 = leaders1.filter((i, k) => r2[k] === max2);
+    if (leaders2.length === 1) { out.push(`<span class="pill p-ok">Decided in round 2</span> <b>${esc(names[leaders2[0]])}</b> wins the revote.`); $("voteOutcome").innerHTML = out.join("<br>"); return; }
+    const scoreOf = i => (equalScores ? Math.max(...leaders2.map(j => final[j].total)) : final[i].total);
+    const bestScore = Math.max(...leaders2.map(scoreOf)), best = leaders2.filter(i => scoreOf(i) === bestScore);
+    out.push(`Round 2 tied again: ${leaders2.map(i => `${esc(names[i])} (match ${scoreOf(i)})`).join(", ")}.`);
+    if (best.length === 1) {
+      const others = leaders2.filter(i => i !== best[0]).map(i => `${esc(names[i])} (${scoreOf(i)})`).join(", ");
+      out.push(`<span class="pill p-ok">Best match wins</span> Everyone sees: “Tie broken by best match: <b>${esc(names[best[0]])}</b> (${bestScore}) over ${others}.”`);
+    } else {
+      if (managerPick === null || !best.includes(managerPick)) managerPick = best[0];
+      out.push(`Their match scores are equal too (${bestScore}). <span class="pill p-warn">Manager picks</span>`);
+      out.push(`Sami (manager) picks: <select data-r="m">${best.map(i => `<option value="${i}" ${i === managerPick ? "selected" : ""}>${esc(names[i])}</option>`).join("")}</select>`);
+      out.push(`Everyone sees: “<b>${esc(names[managerPick])}</b>, picked by the manager.”`);
+    }
+    $("voteOutcome").innerHTML = out.join("<br>");
+  }
+
+  // ---------- events ----------
+  document.addEventListener("click", e => {
+    const t = e.target;
+    if (t.dataset.preset !== undefined) { preset = +t.dataset.preset; members = PRESETS[preset][1](baseMembers()); selected = null; renderPresets(); renderMembers(); renderAll(); return; }
+    if (t.dataset.list) {
+      const list = members[+t.dataset.m][t.dataset.list], v = t.dataset.v, at = list.indexOf(v);
+      at >= 0 ? list.splice(at, 1) : list.push(v); t.classList.toggle("on"); renderAll(); return;
+    }
+    if (t.dataset.mode) { aiMode = t.dataset.mode; renderModes(); renderAll(); return; }
+    const row = t.closest("tr[data-pick]");
+    if (row) { selected = row.dataset.pick; renderAll(); }
+  });
+  document.addEventListener("input", e => {
+    const t = e.target;
+    if (t.dataset.r === "1") { r1[+t.dataset.i] = Math.max(0, +t.value || 0); r2 = null; renderAll(); return; }
+    if (t.dataset.r === "2") { r2[+t.dataset.i] = Math.max(0, +t.value || 0); renderAll(); return; }
+    if (t.dataset.r === "m") { managerPick = +t.value; renderAll(); return; }
+    if (t.id === "equalScores") { equalScores = t.checked; renderAll(); return; }
+    if (t.dataset.m === undefined) return;
+    const m = members[+t.dataset.m];
+    if (t.dataset.f === "budget") m.budget = Math.max(1, +t.value || 1);
+    else if (t.dataset.f === "setting") m.setting = t.value;
+    else if (t.dataset.f === "wish") m.wish = t.value;
+    else if (t.dataset.slot === "on") { m.slots[t.dataset.day] = t.checked ? [18, 22] : null; renderMembers(); }
+    else if (t.dataset.slot) { const s = m.slots[t.dataset.day]; s[+t.dataset.slot] = +t.value; if (s[1] <= s[0]) { s[1] = Math.min(24, s[0] + 1); renderMembers(); } }
+    renderAll();
+  });
+  function renderModes() {
+    $("aiModes").innerHTML = AI_MODES.map(([k, l]) => `<button class="${k === aiMode ? "on" : ""}" data-mode="${k}">${esc(l)}</button>`).join(" ");
+  }
+
+  renderPresets(); renderMembers(); renderModes(); renderAll();
+})();
+</script>
+</body>
+</html>
