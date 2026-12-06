@@ -35,13 +35,15 @@ public static class AiResponseValidator
         {
             return AiCheck.Fail("The reply is not JSON.");
         }
+        // Broken text inside valid-looking JSON, e.g. half of an emoji ("\uD800"):
+        // reading that name or string throws InvalidOperationException (escaped) or EncoderFallbackException (raw).
         catch (InvalidOperationException)
         {
-            return AiCheck.Fail("The reply contains invalid JSON text.");
+            return AiCheck.Fail("The reply contains broken text.");
         }
         catch (System.Text.EncoderFallbackException)
         {
-            return AiCheck.Fail("The reply contains invalid JSON text.");
+            return AiCheck.Fail("The reply contains broken text.");
         }
     }
 
@@ -135,19 +137,11 @@ public static class AiResponseValidator
         return ReadText(element);
     }
 
+    // Broken text here throws, and Validate's catch turns that into a failure.
     private static string? ReadText(JsonElement element)
     {
         if (element.ValueKind != JsonValueKind.String) return null;
-        string text;
-        try
-        {
-            text = element.GetString()!.Trim();
-        }
-        catch (InvalidOperationException)
-        {
-            return null;
-        }
-
+        var text = element.GetString()!.Trim();
         return text.Length is > 0 and <= MaxReason ? text : null;
     }
 }

@@ -31,8 +31,8 @@ public class AiResponseValidatorTests
     }
     """;
 
-    private static AiCheck Check(string reply, IReadOnlyCollection<int>? sent = null) =>
-        AiResponseValidator.Validate(reply, sent ?? Sent, Room);
+    private static AiCheck Check(string reply, IReadOnlyCollection<int>? sent = null, Dictionary<string, int>? room = null) =>
+        AiResponseValidator.Validate(reply, sent ?? Sent, room ?? Room);
 
     // Changes one piece of the good reply. Fails loudly if the piece isn't there exactly once.
     private static string Good_With(string find, string replace)
@@ -61,6 +61,7 @@ public class AiResponseValidatorTests
     [InlineData("{ \"maxima\": ")]
     [InlineData("{\"maxima\":{\"\\uD800\":20}}")]
     [InlineData("{\"maxima\":{\"dates\":-2147483628}}")]
+    [InlineData("{\"maxima\":{\"\uD800\":20}}")] // a raw half-emoji, not escaped
     public void NotJson_Fails_WithoutThrowing(string? reply)
     {
         var result = Check(reply!);
@@ -144,6 +145,32 @@ public class AiResponseValidatorTests
         var result = Check(Good, sent: [43, 41]);
 
         Assert.Contains("Expected 2 picks, got 3", result.Error);
+    }
+
+    [Fact]
+    public void UnknownPartInMaxima_Fails()
+    {
+        var result = Check(Good_With("\"maxima\": {", "\"maxima\": { \"weather\": 0,"));
+
+        Assert.Contains("Unknown part \"weather\"", result.Error);
+    }
+
+    [Fact]
+    public void MaximumBelowFive_Fails_EvenWithinTheFiveMove()
+    {
+        // This room already has setting at 5, so 0 is only a move of 5 but is below the floor.
+        var room = new Dictionary<string, int>(Room) { ["interests"] = 20, ["setting"] = 5 };
+        var reply = Good_With("\"interests\": 20, \"setting\": 5", "\"interests\": 25, \"setting\": 0");
+
+        Assert.Contains("outside 5–35", Check(reply, room: room).Error);
+    }
+
+    [Fact]
+    public void MissingPicks_Fails()
+    {
+        var result = Check(Good_With("\"picks\":", "\"choices\":"));
+
+        Assert.Equal("picks is missing.", result.Error);
     }
 
     [Fact]
