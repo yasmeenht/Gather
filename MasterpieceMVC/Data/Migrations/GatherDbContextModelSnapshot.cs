@@ -2387,6 +2387,11 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("wants_guide");
 
+                    b.Property<string>("WishFocus")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)")
+                        .HasColumnName("wish_focus");
+
                     b.Property<string>("Wishes")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)")
@@ -2408,6 +2413,8 @@ namespace MasterpieceMVC.Data.Migrations
                             t.HasCheckConstraint("CK_preferences_limits_json", "ISJSON(limits) = 1");
 
                             t.HasCheckConstraint("CK_preferences_region", "[region] IN ('north', 'central', 'south')");
+
+                            t.HasCheckConstraint("CK_preferences_wish_focus_json", "ISJSON(wish_focus) = 1");
                         });
                 });
 
@@ -3224,6 +3231,19 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnType("tinyint")
                         .HasColumnName("rank");
 
+                    b.Property<string>("RankNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)")
+                        .HasColumnName("rank_note");
+
+                    b.Property<string>("RankedBy")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)")
+                        .HasDefaultValue("rules")
+                        .HasColumnName("ranked_by");
+
                     b.Property<string>("Reasons")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)")
@@ -3236,6 +3256,11 @@ namespace MasterpieceMVC.Data.Migrations
                     b.Property<int>("RoomId")
                         .HasColumnType("int")
                         .HasColumnName("room_id");
+
+                    b.Property<string>("RuleScores")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("rule_scores");
 
                     b.Property<string>("Scores")
                         .HasMaxLength(1000)
@@ -3279,11 +3304,13 @@ namespace MasterpieceMVC.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_recommendations_final", "(is_final = 0 AND planned_date IS NULL AND planned_time IS NULL AND locked_by IS NULL AND locked_at IS NULL) OR (is_final = 1 AND planned_date IS NOT NULL AND planned_time IS NOT NULL AND locked_by IS NOT NULL AND locked_at IS NOT NULL)");
 
-                            t.HasCheckConstraint("CK_recommendations_json", "(reasons IS NULL OR ISJSON(reasons) = 1) AND (scores IS NULL OR ISJSON(scores) = 1)");
+                            t.HasCheckConstraint("CK_recommendations_json", "(reasons IS NULL OR ISJSON(reasons) = 1) AND (scores IS NULL OR ISJSON(scores) = 1) AND (rule_scores IS NULL OR ISJSON(rule_scores) = 1)");
 
                             t.HasCheckConstraint("CK_recommendations_one_target", "(partner_id IS NULL AND place_id IS NOT NULL) OR (partner_id IS NOT NULL AND place_id IS NULL)");
 
                             t.HasCheckConstraint("CK_recommendations_rank", "[rank] BETWEEN 1 AND 3");
+
+                            t.HasCheckConstraint("CK_recommendations_ranked_by", "ranked_by IN ('rules', 'groq', 'fake')");
 
                             t.HasCheckConstraint("CK_recommendations_score", "match_score BETWEEN 0 AND 100");
                         });

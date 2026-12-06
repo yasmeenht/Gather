@@ -21,6 +21,8 @@ public class Preference
     public bool WantsGuide { get; set; }
     /// <summary>"What matters most this time?" Free text; read by the AI on Day 5.</summary>
     public string? Wishes { get; set; }
+    /// <summary>JSON object with the saved focus labels for the current wish.</summary>
+    public string? WishFocus { get; set; }
     /// <summary>Null means still a draft</summary>
     public DateTime? SubmittedAt { get; set; }
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

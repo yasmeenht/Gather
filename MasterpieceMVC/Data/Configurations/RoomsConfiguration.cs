@@ -111,6 +111,7 @@ public class PreferenceConfiguration : IEntityTypeConfiguration<Preference>
             table.HasCheckConstraint("CK_preferences_distance_unit", "[distance_unit] IN ('km', 'minutes')");
             table.HasCheckConstraint("CK_preferences_budget", "budget > 0");
             table.HasCheckConstraint("CK_preferences_limits_json", "ISJSON(limits) = 1");
+            table.HasCheckConstraint("CK_preferences_wish_focus_json", "ISJSON(wish_focus) = 1");
             table.HasCheckConstraint("CK_preferences_distance", "max_distance > 0");
         });
         builder.HasKey(x => x.Id);
@@ -126,6 +127,7 @@ public class PreferenceConfiguration : IEntityTypeConfiguration<Preference>
         builder.Property(x => x.Limits).HasMaxLength(1000).HasColumnType("nvarchar(1000)");
         builder.Property(x => x.WantsGuide).HasColumnType("bit").HasDefaultValue(false);
         builder.Property(x => x.Wishes).HasMaxLength(300).HasColumnType("nvarchar(300)");
+        builder.Property(x => x.WishFocus).HasMaxLength(400).HasColumnType("nvarchar(400)");
         builder.Property(x => x.SubmittedAt).HasColumnType("datetime2(0)");
         builder.Property(x => x.UpdatedAt).HasColumnType("datetime2(0)").HasDefaultValueSql("SYSUTCDATETIME()");
 

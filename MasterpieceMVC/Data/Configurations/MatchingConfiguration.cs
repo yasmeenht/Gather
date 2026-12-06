@@ -12,7 +12,8 @@ public class RecommendationConfiguration : IEntityTypeConfiguration<Recommendati
         builder.ToTable("recommendations", table =>
         {
             table.HasCheckConstraint("CK_recommendations_final", "(is_final = 0 AND planned_date IS NULL AND planned_time IS NULL AND locked_by IS NULL AND locked_at IS NULL) OR (is_final = 1 AND planned_date IS NOT NULL AND planned_time IS NOT NULL AND locked_by IS NOT NULL AND locked_at IS NOT NULL)");
-            table.HasCheckConstraint("CK_recommendations_json", "(reasons IS NULL OR ISJSON(reasons) = 1) AND (scores IS NULL OR ISJSON(scores) = 1)");
+            table.HasCheckConstraint("CK_recommendations_json", "(reasons IS NULL OR ISJSON(reasons) = 1) AND (scores IS NULL OR ISJSON(scores) = 1) AND (rule_scores IS NULL OR ISJSON(rule_scores) = 1)");
+            table.HasCheckConstraint("CK_recommendations_ranked_by", "ranked_by IN ('rules', 'groq', 'fake')");
             table.HasCheckConstraint("CK_recommendations_rank", "[rank] BETWEEN 1 AND 3");
             table.HasCheckConstraint("CK_recommendations_score", "match_score BETWEEN 0 AND 100");
             table.HasCheckConstraint("CK_recommendations_one_target", "(partner_id IS NULL AND place_id IS NOT NULL) OR (partner_id IS NOT NULL AND place_id IS NULL)");
@@ -32,6 +33,9 @@ public class RecommendationConfiguration : IEntityTypeConfiguration<Recommendati
         builder.Property(x => x.EstimatedSpend).HasColumnType("decimal(10,2)");
         builder.Property(x => x.Reasons).HasMaxLength(2000).HasColumnType("nvarchar(2000)");
         builder.Property(x => x.Scores).HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+        builder.Property(x => x.RuleScores).HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+        builder.Property(x => x.RankedBy).HasMaxLength(10).HasColumnType("varchar(10)").HasDefaultValue("rules");
+        builder.Property(x => x.RankNote).HasMaxLength(300).HasColumnType("nvarchar(300)");
         builder.Property(x => x.IsFinal).HasColumnType("bit").HasDefaultValue(false);
         builder.Property(x => x.PlannedDate).HasColumnType("date");
         builder.Property(x => x.PlannedTime).HasColumnType("time(0)");

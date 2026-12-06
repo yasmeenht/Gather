@@ -123,7 +123,9 @@ public class PreferenceService(GatherDbContext db)
         preference.Details = string.IsNullOrWhiteSpace(model.Details) ? null : model.Details.Trim();
         preference.Limits = limitsJson;
         preference.WantsGuide = model.WantsGuide;
-        preference.Wishes = string.IsNullOrWhiteSpace(model.Wishes) ? null : model.Wishes.Trim();
+        var wishes = string.IsNullOrWhiteSpace(model.Wishes) ? null : model.Wishes.Trim();
+        if (preference.Wishes != wishes) preference.WishFocus = null;
+        preference.Wishes = wishes;
         preference.SubmittedAt = model.Submit ? now : null;
         preference.UpdatedAt = now;
 

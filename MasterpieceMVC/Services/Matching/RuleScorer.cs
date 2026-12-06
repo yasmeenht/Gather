@@ -43,7 +43,10 @@ public static class RuleScorer
     // Over budget: fit drops from the floor to 0 by this much over (0.5 = 50% over).
     private const double OverBudgetRange = 0.5;
 
-    public static ScoreResult Score(GroupFacts group, CandidateFacts candidate)
+    public static ScoreResult Score(GroupFacts group, CandidateFacts candidate) =>
+        Score(group, candidate, RoomMaxima.Defaults);
+
+    public static ScoreResult Score(GroupFacts group, CandidateFacts candidate, IReadOnlyDictionary<string, int> maxima)
     {
         var interests = InterestsFit(group, candidate);
         var setting = SettingFit(group, candidate);
@@ -51,13 +54,13 @@ public static class RuleScorer
         // One row per check: its name, its points, the fit (0..1), did it pass, the reason if yes, the reason if no.
         var checks = new (string Name, int Points, double Fit, bool Ok, string Yes, string No)[]
         {
-            Check("dates",     20, InDates(group, candidate) ? 1 : 0, "Within your dates", "Outside your dates"),
-            Check("hours",     20, HoursFit(group, candidate),         "Fits everyone's hours", "Not everyone is free then"),
-            ("budget",         15, BudgetFit(group, candidate), candidate.PricePerPerson <= group.LowestBudget,
+            Check("dates",     maxima["dates"], InDates(group, candidate) ? 1 : 0, "Within your dates", "Outside your dates"),
+            Check("hours",     maxima["hours"], HoursFit(group, candidate),         "Fits everyone's hours", "Not everyone is free then"),
+            ("budget",         maxima["budget"], BudgetFit(group, candidate), candidate.PricePerPerson <= group.LowestBudget,
                                    "Within your budget", "Over your budget"),
-            Check("city",      15, SameCity(group, candidate) ? 1 : 0, "In your city", "In another city"),
-            ("interests",      15, interests, interests >= 0.5, "Matches your interests", "Not one of your interests"),
-            ("setting",        10, setting, setting >= 0.5, "The setting you wanted", "Not the setting you wanted")
+            Check("city",      maxima["city"], SameCity(group, candidate) ? 1 : 0, "In your city", "In another city"),
+            ("interests",      maxima["interests"], interests, interests >= 0.5, "Matches your interests", "Not one of your interests"),
+            ("setting",        maxima["setting"], setting, setting >= 0.5, "The setting you wanted", "Not the setting you wanted")
         };
 
         // Points earned = points × fit, rounded. The total is the base plus every part.

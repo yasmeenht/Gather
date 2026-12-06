@@ -19,8 +19,11 @@ public class Recommendation
     public decimal? EstimatedSpend { get; set; }
     /// <summary>JSON list: the “why it fits” lines</summary>
     public string? Reasons { get; set; }
-    /// <summary>JSON: availability, budget, atmosphere, distance</summary>
+    /// <summary>JSON points and maximums used to display the score.</summary>
     public string? Scores { get; set; }
+    public string? RuleScores { get; set; }
+    public string RankedBy { get; set; } = "rules";
+    public string? RankNote { get; set; }
     /// <summary>The locked plan</summary>
     public bool IsFinal { get; set; }
     public DateOnly? PlannedDate { get; set; }

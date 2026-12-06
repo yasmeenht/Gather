@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Dtos.Rooms;
 using MasterpieceMVC.Models.Entities;
@@ -17,17 +18,21 @@ public class RecommendationService(GatherDbContext db, CandidateService candidat
     public const string WaitingMessage = "Waiting for everyone's preferences.";
     public const string EventMessage = "Event offers come from partners. This opens on Day 7.";
     private const int Keep = 3;
+    private const int ShortlistSize = 8;
     // Readable JSON in SQL ("everyone's", not "everyone's"); the column is only read by this app.
     private static readonly JsonSerializerOptions Json = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     private static readonly string[] GenerateStages = ["setup", "prefs", "recs"];
     private static readonly string[] RegenerateStages = ["prefs", "recs"];
 
-    // Scorer part -> label on the "Side by side" bars, and the most it can earn.
-    private static readonly (string Part, string Label, int Max)[] ScoreBars =
+    private static readonly (string Part, string Label)[] ScoreBars =
     [
-        ("dates", "Dates", 20), ("hours", "Hours", 20), ("budget", "Budget", 15),
-        ("city", "City", 15), ("interests", "Interests", 15), ("setting", "Setting", 10)
+        ("dates", "Dates"), ("hours", "Hours"), ("budget", "Budget"),
+        ("city", "City"), ("interests", "Interests"), ("setting", "Setting")
     ];
+
+    private sealed record SavedScores(
+        [property: JsonPropertyName("parts")] IReadOnlyDictionary<string, int>? Parts,
+        [property: JsonPropertyName("max")] IReadOnlyDictionary<string, int>? Maxima);
 
     /// <summary>The saved top 3. Null when I'm not a joined member.</summary>
     public async Task<RecommendationsPayloadDto?> GetAsync(int roomId, int userId, CancellationToken cancellationToken = default)
@@ -54,9 +59,12 @@ public class RecommendationService(GatherDbContext db, CandidateService candidat
         if (room.GatherType == "other") return (new RecommendationsPayloadDto([], EventMessage, 0), null);
 
         var joined = await db.RoomMembers.CountAsync(m => m.RoomId == roomId && m.Status == "joined", cancellationToken);
-        var submitted = await db.Preferences.CountAsync(
-            p => p.Member.RoomId == roomId && p.Member.Status == "joined" && p.SubmittedAt != null, cancellationToken);
-        if (joined == 0 || submitted < joined) return (null, RoomResult.Invalid(WaitingMessage));
+        var wishFocuses = await db.Preferences.AsNoTracking()
+            .Where(p => p.Member.RoomId == roomId && p.Member.Status == "joined" && p.SubmittedAt != null)
+            .OrderBy(p => p.MemberId)
+            .Select(p => p.WishFocus)
+            .ToListAsync(cancellationToken);
+        if (joined == 0 || wishFocuses.Count < joined) return (null, RoomResult.Invalid(WaitingMessage));
 
         var hasRows = await db.Recommendations.AnyAsync(r => r.RoomId == roomId, cancellationToken);
         if (hasRows && !regenerate) return (await ReadAsync(roomId, null, null, cancellationToken), null);
@@ -80,14 +88,16 @@ public class RecommendationService(GatherDbContext db, CandidateService candidat
         var set = await candidates.FindAsync(roomId, cancellationToken);
         if (set is null) return (null, RoomResult.NotFound);
 
-        // Score every candidate; best score, then earliest date, then name. Keep three.
-        var top = set.Candidates
-            .Select(c => (Candidate: c, Result: RuleScorer.Score(set.Group.Facts, c.Facts)))
+        var maxima = RoomMaxima.Calculate(wishFocuses.Select(Parse<Dictionary<string, string>>)
+            .OfType<IReadOnlyDictionary<string, string>>());
+        // Keep the eight highest-scoring candidates in memory. Only the first three are saved.
+        var shortlist = set.Candidates
+            .Select(c => (Candidate: c, Result: RuleScorer.Score(set.Group.Facts, c.Facts, maxima)))
             .OrderByDescending(x => x.Result.Score)
             .ThenBy(x => x.Candidate.Facts.Date ?? DateOnly.MaxValue)
             .ThenBy(x => x.Candidate.Facts.Start ?? TimeOnly.MaxValue)
             .ThenBy(x => x.Candidate.Title, StringComparer.OrdinalIgnoreCase)
-            .Take(Keep)
+            .Take(ShortlistSize)
             .ToList();
 
         // One transaction: old rows out, new rows in, stage = recs. Two members pressing at once:
@@ -97,8 +107,9 @@ public class RecommendationService(GatherDbContext db, CandidateService candidat
         {
             await db.Recommendations.Where(r => r.RoomId == roomId).ExecuteDeleteAsync(cancellationToken);
             var rank = (byte)1;
-            foreach (var (candidate, result) in top)
+            foreach (var (candidate, result) in shortlist.Take(Keep))
             {
+                var scores = JsonSerializer.Serialize(new SavedScores(result.Parts, maxima), Json);
                 db.Recommendations.Add(new Recommendation
                 {
                     RoomId = roomId,
@@ -111,7 +122,9 @@ public class RecommendationService(GatherDbContext db, CandidateService candidat
                     MatchScore = (byte)Math.Clamp(result.Score, 0, 100),
                     EstimatedSpend = candidate.Facts.PricePerPerson * set.Group.GroupSize,
                     Reasons = JsonSerializer.Serialize(result.Reasons, Json),
-                    Scores = JsonSerializer.Serialize(result.Parts, Json)
+                    Scores = scores,
+                    RuleScores = scores,
+                    RankedBy = "rules"
                 });
             }
             room.Stage = "recs";
@@ -176,7 +189,9 @@ public class RecommendationService(GatherDbContext db, CandidateService candidat
         var items = rows.Select(r =>
         {
             var perPerson = r.EstimatedSpend is { } spend ? Math.Round(spend / groupSize, 2) : 0;
-            var parts = Parse<Dictionary<string, int>>(r.Scores) ?? [];
+            var saved = Parse<SavedScores>(r.Scores);
+            IReadOnlyDictionary<string, int> parts = saved?.Parts ?? Parse<Dictionary<string, int>>(r.Scores) ?? [];
+            var maxima = saved?.Maxima ?? RoomMaxima.Defaults;
             var cat = r.ActivityCategory ?? r.PartnerCategory ?? r.PlaceCategory ?? "";
             var kind = r.PartnerType == "restaurant" ? "Restaurant" : r.PartnerType == "activity" ? "Activity" : "Destination";
             var hours = r.SessionDate is { } date && r.StartTime is { } time
@@ -193,7 +208,12 @@ public class RecommendationService(GatherDbContext db, CandidateService candidat
                 (r.PartnerType == "restaurant" ? "About " : r.PlaceId is not null ? "From " : "") + $"{Money(perPerson)} JD per person",
                 r.MatchScore,
                 Parse<List<string>>(r.Reasons) ?? [],
-                ScoreBars.Select(b => new object[] { b.Label, (int)Math.Round(100.0 * parts.GetValueOrDefault(b.Part) / b.Max) }).ToList(),
+                ScoreBars.Select(b =>
+                {
+                    var max = maxima.GetValueOrDefault(b.Part);
+                    if (max <= 0) max = RoomMaxima.Defaults[b.Part];
+                    return new object[] { b.Label, (int)Math.Round(100.0 * parts.GetValueOrDefault(b.Part) / max) };
+                }).ToList(),
                 hours,
                 r.Rating,
                 r.Reviews,

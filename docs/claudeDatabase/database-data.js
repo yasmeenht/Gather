@@ -437,12 +437,14 @@
         c('limits', 'NVARCHAR(1000)', 'null', { note: 'JSON list of chips read from the sentence, e.g. QUIET' }),
         bit('wants_guide', 0),
         c('wishes', 'NVARCHAR(300)', 'null', { note: '“What matters most this time?” Read by the AI on Day 5' }),
+        c('wish_focus', 'NVARCHAR(400)', 'null', { note: 'JSON object of focus labels for the current wish' }),
         c('submitted_at', 'DATETIME2(0)', 'null', { note: 'Null means still a draft' }),
         c('updated_at', 'DATETIME2(0)', '', { default: NOW })
       ],
       checks: [
         { name: 'budget', sql: 'budget > 0' },
         { name: 'limits_json', sql: 'ISJSON(limits) = 1' },
+        { name: 'wish_focus_json', sql: 'ISJSON(wish_focus) = 1' },
         { name: 'distance', sql: 'max_distance > 0' }
       ]
     },
@@ -482,7 +484,10 @@
         c('match_score', 'TINYINT'),
         c('estimated_spend', 'DECIMAL(10,2)', 'null'),
         c('reasons', 'NVARCHAR(2000)', 'null', { note: 'JSON list: the “why it fits” lines' }),
-        c('scores', 'NVARCHAR(1000)', 'null', { note: 'JSON: availability, budget, atmosphere, distance' }),
+        c('scores', 'NVARCHAR(1000)', 'null', { note: 'JSON parts and their maximums; older rows have flat parts' }),
+        c('rule_scores', 'NVARCHAR(1000)', 'null', { note: 'JSON rule-scored parts and their maximums' }),
+        oneOf('ranked_by', ['rules', 'groq', 'fake'], 'rules'),
+        c('rank_note', 'NVARCHAR(300)', 'null'),
         bit('is_final', 0, 'The locked plan'),
         c('planned_date', 'DATE', 'null'),
         c('planned_time', 'TIME(0)', 'null'),
@@ -495,7 +500,7 @@
       compositeFks: [{ columns: ['request_id', 'room_id'], to: 'partner_requests', refColumns: ['id', 'room_id'] }],
       checks: [
         { name: 'final', sql: '(is_final = 0 AND planned_date IS NULL AND planned_time IS NULL AND locked_by IS NULL AND locked_at IS NULL) OR (is_final = 1 AND planned_date IS NOT NULL AND planned_time IS NOT NULL AND locked_by IS NOT NULL AND locked_at IS NOT NULL)' },
-        { name: 'json', sql: '(reasons IS NULL OR ISJSON(reasons) = 1) AND (scores IS NULL OR ISJSON(scores) = 1)' },
+        { name: 'json', sql: '(reasons IS NULL OR ISJSON(reasons) = 1) AND (scores IS NULL OR ISJSON(scores) = 1) AND (rule_scores IS NULL OR ISJSON(rule_scores) = 1)' },
         { name: 'rank', sql: '[rank] BETWEEN 1 AND 3' },
         { name: 'score', sql: 'match_score BETWEEN 0 AND 100' },
         { name: 'one_target', sql: '(partner_id IS NULL AND place_id IS NOT NULL) OR (partner_id IS NOT NULL AND place_id IS NULL)' }
