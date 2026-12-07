@@ -148,9 +148,39 @@ public sealed class SubscriptionService(GatherDbContext db)
         return RoomResult.Ok;
     }
 
-    public Task<RoomResult> ActivateAsync(int subscriptionId, int adminId, CancellationToken token)
+    public async Task<RoomResult> ActivateAsync(int subscriptionId, int adminId, CancellationToken token)
     {
-        throw new NotImplementedException();
+        var target = db.PartnerSubscriptions.Where(row => row.Id == subscriptionId);
+        var request = await target.Select(row => new { row.PartnerId, row.PlanCode, row.Status, row.Partner.OwnerId })
+            .SingleOrDefaultAsync(token);
+        if (request is null) return RoomResult.NotFound;
+        if (request.Status != "pending") return RoomResult.Conflict("This request was already handled.");
+
+        await using var transaction = await db.Database.BeginTransactionAsync(token);
+        var today = PartnerVisibility.AmmanToday();
+        var currentEnd = await db.PartnerSubscriptions
+            .Where(row => row.PartnerId == request.PartnerId && row.Status == "active")
+            .MaxAsync(row => row.EndsOn, token);
+        var start = SubscriptionDates.StartFor(today, currentEnd);
+        var end = SubscriptionDates.LastDay(start, request.PlanCode == "yearly" ? 12 : 1);
+        var now = DateTime.UtcNow;
+
+        var changed = await target.Where(row => row.Status == "pending").ExecuteUpdateAsync(update => update
+            .SetProperty(row => row.Status, "active")
+            .SetProperty(row => row.StartsOn, start)
+            .SetProperty(row => row.EndsOn, end)
+            .SetProperty(row => row.ReviewedBy, adminId)
+            .SetProperty(row => row.ReviewedAt, now), token);
+        if (changed == 0) return RoomResult.Conflict("This request was already handled.");
+
+        db.Notifications.Add(new Notification
+        {
+            PartnerId = request.PartnerId, UserId = request.OwnerId, ActorId = adminId, Kind = "partner_notice",
+            Title = FormattableString.Invariant($"Your subscription is active from {start:d MMM yyyy} to {end:d MMM yyyy}.")
+        });
+        await db.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return RoomResult.Ok;
     }
 
     private IOrderedQueryable<PartnerSubscription> NewestFirst() =>

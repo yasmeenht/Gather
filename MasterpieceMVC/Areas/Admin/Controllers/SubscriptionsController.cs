@@ -13,17 +13,8 @@ public class SubscriptionsController(SubscriptionService subscriptions) : AdminC
     public async Task<IActionResult> List(CancellationToken token) => Ok(await subscriptions.ListAsync(token));
 
     [HttpPost("{id:int}/activate")]
-    public async Task<IActionResult> Activate(int id, CancellationToken token)
-    {
-        try
-        {
-            return Answer(await subscriptions.ActivateAsync(id, User.UserId(), token));
-        }
-        catch (NotImplementedException)
-        {
-            return Problem(statusCode: 501, detail: "Subscription activation is not implemented yet.");
-        }
-    }
+    public async Task<IActionResult> Activate(int id, CancellationToken token) =>
+        Answer(await subscriptions.ActivateAsync(id, User.UserId(), token));
 
     [HttpPost("{id:int}/reject")]
     public async Task<IActionResult> Reject(int id, [FromBody] Rejection? request, CancellationToken token) =>

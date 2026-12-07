@@ -227,7 +227,7 @@
             try {
                 await gatherPost('/admin/api/subscriptions/' + id + '/' + action, accepted ? {} : { reason });
             } catch (error) {
-                toast(error.status === 501 ? 'Subscription activation is not implemented yet.' : error.message);
+                toast(error.message);
                 if (error.status === 409) {
                     closeModal();
                     await refreshSubscriptions().catch(refreshError => toast(refreshError.message));
