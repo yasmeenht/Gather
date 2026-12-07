@@ -33,7 +33,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                 r.RoomMembers
                     .Where(m => VisibleStatuses.Contains(m.Status))
                     .OrderBy(m => m.Id)
-                    .Select(m => new MemberRow(m.Id, m.UserId, m.User != null ? m.User.FullName : null, m.Email, m.Role, m.Status,
+                    .Select(m => new MemberRow(m.Id, m.UserId, m.User != null ? m.User.FullName : null, m.Email, m.Role, m.Status, m.Rsvp,
                         m.Preference != null && m.Preference.SubmittedAt != null,
                         // Who voted in the open round is public; what they chose is not.
                         m.Votes.Any(v => v.VoteRound.Status == "open")))
@@ -71,6 +71,14 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
             .Where(r => finalRoomIds.Contains(r.RoomId) && r.IsFinal)
             .Select(r => new { r.RoomId, r.Rank, r.PlannedDate, r.PlannedTime })
             .ToDictionaryAsync(r => r.RoomId, cancellationToken);
+        var eventPlans = await db.PartnerRequests.AsNoTracking()
+            .Where(row => finalRoomIds.Contains(row.RoomId) && row.Room.GatherType == "other" &&
+                row.Intent == "reservation" && row.Status == "confirmed" && row.OfferVersion != null &&
+                row.OfferTotal != null && row.OfferDate != null)
+            .Select(row => new { row.RoomId, Plan = new EventPlanDto(row.Partner.Name, row.PartnerId,
+                row.OfferDate!.Value, row.OfferTotal!.Value, row.OfferItems.Where(item => item.Version == row.OfferVersion)
+                    .OrderBy(item => item.Id).Select(item => new EventPlanLineDto(item.Label, item.Quantity, item.Note, item.LineTotal)).ToList()) })
+            .ToDictionaryAsync(row => row.RoomId, row => row.Plan, cancellationToken);
         var roomDtos = new List<RoomDto>(rooms.Count);
         foreach (var room in rooms)
         {
@@ -82,7 +90,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                     : new PersonDto("e" + m.MemberId, (m.Email ?? "").Split('@')[0], m.MemberId % 6);
                 people.TryAdd(person.Id, person);
                 return new MemberDto(person.Id, person.Name, person.C,
-                    Host: m.Role == "manager", Joined: m.Status == "joined", Prefs: m.Status == "joined" && m.Submitted, Voted: m.Status == "joined" && m.Voted);
+                    Host: m.Role == "manager", Joined: m.Status == "joined", Prefs: m.Status == "joined" && m.Submitted, Voted: m.Status == "joined" && m.Voted, Guest: m.Role == "guest");
             }).ToList();
 
             var meet = room.MeetingAt is DateTime at && !string.IsNullOrEmpty(room.MeetingLink)
@@ -91,7 +99,14 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                 : new MeetDto(false);
 
             lockedPlans.TryGetValue(room.Id, out var plan);
-            var decidedBy = plan is null ? null :
+            eventPlans.TryGetValue(room.Id, out var eventPlan);
+            var me = room.Members.Single(row => row.UserId == userId);
+            var guests = room.Members.Where(row => row.Role == "guest").ToList();
+            var rsvp = eventPlan is not null && me.Role == "manager"
+                ? new EventRsvpCountsDto(guests.Count(row => row.Rsvp == "going"),
+                    guests.Count(row => row.Rsvp == "not_going"), guests.Count(row => row.Rsvp == null))
+                : null;
+            var decidedBy = eventPlan is not null ? "manager" : plan is null ? null :
                 (await voting.GetAsync(room.Id, userId, cancellationToken))?.ManagerPicks == true ? "manager" : "vote";
 
             roomDtos.Add(new RoomDto(
@@ -108,7 +123,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                 EndDate: room.EndDate,
                 Created: ToAmman(room.CreatedAt).ToString("MMM d", En),
                 Window: room.StartDate == room.EndDate ? Day(room.StartDate) : $"{Day(room.StartDate)} – {Day(room.EndDate)}",
-                Date: Day(plan?.PlannedDate ?? room.StartDate),
+                Date: Day(eventPlan?.Date ?? plan?.PlannedDate ?? room.StartDate),
                 Time: plan?.PlannedTime?.ToString("h:mm tt", En) ?? "",
                 Members: members,
                 Votes: new Dictionary<string, string>(),
@@ -121,7 +136,10 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                     ? new Dictionary<string, GroupPreferenceDto> { ["group"] = group }
                     : null,
                 DecidedBy: decidedBy,
-                PlannedDate: plan?.PlannedDate));
+                PlannedDate: eventPlan?.Date ?? plan?.PlannedDate,
+                EventPlan: eventPlan,
+                MyRsvp: me.Role == "guest" ? me.Rsvp : null,
+                RsvpCounts: rsvp));
         }
 
         var data = Design;
@@ -147,7 +165,8 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                 // MyStatus: the status of my row ("joined" or "invited")
                 r.RoomMembers.Where(m => m.UserId == userId)
                              .Select(m => m.Status)
-                             .First()))
+                             .First(),
+                r.RoomMembers.Any(m => m.UserId == userId && m.Role == "guest")))
             .FirstOrDefaultAsync();
     }
 
@@ -162,7 +181,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
             .Where(r => r.JoinCode == code)
             .Select(r => new
             {
-                r.Id, r.Name, r.GatherType, r.StartDate, r.EndDate, r.Area, r.Moderation,
+                r.Id, r.Name, r.GatherType, r.StartDate, r.EndDate, r.Area, r.Moderation, r.Stage,
                 City = r.City != null ? r.City.Name : null,
                 Manager = r.RoomMembers.Where(m => m.Role == "manager").Select(m => m.User!.FullName).FirstOrDefault(),
                 Members = r.RoomMembers
@@ -190,7 +209,8 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
             ManagerName: room.Manager ?? "",
             MemberCount: members.Count,
             Members: members,
-            AdminStatus: room.Moderation == "suspended" ? "Suspended" : null);
+            AdminStatus: room.Moderation == "suspended" ? "Suspended" : null,
+            GuestInvite: room.GatherType == "other" && room.Stage == "final");
     }
 
     /// <summary>
@@ -242,6 +262,6 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
         string CoverColor, string Stage, string Moderation, DateOnly StartDate, DateOnly EndDate,
         DateTime CreatedAt, DateTime? MeetingAt, string? MeetingLink, byte[] RowVersion, string? JoinCode, List<MemberRow> Members);
 
-    private sealed record MemberRow(int MemberId, int? UserId, string? FullName, string? Email, string Role, string Status, bool Submitted, bool Voted);
+    private sealed record MemberRow(int MemberId, int? UserId, string? FullName, string? Email, string Role, string Status, string? Rsvp, bool Submitted, bool Voted);
 
 }

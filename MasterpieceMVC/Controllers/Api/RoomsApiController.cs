@@ -52,6 +52,10 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService,
     public async Task<IActionResult> Decline(int id) =>
         Answer(await roomService.DeclineAsync(id, User.UserId()));
 
+    [HttpPost("{id:int}/rsvp")]
+    public async Task<IActionResult> Rsvp(int id, EventRsvpRequest request, CancellationToken token) =>
+        Answer(await roomService.RsvpAsync(id, User.UserId(), request.Response, token));
+
     [HttpPost("{id:int}/invite-email")]
     public async Task<IActionResult> InviteEmail(int id, InviteEmailRequest request) =>
         Answer(await roomService.InviteEmailAsync(id, User.UserId(), User.FirstName(), request.Email,

@@ -15,7 +15,7 @@ public class VotingController(RoomQueryService rooms, MasterpieceMVC.Data.Gather
     {
         if (room is null) return RedirectToAction("Index", "Rooms");
         var access = await rooms.FindForMemberAsync(room.Value, User.UserId());
-        if (access is null || access.MyStatus != "joined") return NotFound();
+        if (access is null || (access.MyStatus != "joined" || access.IsGuest)) return NotFound();
         if (await db.Rooms.AnyAsync(row => row.Id == room.Value && row.GatherType == "other")) return NotFound();
         return View();
     }

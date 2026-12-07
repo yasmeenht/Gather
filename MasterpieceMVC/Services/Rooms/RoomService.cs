@@ -54,12 +54,13 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         if (row is null)
         {
             // Opened the link without an invitation: InvitedBy stays null.
-            row = new RoomMember { RoomId = room.Id, Role = "member" };
+            row = new RoomMember { RoomId = room.Id, Role = JoinRole(room) };
             db.RoomMembers.Add(row);
         }
         else if (row.Status == "revoked") return RoomResult.Invalid(InviteAgain);
         else if (row.Status == "joined") return RoomResult.Ok;
 
+        if (IsGuestInvitationOpen(room)) row.Role = "guest";
         MarkJoined(row, userId);
         return await SaveAsync();
     }
@@ -83,6 +84,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
                 return RoomResult.Forbidden("This invitation was sent to a different email address.");
         }
 
+        if (IsGuestInvitationOpen(room)) row.Role = "guest";
         MarkJoined(row, userId);
         return await SaveAsync();
     }
@@ -110,7 +112,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
     {
         var (room, fail) = await ManagedRoomAsync(roomId, userId);
         if (fail is not null) return fail;
-        if (!OpenStages.Contains(room!.Stage)) return RoomResult.Invalid(ClosedMessage);
+        if (CanEnter(room!) is { } closed) return closed;
 
         var normalized = (address ?? "").Trim().ToLowerInvariant();
         var upper = normalized.ToUpperInvariant();
@@ -126,14 +128,15 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
 
         if (row is null)
         {
-            row = new RoomMember { RoomId = roomId, Role = "member" };
+            row = new RoomMember { RoomId = roomId, Role = JoinRole(room!) };
             db.RoomMembers.Add(row);
         }
+        row.Role = JoinRole(room!);
         row.Email = normalized;
         row.UserId = target?.Id ?? row.UserId;
         Reinvite(row, userId);
 
-        if (target is not null) Notify(target.Id, userId, actorFirstName, room);
+        if (target is not null) Notify(target.Id, userId, actorFirstName, room!);
 
         var saved = await SaveAsync();
         if (saved.Outcome != RoomOutcome.Ok) return saved;
@@ -143,7 +146,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
             await email.SendAsync(normalized, $"{actorFirstName} invited you to a Gather",
                 $"""
                 <p>Hi,</p>
-                <p><b>{WebUtility.HtmlEncode(actorFirstName)}</b> invited you to <b>{WebUtility.HtmlEncode(room.Name)}</b> on Gather.</p>
+                <p><b>{WebUtility.HtmlEncode(actorFirstName)}</b> invited you to <b>{WebUtility.HtmlEncode(room!.Name)}</b> on Gather.</p>
                 <p><a href="{WebUtility.HtmlEncode(roomLink)}">{WebUtility.HtmlEncode(roomLink)}</a></p>
                 <p>New to Gather? Sign up with this email address and the invitation will be waiting for you.</p>
                 """);
@@ -161,7 +164,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
     {
         var (room, fail) = await ManagedRoomAsync(roomId, userId);
         if (fail is not null) return fail;
-        if (!OpenStages.Contains(room!.Stage)) return RoomResult.Invalid(ClosedMessage);
+        if (CanEnter(room!) is { } closed) return closed;
         if (targetUserId == userId) return RoomResult.Invalid(AlreadyIn);
 
         var sharesARoom = await db.RoomMembers.AnyAsync(m =>
@@ -174,11 +177,12 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         if (row is { Status: "joined" or "invited" }) return RoomResult.Invalid(AlreadyIn);
         if (row is null)
         {
-            row = new RoomMember { RoomId = roomId, UserId = targetUserId, Role = "member" };
+            row = new RoomMember { RoomId = roomId, UserId = targetUserId, Role = JoinRole(room!) };
             db.RoomMembers.Add(row);
         }
+        row.Role = JoinRole(room!);
         Reinvite(row, userId);
-        Notify(targetUserId, userId, actorFirstName, room);
+        Notify(targetUserId, userId, actorFirstName, room!);
         return await SaveAsync();
     }
 
@@ -296,8 +300,22 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
     private static RoomResult? CanEnter(Room room)
     {
         if (room.Moderation != "active") return RoomResult.Invalid(SuspendedMessage);
-        if (!OpenStages.Contains(room.Stage)) return RoomResult.Invalid(ClosedMessage);
+        if (!OpenStages.Contains(room.Stage) && !IsGuestInvitationOpen(room)) return RoomResult.Invalid(ClosedMessage);
         return null;
+    }
+
+    private static bool IsGuestInvitationOpen(Room room) => room.GatherType == "other" && room.Stage == "final";
+
+    private static string JoinRole(Room room) => IsGuestInvitationOpen(room) ? "guest" : "member";
+
+    public async Task<RoomResult> RsvpAsync(int roomId, int userId, string response, CancellationToken token)
+    {
+        if (response is not ("going" or "not_going")) return RoomResult.Invalid("Choose Going or Can’t go.");
+        var affected = await db.RoomMembers.Where(row => row.RoomId == roomId && row.UserId == userId &&
+                row.Role == "guest" && row.Status == "joined" && row.Room.GatherType == "other" &&
+                row.Room.Stage == "final" && row.Room.Moderation == "active")
+            .ExecuteUpdateAsync(update => update.SetProperty(row => row.Rsvp, response), token);
+        return affected == 1 ? RoomResult.Ok : RoomResult.NotFound;
     }
 
     private Task<bool> IsSuspendedAsync(int roomId) =>
@@ -326,6 +344,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         row.Status = "invited";
         row.InvitedBy = managerId;
         row.JoinedAt = null;
+        row.Rsvp = null;
     }
 
     private void Notify(int recipientId, int actorId, string actorFirstName, Room room) =>

@@ -118,6 +118,7 @@
             stage: 'setup',
             votes: {},
             adminStatus: preview.adminStatus,
+            guestInvite: preview.guestInvite,
             members: [
                 ...preview.members.map((member, index) => ({
                     id: 'p' + index, name: member.name, c: member.c, host: member.host,
@@ -273,6 +274,7 @@
     }
 
     function renderRoomInvitation(room) {
+        const guestInvite = room.guestInvite || room.members.find(member => member.id === 'me')?.guest;
         const host = getRoomHost(room);
         const type = getRoomType(room);
         const members = getRoomMembers(room);
@@ -297,7 +299,7 @@
                     <article class="card invitationTicket rv">
                         <div class="row sp w g16"><span class="cap">Your next Gather</span><span class="chip mint sm">${icon('users')}${joinedMembers.length} already in</span></div>
                         <h2 class="mt24">${escapeHtml(room.name)}</h2>
-                        <p class="mut invitationIntro mt16">A table, a few familiar faces, and a plan you get to make together.</p>
+                        <p class="mut invitationIntro mt16">${guestInvite ? 'The event plan is set. Join the room to see it and send your RSVP.' : 'A table, a few familiar faces, and a plan you get to make together.'}</p>
                         <div class="invitationFacts mt24">
                             <div>${icon('pin')}<span><small>Where</small><b>${escapeHtml(room.area)}</b></span></div>
                             <div>${icon('cal')}<span><small>When</small><b>${escapeHtml(room.window)}</b></span></div>
@@ -308,11 +310,11 @@
                     <aside class="invitationActions card cob rv">
                         <span class="chip but sm">${icon('spark')}You’re on the list</span>
                         <h3 class="mt24">Better with<br> you there.</h3>
-                        <p class="mt16">Join the room, add your availability and preferences, then help your friends pick the place.</p>
-                        <div class="invitationSteps mt24"><span>1</span>Join the room<span>2</span>Share what works for you<span>3</span>Decide together</div>
+                        <p class="mt16">${guestInvite ? 'Join the room, see the event plan, and let the manager know if you’re going.' : 'Join the room, add your availability and preferences, then help your friends pick the place.'}</p>
+                        <div class="invitationSteps mt24"><span>1</span>Join the room${guestInvite ? '<span>2</span>View the plan<span>3</span>RSVP' : '<span>2</span>Share what works for you<span>3</span>Decide together'}</div>
                         <button class="btn y blk l mt32" data-act="acceptinvite">Accept invitation ${icon('arrow')}</button>
                         <button class="btn o blk mt16" data-act="declineinvite">Decline</button>
-                        <p class="xs invitationFootnote mt24">The place is decided together. You’ll add your preferences after joining.</p>
+                        <p class="xs invitationFootnote mt24">${guestInvite ? 'You can update your RSVP from the room or Final Plan page.' : 'The place is decided together. You’ll add your preferences after joining.'}</p>
                     </aside>
                 </div>
             </div>
@@ -374,8 +376,9 @@
 
    <div class="wrap" style="padding:50px 0 100px"><div class="split">
     <div class="col" style="gap:28px">
-     <div class="card rv"><div class="row sp"><h3 style="font-size:1.9rem">Where we are</h3><span class="chip but">${escapeHtml(gatherStages[si].label)}</span></div>
-      <ol class="rail mt24" style="padding:0">${gatherStages.map((st, index) => `<li class="${index < si ? 'done' : index === si ? 'now' : ''}"><span class="mk">${index < si ? icon('check') : index + 1}</span><div><b>${st.label}</b><small>${st.sub}</small></div></li>`).join('')}</ol></div>
+     ${room2.eventPlan ? window.GatherEventRsvp.plan(room2) : ''}
+     ${room2.type === 'other' ? '' : `<div class="card rv"><div class="row sp"><h3 style="font-size:1.9rem">Where we are</h3><span class="chip but">${escapeHtml(gatherStages[si].label)}</span></div>
+      <ol class="rail mt24" style="padding:0">${gatherStages.map((st, index) => `<li class="${index < si ? 'done' : index === si ? 'now' : ''}"><span class="mk">${index < si ? icon('check') : index + 1}</span><div><b>${st.label}</b><small>${st.sub}</small></div></li>`).join('')}</ol></div>`}
 
      ${room2.type === 'other' ? '' : `<div class="card rv" style="padding:28px"><div class="row sp w"><div><h3 style="font-size:1.9rem">Who’s added their preferences</h3><p class="sm mut mt8">${submittedPreferenceCount} of ${count} submitted${submittedPreferenceCount < count ? ' · waiting on ' + (count - submittedPreferenceCount) : ' · everyone’s in'}</p></div><div class="ring" data-p="${percentage}" style="--p:0">${renderAvatar(people.me)}</div></div>
       ${prog(percentage, 'cob mt16')}
@@ -394,9 +397,10 @@
 
     <div class="col" style="gap:28px;position:sticky;top:90px">
      ${meetCard(room2)}
-     ${window.GatherMessages.card(room2)}
+     ${!me?.guest ? window.GatherMessages.card(room2) : ''}
+     ${window.GatherEventRsvp.card(room2)}
      <div class="card cob rv" style="rotate:1.2deg"><span class="cap" style="opacity:.8">Next action</span><h3 style="font-size:2rem;margin:10px 0 8px">${escapeHtml(value.text)}</h3><a class="btn y blk mt16" href="${nowRoute}">${escapeHtml(value.cta)} ${icon('arrow')}</a></div>
-     <div class="card rv"><div class="row sp"><h3>Invitations</h3><a class="link sm" href="#/invite/${room2.id}">Invite more</a></div><div class="mt16 col" style="gap:4px">${roomMembers
+     <div class="card rv"><div class="row sp"><h3>Invitations</h3>${!me?.guest ? `<a class="link sm" href="#/invite/${room2.id}">${room2.eventPlan ? 'Invite guests' : 'Invite more'}</a>` : ''}</div><div class="mt16 col" style="gap:4px">${roomMembers
              .filter((member) => member.id !== 'me')
              .slice(0, 4)
              .map(
@@ -405,7 +409,7 @@
  )
              .join(
      ''
- )}</div><div class="row g8 mt16" style="background:var(--fog);border-radius:16px;padding:12px 14px">${icon('link')}<span class="sm" style="flex:1">gather.app/join/${room2.id}</span><button data-act="copylink" class="chip sm">${icon('copy')}</button></div></div>
+ )}</div>${!me?.guest ? `<div class="row g8 mt16" style="background:var(--fog);border-radius:16px;padding:12px 14px">${icon('link')}<span class="sm" style="flex:1">gather.app/join/${room2.id}</span><button data-act="copylink" class="chip sm">${icon('copy')}</button></div>` : ''}</div>
      ${isRoomManager(room2) ? `<div class="card flat rv"><h4>Room manager</h4><div class="row g8 w mt16"><a class="btn s w" href="#/invite/${room2.id}">Edit members</a><button class="btn s ghost" data-act="soon" data-msg="Prototype — room settings">Room settings</button></div></div>` : ''}
     </div></div></div></div>`;
     }

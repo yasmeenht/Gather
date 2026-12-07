@@ -14,7 +14,7 @@ public class RecommendationsController(RoomQueryService rooms) : Controller
     {
         if (room is null) return RedirectToAction("Index", "Rooms");
         var access = await rooms.FindForMemberAsync(room.Value, User.UserId());
-        if (access is null || access.MyStatus != "joined") return NotFound();
+        if (access is null || (access.MyStatus != "joined" || access.IsGuest)) return NotFound();
         return View();
     }
 }

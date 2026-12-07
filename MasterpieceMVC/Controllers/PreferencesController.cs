@@ -21,7 +21,7 @@ public class PreferencesController(RoomQueryService rooms, MasterpieceMVC.Data.G
     {
         if (room is null) return RedirectToAction("Index", "Rooms");
         var access = await rooms.FindForMemberAsync(room.Value, User.UserId());
-        if (access is null || access.MyStatus != "joined") return NotFound();
+        if (access is null || (access.MyStatus != "joined" || access.IsGuest)) return NotFound();
         if (await db.Rooms.AnyAsync(row => row.Id == room.Value && row.GatherType == "other"))
             return RedirectToAction("Index", "Recommendations", new { room });
         return View();

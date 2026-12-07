@@ -143,8 +143,10 @@
                   ) || rooms[0];
             await loadNavbar();
             if (!currentRoom) throw Error('Gather not found');
-            if (currentRoom.stage !== 'setup' && currentRoom.stage !== 'prefs') await repository.recommendations(currentRoom);
-            if (['vote', 'final', 'done'].includes(currentRoom.stage)) await repository.voting(currentRoom);
+            if (currentRoom.type !== 'other') {
+                if (currentRoom.stage !== 'setup' && currentRoom.stage !== 'prefs') await repository.recommendations(currentRoom);
+                if (['vote', 'final', 'done'].includes(currentRoom.stage)) await repository.voting(currentRoom);
+            }
 
             configurePageHelpers();
             configureIconPaths();
@@ -483,22 +485,28 @@ labels: [
             width = room2.winner;
         }
         const recommendations = getRoomRecommendations(room2);
-        const item = recommendations[width];
+        const eventPlan = room2.eventPlan;
+        const guest = room2.members.find(member => member.id === 'me')?.guest;
+        const item = eventPlan ? {name: eventPlan.organizer, ph: getRoomType(room2).ph,
+            area: room2.area, price: eventPlan.total + ' JD total', providerId: 'partner-' + eventPlan.partnerId,
+            why: eventPlan.lines.map(line => `${line.label} × ${line.quantity} · ${line.total} JD${line.note ? ' · '+line.note : ''}`), tags: []}
+            : recommendations[width];
         const roomMembers = getRoomMembers(room2);
         const voteCount = room2.voting?.voted ?? roomMembers.length;
         const decision = room2.decidedBy === 'manager' ? 'Picked by the manager' : 'Decided by ' + voteCount + ' people';
         return `<div class="page flush">
    <section class="fhero">${photo(item.ph, { w: 1800, provider: item })}<div class="wrap"><div class="row g16 w rv"><a class="chip" href="#/room/${room2.id}" style="background:#ffffff26;color:#fff">${icon('back')}${escapeHtml(room2.name)}</a><span class="chip" style="background:var(--but);color:var(--ink)">${decision}</span></div>
-     <div class="hand rv mt24" style="--i:1;font-size:2.6rem;color:var(--but);rotate:-2deg">we actually decided.</div><h1 class="rv" style="--i:2;margin-top:8px">It’s ${escapeHtml(item.name)}</h1><div class="row g8 w">${window.GatherProviderUI.detailsButton(item)}${window.GatherProviderUI.serviceDiscoveryButton(room2)}${window.GatherMessages.link(room2.id)}</div>
-     <p class="rv mt16" style="--i:3;font-size:1.35rem;opacity:.9">${escapeHtml(room2.date)}, ${escapeHtml(room2.time)} · ${escapeHtml(item.area)}</p><div class="row g16 mt24 w rv" style="--i:4">${renderAvatarStack(roomMembers, '', 7)}<span class="stamp" style="color:var(--but);rotate:-5deg">plan locked ✓</span></div></div></section>
-   <div class="wrap" style="padding-bottom:100px"><div class="bigticket rv z"><div><div class="cap mut">Date</div><div class="v">${escapeHtml(room2.date)}</div></div><div><div class="cap mut">Time</div><div class="v">${escapeHtml(room2.time)}</div></div><div><div class="cap mut">Place</div><div class="v" style="font-size:1.45rem">${escapeHtml(item.name)}</div></div><div><div class="cap mut">Typical spend</div><div class="v">${escapeHtml(item.price)}</div></div></div>
-   ${window.GatherProviderUI.planServices(room2)}
+     <div class="hand rv mt24" style="--i:1;font-size:2.6rem;color:var(--but);rotate:-2deg">we actually decided.</div><h1 class="rv" style="--i:2;margin-top:8px">It’s ${escapeHtml(item.name)}</h1><div class="row g8 w">${eventPlan ? (isRoomManager(room2) && room2.stage === 'final' ? `<a class="btn s" href="#/invite/${room2.id}">Invite guests</a>` : '')
+         : window.GatherProviderUI.detailsButton(item) + window.GatherProviderUI.serviceDiscoveryButton(room2)}${guest ? '' : window.GatherMessages.link(room2.id)}</div>
+     <p class="rv mt16" style="--i:3;font-size:1.35rem;opacity:.9">${escapeHtml(room2.date)}${room2.time ? ', ' + escapeHtml(room2.time) : ''} · ${escapeHtml(item.area)}</p><div class="row g16 mt24 w rv" style="--i:4">${renderAvatarStack(roomMembers, '', 7)}<span class="stamp" style="color:var(--but);rotate:-5deg">plan locked ✓</span></div></div></section>
+   <div class="wrap" style="padding-bottom:100px"><div class="bigticket rv z"><div><div class="cap mut">Date</div><div class="v">${escapeHtml(room2.date)}</div></div><div><div class="cap mut">Time</div><div class="v">${escapeHtml(room2.time || (eventPlan ? 'To be arranged' : ''))}</div></div><div><div class="cap mut">Place</div><div class="v" style="font-size:1.45rem">${escapeHtml(item.name)}</div></div><div><div class="cap mut">Typical spend</div><div class="v">${escapeHtml(item.price)}</div></div></div>
+   ${eventPlan ? window.GatherEventRsvp.card(room2) : window.GatherProviderUI.planServices(room2)}
     <div class="grid mt32" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:26px;align-items:start">
-     <div class="col" style="gap:26px"><div class="card rv"><div class="row sp"><h3 style="font-size:1.9rem">Why the group landed here</h3><div class="score sm" style="rotate:8deg"><div><b>${item.match}</b><small>MATCH</small></div></div></div><ul class="why mt16" style="padding:0">${item.why.map((target) => `<li>${escapeHtml(target)}</li>`).join('')}</ul><div class="row g8 w mt16">${[item.cat, item.hours, ...item.tags].map((target) => `<span class="chip sm lil">${escapeHtml(target)}</span>`).join('')}</div></div>
-      <div class="card rv" style="padding:20px"><h3 style="font-size:1.9rem;padding:6px 8px 14px">Getting there</h3><div class="mapbox" style="height:300px;box-shadow:none">${mapSvg({ w: 700, h: 360, pins: [[420, 190, '#FF6A4D', 17, '★']], route: 'M20 320C140 280 220 300 300 230S380 200 420 190', labels: [['START', 30, 300]] })}</div><div class="row g8 w mt16" style="padding:0 8px"><button class="btn" data-act="soon" data-msg="Prototype — opens directions">${icon('map')}Open directions</button>${window.GatherProviderUI.reservationButton(item, room2)}</div><p class="xs mut mt16" style="padding:0 8px">Send your plan to the provider. They confirm availability before your reservation is agreed. No payment is taken.</p></div></div>
-     <div class="col" style="gap:26px"><div class="card rv"><h3 style="font-size:1.9rem">Who’s coming</h3><div class="mt16 col" style="gap:2px">${roomMembers.map((member) => `<div class="mem">${renderAvatar(member)}<b style="flex:1">${escapeHtml(member.name)}</b><span class="chip sm mint">Going</span></div>`).join('')}</div></div>
+     <div class="col" style="gap:26px"><div class="card rv"><div class="row sp"><h3 style="font-size:1.9rem">${eventPlan ? 'What the offer includes' : 'Why the group landed here'}</h3>${eventPlan ? '' : `<div class="score sm" style="rotate:8deg"><div><b>${item.match}</b><small>MATCH</small></div></div>`}</div><ul class="why mt16" style="padding:0">${item.why.map((target) => `<li>${escapeHtml(target)}</li>`).join('')}</ul><div class="row g8 w mt16">${[item.cat, item.hours, ...item.tags].filter(Boolean).map((target) => `<span class="chip sm lil">${escapeHtml(target)}</span>`).join('')}</div></div>
+      ${eventPlan ? '' : `<div class="card rv" style="padding:20px"><h3 style="font-size:1.9rem;padding:6px 8px 14px">Getting there</h3><div class="mapbox" style="height:300px;box-shadow:none">${mapSvg({ w: 700, h: 360, pins: [[420, 190, '#FF6A4D', 17, '★']], route: 'M20 320C140 280 220 300 300 230S380 200 420 190', labels: [['START', 30, 300]] })}</div><div class="row g8 w mt16" style="padding:0 8px"><button class="btn" data-act="soon" data-msg="Prototype — opens directions">${icon('map')}Open directions</button>${window.GatherProviderUI.reservationButton(item, room2)}</div><p class="xs mut mt16" style="padding:0 8px">Send your plan to the provider. They confirm availability before your reservation is agreed. No payment is taken.</p></div>`}</div>
+     <div class="col" style="gap:26px"><div class="card rv"><h3 style="font-size:1.9rem">${eventPlan ? 'Room members' : 'Who’s coming'}</h3><div class="mt16 col" style="gap:2px">${roomMembers.map((member) => `<div class="mem">${renderAvatar(member)}<b style="flex:1">${escapeHtml(member.name)}</b>${eventPlan ? '' : '<span class="chip sm mint">Going</span>'}</div>`).join('')}</div></div>
       ${room2.meet && room2.meet.on ? meetCard(room2) : ''}
-      <div class="card cob rv" style="rotate:1.2deg"><h3 style="font-size:1.8rem">After it happens</h3><p class="sm mt8" style="opacity:.85">Mark the plan complete and it moves to your archive, ready for everyone’s photos.</p><button class="btn y blk mt24" data-act="complete" data-r="${room2.id}">Mark as completed ${icon('check')}</button></div></div></div></div></div>`;
+      ${guest ? '' : `<div class="card cob rv" style="rotate:1.2deg"><h3 style="font-size:1.8rem">After it happens</h3><p class="sm mt8" style="opacity:.85">Mark the plan complete and it moves to your archive, ready for everyone’s photos.</p><button class="btn y blk mt24" data-act="complete" data-r="${room2.id}">Mark as completed ${icon('check')}</button></div>`}</div></div></div></div>`;
     }
 
     function renderFinalPlanPage2() {
@@ -1014,6 +1022,10 @@ labels: [
                 '<div class="page wrap"><h2>The plan isn’t locked yet</h2><p class="mt16 mut">Finish voting first.</p><a class="btn mt24" href="' +
                 destination('#/vote/' + currentRoom.id) +
                 '">Open voting</a></div>';
+            return;
+        }
+        if (currentRoom.type === 'other' && !currentRoom.eventPlan) {
+            content.innerHTML = '<div class="page wrap"><h2>The event plan is unavailable</h2></div>';
             return;
         }
         const matching = getRoomRecommendations(currentRoom);

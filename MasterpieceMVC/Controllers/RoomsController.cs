@@ -141,7 +141,7 @@ public class RoomsController : Controller
     public async Task<IActionResult> Invite(int room)
     {
         var access = await _roomQueryService.FindForMemberAsync(room, User.UserId());
-        if (access != null && access.MyStatus == "joined")
+        if (access != null && access.MyStatus == "joined" && !access.IsGuest)
         {
             return View();
         }

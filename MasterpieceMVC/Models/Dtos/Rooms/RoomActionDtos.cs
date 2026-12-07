@@ -36,6 +36,8 @@ public record MeetingRequest(
 public record RoomVersionRequest(string? Version = null);
 
 /// <summary>Date and time are required for plans without a session. RecommendationId breaks an equal-score revote tie.</summary>
+public record EventRsvpRequest([System.ComponentModel.DataAnnotations.RegularExpression("^(going|not_going)$")] string Response);
+
 public record LockPlanRequest(int? RecommendationId, DateOnly? Date, TimeOnly? Time);
 
 /// <summary>GET /api/rooms/invitation?code=: what someone with the join link may see before joining. No emails, no user ids.</summary>
@@ -51,7 +53,8 @@ public record InvitationPreviewDto(
     int MemberCount,
     IReadOnlyList<PreviewMemberDto> Members,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    string? AdminStatus);
+    string? AdminStatus,
+    bool GuestInvite = false);
 
 /// <summary>A joined member, first name only.</summary>
 public record PreviewMemberDto(string Name, int C, bool Host);

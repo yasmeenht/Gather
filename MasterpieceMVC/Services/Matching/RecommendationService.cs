@@ -42,7 +42,7 @@ public class RecommendationService(
     public async Task<RecommendationsPayloadDto?> GetAsync(int roomId, int userId, CancellationToken cancellationToken = default)
     {
         var access = await rooms.FindForMemberAsync(roomId, userId);
-        if (access is null || access.MyStatus != "joined") return null;
+        if (access is null || access.MyStatus != "joined" || access.IsGuest) return null;
         return await ReadAsync(roomId, null, null, cancellationToken);
     }
 
@@ -54,7 +54,7 @@ public class RecommendationService(
         int roomId, int userId, bool regenerate, CancellationToken cancellationToken = default)
     {
         var access = await rooms.FindForMemberAsync(roomId, userId);
-        if (access is null || access.MyStatus != "joined") return (null, RoomResult.NotFound);
+        if (access is null || access.MyStatus != "joined" || access.IsGuest) return (null, RoomResult.NotFound);
 
         var room = await db.Rooms.AsNoTracking().FirstOrDefaultAsync(r => r.Id == roomId, cancellationToken);
         if (room is null) return (null, RoomResult.NotFound);

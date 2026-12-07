@@ -9,14 +9,14 @@ namespace MasterpieceMVC.Services.Requests;
 public sealed class ConversationService(GatherDbContext db)
 {
     public Task<bool> IsJoinedAsync(int roomId, int userId, CancellationToken token) =>
-        db.RoomMembers.AnyAsync(row => row.RoomId == roomId && row.UserId == userId && row.Status == "joined", token);
+        db.RoomMembers.AnyAsync(row => row.RoomId == roomId && row.UserId == userId && row.Status == "joined" && row.Role != "guest", token);
 
     public async Task<IReadOnlyList<ConversationThreadDto>?> ThreadsAsync(int? roomId, int userId, CancellationToken token)
     {
         if (roomId.HasValue && !await IsJoinedAsync(roomId.Value, userId, token)) return null;
         var rows = await db.PartnerRequests.AsNoTracking()
             .Where(row => (roomId == null || row.RoomId == roomId) &&
-                row.Room.RoomMembers.Any(member => member.UserId == userId && member.Status == "joined"))
+                row.Room.RoomMembers.Any(member => member.UserId == userId && member.Status == "joined" && member.Role != "guest"))
             .OrderByDescending(row => row.UpdatedAt).ThenByDescending(row => row.Id)
             .Select(row => new
             {
@@ -90,7 +90,7 @@ public sealed class ConversationService(GatherDbContext db)
     private Task<ThreadAccess?> AccessAsync(int requestId, int userId, CancellationToken token) =>
         db.PartnerRequests.FromSql($"SELECT * FROM partner_requests WITH (UPDLOCK) WHERE id = {requestId}")
             .Where(row => row.Partner.OwnerId == userId ||
-                row.Room.RoomMembers.Any(member => member.UserId == userId && member.Status == "joined"))
+                row.Room.RoomMembers.Any(member => member.UserId == userId && member.Status == "joined" && member.Role != "guest"))
             .Select(row => new ThreadAccess(row.Partner.OwnerId == userId ? "partner" : "group",
                 row.Partner.OwnerId, row.PartnerId, row.RoomId, row.Room.Name)).SingleOrDefaultAsync(token);
 

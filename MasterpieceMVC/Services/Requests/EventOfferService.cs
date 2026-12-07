@@ -116,7 +116,7 @@ public sealed class EventOfferService(GatherDbContext db)
     public async Task<EventOffersDto?> GetAsync(int roomId, int userId, CancellationToken token)
     {
         var role = await RoleAsync(roomId, userId, token);
-        if (role is null) return null;
+        if (role is null or "guest") return null;
         var room = await db.Rooms.AsNoTracking().Where(row => row.Id == roomId && row.GatherType == "other")
             .Select(row => new { row.EventBudget, row.GuestCount, row.StartDate, row.Stage, row.Moderation,
                 Occasion = row.Occasion == null ? "Event" : row.Occasion.Name }).SingleOrDefaultAsync(token);
@@ -147,11 +147,60 @@ public sealed class EventOfferService(GatherDbContext db)
             canEdit && requests.Count == 0, canEdit, offers);
     }
 
+    public async Task<RoomResult> AcceptAsync(int roomId, int requestId, int userId, CancellationToken token)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(token);
+        var room = await db.Rooms.FromSql($"SELECT * FROM rooms WITH (UPDLOCK,HOLDLOCK) WHERE id = {roomId}")
+            .SingleOrDefaultAsync(row => row.GatherType == "other", token);
+        var role = await RoleAsync(roomId, userId, token);
+        if (room is null || role is null || role == "guest") return RoomResult.NotFound;
+        if (role != "manager") return RoomResult.Forbidden("Only the room manager can accept an offer.");
+        if (room.Stage is "final" or "done") return RoomResult.Conflict("An offer has already been accepted.");
+        if (room.Moderation != "active" || !RoomStageGuard.CanMove(room.Stage, "final"))
+            return RoomResult.Invalid("This event cannot move to the final plan.");
+
+        var offers = await db.PartnerRequests
+            .FromSql($"SELECT * FROM partner_requests WITH (UPDLOCK,HOLDLOCK) WHERE room_id = {roomId} AND status <> 'declined'")
+            .Include(row => row.Partner).ToListAsync(token);
+        var chosen = offers.SingleOrDefault(row => row.Id == requestId);
+        if (chosen is null) return RoomResult.NotFound;
+        if (chosen.Intent != "brief" || chosen.Status != "in_progress" || chosen.OfferVersion is null ||
+            chosen.OfferTotal is null || chosen.OfferDate is null)
+            return RoomResult.Invalid("Choose a submitted event offer.");
+
+        var now = DateTime.UtcNow;
+        chosen.Intent = "reservation";
+        chosen.Status = "confirmed";
+        chosen.UpdatedAt = now;
+        room.Stage = "final";
+        foreach (var other in offers.Where(row => row.Id != requestId))
+        {
+            other.Status = "declined";
+            other.UpdatedAt = now;
+            db.Notifications.Add(Notice(other, userId, other.Partner.OwnerId, "request_status",
+                "Another offer was accepted", other.PartnerId));
+        }
+        var recipients = await db.RoomMembers.Where(row =>
+            row.RoomId == roomId && row.Status == "joined" && row.UserId != null)
+            .Select(row => row.UserId!.Value).Distinct().ToListAsync(token);
+        db.Notifications.AddRange(recipients.Select(recipient => new Notification
+        {
+            RoomId = roomId, UserId = recipient, ActorId = userId, Kind = "plan_locked",
+            Title = "The event plan is locked", Detail = room.Name
+        }));
+        db.Notifications.Add(Notice(chosen, userId, chosen.Partner.OwnerId, "request_status",
+            "Your event offer was accepted", chosen.PartnerId));
+
+        await db.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return RoomResult.Ok;
+    }
+
     public async Task<RoomResult> RequestChangeAsync(int roomId, int requestId, int userId, EventOfferChangeInput input, CancellationToken token)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(token);
         var role = await RoleAsync(roomId, userId, token);
-        if (role is null) return RoomResult.NotFound;
+        if (role is null or "guest") return RoomResult.NotFound;
         var request = await LockedRequest(requestId).Include(row => row.Room).Include(row => row.Partner)
             .SingleOrDefaultAsync(row => row.RoomId == roomId && row.Room.GatherType == "other", token);
         if (request is null) return RoomResult.NotFound;

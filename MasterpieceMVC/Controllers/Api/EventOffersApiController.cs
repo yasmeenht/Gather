@@ -24,6 +24,10 @@ public sealed class EventOffersApiController(EventOfferService offers) : Control
     public async Task<IActionResult> Offer(int partnerId, int id, EventOfferInput input, CancellationToken token) =>
         Answer(await offers.SaveOfferAsync(partnerId, id, User.UserId(), input, token));
 
+    [HttpPost("/api/rooms/{roomId:int}/offers/{requestId:int}/accept")]
+    public async Task<IActionResult> Accept(int roomId, int requestId, CancellationToken token) =>
+        Answer(await offers.AcceptAsync(roomId, requestId, User.UserId(), token));
+
     [HttpPost("/api/rooms/{roomId:int}/offers/{requestId:int}/change")]
     public async Task<IActionResult> Change(int roomId, int requestId, EventOfferChangeInput input, CancellationToken token) =>
         Answer(await offers.RequestChangeAsync(roomId, requestId, User.UserId(), input, token));

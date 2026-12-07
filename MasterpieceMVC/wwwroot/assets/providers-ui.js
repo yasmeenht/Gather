@@ -423,10 +423,12 @@
                 <div class="provider-gallery mt16">${offer.photos.map(photo => eventOfferPhoto(photo, offer.partnerName)).join('')}</div>
                 <ul class="mt16">${offer.lines.map(line => `<li>${escape(line.label)} × ${line.quantity} · ${line.lineTotal} JD${line.note ? ' · ' + escape(line.note) : ''}
                     ${data.canRequestChanges && line.kind === 'feature' ? `<button class="provider-open" type="button" data-offer-action="remove" data-request="${offer.requestId}" data-item="${line.id}">Ask to remove</button>` : ''}</li>`).join('')}</ul>
+                ${data.canRequestChanges ? `<button class="btn s mt16" type="button" data-offer-action="accept" data-request="${offer.requestId}">Accept offer →</button>` : ''}
                 ${data.canRequestChanges && offer.features.length ? `<label class="field mt16"><span>Optional extra</span>
                     <select class="in" data-offer-feature>${offer.features.map(feature => `<option value="${feature.id}">${escape(feature.name)} · ${feature.price} JD</option>`).join('')}</select></label>
                     <button class="btn s mt16" type="button" data-offer-action="add" data-request="${offer.requestId}">Ask to add</button>` : ''}
                 <p class="sm mt16" data-offer-feedback role="status"></p></details>`).join('')}
+            ${['final','done'].includes(room.stage) ? `<a class="btn mt24" href="/pages/final/final.html?room=${id}">Open final plan →</a>` : ''}
             <a class="provider-open mt24" href="${messages}">Offers & replies →</a></div>`;
     }
 
@@ -450,6 +452,11 @@
             button.disabled = true;
             feedback.textContent = '';
             try {
+                if (action === 'accept') {
+                    await gatherPost(url + '/offers/' + button.dataset.request + '/accept');
+                    location.assign('/pages/final/final.html?room=' + encodeURIComponent(room.id));
+                    return;
+                }
                 if (action === 'brief') await gatherPost(url + '/brief');
                 if (action === 'remove' || action === 'add') {
                     await gatherPost(url + '/offers/' + button.dataset.request + '/change', action === 'add'

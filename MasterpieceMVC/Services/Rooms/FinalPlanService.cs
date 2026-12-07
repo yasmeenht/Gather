@@ -25,6 +25,7 @@ public class FinalPlanService(GatherDbContext db, RoomQueryService rooms, Voting
             var room = await db.Rooms.FirstOrDefaultAsync(r => r.Id == roomId, cancellationToken);
             if (room is null) return RoomResult.NotFound;
             if (room.Moderation != "active") return RoomResult.Invalid("This room is suspended.");
+            if (room.GatherType == "other") return RoomResult.Invalid("Accept an event offer to lock this plan.");
             if (room.Stage is "final" or "done") return RoomResult.Ok;
             if (!RoomStageGuard.CanMove(room.Stage, "final")) return RoomResult.Invalid("Finish voting first.");
 
@@ -95,10 +96,12 @@ public class FinalPlanService(GatherDbContext db, RoomQueryService rooms, Voting
         if (room.Moderation != "active") return RoomResult.Invalid("This room is suspended.");
         if (!RoomStageGuard.CanMove(room.Stage, "done")) return RoomResult.Invalid("Lock the plan first.");
 
-        var plannedDate = await db.Recommendations
-            .Where(r => r.RoomId == roomId && r.IsFinal)
-            .Select(r => r.PlannedDate)
-            .SingleOrDefaultAsync(cancellationToken);
+        var plannedDate = room.GatherType == "other"
+            ? await db.PartnerRequests.Where(row => row.RoomId == roomId && row.Intent == "reservation" &&
+                    row.Status == "confirmed" && row.OfferVersion != null)
+                .Select(row => row.OfferDate).SingleOrDefaultAsync(cancellationToken)
+            : await db.Recommendations.Where(row => row.RoomId == roomId && row.IsFinal)
+                .Select(row => row.PlannedDate).SingleOrDefaultAsync(cancellationToken);
         if (plannedDate is null) return RoomResult.Invalid("Lock the plan first.");
 
         var now = DateTime.UtcNow;
