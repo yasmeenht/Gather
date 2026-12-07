@@ -9,13 +9,15 @@ namespace MasterpieceMVC.Services.Partners;
 
 public sealed record HubMenuCategory(string Id, string Name);
 public sealed record HubMenuItem(string Id, string Cat, string Name, string? Desc, decimal Price, string? Url,
-    bool Popular, bool SoldOut, string[] Tags, bool Veg);
+    bool Popular, bool SoldOut, string[] Tags, bool Veg, bool Hidden, bool CanShow, HubMenuModeration Mod);
+public sealed record HubMenuModeration(string Status, string? Reason, bool Review);
 public sealed record HubMenu(IReadOnlyList<HubMenuCategory> Categories, IReadOnlyList<HubMenuItem> Items);
 public sealed record HubListings(HubMenu? Menu, object Activities, object Sessions, object Offers, object Service, object Destinations, int Count);
 
 public sealed class ListingService(GatherDbContext db)
 {
     private const string RemovedReason = "Removed by the partner.";
+    private const string OwnerHiddenReason = "Hidden by the owner";
     internal async Task<HubListings> ReadAsync(Partner partner, CancellationToken token)
     {
         var owned = db.Listings.AsNoTracking().Where(row => row.PartnerId == partner.Id);
@@ -61,7 +63,7 @@ public sealed class ListingService(GatherDbContext db)
             .Select(row => new { row.Id, row.Name }).ToArrayAsync(token);
 
         return new(
-            partner.PartnerType == "restaurant" ? new HubMenu([], []) : null,
+            partner.PartnerType == "restaurant" ? await ReadMenuAsync(partner.Id, token) : null,
             activities.Select(row => new
             {
                 row.id, row.Name, row.Category, row.desc, row.Price, row.duration, row.MinGroup, row.MaxGroup, row.MinAge,
@@ -315,11 +317,128 @@ public sealed class ListingService(GatherDbContext db)
         return RoomResult.Ok;
     }
 
-    // Exercise 11: these operations are intentionally unfinished.
-    public Task<HubMenu> ListMenuAsync(int partnerId, CancellationToken token) => throw new NotImplementedException();
-    public Task<RoomResult> CreateMenuItemAsync(int partnerId, MenuItemInput input, CancellationToken token) => throw new NotImplementedException();
-    public Task<RoomResult> UpdateMenuItemAsync(int partnerId, int itemId, MenuItemInput input, CancellationToken token) => throw new NotImplementedException();
-    public Task<RoomResult> SetMenuItemHiddenAsync(int partnerId, int itemId, bool hidden, CancellationToken token) => throw new NotImplementedException();
+    public async Task<HubMenu?> ListMenuAsync(int partnerId, int userId, CancellationToken token)
+    {
+        if (!await Mine(partnerId, userId).AnyAsync(token)) return null;
+        return await ReadMenuAsync(partnerId, token);
+    }
+
+    private async Task<HubMenu> ReadMenuAsync(int partnerId, CancellationToken token)
+    {
+        var categories = await db.MenuCategories.Where(row => row.PartnerId == partnerId)
+            .OrderBy(row => row.SortOrder).ThenBy(row => row.Name).ThenBy(row => row.Id)
+            .Select(row => new HubMenuCategory(row.Id.ToString(), row.Name)).ToListAsync(token);
+        var items = await db.MenuItems.Where(row => row.PartnerId == partnerId)
+            .OrderBy(row => row.Category.SortOrder).ThenBy(row => row.Category.Name).ThenBy(row => row.Name).ThenBy(row => row.ListingId)
+            .Select(row => new
+            {
+                row.ListingId, row.CategoryId, row.Name, row.Description, row.Price, row.PhotoUrl, row.IsPopular, row.IsSoldOut,
+                row.Listing.Moderation, row.Listing.HiddenReason, row.Listing.ModeratedBy, row.Listing.ReviewRequestedAt,
+                tags = row.Listing.ListingTags.OrderBy(link => link.Tag.Name).Select(link => link.Tag.Name).ToArray()
+            }).ToListAsync(token);
+        return new(categories, items.Select(row => new HubMenuItem(
+            row.ListingId.ToString(), row.CategoryId.ToString(), row.Name, row.Description, row.Price, row.PhotoUrl,
+            row.IsPopular, row.IsSoldOut, row.tags, row.tags.Contains("Vegetarian", StringComparer.OrdinalIgnoreCase),
+            row.Moderation == "hidden", row.Moderation == "hidden" && row.ModeratedBy is null && row.HiddenReason == OwnerHiddenReason,
+            new HubMenuModeration(row.Moderation, row.HiddenReason, row.ReviewRequestedAt.HasValue))).ToArray());
+    }
+
+    public async Task<RoomResult> CreateMenuItemAsync(int partnerId, int userId, MenuItemInput input, CancellationToken token)
+    {
+        if (!await Mine(partnerId, userId).AnyAsync(row => row.Status == "active", token)) return RoomResult.NotFound;
+        var item = new MenuItem { PartnerId = partnerId };
+        var result = await ApplyMenuInputAsync(item, input, token);
+        if (result.Outcome == RoomOutcome.Ok)
+            db.Listings.Add(new Listing { PartnerId = partnerId, Kind = "menu_item", MenuItem = item });
+        // HubService saves the listing and detail together in the workspace transaction.
+        return result;
+    }
+
+    public async Task<RoomResult> UpdateMenuItemAsync(int partnerId, int userId, int itemId, MenuItemInput input, CancellationToken token)
+    {
+        var owned = Mine(partnerId, userId).Where(row => row.Status == "active");
+        var item = await db.MenuItems.SingleOrDefaultAsync(row => row.ListingId == itemId &&
+            row.PartnerId == partnerId && owned.Any(partner => partner.Id == row.PartnerId), token);
+        return item is null ? RoomResult.NotFound : await ApplyMenuInputAsync(item, input, token);
+    }
+
+    private async Task<RoomResult> ApplyMenuInputAsync(MenuItem item, MenuItemInput input, CancellationToken token)
+    {
+        if (!await db.MenuCategories.AnyAsync(row => row.Id == input.CategoryId && row.PartnerId == item.PartnerId, token))
+            return RoomResult.Invalid("Choose one of your menu sections.");
+        var photoUrl = HubService.Clean(input.PhotoUrl);
+        if (photoUrl is not null && photoUrl != item.PhotoUrl && !photoUrl.StartsWith("/uploads/hub/", StringComparison.Ordinal) &&
+            !photoUrl.StartsWith("/assets/", StringComparison.Ordinal) &&
+            !(Uri.TryCreate(photoUrl, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && uri.UserInfo.Length == 0))
+            return RoomResult.Invalid("Choose an uploaded photo or enter a valid HTTPS photo URL.");
+
+        item.CategoryId = input.CategoryId;
+        item.Name = input.Name.Trim();
+        item.Description = HubService.Clean(input.Description);
+        item.Price = input.Price;
+        item.PhotoUrl = photoUrl;
+        item.IsPopular = input.IsPopular;
+        item.IsSoldOut = input.IsSoldOut;
+        return RoomResult.Ok;
+    }
+
+    public async Task<RoomResult> SetMenuItemHiddenAsync(int partnerId, int userId, int itemId, bool hidden, CancellationToken token)
+    {
+        var owned = Mine(partnerId, userId).Where(row => row.Status == "active");
+        var query = db.Listings.Where(row => row.Id == itemId && row.PartnerId == partnerId &&
+            row.Kind == "menu_item" && row.MenuItem != null && owned.Any(partner => partner.Id == row.PartnerId));
+        var state = await query.Select(row => new { row.Moderation, row.HiddenReason, row.ModeratedBy }).SingleOrDefaultAsync(token);
+        if (state is null) return RoomResult.NotFound;
+        if (hidden && state.Moderation == "hidden" || !hidden && state.Moderation == "visible") return RoomResult.Ok;
+        if (!hidden && (state.ModeratedBy is not null || state.HiddenReason != OwnerHiddenReason))
+            return RoomResult.Forbidden("Gather hid this item. Ask for another look instead.");
+
+        // Recheck moderation in the update to avoid overwriting a simultaneous admin decision.
+        var changed = hidden
+            ? await query.Where(row => row.Moderation == "visible")
+                .ExecuteUpdateAsync(set => set.SetProperty(row => row.Moderation, "hidden")
+                    .SetProperty(row => row.HiddenReason, OwnerHiddenReason)
+                    .SetProperty(row => row.ModeratedBy, (int?)null)
+                    .SetProperty(row => row.ReviewRequestedAt, (DateTime?)null), token)
+            : await query.Where(row => row.Moderation == "hidden" && row.ModeratedBy == null && row.HiddenReason == OwnerHiddenReason)
+                .ExecuteUpdateAsync(set => set.SetProperty(row => row.Moderation, "visible")
+                    .SetProperty(row => row.HiddenReason, (string?)null), token);
+        return changed == 1 ? RoomResult.Ok : RoomResult.Conflict("Someone changed this menu item. Refresh and try again.");
+    }
+
+    public async Task<RoomResult> SaveMenuCategoryAsync(int partnerId, int userId, int? id, MenuCategoryInput input, CancellationToken token)
+    {
+        if (!await Mine(partnerId, userId).AnyAsync(row => row.Status == "active", token)) return RoomResult.NotFound;
+        var categories = db.MenuCategories.Where(row => row.PartnerId == partnerId);
+        var category = id.HasValue ? await categories.SingleOrDefaultAsync(row => row.Id == id, token) : new MenuCategory { PartnerId = partnerId };
+        if (category is null) return RoomResult.NotFound;
+        var name = input.Name.Trim();
+        if (await categories.AnyAsync(row => row.Id != id && row.Name == name, token))
+            return RoomResult.Conflict("That category already exists.");
+        category.Name = name;
+        if (!id.HasValue)
+        {
+            var last = await categories.MaxAsync(row => (short?)row.SortOrder, token) ?? -1;
+            category.SortOrder = (short)Math.Min(last + 1, short.MaxValue);
+            db.MenuCategories.Add(category);
+        }
+        return RoomResult.Ok;
+    }
+
+    public async Task<RoomResult> DeleteMenuCategoryAsync(int partnerId, int userId, int id, CancellationToken token)
+    {
+        var owned = Mine(partnerId, userId).Where(row => row.Status == "active");
+        var category = await db.MenuCategories.SingleOrDefaultAsync(row => row.Id == id &&
+            owned.Any(partner => partner.Id == row.PartnerId), token);
+        if (category is null) return RoomResult.NotFound;
+        if (await db.MenuItems.AnyAsync(row => row.PartnerId == partnerId && row.CategoryId == id, token))
+            return RoomResult.Conflict("Move the dishes out of this category first.");
+        db.MenuCategories.Remove(category);
+        return RoomResult.Ok;
+    }
+
+    private IQueryable<Partner> Mine(int partnerId, int userId) =>
+        db.Partners.Where(row => row.Id == partnerId && row.OwnerId == userId && row.PartnerType == "restaurant");
 
     internal async Task<IReadOnlyList<Tag>?> ResolveTagsAsync(string kind, string[] names, CancellationToken token)
     {

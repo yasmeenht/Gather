@@ -24,10 +24,8 @@ public sealed class HubApiController(HubService hub, ListingService listings) : 
     [HttpGet("menu")]
     public async Task<IActionResult> Menu(int partnerId, CancellationToken token)
     {
-        var partner = await hub.FindOwnedAsync(partnerId, User.UserId(), token);
-        if (partner?.PartnerType != "restaurant") return NotFound();
-        try { return Ok(await listings.ListMenuAsync(partner.Id, token)); }
-        catch (NotImplementedException) { return MenuNotImplemented(); }
+        var menu = await listings.ListMenuAsync(partnerId, User.UserId(), token);
+        return menu is null ? NotFound() : Ok(menu);
     }
 
     [HttpPost("gallery/add")]
@@ -174,47 +172,75 @@ public sealed class HubApiController(HubService hub, ListingService listings) : 
         Write(partnerId, partner => listings.RequestReviewAsync(partner, id, token), token);
 
     [HttpPost("menu/items/add")]
+    [Consumes("application/json")]
     public Task<IActionResult> AddMenuItem(int partnerId, MenuItemInput input, CancellationToken token) =>
-        Write(partnerId, partner => MenuChange(partner, () => listings.CreateMenuItemAsync(partner.Id, input, token)), token);
+        SaveMenuItem(partnerId, null, input, null, token);
+
+    [HttpPost("menu/items/add")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(HubService.PhotoLimit + 65536)]
+    public Task<IActionResult> AddMenuItemWithPhoto(int partnerId, [FromForm] MenuItemInput input, IFormFile photo, CancellationToken token) =>
+        SaveMenuItem(partnerId, null, input, photo, token);
 
     [HttpPost("menu/items/{id:int}/edit")]
+    [HttpPut("menu/items/{id:int}/edit")]
+    [Consumes("application/json")]
     public Task<IActionResult> EditMenuItem(int partnerId, int id, MenuItemInput input, CancellationToken token) =>
-        Write(partnerId, partner => MenuChange(partner, () => listings.UpdateMenuItemAsync(partner.Id, id, input, token)), token);
+        SaveMenuItem(partnerId, id, input, null, token);
+
+    [HttpPost("menu/items/{id:int}/edit")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(HubService.PhotoLimit + 65536)]
+    public Task<IActionResult> EditMenuItemWithPhoto(int partnerId, int id, [FromForm] MenuItemInput input, IFormFile photo, CancellationToken token) =>
+        SaveMenuItem(partnerId, id, input, photo, token);
 
     [HttpPost("menu/items/{id:int}/hide")]
     public Task<IActionResult> HideMenuItem(int partnerId, int id, CancellationToken token) =>
-        Write(partnerId, partner => MenuChange(partner, () => listings.SetMenuItemHiddenAsync(partner.Id, id, true, token)), token);
+        Write(partnerId, _ => listings.SetMenuItemHiddenAsync(partnerId, User.UserId(), id, true, token), token);
+
+    [HttpPost("menu/items/{id:int}/show")]
+    public Task<IActionResult> ShowMenuItem(int partnerId, int id, CancellationToken token) =>
+        Write(partnerId, _ => listings.SetMenuItemHiddenAsync(partnerId, User.UserId(), id, false, token), token);
 
     [HttpPost("menu/categories/add")]
     public Task<IActionResult> AddMenuCategory(int partnerId, MenuCategoryInput input, CancellationToken token) =>
-        Write(partnerId, partner => MenuChange(partner, MenuCategoryExercise), token);
+        Write(partnerId, _ => listings.SaveMenuCategoryAsync(partnerId, User.UserId(), null, input, token), token);
 
     [HttpPost("menu/categories/{id:int}/rename")]
     public Task<IActionResult> RenameMenuCategory(int partnerId, int id, MenuCategoryInput input, CancellationToken token) =>
-        Write(partnerId, partner => MenuChange(partner, MenuCategoryExercise), token);
+        Write(partnerId, _ => listings.SaveMenuCategoryAsync(partnerId, User.UserId(), id, input, token), token);
 
     [HttpPost("menu/categories/{id:int}/delete")]
     public Task<IActionResult> DeleteMenuCategory(int partnerId, int id, CancellationToken token) =>
-        Write(partnerId, partner => MenuChange(partner, MenuCategoryExercise), token);
+        Write(partnerId, _ => listings.DeleteMenuCategoryAsync(partnerId, User.UserId(), id, token), token);
+
+    private Task<IActionResult> SaveMenuItem(int partnerId, int? id, MenuItemInput input, IFormFile? photo, CancellationToken token) =>
+        Write(partnerId, async partner =>
+        {
+            if (partner.PartnerType != "restaurant") return RoomResult.NotFound;
+            if (photo is not null)
+            {
+                var upload = await hub.StorePhotoAsync(photo, token);
+                if (upload.Url is null) return RoomResult.Invalid(upload.Error!);
+                input = input with { PhotoUrl = upload.Url };
+            }
+
+            return id is { } itemId
+                ? await listings.UpdateMenuItemAsync(partnerId, User.UserId(), itemId, input, token)
+                : await listings.CreateMenuItemAsync(partnerId, User.UserId(), input, token);
+        }, token);
 
     private async Task<IActionResult> Write(int partnerId, Func<Partner, Task<RoomResult>> change, CancellationToken token)
     {
-        try
+        var result = await hub.WriteAsync(partnerId, User.UserId(), change, token);
+        return result.Outcome switch
         {
-            var result = await hub.WriteAsync(partnerId, User.UserId(), change, token);
-            return result.Outcome switch
-            {
-                RoomOutcome.Ok => NoContent(),
-                RoomOutcome.NotFound => NotFound(),
-                RoomOutcome.Conflict => Problem(statusCode: 409, detail: result.Message),
-                RoomOutcome.Forbidden => Problem(statusCode: 403, detail: result.Message),
-                _ => Problem(statusCode: 400, detail: result.Message)
-            };
-        }
-        catch (NotImplementedException)
-        {
-            return MenuNotImplemented();
-        }
+            RoomOutcome.Ok => NoContent(),
+            RoomOutcome.NotFound => NotFound(),
+            RoomOutcome.Conflict => Problem(statusCode: 409, detail: result.Message),
+            RoomOutcome.Forbidden => Problem(statusCode: 403, detail: result.Message),
+            _ => Problem(statusCode: 400, detail: result.Message)
+        };
     }
 
     private static Task<RoomResult> Set(Action change)
@@ -223,10 +249,4 @@ public sealed class HubApiController(HubService hub, ListingService listings) : 
         return Task.FromResult(RoomResult.Ok);
     }
 
-    private static Task<RoomResult> MenuChange(Partner partner, Func<Task<RoomResult>> change) =>
-        partner.PartnerType == "restaurant" ? change() : Task.FromResult(RoomResult.NotFound);
-
-    private static Task<RoomResult> MenuCategoryExercise() => throw new NotImplementedException();
-
-    private ObjectResult MenuNotImplemented() => Problem(statusCode: 501, detail: "Menu editing is reserved for Exercise 11.");
 }

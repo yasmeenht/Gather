@@ -249,23 +249,10 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
         if (item is null) return RoomResult.NotFound;
         if (input.Photo is { } file)
         {
-            if (file.Length is <= 0 or > PhotoLimit) return RoomResult.Invalid("Choose a JPG, PNG or WebP photo up to 5 MB.");
-            await using var source = file.OpenReadStream();
-            var header = new byte[12];
-            var length = await source.ReadAtLeastAsync(header, header.Length, false, token);
-            var extension = PhotoExtension(header.AsSpan(0, length));
-            if (extension is null) return RoomResult.Invalid("Choose a valid JPG, PNG or WebP photo.");
-
-            var key = Guid.NewGuid().ToString("N") + extension;
-            var directory = Path.Combine(environment.WebRootPath, "uploads", "hub");
-            Directory.CreateDirectory(directory);
-            var path = Path.Combine(directory, key);
-            newPhotos.Add(path);
-            await using var destination = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-            await destination.WriteAsync(header.AsMemory(0, length), token);
-            await source.CopyToAsync(destination, token);
+            var upload = await StorePhotoAsync(file, token);
+            if (upload.Url is null) return RoomResult.Invalid(upload.Error!);
             RetirePhoto(item.Url);
-            item.Url = "/uploads/hub/" + key;
+            item.Url = upload.Url;
         }
         item.Scene = Clean(input.Kind);
         if (item.Url is null && item.Scene is null) return RoomResult.Invalid("Choose a Gather scene or a photo.");
@@ -314,6 +301,26 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
         if (notice is null) return RoomResult.NotFound;
         notice.ReadAt ??= DateTime.UtcNow;
         return RoomResult.Ok;
+    }
+
+    internal async Task<(string? Url, string? Error)> StorePhotoAsync(IFormFile file, CancellationToken token)
+    {
+        if (file.Length is <= 0 or > PhotoLimit) return (null, "Choose a JPG, PNG or WebP photo up to 5 MB.");
+        await using var source = file.OpenReadStream();
+        var header = new byte[12];
+        var length = await source.ReadAtLeastAsync(header, header.Length, false, token);
+        var extension = PhotoExtension(header.AsSpan(0, length));
+        if (extension is null) return (null, "Choose a valid JPG, PNG or WebP photo.");
+
+        var key = Guid.NewGuid().ToString("N") + extension;
+        var directory = Path.Combine(environment.WebRootPath, "uploads", "hub");
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, key);
+        newPhotos.Add(path);
+        await using var destination = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        await destination.WriteAsync(header.AsMemory(0, length), token);
+        await source.CopyToAsync(destination, token);
+        return ("/uploads/hub/" + key, null);
     }
 
     private void RetirePhoto(string? url)

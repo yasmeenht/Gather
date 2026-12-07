@@ -30,17 +30,15 @@
             if (ws.readOnly) throw new Error('Your partner account is read-only.');
             await gatherPost(workspaceUrl(ws.partnerId) + '/' + path, body);
             if (reload) {
-                const menu = ws.menu;
                 const review = ws.setup?.reviewing ? ws.setup : null;
                 Object.assign(ws, await load(ws.partnerId));
-                if (menu) ws.menu = menu;
                 if (review) ws.setup = review;
                 HubWorkspace.refresh();
             }
             if (message) HubShell.toast(message);
             return true;
         }).catch(error => {
-            HubShell.toast(error.status === 501 ? 'Menu editing is reserved for Exercise 11.' : error.message);
+            HubShell.toast(error.message);
             return false;
         });
         queues.set(ws, next);
@@ -52,7 +50,7 @@
             ws.menu = await get(workspaceUrl(ws.partnerId) + '/menu');
             if (HubStore.state.workspace === ws && HubStore.state.wsTab === 'menu') HubWorkspace.refresh();
         } catch (error) {
-            HubShell.toast(error.status === 501 ? 'Menu editing is reserved for Exercise 11.' : error.message);
+            HubShell.toast(error.message);
         }
     }
 
@@ -128,11 +126,20 @@
     }
 
     function menuItem(ws, item, values) {
-        return change(ws, item ? 'menu/items/' + item.id + '/edit' : 'menu/items/add', {
+        const input = {
             categoryId: Number(values.category), name: values.name, description: values.desc, price: values.price,
-            photoUrl: typeof values.url === 'string' && values.url.startsWith('/') ? values.url : item?.url || null,
-            isPopular: Boolean(item?.popular), isSoldOut: Boolean(item?.soldOut)
-        }, null, false).then(saved => { if (saved) return loadMenu(ws); });
+            photoUrl: typeof values.url === 'string' ? values.url : item?.url || null,
+            isPopular: values.popular ?? Boolean(item?.popular), isSoldOut: values.soldOut ?? Boolean(item?.soldOut)
+        };
+        let body = input;
+        if (values.url instanceof File) {
+            body = new FormData();
+            for (const [key, value] of Object.entries(input))
+                if (value !== null && value !== undefined) body.set(key, value);
+            body.set('photo', values.url);
+        }
+        return change(ws, item ? 'menu/items/' + item.id + '/edit' : 'menu/items/add', body,
+            item ? 'Menu item updated.' : 'Menu item added.');
     }
 
     function currentChange(event) {

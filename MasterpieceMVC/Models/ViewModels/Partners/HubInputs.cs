@@ -59,7 +59,3 @@ public sealed record HubGuideServiceInput([Required, StringLength(2000)] string 
     [Required, StringLength(300)] string Availability);
 
 public sealed record MenuCategoryInput([Required, StringLength(60)] string Name);
-
-public sealed record MenuItemInput([Range(1, int.MaxValue)] int CategoryId, [Required, StringLength(120)] string Name,
-    [StringLength(500)] string? Description, [Range(0.01, 99999999.99)] decimal Price,
-    [StringLength(500)] string? PhotoUrl, bool IsPopular, bool IsSoldOut);
