@@ -14,6 +14,7 @@ public enum ReservationAction { Start, Confirm, Decline, Undo }
 
 public sealed class RequestService(GatherDbContext db)
 {
+    private const string SeatConflict = "Someone booked at the same time. Please check the seats again.";
     private const string AlreadySent = "You already sent this partner a request.";
     private const string InvalidMove = "This request can't change that way.";
 
@@ -154,44 +155,102 @@ public sealed class RequestService(GatherDbContext db)
         };
         if (status is null) return RoomResult.Invalid(InvalidMove);
 
-        if (request.SessionId.HasValue && action is (ReservationAction.Confirm or ReservationAction.Undo))
-        {
-            RoomResult seats;
-            try
-            {
-                seats = action == ReservationAction.Confirm
-                    ? await BookSeatsAsync(request, token)
-                    : await ReleaseSeatsAsync(request, token);
-            }
-            catch (NotImplementedException)
-            {
-                return RoomResult.Invalid("Seat booking and release will be available in Step 3.");
-            }
-            if (seats.Outcome != RoomOutcome.Ok) return seats;
-        }
-
-        request.Status = status;
-        request.UpdatedAt = DateTime.UtcNow;
         var recipients = await db.RoomMembers.Where(row => row.RoomId == request.RoomId &&
                 row.Status == "joined" && row.UserId != null)
             .Select(row => row.UserId!.Value).Distinct().ToListAsync(token);
-        db.Notifications.AddRange(recipients.Select(recipient => new Notification
-        {
-            UserId = recipient, ActorId = ownerId, Kind = "request_status",
-            RoomId = request.RoomId, RequestId = request.Id,
-            Title = "Reservation " + StatusLabel(status).ToLowerInvariant(), Detail = partner.Name
-        }));
+        var changesSeats = request.SessionId.HasValue && action is (ReservationAction.Confirm or ReservationAction.Undo);
 
-        await db.SaveChangesAsync(token);
-        await transaction.CommitAsync(token);
+        for (var attempt = 0; ; attempt++)
+        {
+            if (changesSeats)
+            {
+                var seats = action == ReservationAction.Confirm
+                    ? await BookSeatsAsync(request, token)
+                    : await ReleaseSeatsAsync(request, token);
+                if (seats.Outcome != RoomOutcome.Ok) return seats;
+            }
+
+            request.Status = status;
+            request.UpdatedAt = DateTime.UtcNow;
+            var notices = recipients.Select(recipient => new Notification
+            {
+                UserId = recipient, ActorId = ownerId, Kind = "request_status",
+                RoomId = request.RoomId, RequestId = request.Id,
+                Title = "Reservation " + StatusLabel(status).ToLowerInvariant(), Detail = partner.Name
+            }).ToArray();
+            db.Notifications.AddRange(notices);
+
+            try
+            {
+                await db.SaveChangesAsync(token);
+                await transaction.CommitAsync(token);
+                return RoomResult.Ok;
+            }
+            catch (DbUpdateConcurrencyException error) when (changesSeats &&
+                error.Entries is [{ Entity: ActivitySession session }])
+            {
+                // EF rolls the failed save back to its savepoint. Reset the tracked changes before rechecking capacity.
+                ResetSeatMove(request, notices);
+                await db.Entry(session).ReloadAsync(token);
+                if (attempt == 1)
+                    return RoomResult.Conflict(SeatConflict);
+            }
+            catch (DbUpdateException error) when (changesSeats &&
+                error.InnerException is SqlException { Number: 547 } sql &&
+                sql.Message.Contains("CK_activity_sessions_seats", StringComparison.Ordinal))
+            {
+                return RoomResult.Conflict(SeatConflict);
+            }
+        }
+    }
+
+    private async Task<RoomResult> BookSeatsAsync(PartnerRequest request, CancellationToken token)
+    {
+        var session = await db.ActivitySessions.SingleOrDefaultAsync(row => row.Id == request.SessionId &&
+            row.Activity.Listing.PartnerId == request.PartnerId && row.Activity.Listing.Moderation == "visible" &&
+            row.Activity.Status == "active", token);
+        var now = PartnerVisibility.AmmanNow();
+        if (session is null || session.Status != "open" || session.SessionDate.ToDateTime(session.StartTime) <= now)
+            return RoomResult.Invalid("This session is no longer available.");
+
+        var free = session.Capacity - session.SeatsBooked;
+        if (free < request.GroupSize)
+            return RoomResult.Invalid($"Only {free} seats left.");
+
+        db.SessionBookings.Add(new SessionBooking { Request = request, Session = session, Seats = request.GroupSize });
+        session.SeatsBooked += request.GroupSize;
         return RoomResult.Ok;
     }
 
-    private Task<RoomResult> BookSeatsAsync(PartnerRequest request, CancellationToken token) =>
-        throw new NotImplementedException();
+    private async Task<RoomResult> ReleaseSeatsAsync(PartnerRequest request, CancellationToken token)
+    {
+        var booking = await db.SessionBookings.Include(row => row.Session)
+            .SingleOrDefaultAsync(row => row.RequestId == request.Id && row.SessionId == request.SessionId &&
+                row.ReleasedAt == null && row.Session.Activity.Listing.PartnerId == request.PartnerId, token);
+        if (booking is null || booking.Session.SeatsBooked < booking.Seats)
+            return RoomResult.Conflict("This request has no seats to release.");
 
-    private Task<RoomResult> ReleaseSeatsAsync(PartnerRequest request, CancellationToken token) =>
-        throw new NotImplementedException();
+        booking.ReleasedAt = DateTime.UtcNow;
+        booking.Session.SeatsBooked -= booking.Seats;
+        return RoomResult.Ok;
+    }
+
+    private void ResetSeatMove(PartnerRequest request, IReadOnlyList<Notification> notices)
+    {
+        foreach (var notice in notices)
+            db.Entry(notice).State = EntityState.Detached;
+
+        if (request.SessionBooking is { } booking)
+        {
+            var entry = db.Entry(booking);
+            if (entry.State == EntityState.Added)
+                entry.State = EntityState.Detached;
+            else
+                entry.State = EntityState.Unchanged;
+        }
+
+        db.Entry(request).State = EntityState.Unchanged;
+    }
 
     private IQueryable<PartnerRequest> Reservations() =>
         db.PartnerRequests.Where(row => row.Intent == "reservation" && row.Room.GatherType != "other" &&

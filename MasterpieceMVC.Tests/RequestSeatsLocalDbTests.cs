@@ -1,0 +1,152 @@
+using MasterpieceMVC.Models.Entities;
+using MasterpieceMVC.Services.Partners;
+using MasterpieceMVC.Services.Requests;
+using MasterpieceMVC.Services.Rooms;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+
+namespace MasterpieceMVC.Tests;
+
+[Collection(VotingLocalDbCollection.Name)]
+public class RequestSeatsLocalDbTests(VotingLocalDbFixture database)
+{
+    [Fact]
+    public async Task TwoGroupsCompeteForLastSeatsAndUndoReleasesOnlyTheWinningBooking()
+    {
+        await using var db = database.CreateContext();
+        var owner = TestUser("owner");
+        var date = PartnerVisibility.AmmanToday().AddDays(2);
+        var time = new TimeOnly(17, 0);
+        var partner = new Partner
+        {
+            Owner = owner, PartnerType = "activity", CityId = 1,
+            Name = "Seat test partner", Email = owner.Email!, Phone = "0790000000",
+            Application = new PartnerApplication
+            {
+                User = owner, PartnerType = "activity", Status = "approved", CityId = 1,
+                OwnerName = owner.FullName, BusinessName = "Seat test partner", Email = owner.Email!,
+                Phone = "0790000000", Area = "Test area", MapUrl = "https://example.test/map",
+                Answers = "{}", ConsentedAt = DateTime.UtcNow, ReviewedAt = DateTime.UtcNow, ReviewedByUser = owner
+            }
+        };
+        var session = new ActivitySession
+        {
+            Capacity = 4, SeatsBooked = 1, SessionDate = date, StartTime = time,
+            Activity = new Activity
+            {
+                Listing = new Listing { Partner = partner, Kind = "activity" },
+                Name = "Pottery", Category = "Workshop", DurationMinutes = 60, MinGroup = 1, MaxGroup = 4
+            }
+        };
+        var requests = Enumerable.Range(1, 2).Select(index =>
+        {
+            var manager = TestUser($"manager-{index}");
+            var room = new Room
+            {
+                CreatedByUser = manager, Name = $"Seat test room {index}", GatherType = "activity", Stage = "final",
+                JoinCode = Guid.NewGuid().ToString("N")[..16], StartDate = date, EndDate = date
+            };
+            room.RoomMembers.Add(new RoomMember { User = manager, Role = "manager", Status = "joined", JoinedAt = DateTime.UtcNow });
+            return new PartnerRequest
+            {
+                Partner = partner, Room = room, RequestedByUser = manager, Session = session,
+                RequestedDate = date, RequestedTime = time, GroupSize = 3, TotalBudget = 30
+            };
+        }).ToArray();
+        db.PartnerRequests.AddRange(requests);
+        db.SessionBookings.Add(new SessionBooking { Session = session, GuestName = "Existing guest", Seats = 1 });
+        await db.SaveChangesAsync();
+
+        // Both transactions must read and stage the same three seats before either can save.
+        var gate = new ConcurrentSeatSaves();
+        await using var first = database.CreateContext(gate);
+        await using var second = database.CreateContext(gate);
+        var outcomes = await Task.WhenAll(
+            new RequestService(first).MoveAsync(partner.Id, requests[0].Id, owner.Id, ReservationAction.Confirm, default),
+            new RequestService(second).MoveAsync(partner.Id, requests[1].Id, owner.Id, ReservationAction.Confirm, default));
+
+        var winner = Assert.Single(Enumerable.Range(0, 2), index => outcomes[index].Outcome == RoomOutcome.Ok);
+        Assert.Equal(RoomResult.Invalid("Only 0 seats left."), outcomes[1 - winner]);
+
+        var requestIds = requests.Select(row => row.Id).ToArray();
+        var confirmed = Assert.Single(await db.PartnerRequests.AsNoTracking()
+            .Where(row => requestIds.Contains(row.Id) && row.Status == "confirmed").ToListAsync());
+        Assert.Equal(requests[winner].Id, confirmed.Id);
+        Assert.Equal("new", await db.PartnerRequests.Where(row => row.Id == requests[1 - winner].Id)
+            .Select(row => row.Status).SingleAsync());
+        Assert.Equal(4, await db.ActivitySessions.Where(row => row.Id == session.Id).Select(row => row.SeatsBooked).SingleAsync());
+        var booking = Assert.Single(await db.SessionBookings.AsNoTracking()
+            .Where(row => row.SessionId == session.Id && row.RequestId != null).ToListAsync());
+        Assert.Equal(confirmed.Id, booking.RequestId);
+        Assert.Equal(3, booking.Seats);
+        Assert.Null(booking.ReleasedAt);
+        Assert.Equal(1, await db.Notifications.CountAsync(row => row.RequestId != null && requestIds.Contains(row.RequestId.Value)));
+
+        var undoRace = new SeatVersionChanges(database, session.Id, times: 1);
+        await using var undo = database.CreateContext(undoRace);
+        var service = new RequestService(undo);
+        Assert.Equal(RoomResult.Ok, await service.MoveAsync(partner.Id, confirmed.Id, owner.Id, ReservationAction.Undo, default));
+        Assert.Equal(2, undoRace.SaveAttempts);
+        Assert.Equal(RoomOutcome.Invalid, (await service.MoveAsync(partner.Id, confirmed.Id, owner.Id, ReservationAction.Undo, default)).Outcome);
+        Assert.Equal(1, await db.ActivitySessions.Where(row => row.Id == session.Id).Select(row => row.SeatsBooked).SingleAsync());
+        Assert.Equal("declined", await db.PartnerRequests.Where(row => row.Id == confirmed.Id).Select(row => row.Status).SingleAsync());
+        Assert.NotNull(await db.SessionBookings.Where(row => row.Id == booking.Id).Select(row => row.ReleasedAt).SingleAsync());
+        Assert.Equal(1, await db.SessionBookings.CountAsync(row => row.SessionId == session.Id && row.ReleasedAt == null));
+        Assert.Equal(2, await db.Notifications.CountAsync(row => row.RequestId != null && requestIds.Contains(row.RequestId.Value)));
+        await CheckSecondVersionConflictAsync(requests[1 - winner].Id);
+    }
+
+    private async Task CheckSecondVersionConflictAsync(int requestId)
+    {
+        await using var db = database.CreateContext();
+        var existing = await db.PartnerRequests.AsNoTracking()
+            .SingleAsync(row => row.Id == requestId);
+        await using var conflicting = database.CreateContext(new SeatVersionChanges(database, existing.SessionId!.Value, times: 2));
+        var owner = await db.Partners.Where(row => row.Id == existing.PartnerId).Select(row => row.OwnerId).SingleAsync();
+        var outcome = await new RequestService(conflicting)
+            .MoveAsync(existing.PartnerId, existing.Id, owner, ReservationAction.Confirm, default);
+        Assert.Equal(RoomResult.Conflict("Someone booked at the same time. Please check the seats again."), outcome);
+        Assert.Equal("new", await db.PartnerRequests.Where(row => row.Id == existing.Id).Select(row => row.Status).SingleAsync());
+        Assert.Equal(1, await db.ActivitySessions.Where(row => row.Id == existing.SessionId).Select(row => row.SeatsBooked).SingleAsync());
+        Assert.False(await db.SessionBookings.AnyAsync(row => row.RequestId == existing.Id));
+        Assert.False(await db.Notifications.AnyAsync(row => row.RequestId == existing.Id));
+    }
+
+    private static ApplicationUser TestUser(string role)
+    {
+        var email = $"{role}-{Guid.NewGuid():N}@example.test";
+        return new ApplicationUser { FullName = role, UserName = email, Email = email };
+    }
+
+    private sealed class SeatVersionChanges(VotingLocalDbFixture database, int sessionId, int times) : SaveChangesInterceptor
+    {
+        public int SaveAttempts { get; private set; }
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData,
+            InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (++SaveAttempts <= times)
+            {
+                await using var parallel = database.CreateContext();
+                await parallel.ActivitySessions.Where(row => row.Id == sessionId)
+                    .ExecuteUpdateAsync(update => update.SetProperty(row => row.Capacity, row => row.Capacity), cancellationToken);
+            }
+
+            return result;
+        }
+    }
+
+    private sealed class ConcurrentSeatSaves : SaveChangesInterceptor
+    {
+        private readonly TaskCompletionSource bothReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int arrivals;
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData,
+            InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (Interlocked.Increment(ref arrivals) == 2) bothReady.SetResult();
+            await bothReady.Task.WaitAsync(TimeSpan.FromSeconds(15), cancellationToken);
+            return result;
+        }
+    }
+}
