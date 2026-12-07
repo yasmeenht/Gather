@@ -12,6 +12,16 @@
 
     const applicationsUrl = '/admin/api/partner-applications';
     let applications = [];
+    let subscriptionRows = [];
+
+    async function refreshSubscriptions() {
+        const response = await fetch('/admin/api/subscriptions', { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+        if (!response.ok) throw new Error('Could not load subscriptions.');
+        subscriptionRows = await response.json();
+        rerender();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => refreshSubscriptions().catch(error => toast(error.message)));
     function partnerState() { return GatherProviders.readSnapshot(); }
 
     async function fetchApplicationData(url) {
@@ -63,19 +73,10 @@
         if (!listing) return null;
         return listing.collection === 'service' ? snapshot.workspaces[owner].service : listing.item;
     }
-    // One row per subscription request, newest first, with its partner.
-    function subscriptionRows(snapshot) {
-        return snapshot.requests.flatMap(request => {
-            const workspace = snapshot.workspaces[request.id];
-            if (!workspace?.subscriptions?.length) return [];
-            return GatherProviders.subscriptions.state(workspace).history.map(item => ({...item, status:item.shown, owner:request.id,
-                business:workspace.profile.name, type:request.typeId, title:workspace.profile.name}));
-        }).sort((a,b)=>Number(b.status==='pending')-Number(a.status==='pending'));
-    }
     function counts() {
         const snapshot = partnerState();
         return {pending:snapshot.requests.filter(item=>item.status==='pending').length,
-            subscriptions:subscriptionRows(snapshot).filter(item=>item.status==='pending').length,
+            subscriptions:subscriptionRows.filter(item=>item.status==='pending').length,
             reports:REPORTS.filter(item=>item.st==='Open').length + (snapshot.reports || []).filter(item=>item.status==='open').length};
     }
 
@@ -106,7 +107,7 @@
         const options = values => '<option value="">All statuses</option>' + values.map(value=>`<option ${partnerStatus===value?'selected':''}>${esc(value)}</option>`).join('');
         let rows;
         if (partnerTab === 'listings') rows = partnerListings(snapshot).map(item=>({...item,status:item.item.mod?.status==='hidden'?'Hidden':item.live?'Live':'Not public'}));
-        else if (partnerTab === 'subscriptions') rows = subscriptionRows(snapshot);
+        else if (partnerTab === 'subscriptions') rows = subscriptionRows;
         else rows = (partnerTab === 'applications' ? applications :
             snapshot.requests.filter(item => ['approved','suspended'].includes(item.status)))
             .map(item=>({...item,business:snapshot.workspaces[item.id]?.profile.name || item.business,type:item.typeId}));
@@ -124,7 +125,7 @@
             else actions=button('Review','adminpartner',item.id);
             return `<tr><td><b>${esc(item.title || item.business)}</b><div class="xs mut">${esc(partnerTab==='listings' ? item.business : partnerTab==='subscriptions' ? subscriptionSummary(item) : item.email || item.city)}</div></td><td>${esc(typeNames[item.type] || 'Partner')}</td><td>${statusChip(item.status)}</td><td>${actions}</td></tr>`;
         }).join('') || '<tr><td colspan="4"><div class="admin-empty"><h3>No matching results</h3><p>Try a different status or search.</p><button class="btn s w" data-act="partnerclear">Clear filters</button></div></td></tr>'}</tbody></table></div>`;
-        const waiting = subscriptionRows(snapshot).filter(item=>item.status==='pending').length;
+        const waiting = subscriptionRows.filter(item=>item.status==='pending').length;
         const metrics = `<div class="grid g4 admin-metrics">${kpi('Applications waiting',applications.filter(row => row.status === 'pending').length,'to review')}${kpi('Approved partners',applications.filter(row => row.status === 'approved').length,'registered partners')}${kpi('Live on Gather',applications.filter(row => row.published).length,'published by providers')}${kpi('Subscriptions waiting',waiting,'to activate')}</div>`;
         return admShell('partners','Partners','Applications, public listings and subscriptions in one workspace.', metrics +
             `<a class="admin-partner-return" href="../../partners/partners.html">← Partner application and setup</a><div class="admin-tabs" aria-label="Partner sections">${tabs.map(([key,label])=>`<button data-act="partnertab" data-tab="${key}" aria-pressed="${partnerTab===key}">${label}</button>`).join('')}</div>` + tools + table +
@@ -212,7 +213,7 @@
         return plan + ' · ' + (item.price ? item.price + ' JD' : 'free') + (item.endsOn ? ' · until ' + item.endsOn : '');
     }
     ACT.adminsubscription = element => {
-        const item=subscriptionRows(partnerState()).find(row=>row.id===element.dataset.id && row.owner===element.dataset.owner);if(!item)return;
+        const item=subscriptionRows.find(row=>row.id===Number(element.dataset.id) && row.owner===Number(element.dataset.owner));if(!item)return;
         const extra=`data-owner="${esc(item.owner)}"`;
         const plan=GatherProviders.subscriptions.plans()[item.plan]?.name || item.plan;
         modal(`<div class="row sp"><h3>${esc(item.business)}</h3><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div><div class="row g8 mt16">${statusChip(item.status)}</div>
@@ -220,10 +221,22 @@
             ${item.reason?'<p class="admin-reason">'+esc(item.reason)+'</p>':''}<div class="row g8 w mt24">${item.status==='pending'?button('Activate','subscriptiondecision',item.id,extra+' data-accept="true"')+button('Reject','subscriptiondecision',item.id,extra):''}</div>`);
     };
     ACT.subscriptiondecision = element => {
-        const accepted=Boolean(element.dataset.accept),{id,owner}=element.dataset;
-        const apply = reason => {
-            try { GatherProviders.subscriptions.decide(owner,id,accepted,reason); } catch (error) { return toast(error.message); }
-            closeModal();rerender();toast(accepted?'Subscription activated':'Request rejected');
+        const accepted=Boolean(element.dataset.accept),{id}=element.dataset;
+        const apply = async reason => {
+            const action = accepted ? 'activate' : 'reject';
+            try {
+                await gatherPost('/admin/api/subscriptions/' + id + '/' + action, accepted ? {} : { reason });
+            } catch (error) {
+                toast(error.status === 501 ? 'Subscription activation is not implemented yet.' : error.message);
+                if (error.status === 409) {
+                    closeModal();
+                    await refreshSubscriptions().catch(refreshError => toast(refreshError.message));
+                }
+                return;
+            }
+            closeModal();
+            toast(accepted ? 'Subscription activated' : 'Request rejected');
+            await refreshSubscriptions().catch(error => toast(error.message));
         };
         if(!accepted)return reasonForm('Reject subscription','The partner will see this reason.',apply);
         confirmAdmin('Activate subscription','Activate only after you have checked the payment reference. The free month needs no payment.',()=>apply(''));

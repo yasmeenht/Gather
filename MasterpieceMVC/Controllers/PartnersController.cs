@@ -30,9 +30,12 @@ public class PartnersController(GatherDbContext db) : Controller
         if (User.Identity?.IsAuthenticated != true)
             return RedirectToAction(nameof(Login));
         var owned = db.Partners.Where(row => row.OwnerId == User.UserId());
-        if (!await owned.AnyAsync(token)) return RedirectToAction(nameof(Index));
-        if (partner is int id && !await owned.AnyAsync(row => row.Id == id, token)) return NotFound();
-        return View();
+        var id = await owned.Where(row => partner == null || row.Id == partner)
+            .OrderBy(row => row.Id).Select(row => (int?)row.Id).FirstOrDefaultAsync(token);
+        if (id is null)
+            return partner.HasValue ? NotFound() : RedirectToAction(nameof(Index));
+
+        return View(id.Value);
     }
 
     [HttpGet("/pages/partners/login.html")]

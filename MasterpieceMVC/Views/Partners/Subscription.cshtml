@@ -1,3 +1,4 @@
+@model int
 @{
     ViewData["Title"] = "Subscription | Gather Partners";
     ViewData["PageMotion"] = false;
@@ -40,7 +41,7 @@
                 </div>
             </div>
 
-            <form id="subscriptionForm" asp-controller="Partners" asp-action="Subscription" method="post" hidden>
+            <form id="subscriptionForm" data-partner-id="@Model" asp-controller="Partners" asp-action="Subscription" method="post" hidden>
                 <fieldset class="sub-plans">
                     <legend><span class="sub-step">1</span> Choose your plan</legend>
                     <div class="sub-plan-grid" id="planChoices"></div>

@@ -55,10 +55,6 @@
         for (const provider of samples) {
             if (snapshot.requests.some(request => request.id === provider.id)) {
                 const workspace = snapshot.workspaces[provider.id];
-                if (workspace && !provider.destination && !workspace.subscriptions) {
-                    workspace.subscriptions = [sampleSubscription()];
-                    changed = true;
-                }
                 if (provider.type === 'guide' && workspace?.service && !Array.isArray(workspace.service.places)) {
                     workspace.service.places = structuredClone(provider.workspace.service.places || []);
                     changed = true;
@@ -102,7 +98,6 @@
             }
             workspace.catalogSessionsV2 = true;
             workspace.serviceCatalogV2 = true;
-            if (!provider.destination) workspace.subscriptions = [sampleSubscription()];
             // The reference's Umm Qais photo is a bundled image, shared with its plan hero.
             for (const photo of [...workspace.gallery, ...(workspace.menu?.items || [])]) {
                 if (photo.url.startsWith('../../assets/')) photo.url = new URL(photo.url.slice(13), assetRoot).href;
@@ -127,9 +122,8 @@
         return offer.start > date ? 'scheduled' : 'active';
     }
 
-    /* ---------- PARTNER SUBSCRIPTIONS ----------
-       Groups use Gather for free. A partner is public only during an active subscription.
-       Each request is kept in workspace.subscriptions and an admin activates it. */
+    /* ---------- SUBSCRIPTION PREVIEW DATA ----------
+       The unfinished hub and pricing pages still read browser-local preview data. */
     function subscriptionPlans() {
         let settings = {};
         try { settings = JSON.parse(window.GatherPreviewState.getItem('gather.admin.v1'))?.settings || {}; } catch (error) { /* use the starting prices */ }
@@ -139,26 +133,6 @@
             monthly: {id: 'monthly', name: 'Monthly', tag: 'Flexible', chip: 'lil', months: 1, price: price(settings.partnerMonthly, 15), per: 'month', note: 'Pay one month at a time. Nothing renews by itself.'},
             yearly: {id: 'yearly', name: 'Yearly', tag: 'Best value', chip: 'but', months: 12, price: price(settings.partnerYearly, 150), per: 'year', note: 'Twelve months with one payment.'}
         };
-    }
-
-    function addDays(iso, days) {
-        const date = new Date(iso + 'T12:00:00Z');
-        date.setUTCDate(date.getUTCDate() + days);
-        return date.toISOString().slice(0, 10);
-    }
-
-    // The last day covered: 31 Jan + 1 month ends on 27 Feb, never in March.
-    function lastDay(start, months) {
-        const [year, month, day] = start.split('-').map(Number);
-        const daysInMonth = new Date(Date.UTC(year, month - 1 + months + 1, 0)).getUTCDate();
-        const next = new Date(Date.UTC(year, month - 1 + months, Math.min(day, daysInMonth), 12));
-        return addDays(next.toISOString().slice(0, 10), -1);
-    }
-
-    function sampleSubscription() {
-        const startsOn = offerDate(-30);
-        return {id: 'sub-sample', plan: 'yearly', price: 150, reference: 'SAMPLE', status: 'active',
-            requestedOn: startsOn, startsOn, endsOn: lastDay(startsOn, 12), reason: ''};
     }
 
     function subscriptionState(workspace) {
@@ -180,41 +154,7 @@
     // Destinations are places added by Gather, so they never need a subscription.
     function hasSubscription(id, workspace) {
         if (fromServer) return true;   // PartnerVisibility already checked the subscription on the server.
-        return Boolean(samples.find(provider => provider.id === id)?.destination) || subscriptionState(workspace).status === 'active';
-    }
-
-    function requestSubscription(id, planId, reference) {
-        const snapshot = readSnapshot();
-        const workspace = snapshot.workspaces?.[id];
-        const plan = subscriptionPlans()[planId];
-        if (!workspace || snapshot.requests.find(item => item.id === id)?.status !== 'approved') throw new Error('Only approved partners can subscribe.');
-        if (!plan) throw new Error('Choose a plan.');
-        const state = subscriptionState(workspace);
-        if (state.pending) throw new Error('You already have a request waiting for Gather.');
-        if (plan.id === 'trial' && !state.canTry) throw new Error('You have already used your free month.');
-        reference = String(reference || '').trim();
-        if (plan.price && reference.length < 4) throw new Error('Enter the payment reference from your receipt.');
-        (workspace.subscriptions ||= []).push({id: 'sub-' + Date.now().toString(36), plan: plan.id, price: plan.price,
-            reference: plan.price ? reference.slice(0, 100) : '', status: 'pending', requestedOn: offerDate(), startsOn: '', endsOn: '', reason: ''});
-        writeSnapshot(snapshot);
-    }
-
-    // Admin decision. An early renewal starts after the days already paid for.
-    function decideSubscription(id, subscriptionId, accepted, reason = '') {
-        const snapshot = readSnapshot();
-        const workspace = snapshot.workspaces?.[id];
-        const item = workspace?.subscriptions?.find(entry => entry.id === subscriptionId);
-        if (!item || item.status !== 'pending') throw new Error('This request was already handled.');
-        if (accepted) {
-            const today = offerDate(), {endsOn} = subscriptionState(workspace);
-            item.startsOn = endsOn >= today ? addDays(endsOn, 1) : today;
-            item.endsOn = lastDay(item.startsOn, subscriptionPlans()[item.plan].months);
-        }
-        item.status = accepted ? 'active' : 'rejected';
-        item.reason = accepted ? '' : reason;
-        (workspace.notices ||= []).push({id: 'notice-' + Date.now(), read: false,
-            text: accepted ? 'Your subscription is active from ' + item.startsOn + ' to ' + item.endsOn + '.' : 'Your subscription request was not accepted: ' + reason});
-        writeSnapshot(snapshot);
+        return samples.some(provider => provider.id === id && (provider.destination || !workspace?.subscriptions)) || subscriptionState(workspace).status === 'active';
     }
 
     function groupOffers(provider, date = offerDate()) {
@@ -400,5 +340,5 @@
     window.GatherProviders = { STORAGE_KEY, ready, samples, readSnapshot, getProvider, findProvider,
         isPublic, available, guidePlaces, guideRate, guideCovers, activityCategories, activityGroup, listingFacts, offerDate, offerStatus, groupOffers, signOut, session,
         sendRequest, sendEventBrief, eventOffers, photoURL, hasSubscription,
-        subscriptions: {plans: subscriptionPlans, state: subscriptionState, request: requestSubscription, decide: decideSubscription} };
+        subscriptions: {plans: subscriptionPlans, state: subscriptionState} };
 })();
