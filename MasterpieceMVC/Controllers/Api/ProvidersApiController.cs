@@ -12,6 +12,7 @@ namespace MasterpieceMVC.Controllers.Api;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class ProvidersApiController(ProviderQueryService providers, EventProfileService events) : ControllerBase
 {
+    [AllowAnonymous]
     [HttpGet]
     public Task<IReadOnlyList<ProviderDto>> Get(CancellationToken cancellationToken) =>
         providers.GetVisibleAsync(cancellationToken);

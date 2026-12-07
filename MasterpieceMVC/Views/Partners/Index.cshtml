@@ -2385,8 +2385,11 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
     const reservationMoves = {
         New: [['inq-start', 'Start review', 'btn small'], ['inq-confirm', 'Confirm & reserve', 'btn small'], ['inq-decline', 'Decline', 'btn ghost small']],
         'In progress': [['inq-confirm', 'Confirm', 'btn small'], ['inq-decline', 'Decline', 'btn ghost small']],
-        Confirmed: [['inq-reopen', 'Undo', 'btn ghost small']]
+        Confirmed: [['inq-reopen', 'Undo', 'btn ghost small']],
+        Declined: []
     };
+    for (const status of Object.keys(reservationMoves))
+        reservationMoves[status].push(['inq-reply', 'Reply', 'btn ghost small']);
     WS.sections.inquiries = ws => {
         const b = boardFor(ws);
         const board = b.columns.map(([status, hint]) => { const list = ws.inquiries.filter(q => q.status === status);
@@ -2417,7 +2420,44 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
     WS.actions['inq-reopen'] = (target, ws) => ws.partnerId
         ? HubApi.requestAction(ws, target.dataset.id, 'undo', 'Confirmation undone.')
         : setStatus(ws, find(ws, target), 'New', 'Moved back to New.');
+    async function openServerReply(ws, inquiry) {
+        if (!inquiry) return;
+        const url = '/api/requests/' + encodeURIComponent(inquiry.id) + '/messages';
+        try {
+            const response = await fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+            if (!response.ok) throw new Error('Could not open this conversation.');
+            const thread = await response.json();
+            function replyForm(draft = '') {
+                HubUI.openForm({ title: 'Reply to ' + inquiry.from, hand: 'be warm', submitLabel: 'Send reply',
+                    values: { message: draft }, fields: [{ key: 'message', label: 'Your message', type: 'textarea', required: true }],
+                    onSave: async values => {
+                        try {
+                            await gatherPost(url, { body: values.message });
+                            await HubApi.loadRequests(ws);
+                            HubShell.toast('Reply sent.');
+                        } catch (error) {
+                            replyForm(values.message);
+                            HubShell.toast(error.message);
+                        }
+                    } });
+                const field = document.querySelector('#modalHost textarea[name="message"]');
+                if (!field) return;
+                field.maxLength = 1000;
+                const container = field.closest('.field');
+                for (const message of thread.messages) {
+                    const line = document.createElement('p');
+                    line.className = 'h-reply';
+                    line.textContent = (message.side === 'partner' ? 'You' : 'Group') + ' · ' + message.text;
+                    container.before(line);
+                }
+            }
+            replyForm();
+            window.GatherMessages?.updateBell();
+        } catch (error) { HubShell.toast(error.message); }
+    }
+
     WS.actions['inq-reply'] = (target, ws) => { const q = find(ws, target);
+        if (ws.partnerId) return openServerReply(ws, q);
         HubUI.openForm({ title: `Reply to ${q.from}`, hand: 'be warm', submitLabel: 'Send reply', values: { message: `Hi ${q.from.split(' ')[0]}! We’d love to host your group of ${q.size} on ${q.date}.` },
             fields: [{ key: 'message', label: 'Your message', type: 'textarea', required: true }],
             onSave: v => { q.replies.push(v.message); (q.timeline ||= []).push({from:'provider',text:v.message,at:Date.now()}); if (q.status === 'New') q.status = 'In progress'; WS.refresh(); HubShell.toast('Reply sent.'); } }); };

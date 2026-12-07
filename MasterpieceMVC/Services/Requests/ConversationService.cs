@@ -1,0 +1,90 @@
+using MasterpieceMVC.Data;
+using MasterpieceMVC.Models.Dtos.Requests;
+using MasterpieceMVC.Models.Entities;
+using MasterpieceMVC.Services.Rooms;
+using Microsoft.EntityFrameworkCore;
+
+namespace MasterpieceMVC.Services.Requests;
+
+public sealed class ConversationService(GatherDbContext db)
+{
+    public Task<bool> IsJoinedAsync(int roomId, int userId, CancellationToken token) =>
+        db.RoomMembers.AnyAsync(row => row.RoomId == roomId && row.UserId == userId && row.Status == "joined", token);
+
+    public async Task<IReadOnlyList<ConversationThreadDto>?> ThreadsAsync(int? roomId, int userId, CancellationToken token)
+    {
+        if (roomId.HasValue && !await IsJoinedAsync(roomId.Value, userId, token)) return null;
+        var rows = await db.PartnerRequests.AsNoTracking()
+            .Where(row => (roomId == null || row.RoomId == roomId) &&
+                row.Room.RoomMembers.Any(member => member.UserId == userId && member.Status == "joined"))
+            .OrderByDescending(row => row.UpdatedAt).ThenByDescending(row => row.Id)
+            .Select(row => new
+            {
+                row.Id, row.RoomId, Partner = row.Partner.Name, Room = row.Room.Name, row.Room.GatherType,
+                row.Status, row.RequestedDate, row.RequestedTime, row.GroupSize, row.TotalBudget, row.Note,
+                Occasion = row.Room.Occasion == null ? null : row.Room.Occasion.Name,
+                Place = row.GuidePlace == null ? row.Partner.Name : row.GuidePlace.Place.Name,
+                OfferReady = row.Intent == "brief" && row.OfferTotal != null
+            }).ToListAsync(token);
+
+        return rows.Select(row => new ConversationThreadDto(row.Id, row.Partner, row.Room, row.RoomId,
+            row.Status switch { "in_progress" => "In progress", "confirmed" => "Confirmed", "declined" => "Declined", _ => "New" },
+            row.RequestedDate, row.RequestedTime?.ToString("HH:mm"), row.GroupSize, row.TotalBudget, row.Note,
+            row.Occasion ?? (row.GatherType switch { "activity" => "Group activity", "tourism" => "Group trip", _ => "Group meal" }),
+            row.Place, row.OfferReady)).ToList();
+    }
+
+    public async Task<ConversationDto?> OpenAsync(int requestId, int userId, CancellationToken token)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(token);
+        var access = await AccessAsync(requestId, userId, token);
+        if (access is null) return null;
+
+        var now = DateTime.UtcNow;
+        await db.RequestMessages.Where(row => row.RequestId == requestId && row.Side != access.Side && row.ReadAt == null)
+            .ExecuteUpdateAsync(update => update.SetProperty(row => row.ReadAt, now), token);
+        await db.Notifications.Where(row => row.RequestId == requestId && row.UserId == userId &&
+                row.Kind == "reply" && row.ReadAt == null)
+            .ExecuteUpdateAsync(update => update.SetProperty(row => row.ReadAt, now), token);
+
+        var messages = await db.RequestMessages.AsNoTracking().Where(row => row.RequestId == requestId)
+            .OrderBy(row => row.CreatedAt).ThenBy(row => row.Id)
+            .Select(row => new ConversationMessageDto(row.Id, row.Side, row.Body, row.CreatedAt, row.ReadAt))
+            .ToListAsync(token);
+        await transaction.CommitAsync(token);
+        return new ConversationDto(access.Side, messages);
+    }
+
+    public async Task<RoomResult> SendAsync(int requestId, int userId, string body, CancellationToken token)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(token);
+        var access = await AccessAsync(requestId, userId, token);
+        if (access is null) return RoomResult.NotFound;
+        var text = body.Trim();
+        if (text.Length is < 1 or > 1000) return RoomResult.Invalid("Enter a message between 1 and 1000 characters.");
+
+        db.RequestMessages.Add(new RequestMessage { RequestId = requestId, SenderId = userId, Side = access.Side, Body = text });
+        var recipients = access.Side == "group" ? [access.OwnerId] :
+            await db.RoomMembers.Where(row => row.RoomId == access.RoomId && row.Status == "joined" && row.UserId != null)
+                .Select(row => row.UserId!.Value).Distinct().ToListAsync(token);
+        db.Notifications.AddRange(recipients.Where(recipient => recipient != userId).Select(recipient => new Notification
+        {
+            UserId = recipient, ActorId = userId, Kind = "reply", RequestId = requestId, RoomId = access.RoomId,
+            PartnerId = access.Side == "group" ? access.PartnerId : null, Title = "New reply", Detail = access.RoomName
+        }));
+
+        await db.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return RoomResult.Ok;
+    }
+
+    // Opening and sending share a request lock, so a reply cannot arrive between reading and marking its notice.
+    private Task<ThreadAccess?> AccessAsync(int requestId, int userId, CancellationToken token) =>
+        db.PartnerRequests.FromSql($"SELECT * FROM partner_requests WITH (UPDLOCK) WHERE id = {requestId}")
+            .Where(row => row.Partner.OwnerId == userId ||
+                row.Room.RoomMembers.Any(member => member.UserId == userId && member.Status == "joined"))
+            .Select(row => new ThreadAccess(row.Partner.OwnerId == userId ? "partner" : "group",
+                row.Partner.OwnerId, row.PartnerId, row.RoomId, row.Room.Name)).SingleOrDefaultAsync(token);
+
+    private sealed record ThreadAccess(string Side, int OwnerId, int PartnerId, int RoomId, string RoomName);
+}

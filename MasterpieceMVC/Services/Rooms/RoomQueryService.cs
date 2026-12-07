@@ -62,14 +62,6 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                     .GroupBy(c => c.Question)
                     .ToDictionary(q => q.Key, q => (IReadOnlyList<string>)q.Select(c => c.Label).Distinct().ToList())));
 
-        var notifications = await db.Notifications
-            .AsNoTracking()
-            .Where(n => n.UserId == userId)
-            .OrderByDescending(n => n.CreatedAt).ThenByDescending(n => n.Id)
-            .Take(10)
-            .Select(n => new NotificationRow(n.Title, n.Detail, n.ActorId, n.Actor != null ? n.Actor.FullName : null, n.RoomId))
-            .ToListAsync(cancellationToken);
-
         var people = new Dictionary<string, PersonDto> { [Me] = new(Me, myName, userId % 6) };
         string PersonKey(int id) => id == userId ? Me : "u" + id;
 
@@ -132,19 +124,8 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                 PlannedDate: plan?.PlannedDate));
         }
 
-        var notificationDtos = notifications.Select(n =>
-        {
-            string? personId = null;
-            if (n.ActorId is int actorId)
-            {
-                personId = PersonKey(actorId);
-                people.TryAdd(personId, new PersonDto(personId, actorId == userId ? myName : n.ActorName ?? "", actorId % 6));
-            }
-            return new NotificationDto(n.Title, n.Detail ?? "", personId, n.RoomId?.ToString(En));
-        }).ToList();
-
         var data = Design;
-        return new RoomsPayloadDto(people, data.Types, data.Stages, roomDtos, data.Photos, notificationDtos, Me);
+        return new RoomsPayloadDto(people, data.Types, data.Stages, roomDtos, data.Photos, Me);
     }
 
     // Exercise 5 (written by the project owner).
@@ -263,5 +244,4 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
 
     private sealed record MemberRow(int MemberId, int? UserId, string? FullName, string? Email, string Role, string Status, bool Submitted, bool Voted);
 
-    private sealed record NotificationRow(string Title, string? Detail, int? ActorId, string? ActorName, int? RoomId);
 }

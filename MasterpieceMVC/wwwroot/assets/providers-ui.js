@@ -514,11 +514,69 @@
     window.addEventListener('storage', event => {
         if (event.key === providers.STORAGE_KEY) { closeDialog(); refreshRequestStatuses(); connectPublicCards(); }
     });
-    function connectPublicCards() {
+    const publicCardTemplates = new WeakMap();
+
+    function discoveryCategory(provider) {
+        if (provider.type === 'restaurant') return 'Food';
+        if (provider.type === 'events' || provider.type === 'guide') return 'Meet';
+        const tags = [provider.category, ...(provider.tags || [])].join(' ');
+        if (/museum|cultur|heritage|histor|archaeolog|gallery/i.test(tags)) return 'Culture';
+        if (provider.destination || /outdoor|hiking|cycling|nature/i.test(tags)) return 'Outdoors';
+        return 'Activities';
+    }
+
+    function populatePublicCards(rail) {
+        let template = publicCardTemplates.get(rail);
+        if (!template) {
+            template = rail.querySelector('.disc')?.cloneNode(true);
+            if (!template) return;
+            publicCardTemplates.set(rail, template);
+        }
+        const filter = rail.dataset.liveDiscovery;
+        const town = document.body.dataset.page === 'town';
+        const list = providers.samples.filter(provider => {
+            if (!providers.isPublic(providers.getProvider(provider.id))) return false;
+            const category = discoveryCategory(provider);
+            return filter === 'All' || category === filter || (town && filter === 'Activities' && category === 'Outdoors');
+        });
+        const cards = list.map((provider, index) => {
+            const card = template.cloneNode(true);
+            card.style.setProperty('--i', index % 4);
+            card.dataset.liveProvider = provider.id;
+            card.querySelector('h4').textContent = provider.name;
+            const area = card.querySelector('.bd .row .mut');
+            if (area) {
+                for (const child of [...area.childNodes]) if (child.nodeType === Node.TEXT_NODE) child.remove();
+                area.append(' ' + (provider.area || provider.city || ''));
+            }
+            const price = card.querySelector('.bd .row b');
+            if (price) price.textContent = provider.workspace.profile.price || '';
+            const [category, duration] = card.querySelectorAll('.ph > .chip');
+            if (category) category.textContent = discoveryCategory(provider);
+            if (duration) duration.remove();
+            card.querySelector('.ph img')?.remove();
+            return card;
+        });
+        rail.replaceChildren(...cards);
+        if (!cards.length) {
+            const empty = document.createElement('p');
+            empty.className = 'mut';
+            empty.textContent = 'No places or providers are available in this category.';
+            rail.append(empty);
+        }
+        rail.hidden = false;
+    }
+
+    async function connectPublicCards() {
         if (!['home','town'].includes(document.body.dataset.page)) return;
+        const rails = document.querySelectorAll('[data-live-discovery]');
+        if (rails.length) {
+            await providers.ready;
+            for (const rail of rails) populatePublicCards(rail);
+        }
         for (let card of document.querySelectorAll('.disc')) {
             const name = card.querySelector('h4')?.textContent.trim();
-            const provider = name && providers.getProvider(name);
+            const provider = providers.getProvider(card.dataset.liveProvider || name);
             if (!provider) continue;
             card.removeAttribute('data-go');
             // Separate viewing a place from starting a plan; avoid buttons inside a card link.
@@ -552,6 +610,7 @@
                 if (image && cover?.url) image.src = cover.url;
             }
         }
+        for (const rail of rails) window.GatherPublic?.observeReveals(rail);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', connectPublicCards);
     else connectPublicCards();

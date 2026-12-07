@@ -1,0 +1,2 @@
+.dashboardNotificationsPanel{position:fixed;top:82px;right:20px;z-index:65;background:white;border-radius:24px;padding:24px;box-shadow:var(--sh2);width:min(420px,calc(100vw - 40px));max-height:calc(100vh - 100px);overflow-y:auto}
+.dashboardNotificationsPanel p{margin-top:14px}

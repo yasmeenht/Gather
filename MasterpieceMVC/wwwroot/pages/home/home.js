@@ -91,9 +91,13 @@
 
     function filterDiscovery(button) {
         const category = button.dataset.f;
-        const template = document.querySelector('template[data-discovery="' + category + '"]');
-        if (!template) return;
-        discoveryRail.replaceChildren(template.content.cloneNode(true));
+        if (discoveryRail.hasAttribute('data-live-discovery')) {
+            discoveryRail.dataset.liveDiscovery = category;
+        } else {
+            const template = document.querySelector('template[data-discovery="' + category + '"]');
+            if (!template) return;
+            discoveryRail.replaceChildren(template.content.cloneNode(true));
+        }
         for (const filterButton of document.querySelectorAll('#dfil .chip')) {
             const isSelected = filterButton === button;
             filterButton.classList.toggle('on', isSelected);

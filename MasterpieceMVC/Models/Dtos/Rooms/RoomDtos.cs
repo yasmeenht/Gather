@@ -10,7 +10,6 @@ public record RoomsPayloadDto(
     JsonElement Stages,
     IReadOnlyList<RoomDto> Rooms,
     JsonElement Photos,
-    IReadOnlyList<NotificationDto> Notifications,
     string CurrentUserId);
 
 /// <summary>Someone shown with an avatar. Id is "me", "u" + user id, or "e" + member id for an email invite.</summary>
@@ -59,7 +58,6 @@ public record RoomDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DecidedBy = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateOnly? PlannedDate = null);
 
-public record NotificationDto(string Title, string Detail, string? PersonId, string? RoomId);
 
 /// <summary>What a member-only page needs to know about one room and the current user's place in it.</summary>
 public record RoomAccessDto(int Id, string Name, string Stage, bool IsManager, string MyStatus);

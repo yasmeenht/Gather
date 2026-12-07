@@ -215,24 +215,5 @@
     }
     yourTurn.addEventListener('click', event => { if (event.target.closest('[data-retry-rooms]')) loadRooms(); });
     document.querySelectorAll('a[href="../rooms/rooms.html"]').forEach(link => { link.href = roomsURL; });
-    document.querySelector('.bell').addEventListener('click', function () {
-        const existing = document.querySelector('.dashboardNotificationsPanel');
-        if (existing) { existing.remove(); return; }
-        const panel = document.createElement('section');
-        panel.className = 'dashboardNotificationsPanel';
-        panel.setAttribute('aria-label', 'Notifications');
-        panel.innerHTML = '<div class="row sp"><h3>Notifications</h3><button class="chip" type="button" aria-label="Close notifications">×</button></div>';
-        panel.querySelector('button').addEventListener('click', function () { panel.remove(); });
-        const pendingRooms = (data?.rooms || []).filter(room => getRoomStatus(room).needsYou);
-        for (const room of pendingRooms) {
-            const notice = document.createElement('p');
-            const link = document.createElement('a');
-            link.href = roomLink(room);
-            link.textContent = room.name + ' · ' + getRoomStatus(room).action;
-            notice.append(link); panel.append(notice);
-        }
-        if (!pendingRooms.length) { const notice = document.createElement('p'); notice.textContent = 'All caught up.'; panel.append(notice); }
-        document.body.append(panel);
-    });
     renderArchive(); initializeAnimations(); loadRooms();
 })();

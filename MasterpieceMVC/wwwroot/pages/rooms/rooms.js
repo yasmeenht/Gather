@@ -33,19 +33,40 @@
         if(!scrim)return;
         scrim.remove();document.body.style.overflow='';lastFocus?.focus();
     }
-    function showNotifications(){
+    async function showNotifications(){
         closeModal();lastFocus=document.activeElement;
         const scrim=document.createElement('div');scrim.className='scrim';
         const dialog=document.createElement('div');dialog.className='modal';dialog.role='dialog';dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','notificationHeading');
         dialog.innerHTML='<div class="row sp"><h3 id="notificationHeading" style="font-size:2rem">Notifications</h3><button class="chip modalClose" data-close aria-label="Close notifications">×</button></div>';
         const list=document.createElement('div');list.className='mt16 col';list.style.gap='10px';
-        for(const item of projectData.notifications||[]){
-            const row=document.createElement('div');row.className='contact';row.style.background='var(--fog)';
-            const avatar=document.createElement('span');const person=projectData.people[item.personId];avatar.className='av c'+(person?.c||0);avatar.textContent=(person?.name||'Gather').split(' ').map(width=>width[0]).join('').slice(0,2);
-            const text=document.createElement('div');const title=document.createElement('b');title.textContent=item.title;const detail=document.createElement('div');detail.className='xs mut';detail.textContent=item.detail;text.append(title,detail);row.append(avatar,text);if(item.roomId){const link=document.createElement('a');link.className='btn s';link.href='../room/room.html?room='+encodeURIComponent(item.roomId);link.textContent='View invitation';row.append(link);}list.append(row);
-        }
+        list.textContent='Loading notifications…';
         dialog.append(list);scrim.append(dialog);document.body.append(scrim);document.body.style.overflow='hidden';dialog.querySelector('button').focus();
         scrim.addEventListener('click',event=>{if(event.target===scrim||event.target.closest('[data-close]'))closeModal()});
+        try {
+            const notifications=await GatherMessages.notifications();
+            list.replaceChildren();
+            if (!notifications.length) list.textContent='All caught up.';
+            for(const item of notifications){
+                const row=document.createElement('div');row.className='contact';row.style.background='var(--fog)';
+                const avatar=document.createElement('span');avatar.className='av c'+item.actorColor;
+                avatar.textContent=(item.actorName||'Gather').trim().split(/\s+/).map(word=>word[0]).join('').slice(0,2);
+                const text=document.createElement('div');const title=document.createElement('b');title.textContent=item.title;
+                const detail=document.createElement('div');detail.className='xs mut';detail.textContent=item.detail;
+                text.append(title,detail);row.append(avatar,text);
+                if(item.href){
+                    const link=document.createElement('a');link.className='btn s';link.href=item.href;
+                    link.textContent=item.kind==='room_invite'?'View invitation':'Open';
+                    link.addEventListener('click',async event=>{
+                        if (item.readAt || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                        event.preventDefault();
+                        try { await GatherMessages.markRead(item.id); } catch { /* Keep the destination available. */ }
+                        location.assign(link.href);
+                    });
+                    row.append(link);
+                }
+                list.append(row);
+            }
+        } catch(error) { list.textContent=error.message; }
     }
     document.addEventListener('keydown',event=>{
         const dialog=document.querySelector('.modal');if(!dialog)return;
@@ -57,7 +78,7 @@
             const navbar=document.querySelector('#dashboardNavbarTemplate').content.querySelector('.dashboardNavbar').cloneNode(true);
             navbar.querySelectorAll('.dashboardNavLinks a').forEach(link=>{const active=link.textContent.trim() === 'Rooms';if(active)link.href='rooms.html';link.classList.toggle('active',active);if(active)link.setAttribute('aria-current','page')});
             document.querySelector('#dashboardNavbar').replaceChildren(navbar);
-            navbar.querySelector('.dashboardNotifications')?.addEventListener('click',()=>{if(projectData)showNotifications()});
+            navbar.querySelector('.dashboardNotifications')?.addEventListener('click',event=>{event.preventDefault();showNotifications()});
         }catch(error){console.error(error)}
     }
 // Startup loads data first, then configures helpers and rendering.

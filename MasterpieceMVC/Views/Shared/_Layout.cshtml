@@ -10,6 +10,7 @@
     <meta name="gather-antiforgery" content="@antiforgery.RequestToken" data-header="@antiforgery.HeaderName">
     @if (User.Identity?.IsAuthenticated == true)
     {
+        <link rel="stylesheet" href="~/assets/notifications.css" asp-append-version="true">
         <meta name="gather-user" content="@User.FullName()" data-first-name="@User.FirstName()" data-initials="@User.Initials()">
     }
     <title>@(ViewData["Title"] ?? "Gather")</title>

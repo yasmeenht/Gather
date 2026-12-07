@@ -25,6 +25,4 @@
 .dashboardArchiveCard img{width:100%;aspect-ratio:1/.85;object-fit:cover;border-radius:3px}
 .dashboardArchiveCard h3{font-size:1.1rem;display:block;margin:12px 4px 2px}
 .dashboardArchiveCard p{font-size:14px;color:var(--mut);margin:0 4px}
-.dashboardNotificationsPanel{position:fixed;top:82px;right:20px;z-index:65;background:white;border-radius:24px;padding:24px;box-shadow:var(--sh2);width:min(420px,calc(100vw - 40px))}
-.dashboardNotificationsPanel p{margin-top:14px}
 @media(max-width:560px){.dashboardSectionHeader{flex-wrap:wrap}.dashboardUpcomingBottom{gap:24px}.dashboardRoomBottom{flex-wrap:wrap}}

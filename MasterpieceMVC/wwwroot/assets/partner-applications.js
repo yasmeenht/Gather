@@ -34,6 +34,11 @@
                     state.workspaces[own.id] = await HubApi.load(own.partnerId);
                     HubAccounts.open(own.id);
                     const workspace = state.workspaces[own.id];
+                    const request = query.get('request');
+                    if (workspace.type !== 'events' && request && workspace.inquiries.some(item => item.id === request)) {
+                        set({ wsTab: 'inquiries' });
+                        HubWorkspace.actions['inq-reply']({ dataset: { id: request } }, workspace);
+                    }
                     if (workspace.partnerId && !workspace.setup.done && workspace.setup.step === 3 && workspace.menu)
                         HubApi.loadMenu(workspace);
                 } else set({ view: 'status' });
