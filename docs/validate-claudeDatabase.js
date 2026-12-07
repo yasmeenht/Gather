@@ -41,7 +41,7 @@ for (const t of db.tables) {
     check(isIdentifier(c.name), `${at}: not a plain identifier`);
     check(/^(INT|SMALLINT|TINYINT|BIT|DATE|TIME\(\d\)|DATETIME2\(\d\)|DATETIMEOFFSET\(\d\)|ROWVERSION|CHAR\(\d+\)|N?VARCHAR\((\d+|MAX)\)|DECIMAL\(\d+,\d+\))$/.test(c.type), `${at}: odd type ${c.type}`);
     check(!(c.pk && c.null), `${at}: primary key cannot be null`);
-    if (c.name.endsWith('_id') && !c.pk) check(c.fk, `${at}: looks like a foreign key but has no fk flag`);
+    if (c.name.endsWith('_id') && !c.pk && !c.polymorphic) check(c.fk, `${at}: looks like a foreign key but has no fk flag`);
     if (c.enum) {
       check(!duplicates(c.enum).length, `${at}: repeated enum value`);
       const size = Number(/\((\d+)\)/.exec(c.type)?.[1]);

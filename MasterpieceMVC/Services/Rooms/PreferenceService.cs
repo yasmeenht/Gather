@@ -25,7 +25,7 @@ public class PreferenceService(GatherDbContext db, WishReader wishReader)
     public async Task<PreferencesPayloadDto?> GetAsync(int roomId, int userId, CancellationToken cancellationToken = default)
     {
         var me = await JoinedMemberAsync(roomId, userId, cancellationToken);
-        if (me is null) return null;
+        if (me is null || me.GatherType == "other") return null;
 
         var options = await db.PreferenceOptions
             .AsNoTracking()
@@ -78,7 +78,7 @@ public class PreferenceService(GatherDbContext db, WishReader wishReader)
     public async Task<RoomResult> SaveAsync(int roomId, int userId, PreferencesViewModel model, CancellationToken cancellationToken = default)
     {
         var me = await JoinedMemberAsync(roomId, userId, cancellationToken);
-        if (me is null) return RoomResult.NotFound;
+        if (me is null || me.GatherType == "other") return RoomResult.NotFound;
         if (me.Moderation != "active") return RoomResult.Invalid(SuspendedMessage);
         if (!OpenStages.Contains(me.Stage)) return RoomResult.Invalid(ClosedMessage);
 

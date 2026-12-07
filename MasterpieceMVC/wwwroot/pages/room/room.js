@@ -194,6 +194,8 @@
     }
 
     function getRoomStatus(room2) {
+        if (room2.type === 'other' && !['final', 'done'].includes(room2.stage))
+            return { text: 'Share your event and compare offers', cta: 'Event offers', to: 'recs/' + room2.id, cls: 'a' };
         const joined = room2.members.filter((member) => member.joined).length,
             total = room2.members.length,
             submittedPreferenceCount = room2.members.filter((member) => member.prefs).length,
@@ -375,7 +377,7 @@
      <div class="card rv"><div class="row sp"><h3 style="font-size:1.9rem">Where we are</h3><span class="chip but">${escapeHtml(gatherStages[si].label)}</span></div>
       <ol class="rail mt24" style="padding:0">${gatherStages.map((st, index) => `<li class="${index < si ? 'done' : index === si ? 'now' : ''}"><span class="mk">${index < si ? icon('check') : index + 1}</span><div><b>${st.label}</b><small>${st.sub}</small></div></li>`).join('')}</ol></div>
 
-     <div class="card rv" style="padding:28px"><div class="row sp w"><div><h3 style="font-size:1.9rem">Who’s added their preferences</h3><p class="sm mut mt8">${submittedPreferenceCount} of ${count} submitted${submittedPreferenceCount < count ? ' · waiting on ' + (count - submittedPreferenceCount) : ' · everyone’s in'}</p></div><div class="ring" data-p="${percentage}" style="--p:0">${renderAvatar(people.me)}</div></div>
+     ${room2.type === 'other' ? '' : `<div class="card rv" style="padding:28px"><div class="row sp w"><div><h3 style="font-size:1.9rem">Who’s added their preferences</h3><p class="sm mut mt8">${submittedPreferenceCount} of ${count} submitted${submittedPreferenceCount < count ? ' · waiting on ' + (count - submittedPreferenceCount) : ' · everyone’s in'}</p></div><div class="ring" data-p="${percentage}" style="--p:0">${renderAvatar(people.me)}</div></div>
       ${prog(percentage, 'cob mt16')}
       <div class="grid g2 mt24" style="gap:6px 24px">${roomMembers.map((member) => `<div class="mem"><span class="av c${member.c} ${member.prefs ? '' : 'pend'}">${initials(member.name)}${member.prefs ? `<span class="atk">${icon('check')}</span>` : ''}</span><div style="flex:1"><b>${member.name.split(' ')[0]}</b>${member.host ? ' <span class="chip sm but">host</span>' : ''}<div class="xs mut">${member.prefs ? 'Submitted' : 'Pending'}</div></div>${!member.prefs && member.id !== 'me' ? `<button class="chip sm line" data-act="nudge" data-n="${escapeHtml(member.name.split(' ')[0])}" title="Save a reminder to submit preferences">Remind</button>` : ''}${member.id === 'me' && !member.prefs ? `<a class="btn s y" href="#/prefs/${room2.id}/1">Add yours</a>` : ''}</div>`).join('')}</div>
      </div>
@@ -387,7 +389,7 @@
      (color) =>
          `<div class="k"><span class="row g8 mut">${icon(color[2])}${color[0]}</span><b class="d" style="font-size:1.15rem;text-align:right">${escapeHtml(color[1])}</b></div>`
  )
-             .join('')}</div></div>
+             .join('')}</div></div>`}
     </div>
 
     <div class="col" style="gap:28px;position:sticky;top:90px">

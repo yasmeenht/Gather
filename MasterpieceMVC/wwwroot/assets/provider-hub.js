@@ -242,9 +242,104 @@
         Declined: [['inq-reopen', 'Reopen', 'btn ghost small']]
     };
     eventBoard.extra = request => request.quote ? `<div class="h-reply"><b>Your offer · ${request.quote.total} JD total</b><p>${escape(request.quote.includes)}</p></div>` : '';
+    function openOfferBoard(workspace, request) {
+        if (workspace.readOnly) return;
+        const packages = workspace.eventProfile.packages.filter(item => !item.isHidden);
+        const features = workspace.eventProfile.features.filter(item => !item.isHidden);
+        if (!packages.length) return HubShell.toast('Add a visible package before sending an offer.');
+        const current = request.quote?.lines || [];
+        const packId = current.find(line => line.kind === 'package')?.sourceId;
+        const rows = [{ kind: 'package', sourceId: packages.some(item => item.id === packId) ? packId : packages[0].id,
+            quantity: 1, note: '' }, ...current.filter(line => line.kind === 'feature' &&
+                features.some(item => item.id === line.sourceId)).map(({kind, sourceId, quantity, note}) =>
+                    ({kind, sourceId, quantity, note: note || ''}))];
+        if (rows[0].sourceId === packId) {
+            const active = current.find(line => line.kind === 'package');
+            rows[0].quantity = active.quantity;
+            rows[0].note = active.note || '';
+        }
+
+        HubUI.info(`<h2>Offer for ${escape(request.room)}</h2><p class="mut">One package for ${request.size} guests. Add optional features below.</p>
+            <form data-event-offer-board><label class="field mt16"><span>Package</span><select class="in" name="package">
+                ${packages.map(item => `<option value="${item.id}"${item.id === rows[0].sourceId ? ' selected' : ''}>${escape(item.title)} · ${item.price} JD</option>`).join('')}
+            </select></label>
+            <div class="h-tags mt16">${features.map(item => `<button type="button" class="btn ghost small" draggable="true"
+                data-extra-id="${item.id}">Add ${escape(item.name)} · ${item.price} JD ${item.unit === 'per_guest' ? '/ guest' : '/ event'}</button>`).join('')}</div>
+            <div class="h-panel mt16" data-offer-lines aria-label="Offer lines"></div>
+            <p class="mt16"><strong data-offer-total></strong></p><p role="alert" data-offer-board-error></p>
+            <button type="submit" class="btn mt16">Send offer</button></form>`);
+        const board = document.querySelector('[data-event-offer-board]');
+        const list = board.querySelector('[data-offer-lines]');
+        const source = line => (line.kind === 'package' ? packages : features).find(item => item.id === line.sourceId);
+        const updateTotal = () => {
+            const subtotal = rows.reduce((sum, line) => {
+                const item = source(line);
+                return sum + item.price * line.quantity * (item.unit === 'per_guest' ? request.size : 1);
+            }, 0);
+            board.querySelector('[data-offer-total]').textContent = 'Estimated total · ' + subtotal.toFixed(2) + ' JD';
+        };
+        const renderLines = () => {
+            list.innerHTML = rows.map((line, index) => {
+                const item = source(line);
+                return `<div class="h-reply" data-line="${index}"><strong>${escape(item.title || item.name)}</strong>
+                    <label class="field"><span>Quantity</span><input class="in" required type="number" min="1" max="32767" step="1" name="quantity" value="${line.quantity}"></label>
+                    <label class="field"><span>Line note (optional)</span><input class="in" maxlength="200" name="note" value="${escape(line.note)}"></label>
+                    ${index ? '<button type="button" class="btn ghost small" data-remove-extra>Remove</button>' : ''}</div>`;
+            }).join('');
+            updateTotal();
+        };
+        const add = id => {
+            if (!features.some(item => item.id === id)) return;
+            const previous = rows.find(line => line.kind === 'feature' && line.sourceId === id);
+            if (previous) previous.quantity = Math.min(32767, previous.quantity + 1);
+            else rows.push({kind:'feature', sourceId:id, quantity:1, note:''});
+            renderLines();
+        };
+        board.addEventListener('click', event => {
+            const extra = event.target.closest('[data-extra-id]');
+            if (extra) add(Number(extra.dataset.extraId));
+            const remove = event.target.closest('[data-remove-extra]');
+            if (remove) { rows.splice(Number(remove.closest('[data-line]').dataset.line), 1); renderLines(); }
+        });
+        board.addEventListener('dragstart', event => {
+            const extra = event.target.closest('[data-extra-id]');
+            if (extra) event.dataTransfer.setData('text/plain', extra.dataset.extraId);
+        });
+        list.addEventListener('dragover', event => event.preventDefault());
+        list.addEventListener('drop', event => {
+            event.preventDefault();
+            add(Number(event.dataTransfer.getData('text/plain')));
+        });
+        board.addEventListener('input', event => {
+            const line = event.target.closest('[data-line]');
+            if (!line) return;
+            const target = rows[Number(line.dataset.line)];
+            if (event.target.name === 'quantity') { target.quantity = event.target.valueAsNumber || 0; updateTotal(); }
+            if (event.target.name === 'note') target.note = event.target.value;
+        });
+        board.elements.package.addEventListener('change', () => {
+            rows[0].sourceId = Number(board.elements.package.value);
+            renderLines();
+        });
+        board.addEventListener('submit', async event => {
+            event.preventDefault();
+            const button = board.querySelector('[type="submit"]');
+            if (button.disabled) return;
+            button.disabled = true;
+            try {
+                if (await HubApi.change(workspace, 'requests/' + request.id + '/offer', {lines:rows}, 'Offer sent.'))
+                    board.closest('.h-modal')?.querySelector('[data-ui="close"]')?.click();
+                else board.querySelector('[data-offer-board-error]').textContent = 'The offer could not be saved. Check the message and try again.';
+            } finally { button.disabled = false; }
+        });
+        renderLines();
+    }
+
+
     workspaceUI.actions['event-quote'] = (button, workspace) => {
         const request = workspace.inquiries.find(item => item.id === button.dataset.id);
         if (!request || request.plan?.intent !== 'brief') return HubShell.toast('This offer has already moved to a reservation.');
+        if (workspace.partnerId) return openOfferBoard(workspace, request);
         const rooms = JSON.parse(GatherPreviewState.getItem('gather.rooms.created.v1') || '{"rooms":[]}').rooms;
         const room = rooms.find(item => item.id === request.roomId);
         if (room && ['vote','final','done'].includes(room.stage)) return HubShell.toast('Voting has started. The submitted prices are now fixed for this plan.');
@@ -274,13 +369,13 @@
             const brief = request.plan?.intent === 'brief';
             const active = !['Confirmed', 'Declined'].includes(request.status);
             const actions = [];
-            if (active && brief) actions.push(['event-quote', request.quote ? 'Update offer' : 'Send an offer', 'btn small']);
-            if (active && !brief) actions.push(['inq-confirm', 'Confirm reservation', 'btn small']);
-            if (request.status !== 'Declined') actions.push(['inq-reply', 'Reply', 'btn ghost small']);
-            if (active) actions.push(['inq-decline', 'Decline', 'btn ghost small']);
-            if (request.status === 'Declined') actions.push(['inq-reopen', 'Reopen', 'btn ghost small']);
+            if (active && brief && !workspace.readOnly) actions.push(['event-quote', request.quote ? 'Update offer' : 'Send an offer', 'btn small']);
+            if (active && !brief && !workspace.partnerId) actions.push(['inq-confirm', 'Confirm reservation', 'btn small']);
+            if (request.status !== 'Declined' && !workspace.readOnly) actions.push(['inq-reply', 'Reply', 'btn ghost small']);
+            if (active && !workspace.partnerId) actions.push(['inq-decline', 'Decline', 'btn ghost small']);
+            if (request.status === 'Declined' && !workspace.partnerId) actions.push(['inq-reopen', 'Reopen', 'btn ghost small']);
             return `<article class="h-panel event-manager-request"><div class="h-row-between"><div><h2>${escape(request.room)}</h2><p class="mut">${escape(request.from)} · ${escape(request.plan?.occasion || 'Event')}</p></div><span class="chip sm ${request.status === 'Confirmed' ? 'mint' : 'lil'}">${brief && request.quote ? 'Offer sent' : !brief && active ? 'Reservation requested' : escape(request.status)}</span></div>
-                <div class="event-brief-facts"><span>${escape(request.date)}</span><span>${request.budget} JD total budget</span></div>
+                <div class="event-brief-facts"><span>${escape(request.date)}</span><span>${request.budget} JD total budget</span><span>${request.size} guests</span></div>
                 ${request.quote ? `<div class="h-reply"><b>Your offer · ${request.quote.total} JD total</b><p>${escape(request.quote.includes)}</p></div>` : '<p class="mut">Review the date and send a total price with what it includes.</p>'}
                 ${request.messages?.length ? `<div class="h-reply"><b>Latest group message</b><p>${escape(request.messages.at(-1))}</p></div>` : ''}
                 <div class="h-inq-actions mt24">${actions.map(([action,label,classes]) => `<button class="${classes}" data-ws="${action}" data-id="${escape(request.id)}">${label}</button>`).join('')}</div></article>`;

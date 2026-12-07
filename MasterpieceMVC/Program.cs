@@ -54,6 +54,7 @@ builder.Services.AddScoped<SubscriptionService>();
 builder.Services.AddScoped<HubService>();
 builder.Services.AddScoped<RequestService>();
 builder.Services.AddScoped<ConversationService>();
+builder.Services.AddScoped<EventOfferService>();
 builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<EventProfileService>();
 builder.Services.AddScoped<ListingService>();

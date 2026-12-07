@@ -69,7 +69,8 @@ public class RoomMemberConfiguration : IEntityTypeConfiguration<RoomMember>
     {
         builder.ToTable("room_members", table =>
         {
-            table.HasCheckConstraint("CK_room_members_role", "[role] IN ('manager', 'member')");
+            table.HasCheckConstraint("CK_room_members_role", "[role] IN ('manager', 'member', 'guest')");
+            table.HasCheckConstraint("CK_room_members_rsvp", "[rsvp] IN ('going', 'not_going')");
             table.HasCheckConstraint("CK_room_members_status", "[status] IN ('invited', 'joined', 'declined', 'revoked')");
             table.HasCheckConstraint("CK_room_members_who", "user_id IS NOT NULL OR email IS NOT NULL");
             table.HasCheckConstraint("CK_room_members_joined", "status <> 'joined' OR (joined_at IS NOT NULL AND user_id IS NOT NULL)");
@@ -85,6 +86,7 @@ public class RoomMemberConfiguration : IEntityTypeConfiguration<RoomMember>
         builder.Property(x => x.InvitedBy).HasColumnType("int");
         builder.Property(x => x.CreatedAt).HasColumnType("datetime2(0)").HasDefaultValueSql("SYSUTCDATETIME()");
         builder.Property(x => x.JoinedAt).HasColumnType("datetime2(0)");
+        builder.Property(x => x.Rsvp).HasMaxLength(10).HasColumnType("nvarchar(10)");
 
         builder.HasOne(x => x.Room).WithMany(x => x.RoomMembers).HasForeignKey(x => x.RoomId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_room_members_room_id");
         builder.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_room_members_user_id");

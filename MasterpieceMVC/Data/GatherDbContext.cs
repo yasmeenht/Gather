@@ -67,6 +67,7 @@ public class GatherDbContext(DbContextOptions<GatherDbContext> options)
 
     // Requests & bookings
     public DbSet<PartnerRequest> PartnerRequests => Set<PartnerRequest>();
+    public DbSet<OfferItem> OfferItems => Set<OfferItem>();
     public DbSet<RequestMessage> RequestMessages => Set<RequestMessage>();
     public DbSet<SessionBooking> SessionBookings => Set<SessionBooking>();
 

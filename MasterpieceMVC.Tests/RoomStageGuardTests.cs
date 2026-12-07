@@ -12,6 +12,8 @@ public class RoomStageGuardTests
     [InlineData("recs", "recs")]
     [InlineData("recs", "vote")]
     [InlineData("vote", "final")]
+    [InlineData("setup", "final")]
+    [InlineData("prefs", "final")]
     [InlineData("final", "done")]
     public void AllowedMove_IsTrue(string from, string to) =>
         Assert.True(RoomStageGuard.CanMove(from, to));

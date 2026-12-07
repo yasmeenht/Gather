@@ -9,6 +9,7 @@ public class RequestMessage
     /// <summary>One of: group, partner.</summary>
     public string Side { get; set; } = "";
     public string Body { get; set; } = "";
+    public int? OfferVersion { get; set; }
     public DateTime? ReadAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

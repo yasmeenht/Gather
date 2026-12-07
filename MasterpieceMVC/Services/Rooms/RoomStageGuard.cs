@@ -11,6 +11,9 @@ public static class RoomStageGuard
         ("setup", "prefs"),   // the first preferences are saved
         ("setup", "recs"),    // matches found before anyone answered
         ("prefs", "recs"),    // matches found
+        // Event offer acceptance checks gather_type = 'other' before using these moves.
+        ("setup", "final"),
+        ("prefs", "final"),
         ("recs", "recs"),     // find new matches
         ("recs", "vote"),     // the manager opens voting
         ("vote", "final"),    // the plan is locked

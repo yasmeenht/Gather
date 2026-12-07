@@ -49,10 +49,18 @@ public sealed class ConversationService(GatherDbContext db)
 
         var messages = await db.RequestMessages.AsNoTracking().Where(row => row.RequestId == requestId)
             .OrderBy(row => row.CreatedAt).ThenBy(row => row.Id)
-            .Select(row => new ConversationMessageDto(row.Id, row.Side, row.Body, row.CreatedAt, row.ReadAt))
+            .Select(row => new ConversationMessageDto(row.Id, row.Side, row.Body, row.CreatedAt, row.ReadAt, row.OfferVersion))
             .ToListAsync(token);
         await transaction.CommitAsync(token);
-        return new ConversationDto(access.Side, messages);
+        var versions = messages.Where(row => row.OfferVersion.HasValue).Select(row => row.OfferVersion!.Value).Distinct().ToArray();
+        if (versions.Length == 0) return new ConversationDto(access.Side, messages);
+        var lines = await db.OfferItems.AsNoTracking().Where(row => row.RequestId == requestId && versions.Contains(row.Version))
+            .OrderBy(row => row.Id)
+            .Select(row => new { row.Version, Line = new EventOfferLineDto(row.Id, row.Kind, row.SourceId, row.Label,
+                row.UnitPrice, row.Unit, row.Quantity, row.Note, row.LineTotal) }).ToListAsync(token);
+        var byVersion = lines.ToLookup(row => row.Version, row => row.Line);
+        return new ConversationDto(access.Side, messages.Select(row => row.OfferVersion is int version
+            ? row with { OfferLines = byVersion[version].ToList() } : row).ToList());
     }
 
     public async Task<RoomResult> SendAsync(int requestId, int userId, string body, CancellationToken token)

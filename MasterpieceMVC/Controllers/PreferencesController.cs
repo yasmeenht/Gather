@@ -2,12 +2,13 @@ using MasterpieceMVC.Services.Accounts;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Controllers;
 
 /// <summary>What each member wants, and the group’s combined answers. Joined members only (404 otherwise).</summary>
 [Authorize]
-public class PreferencesController(RoomQueryService rooms) : Controller
+public class PreferencesController(RoomQueryService rooms, MasterpieceMVC.Data.GatherDbContext db) : Controller
 {
     [HttpGet("/pages/preferences/preferences.html")]
     public Task<IActionResult> Index(int? room) => MemberPage(room);
@@ -21,6 +22,8 @@ public class PreferencesController(RoomQueryService rooms) : Controller
         if (room is null) return RedirectToAction("Index", "Rooms");
         var access = await rooms.FindForMemberAsync(room.Value, User.UserId());
         if (access is null || access.MyStatus != "joined") return NotFound();
+        if (await db.Rooms.AnyAsync(row => row.Id == room.Value && row.GatherType == "other"))
+            return RedirectToAction("Index", "Recommendations", new { room });
         return View();
     }
 }

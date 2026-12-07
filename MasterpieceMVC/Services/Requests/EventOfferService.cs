@@ -1,0 +1,197 @@
+using MasterpieceMVC.Data;
+using MasterpieceMVC.Models.Dtos.Requests;
+using MasterpieceMVC.Models.Entities;
+using MasterpieceMVC.Models.ViewModels.Requests;
+using MasterpieceMVC.Services.Partners;
+using MasterpieceMVC.Services.Rooms;
+using Microsoft.EntityFrameworkCore;
+
+namespace MasterpieceMVC.Services.Requests;
+
+public sealed class EventOfferService(GatherDbContext db)
+{
+    private const decimal MaxAmount = 99_999_999.99m;
+
+    public async Task<RoomResult> SendBriefAsync(int roomId, int userId, CancellationToken token)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(token);
+        var room = await db.Rooms.FromSql($"SELECT * FROM rooms WITH (UPDLOCK,HOLDLOCK) WHERE id = {roomId}")
+            .SingleOrDefaultAsync(row => row.GatherType == "other", token);
+        var member = await RoleAsync(roomId, userId, token);
+        if (room is null || member is null) return RoomResult.NotFound;
+        if (member != "manager") return RoomResult.Forbidden("Only the room manager can send the brief.");
+        if (room.Moderation != "active" || room.Stage is "final" or "done" || room.StartDate < PartnerVisibility.AmmanToday())
+            return RoomResult.Invalid("This event can no longer send a brief.");
+        if (room.EventBudget is not decimal budget || room.GuestCount is not short guests)
+            return RoomResult.Invalid("Add an event budget and guest count first.");
+        if (await db.PartnerRequests.AnyAsync(row => row.RoomId == roomId, token))
+            return RoomResult.Conflict("You already sent this event brief.");
+
+        var partners = await db.Partners.Where(PartnerVisibility.IsVisible(PartnerVisibility.AmmanToday()))
+            .Where(row => row.PartnerType == "events").Select(row => new { row.Id, row.OwnerId }).ToListAsync(token);
+        if (partners.Count == 0) return RoomResult.Invalid("No event managers are currently available.");
+
+        foreach (var partner in partners)
+        {
+            var request = new PartnerRequest
+            {
+                RoomId = roomId, PartnerId = partner.Id, RequestedBy = userId, Intent = "brief",
+                RequestedDate = room.StartDate, GroupSize = guests, TotalBudget = budget, Note = room.Note
+            };
+            db.PartnerRequests.Add(request);
+            db.Notifications.Add(new Notification
+            {
+                Request = request, RoomId = roomId, PartnerId = partner.Id, UserId = partner.OwnerId,
+                ActorId = userId, Kind = "request_status", Title = "New event brief", Detail = room.Name
+            });
+        }
+        await db.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return RoomResult.Ok;
+    }
+
+    public async Task<RoomResult> SaveOfferAsync(int partnerId, int requestId, int userId, EventOfferInput input, CancellationToken token)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(token);
+        var request = await LockedRequest(requestId).Include(row => row.Room).Include(row => row.Partner)
+            .SingleOrDefaultAsync(row => row.PartnerId == partnerId && row.Partner.OwnerId == userId, token);
+        if (request is null) return RoomResult.NotFound;
+        if (request.Partner.Status != "active" || !CanOffer(request))
+            return RoomResult.Invalid("This brief can no longer receive offers.");
+        if (input.Lines.Any(line => line is null || line.Kind is not ("package" or "feature")))
+            return RoomResult.Invalid("Choose a package or feature for every line.");
+        if (input.Lines.Count(line => line.Kind == "package") != 1)
+            return RoomResult.Invalid("Choose exactly one package.");
+
+        var packageId = input.Lines.Single(line => line.Kind == "package").SourceId;
+        var package = await db.EventPackages.AsNoTracking().SingleOrDefaultAsync(row =>
+            row.Id == packageId && row.PartnerId == partnerId && !row.IsHidden, token);
+        var featureIds = input.Lines.Where(line => line.Kind == "feature").Select(line => line.SourceId).Distinct().ToArray();
+        var features = await db.EventFeatures.AsNoTracking().Where(row => row.PartnerId == partnerId &&
+            !row.IsHidden && featureIds.Contains(row.Id)).ToDictionaryAsync(row => row.Id, token);
+        if (package is null || features.Count != featureIds.Length)
+            return RoomResult.Invalid("Choose visible packages and features from your own event profile.");
+
+        var version = (request.OfferVersion ?? 0) + 1;
+        var lines = input.Lines.Select(line =>
+        {
+            var isPackage = line.Kind == "package";
+            var feature = isPackage ? null : features[line.SourceId];
+            var unit = feature?.Unit ?? "per_event";
+            var price = feature?.Price ?? package.Price;
+            return new OfferItem
+            {
+                RequestId = requestId, Version = version, Kind = line.Kind, SourceId = line.SourceId,
+                Label = feature?.Name ?? package.Title, UnitPrice = price, Unit = unit, Quantity = line.Quantity,
+                Note = line.Note?.Trim(),
+                LineTotal = price * line.Quantity * (unit == "per_guest" ? request.Room.GuestCount!.Value : 1)
+            };
+        }).ToArray();
+        var total = lines.Sum(line => line.LineTotal);
+        if (total <= 0 || total > MaxAmount) return RoomResult.Invalid("The offer total is out of range.");
+
+        var now = DateTime.UtcNow;
+        request.OfferTotal = total;
+        request.OfferIncludes = string.Join(", ", lines.Select(line => line.Label));
+        if (request.OfferIncludes.Length > 2000) request.OfferIncludes = request.OfferIncludes[..1999] + "…";
+        request.OfferDate = request.Room.StartDate;
+        request.OfferedAt = now;
+        request.OfferVersion = version;
+        request.Status = "in_progress";
+        request.UpdatedAt = now;
+        db.OfferItems.AddRange(lines);
+        db.RequestMessages.Add(new RequestMessage
+        {
+            RequestId = requestId, SenderId = userId, Side = "partner", OfferVersion = version,
+            Body = $"Offer version {version} · {total:0.##} JD total"
+        });
+        var recipients = await db.RoomMembers.Where(row => row.RoomId == request.RoomId && row.Status == "joined" && row.UserId != null)
+            .Select(row => row.UserId!.Value).Distinct().ToListAsync(token);
+        db.Notifications.AddRange(recipients.Select(recipient => Notice(request, userId, recipient, "offer", "New event offer")));
+        await db.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return RoomResult.Ok;
+    }
+
+    public async Task<EventOffersDto?> GetAsync(int roomId, int userId, CancellationToken token)
+    {
+        var role = await RoleAsync(roomId, userId, token);
+        if (role is null) return null;
+        var room = await db.Rooms.AsNoTracking().Where(row => row.Id == roomId && row.GatherType == "other")
+            .Select(row => new { row.EventBudget, row.GuestCount, row.StartDate, row.Stage, row.Moderation,
+                Occasion = row.Occasion == null ? "Event" : row.Occasion.Name }).SingleOrDefaultAsync(token);
+        if (room is null) return null;
+
+        var requests = await db.PartnerRequests.AsNoTracking()
+            .Where(row => row.RoomId == roomId && row.Partner.PartnerType == "events")
+            .OrderBy(row => row.OfferTotal).ThenBy(row => row.Id)
+            .Select(row => new { row.Id, row.PartnerId, row.Partner.Name, row.OfferTotal, row.OfferVersion, row.OfferDate, row.Status })
+            .ToListAsync(token);
+        var offers = new List<EventOfferDto>();
+        foreach (var request in requests.Where(row => row.OfferVersion.HasValue && row.OfferTotal.HasValue && row.OfferDate.HasValue))
+        {
+            var lines = await ReadLinesAsync(request.Id, request.OfferVersion!.Value, token);
+            var package = lines.FirstOrDefault(line => line.Kind == "package");
+            var photos = package is null ? [] : await db.GalleryPhotos.AsNoTracking().Where(photo =>
+                    photo.EventPackageId == package.SourceId && photo.EventPackage!.PartnerId == request.PartnerId)
+                .OrderBy(photo => photo.SortOrder).ThenBy(photo => photo.Id)
+                .Select(photo => new EventPhotoDto(photo.Id, photo.Url, photo.Scene, photo.Palette, photo.Caption)).ToListAsync(token);
+            var features = await db.EventFeatures.AsNoTracking().Where(row => row.PartnerId == request.PartnerId && !row.IsHidden)
+                .OrderBy(row => row.Name).Select(row => new EventFeatureDto(row.Id, row.Name, row.Price, row.Unit, row.IsHidden)).ToListAsync(token);
+            offers.Add(new(request.Id, request.Name, request.OfferVersion!.Value, request.OfferTotal!.Value,
+                request.OfferDate!.Value, lines, photos, features));
+        }
+
+        var canEdit = role == "manager" && room.Moderation == "active" && room.Stage is not ("final" or "done");
+        return new(room.Occasion, room.StartDate, room.EventBudget ?? 0, room.GuestCount ?? 0, requests.Count,
+            canEdit && requests.Count == 0, canEdit, offers);
+    }
+
+    public async Task<RoomResult> RequestChangeAsync(int roomId, int requestId, int userId, EventOfferChangeInput input, CancellationToken token)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(token);
+        var role = await RoleAsync(roomId, userId, token);
+        if (role is null) return RoomResult.NotFound;
+        var request = await LockedRequest(requestId).Include(row => row.Room).Include(row => row.Partner)
+            .SingleOrDefaultAsync(row => row.RoomId == roomId && row.Room.GatherType == "other", token);
+        if (request is null) return RoomResult.NotFound;
+        if (role != "manager") return RoomResult.Forbidden("Only the room manager can request offer changes.");
+        if (!CanOffer(request) || request.OfferVersion is not int version)
+            return RoomResult.Invalid("This offer can no longer be changed.");
+        if (input.AddFeatureId.HasValue == input.RemoveItemId.HasValue)
+            return RoomResult.Invalid("Choose one extra to add or remove.");
+
+        var label = input.AddFeatureId.HasValue
+            ? await db.EventFeatures.Where(row => row.Id == input.AddFeatureId &&
+                    row.PartnerId == request.PartnerId && !row.IsHidden).Select(row => row.Name).SingleOrDefaultAsync(token)
+            : await db.OfferItems.Where(row => row.Id == input.RemoveItemId && row.RequestId == requestId &&
+                    row.Version == version && row.Kind == "feature").Select(row => row.Label).SingleOrDefaultAsync(token);
+        if (label is null) return RoomResult.Invalid("Choose an available extra from this offer.");
+        var text = input.AddFeatureId.HasValue ? $"Could you add {label} to the offer?" : $"Could you remove {label} from the offer?";
+        db.RequestMessages.Add(new RequestMessage { RequestId = requestId, SenderId = userId, Side = "group", Body = text });
+        db.Notifications.Add(Notice(request, userId, request.Partner.OwnerId, "reply", "Offer change requested", request.PartnerId));
+        await db.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return RoomResult.Ok;
+    }
+
+    internal Task<List<EventOfferLineDto>> ReadLinesAsync(int requestId, int version, CancellationToken token) =>
+        db.OfferItems.AsNoTracking().Where(row => row.RequestId == requestId && row.Version == version)
+            .OrderBy(row => row.Id).Select(row => new EventOfferLineDto(row.Id, row.Kind, row.SourceId, row.Label,
+                row.UnitPrice, row.Unit, row.Quantity, row.Note, row.LineTotal)).ToListAsync(token);
+
+    private Task<string?> RoleAsync(int roomId, int userId, CancellationToken token) =>
+        db.RoomMembers.Where(row => row.RoomId == roomId && row.UserId == userId && row.Status == "joined")
+            .Select(row => row.Role).SingleOrDefaultAsync(token);
+
+    private IQueryable<PartnerRequest> LockedRequest(int id) =>
+        db.PartnerRequests.FromSql($"SELECT * FROM partner_requests WITH (UPDLOCK,HOLDLOCK) WHERE id = {id}");
+
+    private static bool CanOffer(PartnerRequest request) => request.Intent == "brief" && request.Status is "new" or "in_progress" &&
+        request.Room.GatherType == "other" && request.Room.GuestCount >= 1 &&
+        request.Room.Moderation == "active" && request.Room.Stage is not ("final" or "done");
+
+    private static Notification Notice(PartnerRequest request, int sender, int recipient, string kind, string title, int? partnerId = null) =>
+        new() { RequestId = request.Id, RoomId = request.RoomId, PartnerId = partnerId, ActorId = sender,
+            UserId = recipient, Kind = kind, Title = title, Detail = request.Room.Name };
+}

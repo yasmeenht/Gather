@@ -25,6 +25,7 @@ public class PartnerRequest
     public string? OfferIncludes { get; set; }
     public DateOnly? OfferDate { get; set; }
     public DateTime? OfferedAt { get; set; }
+    public int? OfferVersion { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
@@ -37,6 +38,7 @@ public class PartnerRequest
 
     public ICollection<Notification> Notifications { get; set; } = [];
     public ICollection<Recommendation> Recommendations { get; set; } = [];
+    public ICollection<OfferItem> OfferItems { get; set; } = [];
     public ICollection<RequestMessage> RequestMessages { get; set; } = [];
     public SessionBooking? SessionBooking { get; set; }
 }

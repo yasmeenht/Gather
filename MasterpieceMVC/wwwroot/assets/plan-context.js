@@ -107,9 +107,6 @@
 
     function recommendations(room, groups) {
         let picks = room.recommendations || null;
-        if (room.type === 'other' && room.eventRequested && !['vote', 'final', 'done'].includes(room.stage)) {
-            picks = occasionOffers(room, groups);
-        }
         if (!picks && room.type === 'other') picks = /study/i.test(occasion(room)) ? groups.study : groups.other;
         if (!picks && room.type === 'tourism' && room.region) {
             const ids = room.region === 'South Jordan' ? ['provider-local-25','provider-petra','provider-aqaba-coast'] :
@@ -157,20 +154,5 @@
         });
     }
 
-    function occasionOffers(room, groups) {
-        return window.GatherProviders.eventOffers(room).map((entry, index) => {
-            const {provider, quote, withinBudget} = entry;
-            const budgetScore = withinBudget ? 100 : Math.max(0, Math.round(room.totalBudget / quote.total * 100));
-            return {...groups.other[index % groups.other.length], providerId: provider.id,
-                id: provider.id + '-offer', offer: true, name: provider.name, ph: provider.photoKey || groups.other[index % groups.other.length].ph,
-                cat: room.occasion + ' · submitted offer', area: provider.area,
-                price: quote.total + ' JD total', estimatedSpend: quote.total,
-                hours: room.startDate, dist: 'Event planning', match: budgetScore,
-                why: [quote.includes, withinBudget ? 'Within your ' + room.totalBudget + ' JD budget' :
-                    (quote.total - room.totalBudget) + ' JD above your budget', 'Provider confirmed this event date'],
-                scores: [['Budget fit', budgetScore], ['Date confirmed', 100]]};
-        });
-    }
-
-    window.GatherPlanContext = { set, snapshot, recommendations, matchingSession, occasionOffers, options:()=>currentOptions, get: () => currentRoom, occasion };
+    window.GatherPlanContext = { set, snapshot, recommendations, matchingSession, options:()=>currentOptions, get: () => currentRoom, occasion };
 })();

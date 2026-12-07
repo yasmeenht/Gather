@@ -308,37 +308,11 @@
         return request;
     }
 
-    // Every published event manager receives the same short brief, once per plan.
-    function sendEventBrief(room) {
-        const managers = available('events');
-        for (const provider of managers) {
-            const plan = {roomId: room.id, name: room.name, type: 'other', intent: 'brief',
-                occasion: room.occasion, date: room.startDate, time: '', size: room.members.length,
-                budget: room.totalBudget, place: room.name, stage: 'recs'};
-            sendRequest(provider.id, {name: room.members[0]?.name || 'Group host',
-                occasion: room.occasion, date: room.startDate, size: room.members.length,
-                budget: room.totalBudget, note: ''}, room.id, plan);
-        }
-        return managers.length;
-    }
-
-    // This prototype ranks submitted quotes by budget fit, then price. It never invents offers.
-    function eventOffers(room) {
-        return available('events').map(provider => {
-            const request = provider.workspace.inquiries?.find(item => item.roomId === room.id && item.status !== 'Declined');
-            const quote = request?.quote;
-            if (!quote || quote.date !== room.startDate || !Number.isFinite(quote.total) || quote.total <= 0) return null;
-            const withinBudget = quote.total <= room.totalBudget;
-            return {provider, request, quote, withinBudget};
-        }).filter(Boolean).sort((a, b) => Number(b.withinBudget) - Number(a.withinBudget) ||
-            a.quote.total - b.quote.total || a.provider.name.localeCompare(b.provider.name)).slice(0, 3);
-    }
-
     if (!fromServer) seedAccounts();
     // Pages await this before their first render.
     const ready = fromServer ? loadFromServer() : Promise.resolve();
     window.GatherProviders = { STORAGE_KEY, ready, samples, readSnapshot, getProvider, findProvider,
         isPublic, available, guidePlaces, guideRate, guideCovers, activityCategories, activityGroup, listingFacts, offerDate, offerStatus, groupOffers, signOut, session,
-        sendRequest, sendEventBrief, eventOffers, photoURL, hasSubscription,
+        sendRequest, photoURL, hasSubscription,
         subscriptions: {plans: subscriptionPlans, state: subscriptionState} };
 })();

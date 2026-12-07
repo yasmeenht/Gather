@@ -35,7 +35,7 @@
                     HubAccounts.open(own.id);
                     const workspace = state.workspaces[own.id];
                     const request = query.get('request');
-                    if (workspace.type !== 'events' && request && workspace.inquiries.some(item => item.id === request)) {
+                    if (request && workspace.inquiries.some(item => item.id === request)) {
                         set({ wsTab: 'inquiries' });
                         HubWorkspace.actions['inq-reply']({ dataset: { id: request } }, workspace);
                     }

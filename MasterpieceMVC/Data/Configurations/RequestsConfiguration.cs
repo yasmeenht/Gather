@@ -37,6 +37,7 @@ public class PartnerRequestConfiguration : IEntityTypeConfiguration<PartnerReque
         builder.Property(x => x.OfferIncludes).HasMaxLength(2000).HasColumnType("nvarchar(2000)");
         builder.Property(x => x.OfferDate).HasColumnType("date");
         builder.Property(x => x.OfferedAt).HasColumnType("datetime2(0)");
+        builder.Property(x => x.OfferVersion).HasColumnType("int");
         builder.Property(x => x.CreatedAt).HasColumnType("datetime2(0)").HasDefaultValueSql("SYSUTCDATETIME()");
         builder.Property(x => x.UpdatedAt).HasColumnType("datetime2(0)").HasDefaultValueSql("SYSUTCDATETIME()");
 
@@ -71,6 +72,7 @@ public class RequestMessageConfiguration : IEntityTypeConfiguration<RequestMessa
         builder.Property(x => x.SenderId).HasColumnType("int");
         builder.Property(x => x.Side).HasMaxLength(20).HasColumnType("varchar(20)");
         builder.Property(x => x.Body).HasMaxLength(1500).HasColumnType("nvarchar(1500)");
+        builder.Property(x => x.OfferVersion).HasColumnType("int");
         builder.Property(x => x.ReadAt).HasColumnType("datetime2(0)");
         builder.Property(x => x.CreatedAt).HasColumnType("datetime2(0)").HasDefaultValueSql("SYSUTCDATETIME()");
 

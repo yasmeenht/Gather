@@ -393,18 +393,75 @@
         openDialog(dialog);
     }
 
-    function eventOffersView(room, items) {
-        const all = providers.available('events');
-        const submitted = all.filter(provider => provider.workspace.inquiries?.some(request =>
-            request.roomId === room.id && request.quote && request.status !== 'Declined')).length;
-        return `<div class="page wrap event-offers-page"><a class="chip" href="/pages/room/room.html?room=${encodeURIComponent(room.id)}">← ${escape(room.name)}</a>
-            <h1 class="mt24" style="font-size:clamp(2rem,4vw,3.4rem)">${items.length ? 'Your best offers so far.' : 'Your request is out.'}</h1>
-            <p class="mut mt16">${escape(room.occasion)} · ${escape(room.startDate)} · ${room.totalBudget} JD total budget</p>
-            <div class="event-offer-progress mt24"><span>${submitted} offer${submitted === 1 ? '' : 's'} received · sent to ${room.managersRequested ?? all.length} event managers</span><button class="provider-open" type="button" data-act="eventrefresh">Check for offers ↻</button></div>
-            <p class="sm mut mt16">Only submitted prices appear here. The automatic shortlist puts offers within your budget first, then compares total price. Up to three make the shortlist.</p>
-            ${items.length ? '<div class="event-offer-grid mt32">' + items.map((item, index) => '<article class="card event-offer-card"><span class="chip sm lil">#' + (index + 1) + ' · ' + (item.estimatedSpend <= room.totalBudget ? 'Within budget' : 'Above budget') + '</span><h2>' + escape(item.name) + '</h2><p class="event-offer-price">' + item.estimatedSpend + ' <span>JD total</span></p><p>' + escape(item.why[0]) + '</p><p class="sm mut">Available for ' + escape(room.startDate) + '</p>' + detailsButton(item) + '</article>').join('') + '</div><div class="row g16 w mt32"><button class="btn" data-act="openvote" data-r="' + escape(room.id) + '">Vote on ' + (items.length === 1 ? 'this offer' : 'these offers') + ' →</button><a class="provider-open" href="/pages/messages/messages.html?room=' + encodeURIComponent(room.id) + '">Offers & replies →</a></div>' :
-            '<div class="card mt32"><h2>Waiting for event managers</h2><p class="mut mt16">Each manager can review your event and submit a total price with the services included. Your first offer will appear here when they reply.</p><a class="provider-open mt24" href="/pages/messages/messages.html?room=' + encodeURIComponent(room.id) + '">View sent requests →</a></div>'}</div>`;
+    function eventOfferPhoto(photo, providerName) {
+        if (photo.url) return previewImage(photo, providerName);
+        const [from, to] = Object.hasOwn(HUB_ART_PALETTES, photo.palette) ? HUB_ART_PALETTES[photo.palette] : HUB_ART_PALETTES.ocean;
+        const scene = Object.hasOwn(ART, photo.kind) ? ART[photo.kind] : ART.friends;
+        return `<figure class="provider-photo"><div class="ph" style="--g1:${from};--g2:${to};min-height:170px">
+            <div class="art"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${scene}</svg></div>
+            </div><figcaption>${escape(photo.caption || providerName)}</figcaption></figure>`;
     }
+
+    function eventOffersView(room, data, open = null) {
+        const id = encodeURIComponent(room.id);
+        const messages = '/pages/messages/messages.html?room=' + id;
+        const offers = data.offers;
+        return `<div class="page wrap event-offers-page"><a class="chip" href="/pages/room/room.html?room=${id}">← ${escape(room.name)}</a>
+            <h1 class="mt24" style="font-size:clamp(2rem,4vw,3.4rem)">${offers.length ? 'Your event offers' : data.sent ? 'Your request is out.' : 'Share your event brief'}</h1>
+            <p class="mut mt16">${escape(data.occasion)} · ${escape(data.date)} · ${data.guests} guests · ${data.budget} JD total budget</p>
+            <div class="event-offer-progress mt24"><span>${offers.length} offers received · sent to ${data.sent} event managers</span><button class="provider-open" type="button" data-offer-action="refresh">Check for offers ↻</button></div>
+            <p class="sm mut mt16" role="alert" data-offer-error></p>
+            ${data.canSend ? '<button class="btn mt16" type="button" data-offer-action="brief">Send event brief →</button>' : ''}
+            ${offers.length ? '<div class="event-offer-grid mt32">' + offers.map(offer => `<article class="card event-offer-card">
+                <span class="chip sm lil">${offer.total <= data.budget ? 'Within budget' : 'Above budget'}</span>
+                <h2>${escape(offer.partnerName)}</h2><p class="event-offer-price">${offer.total} <span>JD total</span></p>
+                <p>Available for ${escape(offer.date)}</p>
+                <a class="provider-open" href="#offer-${offer.requestId}">Photos & details ↗</a></article>`).join('') + '</div>'
+                : data.sent ? '<div class="card mt32"><h2>Waiting for event managers</h2><p class="mut mt16">Each manager can review your event and send an offer.</p></div>' : ''}
+            ${offers.map(offer => `<details class="card mt32" id="offer-${offer.requestId}"${open === offer.requestId ? ' open' : ''}>
+                <summary>${escape(offer.partnerName)} · Version ${offer.version}</summary>
+                <div class="provider-gallery mt16">${offer.photos.map(photo => eventOfferPhoto(photo, offer.partnerName)).join('')}</div>
+                <ul class="mt16">${offer.lines.map(line => `<li>${escape(line.label)} × ${line.quantity} · ${line.lineTotal} JD${line.note ? ' · ' + escape(line.note) : ''}
+                    ${data.canRequestChanges && line.kind === 'feature' ? `<button class="provider-open" type="button" data-offer-action="remove" data-request="${offer.requestId}" data-item="${line.id}">Ask to remove</button>` : ''}</li>`).join('')}</ul>
+                ${data.canRequestChanges && offer.features.length ? `<label class="field mt16"><span>Optional extra</span>
+                    <select class="in" data-offer-feature>${offer.features.map(feature => `<option value="${feature.id}">${escape(feature.name)} · ${feature.price} JD</option>`).join('')}</select></label>
+                    <button class="btn s mt16" type="button" data-offer-action="add" data-request="${offer.requestId}">Ask to add</button>` : ''}
+                <p class="sm mt16" data-offer-feedback role="status"></p></details>`).join('')}
+            <a class="provider-open mt24" href="${messages}">Offers & replies →</a></div>`;
+    }
+
+    async function loadEventOffers(room, content) {
+        const url = '/api/rooms/' + encodeURIComponent(room.id);
+        async function render(open = Number(location.hash.replace('#offer-', ''))) {
+            const response = await fetch(url + '/offers', { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+            if (!response.ok) throw new Error('Could not load event offers. Please try again.');
+            content.innerHTML = eventOffersView(room, await response.json(), open);
+        }
+
+        await render();
+        content.addEventListener('click', async event => {
+            const link = event.target.closest('a[href^="#offer-"]');
+            if (link) document.getElementById(link.hash.slice(1)).open = true;
+            const button = event.target.closest('[data-offer-action]');
+            if (!button || button.disabled) return;
+            const action = button.dataset.offerAction;
+            const section = button.closest('details');
+            const feedback = section?.querySelector('[data-offer-feedback]') || content.querySelector('[data-offer-error]');
+            button.disabled = true;
+            feedback.textContent = '';
+            try {
+                if (action === 'brief') await gatherPost(url + '/brief');
+                if (action === 'remove' || action === 'add') {
+                    await gatherPost(url + '/offers/' + button.dataset.request + '/change', action === 'add'
+                        ? { addFeatureId: Number(section.querySelector('[data-offer-feature]').value) }
+                        : { removeItemId: Number(button.dataset.item) });
+                    feedback.textContent = 'Change requested. The organizer can send a new version.';
+                } else await render();
+            } catch (error) { feedback.textContent = error.message; }
+            finally { button.disabled = false; }
+        });
+    }
+
 
     function matchingFallback(room, items, message = '') {
         const url = '/pages/preferences/preferences.html?room='+encodeURIComponent(room.id);
@@ -614,5 +671,5 @@
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', connectPublicCards);
     else connectPublicCards();
-    window.GatherProviderUI = { detailsButton, imageAttributes, preferenceTabs, planServices, serviceCards, showDetails, matchingFallback, eventOffersView, canContact, reservationButton, serviceDiscoveryButton, connectPublicCards, refreshRequestStatuses };
+    window.GatherProviderUI = { detailsButton, imageAttributes, preferenceTabs, planServices, serviceCards, showDetails, matchingFallback, eventOffersView, loadEventOffers, canContact, reservationButton, serviceDiscoveryButton, connectPublicCards, refreshRequestStatuses };
 })();

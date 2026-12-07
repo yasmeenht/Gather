@@ -346,6 +346,7 @@ public class VotingService(GatherDbContext db)
     private Task<Access?> AccessAsync(int roomId, int userId, CancellationToken cancellationToken) =>
         db.RoomMembers.AsNoTracking()
             .Where(m => m.RoomId == roomId && m.UserId == userId && m.Status == "joined")
+            .Where(m => m.Room.GatherType != "other")
             .Select(m => new Access(m.Id, m.Role == "manager", m.Room.Stage, m.Room.Moderation))
             .FirstOrDefaultAsync(cancellationToken);
 

@@ -264,6 +264,11 @@ public sealed class RequestService(GatherDbContext db)
                 row.Id, From = row.RequestedByUser.FullName, Room = row.Room.Name,
                 row.GroupSize, row.RequestedDate, row.RequestedTime, row.TotalBudget, row.Note, row.Status,
                 row.SessionId, row.UpdatedAt, row.Intent, row.Room.GatherType, row.Partner.PartnerType,
+                Occasion = row.Room.Occasion == null ? null : row.Room.Occasion.Name,
+                row.OfferTotal, row.OfferIncludes, row.OfferVersion,
+                OfferLines = row.OfferItems.Where(item => item.Version == row.OfferVersion).OrderBy(item => item.Id)
+                    .Select(item => new EventOfferLineDto(item.Id, item.Kind, item.SourceId, item.Label, item.UnitPrice,
+                        item.Unit, item.Quantity, item.Note, item.LineTotal)).ToList(),
                 Place = row.GuidePlace != null ? row.GuidePlace.Place.Name : row.Partner.Name,
                 Area = row.GuidePlace != null ? row.GuidePlace.Place.Area : row.Partner.Area,
                 Held = row.SessionBooking != null && row.SessionBooking.ReleasedAt == null,
@@ -278,9 +283,10 @@ public sealed class RequestService(GatherDbContext db)
             row.RequestedTime?.ToString("HH:mm", CultureInfo.InvariantCulture), row.TotalBudget, "total",
             row.Note, StatusLabel(row.Status), row.SessionId?.ToString(CultureInfo.InvariantCulture),
             row.Held, row.UpdatedAt, row.Replies, row.Messages,
-            row.PartnerType == "events" || row.GatherType == "other" ? null : new HubInquiryPlanDto(row.Intent,
-                row.GatherType switch { "activity" => "Group activity", "tourism" => "Group trip", _ => "Group meal" },
-                row.Place, row.Area, row.TotalBudget / row.GroupSize, row.GroupSize))).ToList();
+            new HubInquiryPlanDto(row.Intent,
+                row.Occasion ?? (row.GatherType switch { "activity" => "Group activity", "tourism" => "Group trip", "other" => "Event", _ => "Group meal" }),
+                row.Place, row.Area, row.TotalBudget / row.GroupSize, row.GroupSize),
+            row.OfferTotal is decimal total ? new EventQuoteDto(total, row.OfferIncludes, row.OfferVersion, row.OfferLines) : null)).ToList();
     }
 
     private static string StatusLabel(string status) => status switch

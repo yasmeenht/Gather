@@ -73,6 +73,16 @@
             text.style.whiteSpace = 'pre-wrap';
             text.textContent = message.text;
             card.append(author,text);
+            if (message.offerLines?.length) {
+                const lines = document.createElement('ul');
+                for (const line of message.offerLines) {
+                    const item = document.createElement('li');
+                    item.textContent = line.label + ' × ' + line.quantity + ' · ' + line.lineTotal + ' JD' +
+                        (line.note ? ' · ' + line.note : '');
+                    lines.append(item);
+                }
+                card.append(lines);
+            }
             panel.append(card);
         }
     }

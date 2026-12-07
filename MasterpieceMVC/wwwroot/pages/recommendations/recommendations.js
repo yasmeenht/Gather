@@ -131,6 +131,7 @@
                   ) || rooms[0];
             await loadNavbar();
             if (!currentRoom) throw Error('Gather not found');
+            if (currentRoom.type === 'other') return await window.GatherProviderUI.loadEventOffers(currentRoom, content);
             if (currentRoom.stage !== 'setup' && currentRoom.stage !== 'prefs') await repository.recommendations(currentRoom);
 
             configurePageHelpers();
@@ -1191,13 +1192,6 @@ labels: [
             return;
         }
         const matching = getRoomRecommendations(currentRoom);
-        if (currentRoom.type === 'other' && currentRoom.eventRequested && pageMode === 'recs') {
-            window.GatherPlanContext.set(currentRoom, matching[0], matching);
-            content.innerHTML = window.GatherProviderUI.eventOffersView(currentRoom, matching);
-            initializePlanningMarkup();
-            updatePlanningControls();
-            return;
-        }
         if (['recs','vote','combine'].includes(pageMode) && !matching.length || pageMode === 'recs' && matching.length < 3) {
             content.innerHTML = window.GatherProviderUI.matchingFallback(currentRoom,matching,currentRoom.recommendationMessage);
             initializePlanningMarkup(); return;

@@ -406,11 +406,12 @@
         c('room_id', 'INT', 'fk'),
         c('user_id', 'INT', 'fk null', { note: 'Null until an invited email registers' }),
         c('email', 'NVARCHAR(254)', 'null', { note: 'Only for invitations by email' }),
-        oneOf('role', ['manager', 'member'], 'member'),
+        oneOf('role', ['manager', 'member', 'guest'], 'member'),
         oneOf('status', ['invited', 'joined', 'declined', 'revoked'], 'invited'),
         c('invited_by', 'INT', 'fk null', { note: 'Null when they opened the join link' }),
         createdAt(),
-        c('joined_at', 'DATETIME2(0)', 'null')
+        c('joined_at', 'DATETIME2(0)', 'null'),
+        c('rsvp', 'NVARCHAR(10)', 'null', { enum: ['going', 'not_going'] })
       ],
       uniques: [['id', 'room_id']],
       filtered: [
@@ -943,6 +944,7 @@
         c('offer_includes', 'NVARCHAR(2000)', 'null'),
         c('offer_date', 'DATE', 'null'),
         c('offered_at', 'DATETIME2(0)', 'null'),
+        c('offer_version', 'INT', 'null'),
         createdAt(),
         c('updated_at', 'DATETIME2(0)', '', { default: NOW })
       ],
@@ -964,10 +966,30 @@
         c('sender_id', 'INT', 'fk'),
         oneOf('side', ['group', 'partner']),
         c('body', 'NVARCHAR(1500)'),
+        c('offer_version', 'INT', 'null', { note: 'Set on an offer card' }),
         c('read_at', 'DATETIME2(0)', 'null'),
         createdAt()
       ],
       indexes: [['request_id', 'created_at']]
+    },
+    {
+      name: 'offer_items', group: 'requests',
+      description: 'Price and label snapshots for each version of an event offer.',
+      columns: [
+        id(),
+        c('request_id', 'INT', 'fk'),
+        c('version', 'INT'),
+        oneOf('kind', ['package', 'feature'], null, '', null, 20),
+        c('source_id', 'INT', '', { polymorphic: true, note: 'Package or feature id, selected by kind' }),
+        c('label', 'NVARCHAR(120)'),
+        c('unit_price', 'DECIMAL(10,2)'),
+        oneOf('unit', ['per_event', 'per_guest'], null, '', null, 20),
+        c('quantity', 'SMALLINT'),
+        c('note', 'NVARCHAR(200)', 'null'),
+        c('line_total', 'DECIMAL(10,2)')
+      ],
+      checks: [{ name: 'values', sql: 'version >= 1 AND unit_price > 0 AND quantity >= 1' }],
+      indexes: [['request_id', 'version']]
     },
     {
       name: 'session_bookings', group: 'requests',
@@ -1213,6 +1235,7 @@
     r('partner_requests', 'session_id', 'activity_sessions', 'zeroMany', 'zeroOne', 'asks for'),
     r('partner_requests', 'guide_place_id', 'guide_places', 'zeroMany', 'zeroOne', 'asks for'),
     r('partner_requests', 'language_id', 'tags', 'zeroMany', 'zeroOne', 'spoken in'),
+    r('offer_items', 'request_id', 'partner_requests', 'zeroMany', 'one', 'quotes'),
     r('request_messages', 'request_id', 'partner_requests', 'zeroMany', 'one', 'about'),
     r('request_messages', 'sender_id', 'users', 'zeroMany', 'one', 'written by'),
     r('session_bookings', 'session_id', 'activity_sessions', 'zeroMany', 'one', 'holds seats on'),
@@ -1243,7 +1266,7 @@
     ['rooms', 'room_members', 'vote_rounds', 'vote_round_options', 'votes'],
     ['recommendations', 'preference_options', 'option_tags', 'tags', 'cities', 'places', 'place_tags', 'gallery_photos'],
     ['partner_applications', 'application_proofs', 'partners', 'partner_subscriptions', 'partner_hours'],
-    ['partner_tags', 'partner_daily_stats', 'partner_requests', 'request_messages', 'session_bookings', 'activity_sessions', 'activities'],
+    ['partner_tags', 'partner_daily_stats', 'partner_requests', 'request_messages', 'offer_items', 'session_bookings', 'activity_sessions', 'activities'],
     ['listings', 'listing_tags', 'menu_categories', 'menu_items', 'group_offers', 'guide_places', 'partner_services', 'event_packages', 'partner_events', 'event_features', 'promotions']
   ];
 
@@ -1306,8 +1329,8 @@
       title: 'Requests and bookings',
       items: [
         { text: 'A room has one live request per partner. Sending twice reopens the same conversation; after a decline the room may ask again.', by: 'Filtered unique', tables: ['partner_requests'] },
-        { text: 'An event brief cannot be confirmed. It must become a reservation first, after the group votes.', by: 'Check', tables: ['partner_requests'] },
-        { text: 'A request holds one offer, updated in place. It has a price above zero, what it includes and a date, or nothing.', by: 'Check', tables: ['partner_requests'] },
+        { text: 'An event brief cannot be confirmed. Accepting an event offer changes the intent to reservation and confirms it together.', by: 'Check', tables: ['partner_requests'] },
+        { text: 'The request stores the latest offer total and date. Offer items snapshot the price and label for each version.', by: 'Check', tables: ['partner_requests'] },
         { text: 'A session can never be overbooked.', by: 'Check', tables: ['activity_sessions'] },
         { text: 'A request holds seats at most once, and a session with bookings cannot be deleted.', by: 'Unique + foreign key', tables: ['session_bookings', 'activity_sessions'] }
       ]

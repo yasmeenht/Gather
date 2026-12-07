@@ -9,7 +9,7 @@ public class RoomMember
     public int? UserId { get; set; }
     /// <summary>Only for invitations by email</summary>
     public string? Email { get; set; }
-    /// <summary>One of: manager, member.</summary>
+    /// <summary>One of: manager, member, guest.</summary>
     public string Role { get; set; } = "member";
     /// <summary>One of: invited, joined, declined, revoked.</summary>
     public string Status { get; set; } = "invited";
@@ -17,6 +17,7 @@ public class RoomMember
     public int? InvitedBy { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? JoinedAt { get; set; }
+    public string? Rsvp { get; set; }
 
     public Room Room { get; set; } = null!;
     public ApplicationUser? User { get; set; }

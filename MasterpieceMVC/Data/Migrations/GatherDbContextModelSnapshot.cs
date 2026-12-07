@@ -1143,6 +1143,79 @@ namespace MasterpieceMVC.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.OfferItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)")
+                        .HasColumnName("label");
+
+                    b.Property<decimal>("LineTotal")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)")
+                        .HasColumnName("line_total");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("note");
+
+                    b.Property<short>("Quantity")
+                        .HasColumnType("smallint")
+                        .HasColumnName("quantity");
+
+                    b.Property<int>("RequestId")
+                        .HasColumnType("int")
+                        .HasColumnName("request_id");
+
+                    b.Property<int>("SourceId")
+                        .HasColumnType("int")
+                        .HasColumnName("source_id");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("unit");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)")
+                        .HasColumnName("unit_price");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequestId", "Version")
+                        .HasDatabaseName("IX_offer_items_request_id_version");
+
+                    b.ToTable("offer_items", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_offer_items_kind", "[kind] IN ('package', 'feature')");
+
+                            t.HasCheckConstraint("CK_offer_items_unit", "[unit] IN ('per_event', 'per_guest')");
+
+                            t.HasCheckConstraint("CK_offer_items_values", "[version] >= 1 AND [unit_price] > 0 AND [quantity] >= 1");
+                        });
+                });
+
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.OptionTag", b =>
                 {
                     b.Property<int>("OptionId")
@@ -1929,6 +2002,10 @@ namespace MasterpieceMVC.Data.Migrations
                     b.Property<decimal?>("OfferTotal")
                         .HasColumnType("decimal(10,2)")
                         .HasColumnName("offer_total");
+
+                    b.Property<int?>("OfferVersion")
+                        .HasColumnType("int")
+                        .HasColumnName("offer_version");
 
                     b.Property<DateTime?>("OfferedAt")
                         .HasColumnType("datetime2(0)")
@@ -3567,6 +3644,10 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("SYSUTCDATETIME()");
 
+                    b.Property<int?>("OfferVersion")
+                        .HasColumnType("int")
+                        .HasColumnName("offer_version");
+
                     b.Property<DateTime?>("ReadAt")
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("read_at");
@@ -3821,6 +3902,11 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnType("int")
                         .HasColumnName("room_id");
 
+                    b.Property<string>("Rsvp")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
+                        .HasColumnName("rsvp");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -3862,7 +3948,9 @@ namespace MasterpieceMVC.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_room_members_joined", "status <> 'joined' OR (joined_at IS NOT NULL AND user_id IS NOT NULL)");
 
-                            t.HasCheckConstraint("CK_room_members_role", "[role] IN ('manager', 'member')");
+                            t.HasCheckConstraint("CK_room_members_role", "[role] IN ('manager', 'member', 'guest')");
+
+                            t.HasCheckConstraint("CK_room_members_rsvp", "[rsvp] IN ('going', 'not_going')");
 
                             t.HasCheckConstraint("CK_room_members_status", "[status] IN ('invited', 'joined', 'declined', 'revoked')");
 
@@ -5183,6 +5271,18 @@ namespace MasterpieceMVC.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.OfferItem", b =>
+                {
+                    b.HasOne("MasterpieceMVC.Models.Entities.PartnerRequest", "Request")
+                        .WithMany("OfferItems")
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_offer_items_request_id");
+
+                    b.Navigation("Request");
+                });
+
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.OptionTag", b =>
                 {
                     b.HasOne("MasterpieceMVC.Models.Entities.PreferenceOption", "Option")
@@ -6112,6 +6212,8 @@ namespace MasterpieceMVC.Data.Migrations
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.PartnerRequest", b =>
                 {
                     b.Navigation("Notifications");
+
+                    b.Navigation("OfferItems");
 
                     b.Navigation("Recommendations");
 

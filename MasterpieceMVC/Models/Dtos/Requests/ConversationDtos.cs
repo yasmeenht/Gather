@@ -4,7 +4,8 @@ public sealed record ConversationThreadDto(int Id, string Name, string Room, int
     string Status, DateOnly Date, string? Time, short Size, decimal Budget, string? Note,
     string Occasion, string Place, bool OfferReady);
 
-public sealed record ConversationMessageDto(int Id, string Side, string Text, DateTime At, DateTime? ReadAt);
+public sealed record ConversationMessageDto(int Id, string Side, string Text, DateTime At, DateTime? ReadAt, int? OfferVersion,
+    IReadOnlyList<EventOfferLineDto>? OfferLines = null);
 
 public sealed record ConversationDto(string Side, IReadOnlyList<ConversationMessageDto> Messages);
 
