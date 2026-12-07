@@ -1,3 +1,4 @@
+@model MasterpieceMVC.Models.ViewModels.Account.LoginViewModel
 @{
     ViewData["Title"] = "Provider sign in | Gather";
     ViewData["PageMotion"] = false;
@@ -5,10 +6,7 @@
 @section Head {
     <link rel="stylesheet" href="~/assets/public/public.css" asp-append-version="true">
     <link rel="stylesheet" href="~/assets/providers.css" asp-append-version="true">
-    <script src="~/assets/providers-data.js" asp-append-version="true" defer></script>
-    <script src="~/assets/providers-store.js" asp-append-version="true" defer></script>
-    <script src="~/pages/partners/provider-login.js" asp-append-version="true" defer></script>
-<script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
+
 }
 
     <main class="provider-login-shell">
@@ -23,14 +21,11 @@
                 <nav class="provider-signin-tabs" aria-label="Account type"><a asp-controller="Account" asp-action="Login">Personal</a><a asp-controller="Partners" asp-action="Login" aria-current="page">For providers</a></nav>
                 <h2 id="providerLoginTitle">Welcome back.</h2>
                 <p>Sign in to your provider workspace.</p>
-                <div class="provider-login-help"><b>Try a connected sample account</b><p>Every account below owns the same listing, photos and menu shown in group plans. These are fictional prototype accounts.</p>
-                    <label>Sample business<select id="sampleProvider" aria-label="Choose a sample provider"></select></label>
-                    <p>Demo password: <b>gatherdemo</b></p>
-                </div>
-                <form id="providerLoginForm">
-                    <label>Email<input id="providerEmail" type="email" autocomplete="username" required></label>
-                    <label>Password<input id="providerPassword" type="password" autocomplete="current-password" required value="gatherdemo"></label>
-                    <p id="providerLoginError" class="provider-login-error" role="alert"></p>
+                <form id="providerLoginForm" method="post" asp-controller="Account" asp-action="Login">
+                    <input type="hidden" name="returnUrl" value="@(ViewData["ReturnUrl"])">
+                    <label>Email<input id="providerEmail" type="email" autocomplete="username" asp-for="Email" required></label>
+                    <label>Password<input id="providerPassword" type="password" autocomplete="current-password" asp-for="Password" required></label>
+                    <p id="providerLoginError" class="provider-login-error" role="alert" asp-validation-summary="All"></p>
                     <button class="btn" type="submit">Open my workspace →</button>
                 </form>
                 <p class="provider-login-help">New to Gather? <a asp-controller="Partners" asp-action="Index">Apply to become a partner →</a></p>

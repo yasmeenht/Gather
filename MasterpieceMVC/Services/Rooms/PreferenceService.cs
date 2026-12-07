@@ -1,5 +1,6 @@
 using System.Text.Json;
 using MasterpieceMVC.Data;
+using MasterpieceMVC.Services.Ai;
 using MasterpieceMVC.Models.Dtos.Rooms;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Models.ViewModels.Rooms;
@@ -11,7 +12,7 @@ namespace MasterpieceMVC.Services.Rooms;
 /// A member's own preferences for a room. The caller passes the signed-in user's id (from the cookie);
 /// only joined members get anything, everyone else gets NotFound.
 /// </summary>
-public class PreferenceService(GatherDbContext db)
+public class PreferenceService(GatherDbContext db, WishReader wishReader)
 {
     private static readonly string[] OpenStages = ["setup", "prefs"];
     private static readonly string[] Regions = ["north", "central", "south"];
@@ -38,7 +39,7 @@ public class PreferenceService(GatherDbContext db)
             .Where(p => p.MemberId == me.MemberId)
             .Select(p => new
             {
-                p.Budget, p.Area, p.MaxDistance, p.Details, p.Limits, p.WantsGuide, p.SubmittedAt, p.Wishes,
+                p.Budget, p.Area, p.MaxDistance, p.Details, p.Limits, p.WantsGuide, p.SubmittedAt, p.Wishes, p.WishFocus,
                 Slots = p.PreferenceSlots.OrderBy(s => s.AvailableOn).Select(s => new { s.AvailableOn, s.FromHour, s.ToHour }).ToList(),
                 Choices = p.PreferenceChoices.OrderBy(c => c.Option.SortOrder).Select(c => new { c.Option.Question, c.Option.Label }).ToList()
             })
@@ -61,7 +62,7 @@ public class PreferenceService(GatherDbContext db)
             Cons: ReadLimits(saved.Limits),
             Guide: saved.WantsGuide,
             Submitted: saved.SubmittedAt is not null,
-            Wish: saved.Wishes);
+            Wish: saved.Wishes, WishFocus: WishLabels.Parse(saved.WishFocus));
 
         return new PreferencesPayloadDto(
             options.GroupBy(o => o.Question)
@@ -156,6 +157,15 @@ public class PreferenceService(GatherDbContext db)
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+
+        if (model.Submit && wishes is not null && preference.WishFocus is null &&
+            await wishReader.ReadAsync(wishes, cancellationToken) is { Count: > 0 } labels)
+        {
+            var json = JsonSerializer.Serialize(labels);
+            await db.Preferences.Where(p => p.Id == preference.Id && p.SubmittedAt != null && p.WishFocus == null &&
+                    EF.Functions.Collate(p.Wishes!, "Latin1_General_100_BIN2") == wishes)
+                .ExecuteUpdateAsync(update => update.SetProperty(p => p.WishFocus, json), cancellationToken);
+        }
         return RoomResult.Ok;
     }
 

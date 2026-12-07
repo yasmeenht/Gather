@@ -26,7 +26,7 @@ public record MyPreferencesDto(
     IReadOnlyList<string> Cons,
     bool Guide,
     bool Submitted,
-    string? Wish);
+    string? Wish, IReadOnlyDictionary<string, string>? WishFocus);
 
 public record PreferenceProgressDto(int Joined, int Submitted);
 

@@ -23,7 +23,7 @@ public record RecommendationItemDto(
     IReadOnlyList<string> Tags,
     decimal? EstimatedSpend,
     int? SessionId,
-    RecommendationSessionDto? Session = null);
+    RecommendationSessionDto? Session = null, string RankedBy = "rules");
 
 public record RecommendationSessionDto(int Id, DateOnly Date, string Time);
 

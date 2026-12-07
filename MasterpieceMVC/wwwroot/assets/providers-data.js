@@ -21,7 +21,6 @@ window.GatherProviderData = {
                 "Gluten-free",
                 "Allergy requests"
             ],
-            "password": "gatherdemo",
             "destination": false,
             "photos": [
                 {
@@ -395,7 +394,6 @@ window.GatherProviderData = {
                 "Gluten-free",
                 "Allergy requests"
             ],
-            "password": "gatherdemo",
             "destination": false,
             "photos": [
                 {
@@ -767,7 +765,6 @@ window.GatherProviderData = {
                 "Vegan",
                 "Allergy requests"
             ],
-            "password": "gatherdemo",
             "destination": false,
             "photos": [
                 {
@@ -1137,7 +1134,6 @@ window.GatherProviderData = {
                 "Views",
                 "Half day"
             ],
-            "password": "gatherdemo",
             "destination": true,
             "photos": [
                 {
@@ -1398,7 +1394,6 @@ window.GatherProviderData = {
                 "Hidden gem",
                 "Guided"
             ],
-            "password": "gatherdemo",
             "destination": true,
             "photos": [
                 {
@@ -1659,7 +1654,6 @@ window.GatherProviderData = {
                 "Quiet",
                 "Short visit"
             ],
-            "password": "gatherdemo",
             "destination": true,
             "photos": [
                 {
@@ -1919,7 +1913,6 @@ window.GatherProviderData = {
                 "Moderate",
                 "Nature"
             ],
-            "password": "gatherdemo",
             "destination": false,
             "photos": [
                 {
@@ -2206,7 +2199,6 @@ window.GatherProviderData = {
                 "Lively",
                 "Beginner friendly"
             ],
-            "password": "gatherdemo",
             "destination": false,
             "photos": [
                 {
@@ -2493,7 +2485,6 @@ window.GatherProviderData = {
                 "Chill",
                 "500+ games"
             ],
-            "password": "gatherdemo",
             "destination": false,
             "photos": [
                 {
@@ -2784,7 +2775,6 @@ window.GatherProviderData = {
                 "Views",
                 "Landmark"
             ],
-            "password": "gatherdemo",
             "destination": true,
             "photos": [
                 {
@@ -3047,7 +3037,6 @@ window.GatherProviderData = {
                 "Gluten-free",
                 "Allergy requests"
             ],
-            "password": "gatherdemo",
             "destination": false,
             "photos": [
                 {
@@ -3416,7 +3405,6 @@ window.GatherProviderData = {
                 "Water",
                 "Family friendly"
             ],
-            "password": "gatherdemo",
             "destination": true,
             "photos": [
                 {
@@ -3673,7 +3661,6 @@ window.GatherProviderData = {
                 "Arabic",
                 "English"
             ],
-            "password": "gatherdemo",
             "destination": false,
             "photos": [
                 {
@@ -3849,7 +3836,6 @@ window.GatherProviderData = {
                 "Arabic",
                 "English"
             ],
-            "password": "gatherdemo",
             "destination": false,
             "photos": [
                 {
@@ -4025,7 +4011,6 @@ window.GatherProviderData = {
                 "Arabic",
                 "English"
             ],
-            "password": "gatherdemo",
             "destination": false,
             "photos": [
                 {
@@ -4202,7 +4187,6 @@ window.GatherProviderData = {
                 "Graduations",
                 "Private gatherings"
             ],
-            "password": "gatherdemo",
             "destination": false,
             "photos": [
                 {
@@ -4388,7 +4372,6 @@ window.GatherProviderData = {
                 "Graduations",
                 "Private gatherings"
             ],
-            "password": "gatherdemo",
             "destination": false,
             "photos": [
                 {
@@ -4574,7 +4557,6 @@ window.GatherProviderData = {
                 "Graduations",
                 "Private gatherings"
             ],
-            "password": "gatherdemo",
             "destination": false,
             "photos": [
                 {
@@ -4763,7 +4745,6 @@ window.GatherProviderData = {
                 "Vegan",
                 "Gluten-free"
             ],
-            "password": "gatherdemo",
             "destination": false,
             "photos": [
                 {
@@ -5134,7 +5115,6 @@ window.GatherProviderData = {
                 "Views",
                 "Half day"
             ],
-            "password": "gatherdemo",
             "destination": true,
             "photos": [
                 {
@@ -5395,7 +5375,6 @@ window.GatherProviderData = {
                 "Views",
                 "Half day"
             ],
-            "password": "gatherdemo",
             "destination": true,
             "photos": [
                 {
@@ -5656,7 +5635,6 @@ window.GatherProviderData = {
                 "Views",
                 "Half day"
             ],
-            "password": "gatherdemo",
             "destination": true,
             "photos": [
                 {
@@ -5917,7 +5895,6 @@ window.GatherProviderData = {
                 "Views",
                 "Half day"
             ],
-            "password": "gatherdemo",
             "destination": true,
             "photos": [
                 {
@@ -6178,7 +6155,6 @@ window.GatherProviderData = {
                 "Views",
                 "Half day"
             ],
-            "password": "gatherdemo",
             "destination": true,
             "photos": [
                 {
@@ -6439,7 +6415,6 @@ window.GatherProviderData = {
                 "Views",
                 "Half day"
             ],
-            "password": "gatherdemo",
             "destination": true,
             "photos": [
                 {
@@ -6700,7 +6675,6 @@ window.GatherProviderData = {
                 "Views",
                 "Half day"
             ],
-            "password": "gatherdemo",
             "destination": true,
             "photos": [
                 {
@@ -6960,7 +6934,6 @@ window.GatherProviderData = {
                 "Lively",
                 "Beginner friendly"
             ],
-            "password": "gatherdemo",
             "destination": false,
             "photos": [
                 {
@@ -7246,7 +7219,6 @@ window.GatherProviderData = {
                 "Lively",
                 "Beginner friendly"
             ],
-            "password": "gatherdemo",
             "destination": false,
             "photos": [
                 {
@@ -7532,7 +7504,6 @@ window.GatherProviderData = {
                 "Lively",
                 "Beginner friendly"
             ],
-            "password": "gatherdemo",
             "destination": false,
             "photos": [
                 {
@@ -7818,7 +7789,6 @@ window.GatherProviderData = {
                 "Lively",
                 "Beginner friendly"
             ],
-            "password": "gatherdemo",
             "destination": false,
             "photos": [
                 {
@@ -8104,7 +8074,6 @@ window.GatherProviderData = {
                 "Lively",
                 "Beginner friendly"
             ],
-            "password": "gatherdemo",
             "destination": false,
             "photos": [
                 {
@@ -8390,7 +8359,6 @@ window.GatherProviderData = {
                 "Lively",
                 "Beginner friendly"
             ],
-            "password": "gatherdemo",
             "destination": false,
             "photos": [
                 {
@@ -8676,7 +8644,6 @@ window.GatherProviderData = {
                 "Lively",
                 "Beginner friendly"
             ],
-            "password": "gatherdemo",
             "destination": false,
             "photos": [
                 {
@@ -8934,7 +8901,6 @@ window.GatherProviderData = {
                 "Lively",
                 "Beginner friendly"
             ],
-            "password": "gatherdemo",
             "destination": false,
             "photos": [
                 {
@@ -9192,7 +9158,6 @@ window.GatherProviderData = {
                 "Lively",
                 "Beginner friendly"
             ],
-            "password": "gatherdemo",
             "destination": false,
             "photos": [
                 {
@@ -9450,7 +9415,6 @@ window.GatherProviderData = {
                 "Lively",
                 "Beginner friendly"
             ],
-            "password": "gatherdemo",
             "destination": false,
             "photos": [
                 {
@@ -9708,7 +9672,6 @@ window.GatherProviderData = {
                 "Lively",
                 "Beginner friendly"
             ],
-            "password": "gatherdemo",
             "destination": false,
             "photos": [
                 {
@@ -9966,7 +9929,6 @@ window.GatherProviderData = {
                 "Lively",
                 "Beginner friendly"
             ],
-            "password": "gatherdemo",
             "destination": false,
             "photos": [
                 {
@@ -10225,7 +10187,6 @@ window.GatherProviderData = {
                 "Views",
                 "Half day"
             ],
-            "password": "gatherdemo",
             "destination": true,
             "photos": [
                 {
@@ -10487,7 +10448,6 @@ window.GatherProviderData = {
                 "Views",
                 "Half day"
             ],
-            "password": "gatherdemo",
             "destination": true,
             "photos": [
                 {

@@ -83,8 +83,10 @@
     // Only the data that must last. Screen details (current tab, open dialog) are not saved.
     function createSnapshot() {
         return { version: SNAPSHOT_VERSION, savedAt: new Date().toISOString(),
-            requests: state.requests, applicationId: state.applicationId, myApplicationIds: state.myApplicationIds,
-            workspaces: state.workspaces, reports: state.reports, promos: state.promos };
+            requests: state.requests.filter(request => /^s\d+$/.test(request.id)),
+            applicationId: null, myApplicationIds: [],
+            workspaces: Object.fromEntries(Object.entries(state.workspaces).filter(([id]) => /^s\d+$/.test(id))),
+            reports: state.reports, promos: state.promos };
     }
 
     // blob: addresses only work until the tab closes, so they are dropped before saving.
@@ -133,12 +135,11 @@
 
     // Replace the saved workspaces too, so removed data cannot linger in another tab.
     function applySnapshot(snapshot) {
-        state.requests = snapshot.requests;
-        state.applicationId = snapshot.applicationId || null;
-        // Older saves have no list: they held one application at most (the old fixed id "app-you").
-        const savedIds = snapshot.myApplicationIds || (snapshot.applicationId ? [snapshot.applicationId] : []);
-        state.myApplicationIds = savedIds.filter(id => snapshot.requests.some(request => request.id === id));
-        state.workspaces = snapshot.workspaces || {};
+        const real = state.requests.filter(request => /^\d+$/.test(request.id));
+        const workspaces = Object.entries(state.workspaces).filter(([id]) => /^\d+$/.test(id));
+        state.requests = [...real, ...snapshot.requests.filter(request => /^s\d+$/.test(request.id))];
+        state.workspaces = { ...Object.fromEntries(Object.entries(snapshot.workspaces || {}).filter(([id]) => /^s\d+$/.test(id))),
+            ...Object.fromEntries(workspaces) };
         for (const request of snapshot.requests) {
             const profile = state.workspaces[request.id]?.profile;
             if (!profile) continue;

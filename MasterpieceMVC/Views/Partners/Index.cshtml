@@ -1470,21 +1470,7 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
     const subscribe = listener => listeners.push(listener);
     function set(changes) { Object.assign(state, changes); listeners.forEach(listener => listener()); }
 
-    // Every application gets its own id, so one browser can hold several businesses.
-    const newApplicationId = () => 'app-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-
-    // Turns the draft form into an application the admin can see.
-    // When a rejected application is being edited (editingId), it keeps its id instead of creating a new one.
-    function submitApplication() {
-        const type = HubData.types[state.typeId], draft = state.draft;
-        const pick = fields => Object.fromEntries(fields.map(field => [field.key, draft[field.key]]));
-        const id = state.editingId || newApplicationId();
-        const application = { id, typeId: type.id, status: 'pending', business: type.id === 'guide' ? draft.owner : draft.business, owner: draft.owner, email: draft.email,
-            phone: draft.phone, whatsapp: draft.whatsapp || '', city: draft.city, area: draft.area || '', streetAddress: draft.streetAddress || '', mapLocation: GatherPartnerLocation.url(draft.mapLocation), mapCoordinates: GatherPartnerLocation.coordinates(draft.mapLocation), details: pick(type.specifics), proof: pick(type.proof), submitted: 'Just now', fresh: true };
-        const rest = state.requests.filter(request => request.id !== application.id);
-        const mine = state.myApplicationIds.includes(id) ? state.myApplicationIds : [...state.myApplicationIds, id];
-        set({ requests: [application, ...rest], applicationId: id, myApplicationIds: mine, editingId: null, view: 'status', enter: true, errors: [] });
-    }
+    function submitApplication() { return window.HubApplications.submit(); }
 
     function decide(id, status, reason = '') {
         const request = state.requests.find(item => item.id === id);
@@ -1846,7 +1832,11 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
 
     document.querySelector('#hub').addEventListener('click', event => {
         const go = event.target.closest('[data-go]'), pickedType = event.target.closest('[data-type]');
-        if (go) HubStore.set({ view: go.dataset.go, enter: true });
+        if ((pickedType || go?.dataset.go === 'choose') && !window.gatherCurrentUser) {
+            location.href = '/pages/login/login.html?returnUrl=' + encodeURIComponent('/pages/partners/partners.html?apply=1');
+            return;
+        }
+        if (go) HubStore.set({ view: go.dataset.go === 'choose' && HubStore.state.applicationId ? 'status' : go.dataset.go, enter: true });
         if (pickedType) HubStore.set({ view: 'apply', typeId: pickedType.dataset.type, step: 0, draft: {}, errors: [], editingId: null, enter: true });
     });
     window.HubLanding = { renderLanding, renderChooser, listingCard };
@@ -1901,7 +1891,7 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
             ${cityField(d, e)}
             ${textField('District or neighbourhood', 'area', d, e, 'e.g. Jabal Amman')}${textField('Street and building number', 'streetAddress', d, e, 'e.g. Rainbow Street, building 13')}${GatherPartnerLocation.field(d, e)}`;
         if (s.step === 2) return `<div class="hand">the fun part</div><h2>What makes you, you?</h2>${type.specifics.map(field => chipGroup(field, d, e)).join('')}`;
-        if (s.step === 3) return `<div class="hand">just between us</div><h2>Quick verification.</h2><p class="h-private">Upload sample documents for verification. They’re stored in this browser preview and appear in admin review.</p>${type.proof.map(field => field.document ? GatherPartnerDocuments.field(field, d[field.key], e) : textField(field.label, field.key, d, e, field.ph)).join('')}`;
+        if (s.step === 3) return `<div class="hand">just between us</div><h2>Quick verification.</h2><p class="h-private">Upload your documents for verification. Only you and Gather administrators can download them.</p>${type.proof.map(field => field.document ? GatherPartnerDocuments.field(field, d[field.key], e) : textField(field.label, field.key, d, e, field.ph)).join('')}`;
         const contact = [['Name', d.owner], ['Email', d.email], ['Phone', d.phone]];
         const address = [d.streetAddress, d.area, d.city].filter(Boolean).join(', ');
         const business = type.id === 'guide' ? [['Base city', d.city], ['WhatsApp', d.whatsapp]] : [['Name', d.business], ['Address', address], ['Google Maps', d.mapLocation ? 'Location added' : '']];
@@ -2006,11 +1996,9 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
     }
 
     document.querySelector('#hub').addEventListener('click', event => {
-        if (event.target.closest('[data-open-ws]')) { // approved restaurants enter their workspace, created from the application
-            const mine = store.myApplication();
-            if (!['approved', 'suspended'].includes(mine?.status)) return;
-            if (!store.state.workspaces[mine.id]) store.state.workspaces[mine.id] = HubWS.createWorkspace(mine);
-            return store.set({ view: 'workspace', wsId: mine.id, wsTab: 'profile', tourEdit: null, enter: true });
+        if (event.target.closest('[data-open-ws]')) {
+            location.href = '/pages/partners/partners.html?workspace=true';
+            return;
         }
         if (!event.target.closest('[data-edit]')) return;
         const request = store.myApplication(); // load the application back into the form
@@ -3107,8 +3095,7 @@ document.addEventListener('click',e=>{const d=e.target.closest('[data-custom-dra
 (() => {
 const S=HubStore,W=HubWS,WS=HubWorkspace;
 const names={restaurant:'Olive & Ember Kitchen',activity:'Strike Bowling Lounge',guide:'Lina’s Local Jordan',events:'Spark Celebrations'};
-function draft(type){const t=HubData.types[type],d={owner:'Lina Haddad',email:'lina@@example.com',phone:'0791234567',whatsapp:type==='guide'?'0791234567':'',business:names[type],city:'Amman',area:'Abdoun',consent:true};t.specifics.forEach(f=>d[f.key]=f.multi?[f.options[0]]:f.options[0]);t.proof.filter(f=>!f.document).forEach(f=>d[f.key]=f.key==='portfolio'?'https://example.com/portfolio':f.key==='authority'?'Sample tourism authority':f.key==='insurance'?'Sample insurance provider':'DEMO-2026-1042');return d}
-const wizard=HubWizard.render;HubWizard.render=s=>{if(!s.draft.__sampleFilled){s.draft={...draft(s.typeId),...s.draft,__sampleFilled:true}}return wizard(s)};
+
 const render=WS.render;
 function fill(ws){const step=ws.setup?.step||0;ws.sampleStages??=[];if(ws.sampleStages.includes(step))return;ws.sampleStages.push(step);const p=ws.profile;
 if(step===0){Object.assign(p,{tagline:ws.type==='restaurant'?'Good food, made for sharing':ws.type==='activity'?'A little friendly competition for your next hangout':ws.type==='guide'?'Local stories for the places in your plan':'Thoughtful celebrations, planned around your group',description:ws.type==='restaurant'?'A welcoming neighbourhood kitchen serving fresh mezze, charcoal grills and generous sharing plates for friends and families.':ws.type==='activity'?'Bring your friends for bowling, friendly competition and relaxed time together. Equipment is included and beginners are welcome.':ws.type==='guide'?'I help small groups explore Jordan’s historical places and local neighbourhoods, adapting the pace and stories to your chosen itinerary.':'We help groups plan birthdays, graduations and private celebrations, coordinating decorations, venues and suppliers around your brief.',landmark:'Near the neighbourhood park'});p.name=p.name||names[ws.type];p.area=p.area||'Abdoun';p.city=p.city||'Amman';p.phone=p.phone||'0791234567';p.email=p.email||'lina@@example.com';}
@@ -3118,9 +3105,9 @@ if(step===3){if(ws.menu&&!ws.menu.items.length){const cat=W.uid('c');ws.menu.cat
 if(ws.activities&&!ws.activities.length)ws.activities=[{id:W.uid('a'),name:'Bowling with friends',category:p.category||'Bowling',desc:'One game of bowling with shoe rental and lane access included.',price:6.5,duration:60,minGroup:2,maxGroup:12,minAge:6,mode:'Ask before visiting',tags:['Indoor','Equipment included','Beginners welcome'],status:'active',art:{kind:'games',palette:'ocean'}}];
 if(['guide','events'].includes(ws.type))ws.service={...ws.service,area:'Amman, Jerash and nearby areas',scope:ws.type==='guide'?'Guiding for your chosen itinerary, historical interpretation and local recommendations. Transport and entry tickets are arranged separately.':'Venue coordination, table decorations and supplier coordination for birthdays, graduations and private gatherings.',pricing:ws.type==='guide'?'From 60 JD per group for a half day; final quote depends on the route.':'Custom quote after reviewing your guest count, venue and decoration brief.',availability:'Weekends and selected weekdays; please ask at least 3 days ahead.',occasions:ws.service?.occasions||[],services:ws.service?.services||[]};}
 }
-WS.render=s=>{if(s.workspace&&!s.workspace.setup.done)fill(s.workspace);return render(s)};
+WS.render=s=>{if(s.workspace && !/^\d+$/.test(s.wsId) && !s.workspace.setup.done)fill(s.workspace);return render(s)};
 const open=HubUI.openForm;let itemNo=1;
-HubUI.openForm=config=>{const values={...(config.values||{})},ws=S.state.workspace;const defaults={name:/menu|dish/i.test(config.title)?'Lemon herb chicken '+itemNo++:/activity/i.test(config.title)?'Bowling with friends':'Lina Haddad',category:ws?.type==='activity'?(ws.profile.category||'Bowling'):'Grills',price:7.5,desc:'Freshly prepared, with all the essentials included.',duration:60,minGroup:2,maxGroup:12,minAge:6,tags:'Indoor, Beginners welcome',note:'We are a group of friends looking for a relaxed afternoon together.',route:'Amman Citadel → Jerash → Ajloun',language:'Arabic',occasion:'Birthday',location:'Amman, Abdoun',date:'2026-11-07',time:'18:00',size:8,seats:2,budget:150,capacity:16,repeat:1,booked:0,reason:'Sample review note for this demo.',value:/language/i.test(config.title)?'Italian':/expertise/i.test(config.title)?'Architecture':'Outdoor seating',itinerary:'Meet the group\nExplore together\nBreak for refreshments',includes:'Equipment and host support',excludes:'Transport',policy:'Please ask at least 48 hours ahead.',venue:'Abdoun, Amman',start:'2026-11-01',end:'2026-12-31'};
+HubUI.openForm=config=>{if(/^\d+$/.test(S.state.wsId))return open(config);const values={...(config.values||{})},ws=S.state.workspace;const defaults={name:/menu|dish/i.test(config.title)?'Lemon herb chicken '+itemNo++:/activity/i.test(config.title)?'Bowling with friends':'Lina Haddad',category:ws?.type==='activity'?(ws.profile.category||'Bowling'):'Grills',price:7.5,desc:'Freshly prepared, with all the essentials included.',duration:60,minGroup:2,maxGroup:12,minAge:6,tags:'Indoor, Beginners welcome',note:'We are a group of friends looking for a relaxed afternoon together.',route:'Amman Citadel → Jerash → Ajloun',language:'Arabic',occasion:'Birthday',location:'Amman, Abdoun',date:'2026-11-07',time:'18:00',size:8,seats:2,budget:150,capacity:16,repeat:1,booked:0,reason:'Sample review note for this demo.',value:/language/i.test(config.title)?'Italian':/expertise/i.test(config.title)?'Architecture':'Outdoor seating',itinerary:'Meet the group\nExplore together\nBreak for refreshments',includes:'Equipment and host support',excludes:'Transport',policy:'Please ask at least 48 hours ahead.',venue:'Abdoun, Amman',start:'2026-11-01',end:'2026-12-31'};
 for(const f of config.fields){if(values[f.key]!==undefined&&values[f.key]!==''&&values[f.key]!==null)continue;if(f.type==='file'||(/guided place|place you guide/i.test(config.title)&&f.key!=='name'&&f.key!=='rateUnit'))continue;if(f.type==='select'){const o=f.options?.[0];values[f.key]=Array.isArray(o)?o[0]:o;continue}if(f.type==='checkbox'){values[f.key]=false;continue}values[f.key]=defaults[f.key]??(f.type==='number'?Math.max(f.min||1,1):f.type==='date'?'2026-11-07':f.type==='time'?'18:00':f.type==='textarea'?'Sample details for reviewing this flow.':'Sample '+f.label.toLowerCase());}
 return open({...config,values})};
 })();
@@ -3150,6 +3137,7 @@ window.HubOrganizerDemo={providers,browser,profile,quote};
 </script>
     <script src="~/assets/partners-store.js" asp-append-version="true"></script>
 <script src="~/assets/provider-hub.js" asp-append-version="true"></script>
+<script src="~/assets/partner-applications.js" asp-append-version="true"></script>
     <script>
 // hub-shell.js
 /* Draws the right screen for the current role and view, plus the floating Demo director. */
@@ -3189,12 +3177,12 @@ window.HubOrganizerDemo={providers,browser,profile,quote};
 
     hub.addEventListener('click', event => {
         const account = event.target.closest('[data-account]');
-        if (account) return HubAccounts.open(account.dataset.account);
+        if (account) return;
         const myApp = event.target.closest('[data-my-app]');
         if (myApp) return store.openApplication(myApp.dataset.myApp);
-        if (event.target.closest('[data-new-application]')) return store.startNewApplication();
+        if (event.target.closest('[data-new-application]')) return store.openApplication(store.state.applicationId);
         const role = event.target.closest('[data-role]');
-        if (!role) return;
+        if (!role || role.dataset.role !== "applicant") return;
         // The applicant view shows the status screen once an application exists.
         const st = store.state, demoWs = st.view === 'workspace' && HubData.accounts.some(([id]) => id === st.wsId);
         let view = st.view;
@@ -3204,9 +3192,10 @@ window.HubOrganizerDemo={providers,browser,profile,quote};
     });
 
     window.HubShell = { toast };
-    if (location.hash === '#admin') store.state.role = 'admin'; // the copied admin sidebar links here
+    if (location.hash === "#admin") location.replace("/pages/admin/partners/partners.html");
     store.subscribe(render);
     render();
+    window.HubApplications.initialize();
 })();
 
 

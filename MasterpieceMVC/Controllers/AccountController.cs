@@ -38,7 +38,7 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
 
         if (!ModelState.IsValid)
         {
-            return View(model);
+            return LoginView(model, returnUrl);
         }
 
         var user = await signIn.UserManager.FindByEmailAsync(model.Email);
@@ -47,7 +47,7 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
         {
             ModelState.AddModelError("", genericError);
             model.Password = "";
-            return View(model);
+            return LoginView(model, returnUrl);
         }
 
         var result = await signIn.PasswordSignInAsync(user.UserName!, model.Password, model.RememberMe, lockoutOnFailure: true);
@@ -74,8 +74,11 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
         }
 
         model.Password = "";
-        return View(model);
+        return LoginView(model, returnUrl);
     }
+
+    private IActionResult LoginView(LoginViewModel model, string? returnUrl) =>
+        returnUrl == PartnersController.WorkspaceUrl ? View("~/Views/Partners/Login.cshtml", model) : View("Login", model);
 
 
 

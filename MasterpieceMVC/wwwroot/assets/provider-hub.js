@@ -1,21 +1,17 @@
 /* Open the signed-in provider's existing workspace, without a demo-account dock. */
 (() => {
     'use strict';
-    const session = GatherProviders.session();
-    if (session && location.hash !== '#admin') {
-        Object.assign(HubStore.state, { role: 'applicant', view: 'workspace', wsId: session.id,
-            wsTab: 'profile', openId: null });
-    }
 
     function accountAction() {
-        const id = HubStore.state.wsId;
+        const id = HubStore.currentRequest()?.partnerId;
         const link = id ? '<a class="partner-signout" href="subscription.html?partner=' + encodeURIComponent(id) + '">Subscription</a>' : '';
-        return '<div class="partner-account-tools">' + link + (GatherProviders.session() ? '<button class="partner-signout" type="button" data-provider-signout>Sign out</button>' : '') + '</div>';
+        return '<div class="partner-account-tools">' + link + (window.gatherCurrentUser ? '<button class="partner-signout" type="button" data-provider-signout>Sign out</button>' : '') + '</div>';
     }
 
     document.addEventListener('click', event => {
         if (!event.target.closest('[data-provider-signout]')) return;
-        GatherProviders.signOut(); location.href = location.pathname.includes('/pages/partners/') ? 'login.html' : 'pages/partners/login.html';
+        window.gatherPost('/account/logout').then(() => { location.href = '/pages/partners/login.html'; })
+            .catch(error => HubShell.toast(error.message));
     });
     document.addEventListener('change', event => {
         if (event.target.matches('[data-menu-category]')) HubStore.set({ menuCat: event.target.value });

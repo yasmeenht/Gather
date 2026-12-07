@@ -186,6 +186,7 @@
         preference.cons = [...(mine.cons || [])];
         preference.guide = mine.guide;
         preference.wish = mine.wish || '';
+        preference.wishFocus = mine.wishFocus;
     }
 
     // The page's values in PreferencesViewModel's shape: days of the room's month → dates, labels → option ids.
@@ -733,7 +734,7 @@
         const row = (key, value, count, iconName) =>
             `<div class="sec2"><span class="cap">${key}</span><div class="v">${value}</div><button class="ed" data-act="pjump" data-n="${count}">Edit</button></div>`;
         return `<div class="cap" style="opacity:.7">Step 6 of 6</div><h1 class="pfq">Looks right?</h1><p class="pfsub">One last look before you send it to the room.</p>
-   <div class="aibox mt24" style="color:var(--ink)"><div class="row sp"><span class="chip sm lil">${icon('spark')}What matters most this time?</span><span class="xs mut">Optional</span></div><textarea id="wishtext" maxlength="300" placeholder="For example: I just want to be outdoors, food doesn't matter much.">${escapeHtml(preference.wish || '')}</textarea><div class="row sp"><span class="xs mut">Gather gives this more weight when it picks the top 3.</span><span class="xs mut" id="wishcount">${(preference.wish || '').length}/300</span></div></div>
+   <div class="aibox mt24" style="color:var(--ink)"><div class="row sp"><span class="chip sm lil">${icon('spark')}What matters most this time?</span><span class="xs mut">Optional</span></div><textarea id="wishtext" maxlength="300" placeholder="For example: I just want to be outdoors, food doesn't matter much.">${escapeHtml(preference.wish || '')}</textarea><div class="row sp"><span class="xs mut">Gather gives this more weight when it picks the top 3.</span><span class="xs mut" id="wishcount">${(preference.wish || '').length}/300</span></div>${preference.wishFocus && Object.keys(preference.wishFocus).length ? `<p class="xs mut mt8" id="wishfocus">We understood: ${escapeHtml(Object.entries(preference.wishFocus).map(([part, label]) => { const name = part === "interests" && currentRoom.type === "restaurant" ? "food" : part; return label === "dont_care" ? name + " does not matter" : name + (label === "high" ? " matters a lot" : " matters a bit more"); }).join(", "))}.</p>` : ""}</div>
    <div class="grid mt32" style="grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:30px;align-items:start"><div class="pcn" style="color:var(--ink)"><span class="stamp" style="position:absolute;right:26px;top:22px;color:var(--cob);font-size:1rem;rotate:6deg">your plan</span><div class="cap mut" style="margin-bottom:6px">Your plan preferences</div>
      ${row('Available', renderAvatar2.join('<br>') || '—', 1)}${row('Budget', 'Up to ' + preference.budget + ' JD', 2)}${row('Interests', mine.join(' · ') || '—', 3)}${row('Area', escapeHtml(preference.area) + ' · within ' + preference.radius + (room2.type === 'tourism' ? ' min' : ' km'), 4)}${row('Other', other.join(' · ') || 'Nothing extra', 5)}</div>
     <div class="col" style="gap:16px"><div class="card ink" style="rotate:-2deg"><span class="cap" style="opacity:.7">What happens next</span><ol class="rail mt16" style="padding:0">${['Your answers join the room', 'Gather combines the group', 'Top 3 places appear', 'Everyone votes'].map((target, index) => `<li class="${index === 0 ? 'now' : ''}"><span class="mk">${index + 1}</span><b style="color:#fff;font-size:14px">${target}</b></li>`).join('')}</ol></div><div class="row g8 sm b" style="color:var(--ink)">${icon('lock')}You can edit until everyone has submitted.</div></div></div>`;
@@ -1382,6 +1383,8 @@
 
         document.addEventListener('input', (event) => {
             if (event.target.id === 'wishtext') {
+                preference.wishFocus = null;
+                document.querySelector('#wishfocus')?.remove();
                 getCurrentPreferences().wish = event.target.value;
                 const count = queryElement('#wishcount');
                 count && (count.textContent = event.target.value.length + '/300');

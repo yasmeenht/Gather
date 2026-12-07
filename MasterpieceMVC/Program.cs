@@ -47,6 +47,8 @@ builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<RoomQueryService>();
 builder.Services.AddScoped<RoomService>();
 builder.Services.AddScoped<PreferenceService>();
+builder.Services.AddScoped<WishReader>();
+builder.Services.AddScoped<PartnerApplicationService>();
 builder.Services.AddScoped<CandidateService>();
 builder.Services.AddScoped<RecommendationService>();
 builder.Services.AddOptions<AiOptions>().BindConfiguration("Ai")

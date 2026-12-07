@@ -10,7 +10,23 @@
     const allowedTabs = ['applications','directory','listings','subscriptions'];
     if (!allowedTabs.includes(partnerTab)) partnerTab = 'applications';
 
+    const applicationsUrl = '/admin/api/partner-applications';
+    let applications = [];
     function partnerState() { return GatherProviders.readSnapshot(); }
+
+    async function fetchApplicationData(url) {
+        const response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        if (!response.ok) throw Error('Could not load the partner application.');
+        return response.json();
+    }
+
+    async function refreshApplications() {
+        applications = (await fetchApplicationData(applicationsUrl)).map(row => ({ ...row, id: String(row.id) }));
+        rerender();
+    }
+    if (document.body.dataset.adminPage === 'partners')
+        document.addEventListener('DOMContentLoaded', () => refreshApplications().catch(error => toast(error.message)));
+
     function savePartners(snapshot) {
         snapshot.savedAt = new Date().toISOString();
         GatherPreviewState.setItem(GatherProviders.STORAGE_KEY, JSON.stringify(snapshot));
@@ -91,7 +107,8 @@
         let rows;
         if (partnerTab === 'listings') rows = partnerListings(snapshot).map(item=>({...item,status:item.item.mod?.status==='hidden'?'Hidden':item.live?'Live':'Not public'}));
         else if (partnerTab === 'subscriptions') rows = subscriptionRows(snapshot);
-        else rows = snapshot.requests.filter(item=>partnerTab!=='directory'||['approved','suspended'].includes(item.status))
+        else rows = (partnerTab === 'applications' ? applications :
+            snapshot.requests.filter(item => ['approved','suspended'].includes(item.status)))
             .map(item=>({...item,business:snapshot.workspaces[item.id]?.profile.name || item.business,type:item.typeId}));
         rows = rows.filter(item=>(!partnerQuery || (item.business+' '+(item.title||'')+' '+(item.email||'')).toLowerCase().includes(partnerQuery.toLowerCase())) &&
             (!partnerStatus || item.status===partnerStatus) && (!partnerType || item.type===partnerType));
@@ -108,7 +125,7 @@
             return `<tr><td><b>${esc(item.title || item.business)}</b><div class="xs mut">${esc(partnerTab==='listings' ? item.business : partnerTab==='subscriptions' ? subscriptionSummary(item) : item.email || item.city)}</div></td><td>${esc(typeNames[item.type] || 'Partner')}</td><td>${statusChip(item.status)}</td><td>${actions}</td></tr>`;
         }).join('') || '<tr><td colspan="4"><div class="admin-empty"><h3>No matching results</h3><p>Try a different status or search.</p><button class="btn s w" data-act="partnerclear">Clear filters</button></div></td></tr>'}</tbody></table></div>`;
         const waiting = subscriptionRows(snapshot).filter(item=>item.status==='pending').length;
-        const metrics = `<div class="grid g4 admin-metrics">${kpi('Applications waiting',summary?.pending || 0,'to review')}${kpi('Approved partners',summary?.approved || 0,'registered partners')}${kpi('Live on Gather',summary?.live || 0,'published by providers')}${kpi('Subscriptions waiting',waiting,'to activate')}</div>`;
+        const metrics = `<div class="grid g4 admin-metrics">${kpi('Applications waiting',applications.filter(row => row.status === 'pending').length,'to review')}${kpi('Approved partners',applications.filter(row => row.status === 'approved').length,'registered partners')}${kpi('Live on Gather',applications.filter(row => row.published).length,'published by providers')}${kpi('Subscriptions waiting',waiting,'to activate')}</div>`;
         return admShell('partners','Partners','Applications, public listings and subscriptions in one workspace.', metrics +
             `<a class="admin-partner-return" href="../../partners/partners.html">← Partner application and setup</a><div class="admin-tabs" aria-label="Partner sections">${tabs.map(([key,label])=>`<button data-act="partnertab" data-tab="${key}" aria-pressed="${partnerTab===key}">${label}</button>`).join('')}</div>` + tools + table +
             `<div class="row sp mt16"><span class="sm mut">${total} results · page ${partnerPage} of ${pages}</span><div class="row g8"><button class="btn s w" data-act="partnerpage" data-dir="-1" ${partnerPage===1?'disabled':''}>Previous</button><button class="btn s w" data-act="partnerpage" data-dir="1" ${partnerPage===pages?'disabled':''}>Next</button></div></div>`);
@@ -126,8 +143,14 @@
         if(event.target.dataset.partnerFilter==='status')partnerStatus=event.target.value;else partnerType=event.target.value;
         partnerPage=1;rerender();
     });
-    function partnerDetails(id) {
-        const snapshot=partnerState(),request=snapshot.requests.find(item=>item.id===id);
+    async function partnerDetails(id) {
+        const snapshot=partnerState();
+        const real = /^\d+$/.test(id);
+        let request;
+        try {
+            request = real ? await fetchApplicationData(applicationsUrl + '/' + id) :
+                snapshot.requests.find(item => item.id === id);
+        } catch (error) { toast(error.message); return; }
         if(!request)return toast('This partner no longer exists.');
         const workspace=snapshot.workspaces[id];
         const detailRows = Object.entries(request.details || {}).map(([key,value])=>`<div><dt>${esc(key)}</dt><dd>${esc([].concat(value).join(', '))}</dd></div>`).join('');
@@ -135,7 +158,7 @@
         const address = [request.streetAddress, request.area, request.city].filter(Boolean).join(', ');
         const proofRows = Object.entries(request.proof || {}).map(([key,value])=>`<div><dt>${esc(key)}</dt><dd>${window.GatherPartnerDocuments?.review(value) ?? esc(value)}</dd></div>`).join('');
         const action = (label,status,reason=false)=>button(label,'partnerdecision',id,`data-status="${status}" ${reason?'data-reason="true"':''}`);
-        const actions = request.status==='pending'?action('Approve','approved')+action('Reject','rejected',true):
+        const actions = request.status==='pending'?action('Approve','approved')+action('Reject','rejected',true): real ? '' :
             request.status==='approved'?action('Suspend','suspended',true):request.status==='suspended'?action('Reinstate','approved'):action('Reopen application','pending');
         modal(`<div class="admin-partner-review"><div class="row sp g16"><div><span class="admin-eyebrow">${esc(typeNames[request.typeId])}</span><h2>${esc(workspace?.profile.name || request.business)}</h2></div><button class="chip" data-act="close" aria-label="Close partner review">${icon('x')}</button></div><div class="row g8 mt16">${statusChip(request.status)}${workspace?.published?statusChip('Published'):''}</div>
             <dl class="admin-detail-list"><div><dt>Owner</dt><dd>${esc(request.owner)}</dd></div><div><dt>Email</dt><dd>${esc(request.email)}</dd></div><div><dt>Phone</dt><dd>${esc(request.phone)}</dd></div><div><dt>Location</dt><dd>${esc(address)}${mapLink ? ' · <a href="' + esc(mapLink) + '" target="_blank" rel="noopener">Open Google Maps</a>' : ''}</dd></div>${detailRows}</dl>
@@ -144,12 +167,25 @@
     }
     ACT.adminpartner = element => partnerDetails(element.dataset.id);
     function reasonForm(title, message, onSave) {
-        modal(`<div class="row sp"><h3>${esc(title)}</h3><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div><p class="sm mut mt16">${esc(message)}</p><form data-form="adminreason" class="mt24"><label class="field"><span>Reason / message</span><textarea class="in" name="reason" rows="3" maxlength="1500" required></textarea></label><div class="row g8 mt24"><button class="btn blk" type="submit">Save decision</button><button class="btn w" type="button" data-act="close">Cancel</button></div></form>`);
+        modal(`<div class="row sp"><h3>${esc(title)}</h3><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div><p class="sm mut mt16">${esc(message)}</p><form data-form="adminreason" class="mt24"><label class="field"><span>Reason / message</span><textarea class="in" name="reason" rows="3" minlength="3" maxlength="300" required></textarea></label><div class="row g8 mt24"><button class="btn blk" type="submit">Save decision</button><button class="btn w" type="button" data-act="close">Cancel</button></div></form>`);
         S.adminReasonAction=onSave;
     }
     FORM.adminreason = form => {const reason=new FormData(form).get('reason').trim();if(!reason)return;const action=S.adminReasonAction;S.adminReasonAction=null;closeModal();action?.(reason);};
     ACT.partnerdecision = element => {
         const id=element.dataset.id,status=element.dataset.status;
+        if (/^\d+$/.test(id)) {
+            const decide = async reason => {
+                try {
+                    await window.gatherPost(applicationsUrl + '/' + id + '/' + (status === 'approved' ? 'approve' : 'reject'), { reason });
+                    closeModal();
+                    await refreshApplications();
+                    toast(status === 'approved' ? 'Partner approved' : 'Application rejected');
+                } catch (error) { toast(error.message); }
+            };
+            if (status === 'rejected')
+                return reasonForm('Reject application','The partner will see this reason. Use 3 to 300 characters.',decide);
+            return confirmAdmin('Approve partner','Approve this application and open the owner workspace?',() => decide(''));
+        }
         const apply = reason => {
             const snapshot=partnerState(),request=snapshot.requests.find(item=>item.id===id);
             if(!request)return;

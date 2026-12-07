@@ -191,7 +191,7 @@ public class RecommendationService(
             .Select(r => new
             {
                 r.Id, r.Rank, r.PartnerId, r.PlaceId, r.SessionId, r.Title, r.Area,
-                r.MatchScore, r.EstimatedSpend, r.Reasons, r.Scores,
+                r.MatchScore, r.EstimatedSpend, r.Reasons, r.Scores, r.RankedBy,
                 PartnerCategory = r.Partner != null ? r.Partner.Category : null,
                 PartnerType = r.Partner != null ? r.Partner.PartnerType : null,
                 PlaceCategory = r.Place != null ? r.Place.Category : null,
@@ -252,7 +252,7 @@ public class RecommendationService(
                 r.SessionId,
                 r.SessionId is int sessionId && r.SessionDate is DateOnly sessionDate && r.StartTime is TimeOnly sessionTime
                     ? new RecommendationSessionDto(sessionId, sessionDate, sessionTime.ToString("HH:mm", CultureInfo.InvariantCulture))
-                    : null);
+                    : null, r.RankedBy);
         }).ToList();
 
         string? message = null;

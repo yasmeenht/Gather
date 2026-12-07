@@ -486,3 +486,5 @@ MasterpieceMVC/App_Data/mail/
 
 # Local test account passwords
 docs/test-accounts.md
+
+MasterpieceMVC/App_Data/applications/
