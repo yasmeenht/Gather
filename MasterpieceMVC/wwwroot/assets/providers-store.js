@@ -303,12 +303,6 @@
     }
 
     /* ---------- DEMO SIGN-IN ---------- */
-    function signIn(email, password) {
-        const provider = samples.find(provider => !provider.destination && getProvider(provider.id)?.email.toLowerCase() === email.trim().toLowerCase());
-        if (!provider || password !== provider.password) return false;
-        window.GatherPreviewState.setItem(SESSION_KEY, provider.id);
-        return true;
-    }
 
     function session() {
         try {
@@ -404,7 +398,7 @@
     // Pages await this before their first render.
     const ready = fromServer ? loadFromServer() : Promise.resolve();
     window.GatherProviders = { STORAGE_KEY, ready, samples, readSnapshot, getProvider, findProvider,
-        isPublic, available, guidePlaces, guideRate, guideCovers, activityCategories, activityGroup, listingFacts, offerDate, offerStatus, groupOffers, signIn, signOut, session,
+        isPublic, available, guidePlaces, guideRate, guideCovers, activityCategories, activityGroup, listingFacts, offerDate, offerStatus, groupOffers, signOut, session,
         sendRequest, sendEventBrief, eventOffers, photoURL, hasSubscription,
         subscriptions: {plans: subscriptionPlans, state: subscriptionState, request: requestSubscription, decide: decideSubscription} };
 })();
