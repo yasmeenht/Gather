@@ -59,6 +59,20 @@
         }
     }
 
+    async function loadRequests(ws) {
+        try {
+            ws.inquiries = await get(workspaceUrl(ws.partnerId) + '/requests');
+            ws.counts.requests = ws.inquiries.length;
+            if (HubStore.state.workspace === ws && HubStore.state.wsTab === 'inquiries') HubWorkspace.refresh();
+        } catch (error) {
+            HubShell.toast(error.message);
+        }
+    }
+
+    function requestAction(ws, id, action, message) {
+        return change(ws, 'requests/' + id + '/' + action, {}, message);
+    }
+
     function profile(ws) {
         const p = ws.profile;
         return change(ws, 'profile', {
@@ -167,5 +181,5 @@
     }
 
     document.addEventListener('change', currentChange);
-    window.HubApi = { load, loadMenu, change, profile, capacity, hours, tags, settings, photo, activity, session, offer, guideService, menuItem, saveSetup };
+    window.HubApi = { load, loadMenu, loadRequests, requestAction, change, profile, capacity, hours, tags, settings, photo, activity, session, offer, guideService, menuItem, saveSetup };
 })();

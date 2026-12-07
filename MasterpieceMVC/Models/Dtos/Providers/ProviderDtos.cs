@@ -52,7 +52,10 @@ public record ProviderProfileDto(
     int? MinGroup,
     int? MaxGroup,
     IReadOnlyList<ProviderHourDto> Hours,
-    ProviderCapacityDto? Capacity);
+    ProviderCapacityDto? Capacity)
+{
+    public IReadOnlyDictionary<string, int>? LanguageIds { get; init; }
+}
 
 /// <summary>Day is "Sun" … "Sat"; times are "HH:mm".</summary>
 public record ProviderHourDto(string Day, string? Open, string? Close, bool Closed);
@@ -90,4 +93,7 @@ public record ProviderServiceDto(
     IReadOnlyList<string> Occasions,
     IReadOnlyList<string> Services,
     bool Active,
-    IReadOnlyList<object> Places);
+    IReadOnlyList<ProviderGuidePlaceDto> Places);
+
+public record ProviderGuidePlaceDto(int Id, string Name, decimal Price, string RateUnit, decimal? Duration,
+    string? Notes, string? Offer);

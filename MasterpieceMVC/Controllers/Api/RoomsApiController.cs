@@ -1,7 +1,9 @@
 using MasterpieceMVC.Models.Dtos.Rooms;
+using MasterpieceMVC.Models.ViewModels.Requests;
 using MasterpieceMVC.Models.ViewModels.Rooms;
 using MasterpieceMVC.Services.Accounts;
 using MasterpieceMVC.Services.Matching;
+using MasterpieceMVC.Services.Requests;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -14,7 +16,7 @@ namespace MasterpieceMVC.Controllers.Api;
 [Route("api/rooms")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class RoomsApiController(RoomQueryService rooms, RoomService roomService, PreferenceService preferences,
-    RecommendationService recommendations, VotingService voting, FinalPlanService finalPlans) : ControllerBase
+    RecommendationService recommendations, VotingService voting, FinalPlanService finalPlans, RequestService requests) : ControllerBase
 {
     /// <summary>The signed-in user's rooms (joined or invited), people and latest notifications.</summary>
     [HttpGet]
@@ -137,6 +139,14 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService,
     [HttpPost("{id:int}/voting/reset")]
     public async Task<IActionResult> ResetVoting(int id, CancellationToken cancellationToken) =>
         Answer(await voting.ResetAsync(id, User.UserId(), cancellationToken));
+
+    [HttpGet("{roomId:int}/requests")]
+    public async Task<IActionResult> Reservations(int roomId, CancellationToken token) =>
+        await requests.ForRoomAsync(roomId, User.UserId(), token) is { } result ? Ok(result) : NotFoundProblem();
+
+    [HttpPost("{roomId:int}/requests")]
+    public async Task<IActionResult> Reserve(int roomId, ReservationInput input, CancellationToken token) =>
+        Answer(await requests.CreateAsync(roomId, User.UserId(), input, token));
 
     [HttpPost("{id:int}/final/lock")]
     public async Task<IActionResult> LockPlan(int id, LockPlanRequest request, CancellationToken cancellationToken) =>

@@ -11,9 +11,10 @@ public static class PartnerVisibility
 {
     private static readonly TimeZoneInfo Amman = TimeZoneInfo.FindSystemTimeZoneById("Asia/Amman");
 
+    public static DateTime AmmanNow() => TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Amman);
+
     /// <summary>Today's date in Amman (subscriptions start and end on Amman dates).</summary>
-    public static DateOnly AmmanToday() =>
-        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Amman));
+    public static DateOnly AmmanToday() => DateOnly.FromDateTime(AmmanNow());
 
     /// <summary>
     /// Approved application, active and published partner, and an active subscription covering today.

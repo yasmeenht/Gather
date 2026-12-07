@@ -8,6 +8,9 @@
     let previousOverflow = null;
     let guidePlaceFilter = '';
     let guideLanguageFilter = '';
+    let reservationStatuses = new Map();
+    let reservationRoomId;
+    let statusFetch = 0;
 
     /* ---------- CARD ACTIONS ---------- */
     function detailsButton(item) {
@@ -92,11 +95,15 @@
             !canContact(provider)
         )
             return '';
-        const request = provider.workspace.inquiries?.find(entry => entry.roomId === room?.id);
-        if (request && request.status !== 'Declined' && request.plan?.intent !== 'brief') {
-            return `<div class="provider-reservation-state" data-provider-status-id="${escape(provider.id)}" data-provider-status-room="${escape(room?.id || '')}" role="status">${requestStatus(provider.id, room?.id)}</div>`;
+        const request = requestFor(provider, room.id);
+        const status = requestStatus(provider.id, room.id);
+        const statusMarkup = `<div class="provider-reservation-state" data-provider-status-id="${escape(provider.id)}" data-provider-status-room="${escape(room.id)}" role="status"${status ? '' : ' hidden'}>${status}</div>`;
+        const reserveButton = hidden => `<button class="btn" type="button" data-provider-request="${escape(provider.id)}" data-provider-room="${escape(room.id)}"${hidden ? ' hidden' : ''}>Reserve →</button>`;
+        if (provider.type === 'events') {
+            return request && request.status !== 'Declined' && request.plan?.intent !== 'brief'
+                ? statusMarkup : reserveButton(false);
         }
-        return `<button class="btn" type="button" data-provider-request="${escape(provider.id)}" data-provider-room="${escape(room?.id || '')}">Reserve →</button>`;
+        return (isManager(room) ? reserveButton(hasLiveRequest(provider, room.id)) : '') + statusMarkup;
     }
 
     function sessionsMarkup(provider) {
@@ -239,22 +246,72 @@
             ${type === 'guide' ? '' : `<div class="provider-price">${escape(provider.workspace.service?.pricing)}</div>`}
             <span class="provider-availability"><i></i>Accepting group requests</span>
             <button class="provider-open" type="button" data-provider-open="${escape(provider.id)}" data-provider-room="${escape(roomId || '')}" data-provider-place="${escape(place)}">Meet your ${type === 'guide' ? 'guide' : 'planner'} ↗</button>
-            ${canContact(provider) && !provider.workspace.inquiries?.some(entry => entry.roomId === roomId && entry.status !== 'Declined') ? `<button type="button" class="btn s" data-provider-request="${escape(provider.id)}" data-provider-room="${escape(roomId || '')}" data-provider-place="${escape(place)}">${type === 'guide' ? 'Share our trip' : 'Share our occasion'} →</button>` : ''}
+            ${canContact(provider) && (type === 'events' ? !hasLiveRequest(provider, roomId) : isManager(room)) ? `<button type="button" class="btn s" data-provider-request="${escape(provider.id)}" data-provider-room="${escape(roomId || '')}" data-provider-place="${escape(place)}"${hasLiveRequest(provider, roomId) ? ' hidden' : ''}>${type === 'guide' ? 'Share our trip' : 'Share our occasion'} →</button>` : ''}
             <div class="provider-request-status" data-provider-status-id="${escape(provider.id)}" data-provider-status-room="${escape(roomId || '')}" role="status">${requestStatus(provider.id, roomId)}</div></div></article>`).join('') || '<p>No guides list this place and language yet. Try another language or continue without a guide.</p>'}</div></div>`;
     }
 
-    function requestStatus(id, roomId) {
-        if (!roomId) return '';
-        const provider = providers.getProvider(id);
-        const request = provider?.workspace.inquiries.find(request => request.roomId === roomId);
-        if (!request) return '';
-        const reply = request.replies?.at(-1);
-        return `<p class="reservation-status-title"><b>${request.plan?.intent === 'brief' ? (request.quote ? 'Offer received · ' + request.quote.total + ' JD total' : 'Event request sent · Awaiting offer') : request.status === 'Confirmed' ? (provider.type === 'guide' ? '✓ Guide confirmed' : provider.type === 'events' ? '✓ Event reserved' : '✓ Reserved · ' + request.size + ' seats confirmed') : request.status === 'Declined' ? 'Request declined' : 'Request sent · ' + (request.status === 'New' ? 'Awaiting reply' : escape(request.status))}</b></p>${reply ? `<p>Provider reply: ${escape(reply)}</p>` : (request.status === 'Confirmed' ? '<p>Your reservation is confirmed with the provider.</p>' : '<p>Waiting for provider confirmation.</p>')}`;
+    function isManager(room) {
+        return room?.members?.some(member => member.id === 'me' && member.host && member.joined);
     }
 
-    function refreshRequestStatuses() {
+    function roomRequestsUrl(roomId) {
+        return '/api/rooms/' + encodeURIComponent(roomId) + '/requests';
+    }
+
+    function requestFor(provider, roomId) {
+        if (!provider || !roomId) return;
+        if (provider.type === 'events') return provider.workspace.inquiries?.find(request => request.roomId === roomId);
+        if (String(roomId) === reservationRoomId) return reservationStatuses.get(provider.id);
+    }
+
+    function statusCode(request) {
+        return request?.status.toLowerCase().replace(' ', '_');
+    }
+
+    function hasLiveRequest(provider, roomId) {
+        const status = statusCode(requestFor(provider, roomId));
+        return Boolean(status && status !== 'declined');
+    }
+
+    function requestStatus(id, roomId) {
+        const provider = providers.getProvider(id);
+        const request = requestFor(provider, roomId);
+        if (!request) return '';
+        const status = statusCode(request);
+        const reply = request.latestReply ?? request.replies?.at(-1);
+        return `<p class="reservation-status-title"><b>${request.plan?.intent === 'brief' ? (request.quote ? 'Offer received · ' + request.quote.total + ' JD total' : 'Event request sent · Awaiting offer') : status === 'confirmed' ? (provider.type === 'guide' ? '✓ Guide confirmed' : provider.type === 'events' ? '✓ Event reserved' : '✓ Reserved · ' + request.size + ' seats confirmed') : status === 'declined' ? 'Request declined' : 'Request sent · ' + (status === 'new' ? 'Awaiting reply' : 'In progress')}</b></p>${reply ? `<p>Provider reply: ${escape(reply)}</p>` : (status === 'confirmed' ? '<p>Your reservation is confirmed with the provider.</p>' : '<p>Waiting for provider confirmation.</p>')}`;
+    }
+
+    async function refreshRequestStatuses(room = window.GatherPlanContext?.get()) {
+        const roomId = String(room?.id ?? '');
+        if (room?.stage === 'final' && room.type !== 'other' && /^\d+$/.test(roomId)) {
+            const fetchId = ++statusFetch;
+            try {
+                const response = await fetch(roomRequestsUrl(roomId), {
+                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                if (!response.ok) return;
+                const requests = await response.json();
+                if (fetchId !== statusFetch) return;
+                reservationRoomId = roomId;
+                reservationStatuses = new Map();
+                // The API returns newest first; choose the current row after a decline and resend.
+                for (const request of requests) {
+                    if (!reservationStatuses.has(request.partnerId)) reservationStatuses.set(request.partnerId, request);
+                }
+            } catch (error) {
+                console.error('Could not refresh reservations.', error);
+                return;
+            }
+        }
+
         for (const button of document.querySelectorAll('[data-provider-request]')) {
-            const request = providers.getProvider(button.dataset.providerRequest)?.workspace.inquiries?.find(entry => entry.roomId === button.dataset.providerRoom);
+            const provider = providers.getProvider(button.dataset.providerRequest);
+            const request = requestFor(provider, button.dataset.providerRoom);
+            if (provider?.type !== 'events') {
+                button.hidden = hasLiveRequest(provider, button.dataset.providerRoom);
+                continue;
+            }
             if (request && request.status !== 'Declined') {
                 const existingStatus = [...button.parentElement.querySelectorAll('[data-provider-status-id]')].find(status =>
                     status.dataset.providerStatusId === button.dataset.providerRequest && status.dataset.providerStatusRoom === button.dataset.providerRoom);
@@ -269,6 +326,7 @@
         }
         for (const status of document.querySelectorAll('[data-provider-status-id]')) {
             status.innerHTML = requestStatus(status.dataset.providerStatusId, status.dataset.providerStatusRoom);
+            if (providers.getProvider(status.dataset.providerStatusId)?.type !== 'events') status.hidden = !status.innerHTML;
         }
     }
 
@@ -299,11 +357,13 @@
         const provider = providers.getProvider(id);
         if (!providers.isPublic(provider) || !canContact(provider)) return;
         const room = window.GatherPlanContext.get();
+        if (provider.type !== 'events' && !isManager(room)) return;
         const session = room.recommendations?.[room.winner]?.session || null;
         const selectedPlace = provider.type === 'guide' ? button?.dataset.providerPlace || destinationName || '' : '';
         requestPlan = window.GatherPlanContext?.snapshot(provider, session, selectedPlace);
         if (requestPlan && provider.type === 'guide') {
             requestPlan.language = guideLanguageFilter;
+            requestPlan.languageId = provider.workspace.profile.languageIds?.[guideLanguageFilter] ?? null;
             const place = String(requestPlan.place || '').trim().toLocaleLowerCase();
             requestPlan.guidedPlace = providers.guidePlaces(provider).find(entry => entry.name.trim().toLocaleLowerCase() === place);
         }
@@ -328,7 +388,7 @@
                 ${plan.guidedPlace ? `<p class="provider-request-note">${escape(providers.guideRate(plan.guidedPlace))}${plan.guidedPlace.offer ? ' · ' + escape(plan.guidedPlace.offer) : ''}</p>` : ''}` : `<input type="hidden" name="date" value="${escape(plan.date)}">`}
             <input type="hidden" name="size" value="${plan.size}"><input type="hidden" name="budget" value="${plan.budget}">
             <div class="provider-request-fields"><label class="provider-wide-field">Anything the provider should know? <small>Optional</small><textarea name="note" rows="3" maxlength="2000" placeholder="Accessibility, setup, arrival details…"></textarea></label></div>
-            <p class="provider-request-note">${escape(plan.contactName)} is sending this plan to the provider’s prototype inbox. They will confirm availability and a quote. A request is not a confirmed booking; no payment is taken.</p>
+            <p class="provider-request-note">${escape(plan.contactName)} is sending this plan to the provider’s ${provider.type === 'events' ? 'prototype ' : ''}inbox. They will confirm availability and a quote. A request is not a confirmed booking; no payment is taken.</p>
             <p data-provider-request-error role="alert"></p><button class="btn" type="submit">${provider.type === 'guide' ? 'Send guide request' : 'Reserve'} →</button></form>`}`;
         openDialog(dialog);
     }
@@ -413,22 +473,44 @@
     });
     document.addEventListener('input', event => { if (event.target.matches('[data-provider-menu-search]')) renderMenu(); });
     document.addEventListener('change', event => { if (event.target.matches('[data-provider-menu-category]')) renderMenu(); });
-    document.addEventListener('submit', event => {
+    document.addEventListener('submit', async event => {
         const form = event.target.closest('[data-provider-request-form]');
         if (!form) return;
         event.preventDefault();
-        if (!form.reportValidity()) return;
+        const submit = form.querySelector('[type="submit"]');
+        if (!submit || submit.disabled || !form.reportValidity()) return;
+        const errorField = form.querySelector('[data-provider-request-error]');
+        const provider = providers.getProvider(form.dataset.providerRequestForm);
+        const roomId = currentRoomId;
+        const values = Object.fromEntries(new FormData(form));
+        const plan = values.time ? {...requestPlan, date: values.date, time: values.time} : requestPlan;
+        submit.disabled = true;
+        errorField.textContent = '';
         try {
-            const values = Object.fromEntries(new FormData(form));
-            const plan = values.time ? {...requestPlan, date: values.date, time: values.time} : requestPlan;
-            const request = providers.sendRequest(form.dataset.providerRequestForm, values, currentRoomId, plan);
-            refreshRequestStatuses();
-            document.dispatchEvent(new CustomEvent('gather:request-sent', {detail:request}));
-            form.innerHTML = `<div class="provider-request-success" role="status"><span>✓</span><h3>Reservation sent</h3><p>Your plan is in ${escape(providers.getProvider(form.dataset.providerRequestForm).name)}’s inbox.</p><p><a class="btn w" href="/pages/messages/messages.html?room=${encodeURIComponent(currentRoomId)}">Open plan conversation →</a></p><button class="btn" type="button" data-provider-close>Done</button></div>`;
+            if (provider.type === 'events') {
+                const request = providers.sendRequest(provider.id, values, roomId, plan);
+                document.dispatchEvent(new CustomEvent('gather:request-sent', {detail:request}));
+            } else {
+                await gatherPost(roomRequestsUrl(roomId), {
+                    partnerId: Number(provider.id.replace(/^partner-/, '')),
+                    date: plan.date, time: plan.time?.length === 5 ? plan.time + ':00' : plan.time,
+                    groupSize: Number(values.size), note: values.note,
+                    sessionId: plan.sessionId ? Number(String(plan.sessionId).replace(/^session-/, '')) : null,
+                    guidePlaceId: plan.guidedPlace?.id ?? null, languageId: plan.languageId ?? null
+                });
+            }
+            await refreshRequestStatuses();
+            if (!form.isConnected) return;
+            form.innerHTML = `<div class="provider-request-success" role="status"><span>✓</span><h3>Reservation sent</h3><p>Your plan is in ${escape(provider.name)}’s inbox.</p><p><a class="btn w" href="/pages/messages/messages.html?room=${encodeURIComponent(roomId)}">Open plan conversation →</a></p><button class="btn" type="button" data-provider-close>Done</button></div>`;
             form.querySelector('button').focus();
-        } catch (error) { form.querySelector('[data-provider-request-error]').textContent = error.message; }
+        } catch (error) {
+            errorField.textContent = error.message;
+        } finally {
+            submit.disabled = false;
+        }
     });
-    window.addEventListener('gather:providers-changed', refreshRequestStatuses);
+    window.addEventListener('gather:providers-changed', () => refreshRequestStatuses());
+    window.addEventListener('focus', () => refreshRequestStatuses());
     window.addEventListener('storage', event => {
         if (event.key === providers.STORAGE_KEY) { closeDialog(); refreshRequestStatuses(); connectPublicCards(); }
     });
@@ -473,5 +555,5 @@
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', connectPublicCards);
     else connectPublicCards();
-    window.GatherProviderUI = { detailsButton, imageAttributes, preferenceTabs, planServices, serviceCards, showDetails, matchingFallback, eventOffersView, canContact, reservationButton, serviceDiscoveryButton, connectPublicCards };
+    window.GatherProviderUI = { detailsButton, imageAttributes, preferenceTabs, planServices, serviceCards, showDetails, matchingFallback, eventOffersView, canContact, reservationButton, serviceDiscoveryButton, connectPublicCards, refreshRequestStatuses };
 })();

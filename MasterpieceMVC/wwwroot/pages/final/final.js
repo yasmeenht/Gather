@@ -1034,6 +1034,7 @@ labels: [
         initializePlanningMarkup();
         updatePlanningControls();
         initializeCombinationProgress();
+        window.GatherProviderUI.refreshRequestStatuses(currentRoom);
     }
 
     function initializePlanningMarkup() {

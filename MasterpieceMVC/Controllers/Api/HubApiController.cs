@@ -2,6 +2,7 @@ using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Models.ViewModels.Partners;
 using MasterpieceMVC.Services.Accounts;
 using MasterpieceMVC.Services.Partners;
+using MasterpieceMVC.Services.Requests;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,7 +13,8 @@ namespace MasterpieceMVC.Controllers.Api;
 [ApiController]
 [Route("api/hub/{partnerId:int}")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class HubApiController(HubService hub, ListingService listings, EventProfileService events) : ControllerBase
+public sealed class HubApiController(HubService hub, ListingService listings, EventProfileService events,
+    RequestService requests) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> Workspace(int partnerId, CancellationToken token)
@@ -20,6 +22,29 @@ public sealed class HubApiController(HubService hub, ListingService listings, Ev
         var partner = await hub.FindOwnedAsync(partnerId, User.UserId(), token);
         return partner is null ? NotFound() : Ok(await hub.WorkspaceAsync(partner, token));
     }
+
+    [HttpGet("requests")]
+    public async Task<IActionResult> Reservations(int partnerId, CancellationToken token) =>
+        await requests.ForOwnerAsync(partnerId, User.UserId(), token) is { } result ? Ok(result) : NotFound();
+
+    [HttpPost("requests/{id:int}/start")]
+    public Task<IActionResult> StartReservation(int partnerId, int id, CancellationToken token) =>
+        MoveReservation(partnerId, id, ReservationAction.Start, token);
+
+    [HttpPost("requests/{id:int}/confirm")]
+    public Task<IActionResult> ConfirmReservation(int partnerId, int id, CancellationToken token) =>
+        MoveReservation(partnerId, id, ReservationAction.Confirm, token);
+
+    [HttpPost("requests/{id:int}/decline")]
+    public Task<IActionResult> DeclineReservation(int partnerId, int id, CancellationToken token) =>
+        MoveReservation(partnerId, id, ReservationAction.Decline, token);
+
+    [HttpPost("requests/{id:int}/undo")]
+    public Task<IActionResult> UndoReservation(int partnerId, int id, CancellationToken token) =>
+        MoveReservation(partnerId, id, ReservationAction.Undo, token);
+
+    private async Task<IActionResult> MoveReservation(int partnerId, int id, ReservationAction action, CancellationToken token) =>
+        Answer(await requests.MoveAsync(partnerId, id, User.UserId(), action, token));
 
     [HttpGet("menu")]
     public async Task<IActionResult> Menu(int partnerId, CancellationToken token)

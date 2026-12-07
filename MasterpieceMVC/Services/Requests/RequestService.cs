@@ -1,0 +1,234 @@
+using System.Globalization;
+using MasterpieceMVC.Data;
+using MasterpieceMVC.Models.Dtos.Requests;
+using MasterpieceMVC.Models.Entities;
+using MasterpieceMVC.Models.ViewModels.Requests;
+using MasterpieceMVC.Services.Partners;
+using MasterpieceMVC.Services.Rooms;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+
+namespace MasterpieceMVC.Services.Requests;
+
+public enum ReservationAction { Start, Confirm, Decline, Undo }
+
+public sealed class RequestService(GatherDbContext db)
+{
+    private const string AlreadySent = "You already sent this partner a request.";
+    private const string InvalidMove = "This request can't change that way.";
+
+    public async Task<RoomResult> CreateAsync(int roomId, int userId, ReservationInput input, CancellationToken token)
+    {
+        var room = await db.RoomMembers.AsNoTracking()
+            .Where(member => member.RoomId == roomId && member.UserId == userId && member.Status == "joined")
+            .Select(member => new { member.Role, member.Room.Stage, member.Room.Moderation, member.Room.GatherType, member.Room.Name })
+            .SingleOrDefaultAsync(token);
+        if (room is null || room.GatherType == "other") return RoomResult.NotFound;
+        if (room.Role != "manager") return RoomResult.Forbidden("Only the room manager can send a request.");
+        if (room.Moderation != "active") return RoomResult.Invalid("This room is suspended.");
+        if (room.Stage != "final") return RoomResult.Invalid("Lock the plan before sending a request.");
+
+        var now = PartnerVisibility.AmmanNow();
+        var today = DateOnly.FromDateTime(now);
+        var partner = await db.Partners.AsNoTracking().Where(PartnerVisibility.IsVisible(today))
+            .Where(row => row.Id == input.PartnerId && row.PartnerType != "events")
+            .Select(row => new { row.Id, row.OwnerId, row.PartnerType, row.Name })
+            .SingleOrDefaultAsync(token);
+        if (partner is null) return RoomResult.NotFound;
+        if (await db.PartnerRequests.AnyAsync(row => row.RoomId == roomId && row.PartnerId == partner.Id &&
+                row.Status != "declined", token))
+            return RoomResult.Conflict(AlreadySent);
+
+        if (input.Date is not DateOnly date || date < today || input.Time is not TimeOnly time)
+            return RoomResult.Invalid("Choose a date and time for your reservation.");
+
+        if (partner.PartnerType == "activity")
+        {
+            var currentTime = TimeOnly.FromDateTime(now);
+            var available = input.SessionId.HasValue && await db.ActivitySessions.AnyAsync(row =>
+                row.Id == input.SessionId && row.Activity.Listing.PartnerId == partner.Id &&
+                row.Activity.Listing.Moderation == "visible" && row.Activity.Status == "active" &&
+                row.Status == "open" && row.SessionDate == date && row.StartTime == time &&
+                (row.SessionDate > today || row.SessionDate == today && row.StartTime > currentTime), token);
+            if (!available) return RoomResult.Invalid("Choose an open future session from this partner.");
+        }
+        else if (input.SessionId.HasValue)
+            return RoomResult.Invalid("A session can only be requested from an activity partner.");
+
+        if (partner.PartnerType == "guide")
+        {
+            var coversPlace = input.GuidePlaceId.HasValue && await db.GuidePlaces.AnyAsync(row =>
+                row.ListingId == input.GuidePlaceId && row.PartnerId == partner.Id &&
+                row.Listing.Moderation == "visible" && row.Place.Status == "live", token);
+            if (!coversPlace) return RoomResult.Invalid("Choose a place this guide covers.");
+
+            if (input.LanguageId.HasValue && !await db.PartnerTags.AnyAsync(row => row.PartnerId == partner.Id &&
+                    row.TagId == input.LanguageId && row.Tag.Kind == "language", token))
+                return RoomResult.Invalid("Choose a language this guide offers.");
+        }
+        else if (input.GuidePlaceId.HasValue || input.LanguageId.HasValue)
+            return RoomResult.Invalid("A guide place or language can only be requested from a guide.");
+
+        var lowestBudget = await db.Preferences
+            .Where(row => row.Member.RoomId == roomId && row.Member.Status == "joined" && row.SubmittedAt != null)
+            .MinAsync(row => (decimal?)row.Budget, token);
+        var totalBudget = lowestBudget * input.GroupSize;
+        if (totalBudget is null or <= 0 or > 99_999_999.99m)
+            return RoomResult.Invalid("A valid group size and submitted room budget are required.");
+
+        var request = new PartnerRequest
+        {
+            RoomId = roomId, PartnerId = partner.Id, RequestedBy = userId,
+            RequestedDate = date, RequestedTime = time, GroupSize = input.GroupSize,
+            TotalBudget = totalBudget.Value, Note = input.Note?.Trim(),
+            SessionId = input.SessionId, GuidePlaceId = input.GuidePlaceId, LanguageId = input.LanguageId
+        };
+        db.PartnerRequests.Add(request);
+        db.Notifications.Add(new Notification
+        {
+            UserId = partner.OwnerId, ActorId = userId, Kind = "request_status",
+            PartnerId = partner.Id, RoomId = roomId, Request = request,
+            Title = "New reservation request", Detail = room.Name
+        });
+
+        try
+        {
+            await db.SaveChangesAsync(token);
+            return RoomResult.Ok;
+        }
+        catch (DbUpdateException error) when (error.InnerException is SqlException { Number: 2601 } sql &&
+            sql.Message.Contains("UX_partner_requests_one_live", StringComparison.Ordinal))
+        {
+            return RoomResult.Conflict(AlreadySent);
+        }
+    }
+
+    public async Task<IReadOnlyList<RoomReservationDto>?> ForRoomAsync(int roomId, int userId, CancellationToken token)
+    {
+        if (!await db.RoomMembers.AnyAsync(row => row.RoomId == roomId && row.UserId == userId &&
+                row.Status == "joined" && row.Room.GatherType != "other", token))
+            return null;
+
+        return await Reservations().Where(row => row.RoomId == roomId)
+            .OrderByDescending(row => row.UpdatedAt).ThenByDescending(row => row.Id)
+            .Select(row => new RoomReservationDto("partner-" + row.PartnerId, row.Partner.Name,
+                row.Status, row.GroupSize, row.UpdatedAt, row.RequestMessages.Where(message => message.Side == "partner")
+                    .OrderByDescending(message => message.CreatedAt).ThenByDescending(message => message.Id)
+                    .Select(message => message.Body).FirstOrDefault())).ToListAsync(token);
+    }
+
+    public async Task<IReadOnlyList<HubInquiryDto>?> ForOwnerAsync(int partnerId, int userId, CancellationToken token)
+    {
+        if (!await db.Partners.AnyAsync(row => row.Id == partnerId && row.OwnerId == userId &&
+                row.PartnerType != "events", token))
+            return null;
+
+        return await ToInquiriesAsync(Reservations().Where(row => row.PartnerId == partnerId), token);
+    }
+
+    internal Task<IReadOnlyList<HubInquiryDto>> WorkspaceInquiriesAsync(Partner partner, CancellationToken token) =>
+        ToInquiriesAsync((partner.PartnerType == "events" ? db.PartnerRequests : Reservations())
+            .Where(row => row.PartnerId == partner.Id), token);
+
+    public async Task<RoomResult> MoveAsync(int partnerId, int id, int ownerId, ReservationAction action, CancellationToken token)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(token);
+        var partner = await db.Partners.FromSql($"SELECT * FROM partners WITH (HOLDLOCK) WHERE id = {partnerId} AND owner_id = {ownerId}")
+            .Select(row => new { row.Name, row.Status, row.PartnerType }).SingleOrDefaultAsync(token);
+        if (partner is null || partner.PartnerType == "events") return RoomResult.NotFound;
+
+        // Keep the read, transition, and notifications in the same transaction.
+        var request = await db.PartnerRequests
+            .FromSql($"SELECT * FROM partner_requests WITH (UPDLOCK) WHERE id = {id} AND partner_id = {partnerId}")
+            .SingleOrDefaultAsync(row => row.Intent == "reservation" && row.Room.GatherType != "other", token);
+        if (request is null) return RoomResult.NotFound;
+        if (partner.Status != "active") return RoomResult.Forbidden("Your partner account is read-only.");
+
+        var status = (action, request.Status) switch
+        {
+            (ReservationAction.Start, "new") => "in_progress",
+            (ReservationAction.Confirm, "new" or "in_progress") => "confirmed",
+            (ReservationAction.Decline, "new" or "in_progress") => "declined",
+            (ReservationAction.Undo, "confirmed") => "declined",
+            _ => null
+        };
+        if (status is null) return RoomResult.Invalid(InvalidMove);
+
+        if (request.SessionId.HasValue && action is (ReservationAction.Confirm or ReservationAction.Undo))
+        {
+            RoomResult seats;
+            try
+            {
+                seats = action == ReservationAction.Confirm
+                    ? await BookSeatsAsync(request, token)
+                    : await ReleaseSeatsAsync(request, token);
+            }
+            catch (NotImplementedException)
+            {
+                return RoomResult.Invalid("Seat booking and release will be available in Step 3.");
+            }
+            if (seats.Outcome != RoomOutcome.Ok) return seats;
+        }
+
+        request.Status = status;
+        request.UpdatedAt = DateTime.UtcNow;
+        var recipients = await db.RoomMembers.Where(row => row.RoomId == request.RoomId &&
+                row.Status == "joined" && row.UserId != null)
+            .Select(row => row.UserId!.Value).Distinct().ToListAsync(token);
+        db.Notifications.AddRange(recipients.Select(recipient => new Notification
+        {
+            UserId = recipient, ActorId = ownerId, Kind = "request_status",
+            RoomId = request.RoomId, RequestId = request.Id,
+            Title = "Reservation " + StatusLabel(status).ToLowerInvariant(), Detail = partner.Name
+        }));
+
+        await db.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return RoomResult.Ok;
+    }
+
+    private Task<RoomResult> BookSeatsAsync(PartnerRequest request, CancellationToken token) =>
+        throw new NotImplementedException();
+
+    private Task<RoomResult> ReleaseSeatsAsync(PartnerRequest request, CancellationToken token) =>
+        throw new NotImplementedException();
+
+    private IQueryable<PartnerRequest> Reservations() =>
+        db.PartnerRequests.Where(row => row.Intent == "reservation" && row.Room.GatherType != "other" &&
+            row.Partner.PartnerType != "events");
+
+    private static async Task<IReadOnlyList<HubInquiryDto>> ToInquiriesAsync(IQueryable<PartnerRequest> query, CancellationToken token)
+    {
+        var rows = await query.AsNoTracking().OrderByDescending(row => row.CreatedAt).ThenByDescending(row => row.Id)
+            .Select(row => new
+            {
+                row.Id, From = row.RequestedByUser.FullName, Room = row.Room.Name,
+                row.GroupSize, row.RequestedDate, row.RequestedTime, row.TotalBudget, row.Note, row.Status,
+                row.SessionId, row.UpdatedAt, row.Intent, row.Room.GatherType, row.Partner.PartnerType,
+                Place = row.GuidePlace != null ? row.GuidePlace.Place.Name : row.Partner.Name,
+                Area = row.GuidePlace != null ? row.GuidePlace.Place.Area : row.Partner.Area,
+                Held = row.SessionBooking != null && row.SessionBooking.ReleasedAt == null,
+                Replies = row.RequestMessages.Where(message => message.Side == "partner")
+                    .OrderBy(message => message.CreatedAt).ThenBy(message => message.Id).Select(message => message.Body).ToList(),
+                Messages = row.RequestMessages.Where(message => message.Side == "group")
+                    .OrderBy(message => message.CreatedAt).ThenBy(message => message.Id).Select(message => message.Body).ToList()
+            }).ToListAsync(token);
+
+        return rows.Select(row => new HubInquiryDto(row.Id.ToString(CultureInfo.InvariantCulture), row.From, row.Room,
+            row.GroupSize, row.RequestedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            row.RequestedTime?.ToString("HH:mm", CultureInfo.InvariantCulture), row.TotalBudget, "total",
+            row.Note, StatusLabel(row.Status), row.SessionId?.ToString(CultureInfo.InvariantCulture),
+            row.Held, row.UpdatedAt, row.Replies, row.Messages,
+            row.PartnerType == "events" || row.GatherType == "other" ? null : new HubInquiryPlanDto(row.Intent,
+                row.GatherType switch { "activity" => "Group activity", "tourism" => "Group trip", _ => "Group meal" },
+                row.Place, row.Area, row.TotalBudget / row.GroupSize, row.GroupSize))).ToList();
+    }
+
+    private static string StatusLabel(string status) => status switch
+    {
+        "in_progress" => "In progress",
+        "confirmed" => "Confirmed",
+        "declined" => "Declined",
+        _ => "New"
+    };
+}

@@ -2,13 +2,15 @@ using System.Globalization;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Models.ViewModels.Partners;
+using MasterpieceMVC.Services.Requests;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Data.SqlClient;
 
 namespace MasterpieceMVC.Services.Partners;
 
-public sealed class HubService(GatherDbContext db, ListingService listings, SubscriptionService subscriptions, EventProfileService events, IWebHostEnvironment environment, ILogger<HubService> logger)
+public sealed class HubService(GatherDbContext db, ListingService listings, SubscriptionService subscriptions, EventProfileService events,
+    IWebHostEnvironment environment, ILogger<HubService> logger, RequestService reservationRequests)
 {
     public const int PhotoLimit = 5 * 1024 * 1024;
     public const string PublishGateMessage = "Your listing can go live once your subscription is active.";
@@ -74,13 +76,7 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
         var notices = await db.Notifications.Where(row => row.PartnerId == partner.Id && row.UserId == partner.OwnerId && row.Kind == "partner_notice")
             .OrderByDescending(row => row.CreatedAt).Select(row => new { id = row.Id.ToString(),
                 text = row.Detail == null ? row.Title : row.Title + ": " + row.Detail, read = row.ReadAt != null }).ToListAsync(token);
-        var requests = await db.PartnerRequests.Where(row => row.PartnerId == partner.Id).OrderByDescending(row => row.CreatedAt)
-            .Select(row => new { row.Id, from = row.RequestedByUser.FullName, room = row.Room.Name, row.GroupSize,
-                row.RequestedDate, row.RequestedTime, row.TotalBudget, row.Note, row.Status, row.SessionId,
-                held = row.SessionBooking != null && row.SessionBooking.ReleasedAt == null,
-                replies = row.RequestMessages.Where(message => message.Side == "partner").OrderBy(message => message.CreatedAt).Select(message => message.Body).ToList(),
-                messages = row.RequestMessages.Where(message => message.Side == "group").OrderBy(message => message.CreatedAt).Select(message => message.Body).ToList() })
-            .ToListAsync(token);
+        var requests = await reservationRequests.WorkspaceInquiriesAsync(partner, token);
         var listingData = await listings.ReadAsync(partner, token);
         var subscription = await subscriptions.MineAsync(partner.Id, partner.OwnerId, token);
         var eventProfile = partner.PartnerType == "events" ? await events.SectionsAsync(partner.Id, true, token) : null;
@@ -109,10 +105,7 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
                 }).ToArray()
             },
             gallery = photos, notices,
-            inquiries = requests.Select(row => new { id = row.Id.ToString(), row.from, row.room, size = row.GroupSize,
-                date = row.RequestedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), time = Clock(row.RequestedTime),
-                budget = row.TotalBudget, budgetScope = "total", row.Note, status = RequestStatus(row.Status),
-                unitId = row.SessionId?.ToString(), row.held, row.replies, row.messages }),
+            inquiries = requests,
             settings = new { partner.AcceptGroups, partner.EmailAlerts, partner.AutoReply, partner.ShowPrices, bookingLink = partner.BookingUrl ?? "" },
             listingData.Menu, listingData.Activities, listingData.Sessions, listingData.Offers, listingData.Service,
             listingData.Destinations,
@@ -365,11 +358,6 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
         if (header.StartsWith(new byte[] { 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a })) return ".png";
         return header.Length >= 12 && header[..4].SequenceEqual("RIFF"u8) && header[8..12].SequenceEqual("WEBP"u8) ? ".webp" : null;
     }
-
-    private static string RequestStatus(string status) => status switch
-    {
-        "in_progress" => "In progress", "confirmed" => "Confirmed", "declined" => "Declined", _ => "New"
-    };
 
     private static string Clock(TimeOnly? value) => value?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "";
     internal static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

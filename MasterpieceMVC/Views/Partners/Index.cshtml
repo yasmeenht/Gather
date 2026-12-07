@@ -2151,7 +2151,8 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
     }
 
 
-    actions.tab = (target, ws, s) => { s.tourEdit = null; store.set({ wsTab: target.dataset.tab, enter: true }); if (ws.partnerId && target.dataset.tab === 'menu') HubApi.loadMenu(ws); };
+    actions.tab = (target, ws, s) => { s.tourEdit = null; store.set({ wsTab: target.dataset.tab, enter: true }); if (ws.partnerId && target.dataset.tab === 'menu') HubApi.loadMenu(ws);
+        if (ws.partnerId && ws.type !== 'events' && target.dataset.tab === 'inquiries') HubApi.loadRequests(ws); };
     actions['notice-read'] = (target, ws) => { if (ws.partnerId) return HubApi.change(ws, 'notices/' + target.dataset.id + '/read'); ws.notices.find(n => n.id === target.dataset.id).read = true; refresh(); };
     actions.publish = (target, ws) => {
         if (ws.published && ws.partnerId) return HubApi.change(ws, 'unpublish', {}, 'Unpublished. You are back to draft.');
@@ -2381,13 +2382,18 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
     };
     const boardFor = ws => ({ ...defaultBoard, ...(W.kind(ws).board || {}) });
     WS.board = boardFor;
+    const reservationMoves = {
+        New: [['inq-start', 'Start review', 'btn small'], ['inq-confirm', 'Confirm & reserve', 'btn small'], ['inq-decline', 'Decline', 'btn ghost small']],
+        'In progress': [['inq-confirm', 'Confirm', 'btn small'], ['inq-decline', 'Decline', 'btn ghost small']],
+        Confirmed: [['inq-reopen', 'Undo', 'btn ghost small']]
+    };
     WS.sections.inquiries = ws => {
         const b = boardFor(ws);
         const board = b.columns.map(([status, hint]) => { const list = ws.inquiries.filter(q => q.status === status);
             return `<section class="h-col"><header><h3>${status} <i>${list.length}</i></h3><small>${hint}</small></header>${list.map(q => `<article class="h-inq">
                 <div class="h-row-between"><b>${esc(q.from)}</b><span class="chip sm">${q.size} ${b.unit || 'people'}</span></div><div class="hand">${esc(q.room)}</div><small class="mut">${b.meta(q)}</small>
                 ${q.ref ? `<small class="h-ref">${esc(q.ref)}</small>` : ''}${q.plan ? `<div class="h-reply"><b>${esc(q.plan.occasion)}</b><br>${esc(q.plan.place)} · ${esc(q.plan.area || "")}<br>${q.plan.perPersonBudget} JD each · ${q.plan.size} people</div>` : ''}<p>“${esc(q.note)}”</p>${q.replies.length ? `<div class="h-reply">↩ ${esc(q.replies[q.replies.length - 1])}</div>` : ''}${(q.messages || []).length ? `<div class="h-reply"><b>Latest group message</b><br>${esc(q.messages.at(-1))}</div>` : ''}${b.extra ? b.extra(q, ws) : ''}
-                <div class="h-inq-actions">${(ws.partnerId ? [] : b.moves[status] || []).filter(m=>q.plan?.intent!=='brief' || m[0]!=='inq-confirm').map(m => `<button class="${m[2]}" data-ws="${m[0]}" data-id="${q.id}">${m[1]}</button>`).join('')}</div></article>`).join('') || '<div class="h-col-empty">Nothing here</div>'}</section>`; }).join('');
+                <div class="h-inq-actions">${((ws.partnerId ? (ws.readOnly || ws.type === 'events' ? {} : reservationMoves) : b.moves)[status] || []).filter(m=>q.plan?.intent!=='brief' || m[0]!=='inq-confirm').map(m => `<button class="${m[2]}" data-ws="${m[0]}" data-id="${q.id}">${m[1]}</button>`).join('')}</div></article>`).join('') || '<div class="h-col-empty">Nothing here</div>'}</section>`; }).join('');
         const heading = ws.partnerId ? [b.head[0], b.head[1], ws.counts.requests + ' group requests'] : b.head;
         return `${WS.sectionHead(...heading)}<div class="h-board">${board}</div>`;
     };
@@ -2401,9 +2407,16 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
         q.status = status; WS.refresh(); HubShell.toast(message);
     }
     WS.setInquiryStatus = setStatus;
-    WS.actions['inq-confirm'] = (target, ws) => setStatus(ws, find(ws, target), 'Confirmed', 'Request confirmed. The group can see the updated status.');
-    WS.actions['inq-decline'] = (target, ws) => setStatus(ws, find(ws, target), 'Declined', 'Declined politely.');
-    WS.actions['inq-reopen'] = (target, ws) => setStatus(ws, find(ws, target), 'New', 'Moved back to New.');
+    WS.actions['inq-start'] = (target, ws) => HubApi.requestAction(ws, target.dataset.id, 'start', 'Request in progress.');
+    WS.actions['inq-confirm'] = (target, ws) => ws.partnerId
+        ? HubApi.requestAction(ws, target.dataset.id, 'confirm', 'Request confirmed. The group can see the updated status.')
+        : setStatus(ws, find(ws, target), 'Confirmed', 'Request confirmed. The group can see the updated status.');
+    WS.actions['inq-decline'] = (target, ws) => ws.partnerId
+        ? HubApi.requestAction(ws, target.dataset.id, 'decline', 'Request declined.')
+        : setStatus(ws, find(ws, target), 'Declined', 'Declined politely.');
+    WS.actions['inq-reopen'] = (target, ws) => ws.partnerId
+        ? HubApi.requestAction(ws, target.dataset.id, 'undo', 'Confirmation undone.')
+        : setStatus(ws, find(ws, target), 'New', 'Moved back to New.');
     WS.actions['inq-reply'] = (target, ws) => { const q = find(ws, target);
         HubUI.openForm({ title: `Reply to ${q.from}`, hand: 'be warm', submitLabel: 'Send reply', values: { message: `Hi ${q.from.split(' ')[0]}! We’d love to host your group of ${q.size} on ${q.date}.` },
             fields: [{ key: 'message', label: 'Your message', type: 'textarea', required: true }],

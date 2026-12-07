@@ -29,7 +29,7 @@ public class ProviderQueryService(GatherDbContext db)
             .Select(p => new PartnerRow(
                 p.Id, p.PartnerType, p.Name, p.Tagline, p.Description, p.Category, p.City.Name, p.Area, p.Landmark,
                 p.ExperienceYears, p.MinGroup, p.MaxGroup, p.TotalSeats,
-                p.PartnerTags.Select(t => new TagRow(t.Tag.Name, t.Tag.Kind)).ToList(),
+                p.PartnerTags.Select(t => new TagRow(t.TagId, t.Tag.Name, t.Tag.Kind)).ToList(),
                 p.GalleryPhotos.OrderBy(g => g.SortOrder)
                     .Select(g => new PhotoRow(g.Id, g.Url, g.Caption, g.IsCover, g.Scene, g.Palette)).ToList(),
                 p.PartnerHours.OrderBy(h => h.Weekday)
@@ -49,7 +49,11 @@ public class ProviderQueryService(GatherDbContext db)
                 p.PartnerService != null && p.PartnerService.Listing.Moderation == "visible"
                     ? new ServiceRow(p.PartnerService.CoverageArea, p.PartnerService.Scope, p.PartnerService.Pricing,
                         p.PartnerService.Availability, p.PartnerService.IsActive)
-                    : null))
+                    : null,
+                p.GuidePlaces.Where(row => row.Listing.Moderation == "visible" && row.Place.Status == "live")
+                    .OrderBy(row => row.Place.Name)
+                    .Select(row => new ProviderGuidePlaceDto(row.ListingId, row.Place.Name, row.Rate, row.RateUnit,
+                        row.DurationHours, row.Notes, row.OfferText)).ToList()))
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
 
@@ -90,21 +94,26 @@ public class ProviderQueryService(GatherDbContext db)
             p.MenuItems.Select(m => new ProviderMenuItemDto("dish-" + m.ListingId, "category-" + m.CategoryId, m.Name, m.Price,
                 m.Description, [], m.IsSoldOut, m.PhotoUrl)).ToList());
 
-        var service = p.Service is null ? null : new ProviderServiceDto(
-            p.Service.CoverageArea, p.Service.Scope, p.Service.Pricing, p.Service.Availability, [], [], p.Service.IsActive, None);
+        var service = p.Service is null && p.Type != "guide" ? null : new ProviderServiceDto(
+            p.Service?.CoverageArea, p.Service?.Scope ?? "", p.Service?.Pricing, p.Service?.Availability ?? "",
+            [], [], p.Service?.IsActive ?? true, p.GuidePlaces);
+        var languages = p.Tags.Where(t => t.Kind == "language").ToList();
 
         var profile = new ProviderProfileDto(
             p.Name, p.Tagline, p.Description, p.City, p.Area, p.Landmark, p.Category,
             PriceLabel(p, service),
             tags,
             p.Tags.Where(t => t.Kind == "cuisine").Select(t => t.Name).Distinct().ToList(),
-            [],
+            languages.Select(t => t.Name).ToList(),
             p.ExperienceYears,
             p.MinGroup, p.MaxGroup,
             p.Hours.Select(h => new ProviderHourDto(Weekdays[h.Weekday],
                 h.OpensAt?.ToString("HH:mm", CultureInfo.InvariantCulture),
                 h.ClosesAt?.ToString("HH:mm", CultureInfo.InvariantCulture), h.IsClosed)).ToList(),
-            p.TotalSeats is null ? null : new ProviderCapacityDto(p.MinGroup, p.MaxGroup, p.TotalSeats));
+            p.TotalSeats is null ? null : new ProviderCapacityDto(p.MinGroup, p.MaxGroup, p.TotalSeats))
+        {
+            LanguageIds = p.Type == "guide" ? languages.ToDictionary(t => t.Name, t => t.Id) : null
+        };
 
         return new ProviderDto(id, p.Type, p.Name, p.City, p.Area, p.Category, p.Category, planType, false,
             p.Description, tags, PhotoKey(p.Photos), photos, "approved", true,
@@ -159,7 +168,7 @@ public class ProviderQueryService(GatherDbContext db)
 
     // ---------- query rows ----------
 
-    private sealed record TagRow(string Name, string Kind);
+    private sealed record TagRow(int Id, string Name, string Kind);
     private sealed record PhotoRow(int Id, string? Url, string? Caption, bool IsCover, string? Scene, string? Palette);
     private sealed record HourRow(byte Weekday, bool IsClosed, TimeOnly? OpensAt, TimeOnly? ClosesAt);
     private sealed record CategoryRow(int Id, string Name);
@@ -171,7 +180,7 @@ public class ProviderQueryService(GatherDbContext db)
     private sealed record PartnerRow(int Id, string Type, string Name, string? Tagline, string? Description, string? Category,
         string City, string? Area, string? Landmark, byte? ExperienceYears, short? MinGroup, short? MaxGroup, short? TotalSeats,
         List<TagRow> Tags, List<PhotoRow> Photos, List<HourRow> Hours, List<CategoryRow> Categories, List<MenuItemRow> MenuItems,
-        List<ActivityRow> Activities, ServiceRow? Service);
+        List<ActivityRow> Activities, ServiceRow? Service, List<ProviderGuidePlaceDto> GuidePlaces);
     private sealed record PlaceRow(int Id, string Name, string Category, string? Description, string? City, string Area,
         string? PriceLabel, List<string> Tags, List<PhotoRow> Photos);
 }
