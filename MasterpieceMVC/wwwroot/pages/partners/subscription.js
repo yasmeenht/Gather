@@ -49,7 +49,7 @@
         const plan = plans[$('#planChoices input:checked')?.value];
         if (!plan) return;
         const free = plan.id === 'trial';
-        $('#payTitle').textContent = free ? 'Start your free month' : 'Pay Gather';
+        $('#payTitle').textContent = free ? 'Start your free month' : 'Sample payment';
         $('#paymentDetails').hidden = free;
         $('#trialDetails').hidden = !free;
         $('#payAmount').textContent = money(plan.price);
