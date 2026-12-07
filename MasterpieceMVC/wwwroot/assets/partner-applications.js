@@ -27,8 +27,12 @@
             const own = await refresh();
             if (own) {
                 if (query.get('workspace') === 'true' && own.partnerId) {
-                    state.workspaces[own.id] = HubWS.createWorkspace(own);
+                    if (own.typeId === 'events') state.workspaces[own.id] = HubWS.createWorkspace(own);
+                    else state.workspaces[own.id] = await HubApi.load(own.partnerId);
                     HubAccounts.open(own.id);
+                    const workspace = state.workspaces[own.id];
+                    if (workspace.partnerId && !workspace.setup.done && workspace.setup.step === 3 && workspace.menu)
+                        HubApi.loadMenu(workspace);
                 } else set({ view: 'status' });
             } else if (query.has('apply')) set({ view: 'choose' });
         } catch (error) { HubShell.toast(error.message); }

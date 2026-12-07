@@ -85,6 +85,7 @@
         if (!field || !workspace) return;
         const record = workspace.type === 'events' ? workspace.service : workspace.profile;
         record[field] = [...document.querySelectorAll(`[data-listing-field="${field}"]:checked`)].map(input => input.value);
+        if (workspace.partnerId) HubApi.tags(workspace, field);
         const focusSelector = `[data-listing-field="${field}"]`;
         const index = Array.from(document.querySelectorAll(focusSelector)).indexOf(event.target);
         HubWorkspace.refresh();
@@ -155,6 +156,9 @@
             `<input class="in" data-service="${key}" value="${escape(value || '')}">`}</label>`;
     }
     const guideDestinations = [...new Set(GatherProviders.samples.filter(provider => provider.destination).map(provider => provider.name))].sort();
+    const destinationsFor = workspace => workspace.partnerId
+        ? workspace.destinations.map(place => [String(place.id), place.name])
+        : guideDestinations.map(name => [name, name]);
     workspaceUI.guideDetails = workspace => {
         const panel = HubWS.kinds.guide.profilePanel(workspace, {
             input: (label, key, value, extra = '') => `<label class="field"><span>${label}</span><input class="in" data-pf="${key}" value="${escape(value)}" ${extra}></label>`
@@ -165,9 +169,9 @@
         workspace.service ||= {};
         workspace.service.places ||= [];
         return `<section class="h-panel guide-destinations"><div class="h-row-between"><div><h2>Places I guide</h2><p class="mut">Select a destination to set its rate. Travelers will find you on matching plans.</p></div><button class="btn small" data-guide-place-add>Add a place</button></div>
-            <div class="guide-destination-options">${guideDestinations.map(name => {
-                const selected = workspace.service.places.some(place => place.name === name);
-                return `<button type="button" class="h-pick-chip ${selected ? 'on' : ''}" aria-pressed="${selected}" data-guide-destination="${escape(name)}">${selected ? '✓ ' : ''}${escape(name)}</button>`;
+            <div class="guide-destination-options">${destinationsFor(workspace).map(([id, name]) => {
+                const selected = workspace.service.places.some(place => workspace.partnerId ? String(place.placeId) === id : place.name === name);
+                return `<button type="button" class="h-pick-chip ${selected ? 'on' : ''}" aria-pressed="${selected}" data-guide-destination="${escape(id)}">${selected ? '✓ ' : ''}${escape(name)}</button>`;
             }).join('')}</div>
             <div class="guide-editor-list">${workspace.service.places.map(entry => `<article class="guide-editor-place"><div><h3>${escape(entry.name)}</h3><p>${escape(GatherProviders.guideRate(entry))}${entry.duration ? ' · ' + escape(entry.duration) + ' hours' : ''}</p><p class="mut">${escape(entry.notes || '')}</p>${entry.offer ? `<p class="guide-offer-note">${escape(entry.offer)}</p>` : ''}</div><div class="h-mini"><button data-guide-place-edit="${escape(entry.id)}">Edit</button><button data-guide-place-remove="${escape(entry.id)}">Remove</button></div></article>`).join('') || '<p class="mut mt24">Select a place to add your first guiding rate.</p>'}</div></section>
             <section class="h-panel"><h2>What it is like to explore with me</h2>${serviceField('Your approach', 'scope', workspace.service.scope, true)}${serviceField('Availability and notice', 'availability', workspace.service.availability)}<p class="mut">Languages and experience are editable in Profile. Prices and duration belong to each listed place.</p></section>`;
@@ -186,10 +190,11 @@
     workspaceUI.sections['events.services'] = workspace => `<section class="h-panel"><h2>Your event planning service</h2><p class="mut">Every new event request arrives in Event briefs. Submit your own total price and what it includes. Groups compare up to three offers before voting.</p>${serviceField('What you can arrange', 'scope', workspace.service?.scope, true)}${serviceField('Availability and notice', 'availability', workspace.service?.availability)}</section>`;
 
     function editPlace(workspace, entry, selectedName) {
-        const destinations = [...guideDestinations];
-        if (entry?.name && !destinations.includes(entry.name)) destinations.push(entry.name);
+        const destinations = destinationsFor(workspace);
+        const selected = workspace.partnerId && entry ? String(entry.placeId) : entry?.name;
+        if (entry?.name && !destinations.some(([id]) => id === selected)) destinations.push([selected, entry.name]);
         HubUI.openForm({title: entry ? 'Edit guided place' : 'Add a place you guide', submitLabel: 'Save place',
-            values: entry ? {...entry, rateUnit: entry.rateUnit || 'group'} : {name: selectedName || destinations[0], rateUnit: 'session'},
+            values: entry ? {...entry, name: selected, rateUnit: entry.rateUnit || 'group'} : {name: selectedName || destinations[0]?.[0], rateUnit: 'session'},
             fields: [{key: 'name', label: 'Tourist place', type: 'select', options: destinations},
                 {key: 'price', label: 'Rate in JOD', type: 'number', min: 0.5, step: 0.5, required: true},
                 {key: 'rateUnit', label: 'Rate is per', type: 'select', options: entry && !['hour', 'session'].includes(entry.rateUnit) ?
@@ -198,6 +203,10 @@
                 {key: 'notes', label: 'What is included? (optional)', type: 'textarea', ph: 'Walking tour, heritage sites, accessibility…'},
                 {key: 'offer', label: 'Offer for this destination (optional)', ph: 'e.g. Include a short neighborhood walk'}],
             onSave: values => {
+                if (workspace.partnerId) return HubApi.change(workspace, entry ? 'guide-places/' + entry.id + '/edit' : 'guide-places/add', {
+                    placeId: Number(values.name), price: values.price, rateUnit: values.rateUnit, duration: Number.isFinite(values.duration) ? values.duration : null,
+                    notes: values.notes, offer: values.offer
+                }, 'Place saved to your public guide listing.');
                 const duplicate = workspace.service.places.some(place => place.id !== entry?.id && place.name === values.name);
                 if (duplicate) return HubShell.toast('This place is already listed. Edit its existing entry.');
                 if (entry) Object.assign(entry, values);
@@ -208,17 +217,18 @@
     }
     document.addEventListener('click', event => {
         const workspace = HubStore.state.workspace;
-        if (!workspace || workspace.type !== 'guide') return;
+        if (!workspace || workspace.type !== 'guide' || workspace.readOnly) return;
         const destination = event.target.closest('[data-guide-destination]');
         if (destination) {
             const name = destination.dataset.guideDestination;
-            return editPlace(workspace, workspace.service.places.find(place => place.name === name), name);
+            return editPlace(workspace, workspace.service.places.find(place => workspace.partnerId ? String(place.placeId) === name : place.name === name), name);
         }
         if (event.target.closest('[data-guide-place-add]')) return editPlace(workspace);
         const edit = event.target.closest('[data-guide-place-edit]');
         if (edit) return editPlace(workspace, workspace.service.places.find(place => place.id === edit.dataset.guidePlaceEdit));
         const remove = event.target.closest('[data-guide-place-remove]');
         if (remove) {
+            if (workspace.partnerId) return HubApi.change(workspace, 'guide-places/' + remove.dataset.guidePlaceRemove + '/remove');
             workspace.service.places = workspace.service.places.filter(place => place.id !== remove.dataset.guidePlaceRemove);
             workspaceUI.refresh();
         }
@@ -287,15 +297,15 @@
             done:Boolean(workspace.service?.scope?.trim() && workspace.service?.availability?.trim()), tab:'services', required:true}
     ]);
     HubWS.kinds.guide.listings = workspace => (workspace.service?.places || []).map(place =>
-        ({id:place.id, title:place.name, sub:GatherProviders.guideRate(place), item:workspace.service, kind:'Guided place'}));
+        ({id:place.id, title:place.name, sub:GatherProviders.guideRate(place), item:workspace.partnerId ? place : workspace.service, kind:'Guided place'}));
 })();
 HubWS.kinds.events.tabs = HubWS.kinds.events.tabs.map(([key, label]) => [key, key === 'inquiries' ? 'Event requests' : label]);
 
 /* A listing is public only during an active subscription. Admins activate it. */
 (() => {
     const escape = HubVisuals.esc;
-    const page = () => 'subscription.html?partner=' + encodeURIComponent(HubStore.state.wsId);
-    const stateOf = workspace => GatherProviders.subscriptions.state(workspace);
+    const page = () => 'subscription.html?partner=' + encodeURIComponent(HubStore.state.workspace?.partnerId || HubStore.state.wsId);
+    const stateOf = workspace => workspace.subscriptionState || GatherProviders.subscriptions.state(workspace);
 
     function banner(workspace) {
         const state = stateOf(workspace);
@@ -315,7 +325,7 @@ HubWS.kinds.events.tabs = HubWS.kinds.events.tabs.map(([key, label]) => [key, ke
 
     const publish = HubWorkspace.actions.publish;
     HubWorkspace.actions.publish = (target, workspace, state) => {
-        if (workspace.published || stateOf(workspace).status === 'active') return publish(target, workspace, state);
+        if (workspace.partnerId || workspace.published || stateOf(workspace).status === 'active') return publish(target, workspace, state);
         HubUI.info('<div class="hand" style="font-size:24px;color:var(--tc)">one more step</div><h2>Activate your subscription</h2><p class="mut">Groups can see your listing once your subscription is active. You can keep editing everything until then.</p><a class="btn mt24" href="' + page() + '">Choose a plan</a>');
     };
 

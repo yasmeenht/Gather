@@ -1510,7 +1510,7 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
         if (field.type === 'textarea') return `<label class="field">${label}<textarea class="in" name="${field.key}" rows="3" placeholder="${esc(field.ph || '')}">${esc(value)}</textarea>${error}</label>`;
         if (field.type === 'select') return `<label class="field">${label}<select class="in" name="${field.key}">${field.options.map(option => { const [v, text] = [].concat(option).length > 1 ? option : [option, option]; return `<option value="${esc(v)}" ${String(value) === String(v) ? 'selected' : ''}>${esc(text)}</option>`; }) .join('')}</select>${field.required ? error : ''}</label>`;
         if (field.type === 'checkbox') return `<label class="h-consent"><input type="checkbox" name="${field.key}" ${value ? 'checked' : ''}> ${esc(field.label)}</label>`;
-        if (field.type === 'file') return `<label class="field">${label}<input class="in" type="file" name="${field.key}" accept="image/*"><small class="mut">Saved only in this browser. It is not uploaded anywhere.</small></label>`;
+        if (field.type === 'file') return `<label class="field">${label}<input class="in" type="file" name="${field.key}" accept="image/*"></label>`;
         return `<label class="field">${label}<input class="in" name="${field.key}" type="${field.type || 'text'}" ${field.step ? `step="${field.step}"` : ''} ${field.min !== undefined ? `min="${field.min}"` : ''} value="${esc(value)}" placeholder="${esc(field.ph || '')}">${error}</label>`;
     }
 
@@ -1568,6 +1568,10 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
     host.addEventListener('change', event => {
         if (event.target.type !== 'file' || !event.target.files[0]) return;
         const file = event.target.files[0], form = current;
+        if (HubStore.state.workspace?.partnerId) {
+            form.upload = file;
+            return;
+        }
         form.upload = URL.createObjectURL(file); // instant preview; replaced below by a small saved copy
         shrinkImage(file).then(dataUrl => { if (current === form && dataUrl) form.upload = dataUrl; }); // saved with the partner data
     });
@@ -1578,7 +1582,13 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
             const element = form.elements[field.key]; let value;
             if (field.type === 'checkbox') value = element.checked;
             else if (field.type === 'file') value = current.upload;
-            else if (field.type === 'number') value = parseFloat(element.value);
+            else if (field.type === 'number') {
+                if (HubStore.state.workspace?.partnerId && !field.required && element.value === '') {
+                    values[field.key] = null;
+                    return;
+                }
+                value = parseFloat(element.value);
+            }
             else value = element.value.trim();
             const empty = field.type === 'number' ? !(value > (field.min ?? -Infinity) - 1e-9) || Number.isNaN(value) : (field.required && !value);
             if ((field.required && empty) || (field.type === 'number' && (!Number.isFinite(value) || (field.min !== undefined && value < field.min))) || (field.type === 'email' && value && !element.validity.valid)) { valid = false; element.closest('.field')?.classList.add('bad'); }
@@ -2133,7 +2143,7 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
     // Account status from the admin (suspended) and notices the admin sent.
     function banners(ws) {
         const request = store.currentRequest(), out = [];
-        if (request && request.status === 'suspended') out.push(`<div class="h-banner bad" role="alert"><b>Your partner account is suspended.</b> Your listing is hidden from groups.${request.reason ? ` Gather says: “${esc(request.reason)}”` : ''}</div>`);
+        if (ws.readOnly || request?.status === 'suspended') out.push(`<div class="h-banner bad" role="alert"><b>Your partner account is suspended.</b> Your listing is hidden from groups.${(ws.suspensionReason || request?.reason) ? ` Gather says: “${esc(ws.suspensionReason || request.reason)}”` : ''}</div>`);
         (ws.notices || []).filter(n => !n.read).forEach(n => out.push(`<div class="h-banner warn" role="status"><span><b>Notice from Gather:</b> ${esc(n.text)}</span><button class="h-mini-x" data-ws="notice-read" data-id="${n.id}" aria-label="Dismiss notice">Got it</button></div>`));
         const hidden = W.kind(ws).listings(ws).filter(l => !W.visible(l.item)).length;
         if (hidden) out.push(`<div class="h-banner warn" role="status">${hidden} of your listings ${hidden > 1 ? 'are' : 'is'} hidden by Gather moderation. Open the listing to see why and request a review.</div>`);
@@ -2141,9 +2151,10 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
     }
 
 
-    actions.tab = (target, ws, s) => { s.tourEdit = null; store.set({ wsTab: target.dataset.tab, enter: true }); };
-    actions['notice-read'] = (target, ws) => { ws.notices.find(n => n.id === target.dataset.id).read = true; refresh(); };
+    actions.tab = (target, ws, s) => { s.tourEdit = null; store.set({ wsTab: target.dataset.tab, enter: true }); if (ws.partnerId && target.dataset.tab === 'menu') HubApi.loadMenu(ws); };
+    actions['notice-read'] = (target, ws) => { if (ws.partnerId) return HubApi.change(ws, 'notices/' + target.dataset.id + '/read'); ws.notices.find(n => n.id === target.dataset.id).read = true; refresh(); };
     actions.publish = (target, ws) => {
+        if (ws.published && ws.partnerId) return HubApi.change(ws, 'unpublish', {}, 'Unpublished. You are back to draft.');
         if (ws.published) { ws.published = false; HubShell.toast('Unpublished. You are back to draft.'); return refresh(); }
         if (store.currentRequest()?.status === 'suspended') return HubShell.toast('Your account is suspended. Contact Gather to be reinstated.');
         const missing = W.completion(ws).missing;
@@ -2151,6 +2162,7 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
             return HubUI.info(`<div class="hand" style="font-size:24px;color:var(--tc)">almost there</div><h2>A few things before you go live</h2>
                 <div class="h-tasks">${missing.map(item => `<button class="h-task" data-ws="tab" data-tab="${item.tab}"><i></i><span><b>${item.label}</b><small>${esc(item.hint)}</small></span><em>Fix</em></button>`).join('')}</div>`);
         }
+        if (ws.partnerId) return HubApi.change(ws, 'publish', {}, ws.profile.name + ' was published.');
         ws.published = true; refresh(); HubShell.toast(`${ws.profile.name} is live on Gather!`);
         const button = document.querySelector('.h-switch'); if (button) sparkle(button);
     };
@@ -2159,7 +2171,7 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
         const ws = s.workspace, enter = s.enter; s.enter = false; // animate only when the section changes
         const k = W.kind(ws), type = HubData.types[ws.type], newCount = ws.inquiries.filter(q => q.status === 'New').length;
         if (s.wsTab === 'home') s.wsTab = 'profile';
-        const nav = k.tabs.filter(([id]) => id !== 'home').map(([id, label]) => `<button class="${s.wsTab === id ? 'on' : ''}" data-ws="tab" data-tab="${id}" ${s.wsTab === id ? 'aria-current="page"' : ''}>${label}${id === 'inquiries' && newCount ? `<i>${newCount}</i>` : ''}</button>`).join('');
+        const nav = k.tabs.filter(([id]) => id !== 'home' && (!ws.partnerId || id !== 'insights')).map(([id, label]) => `<button class="${s.wsTab === id ? 'on' : ''}" data-ws="tab" data-tab="${id}" ${s.wsTab === id ? 'aria-current="page"' : ''}>${label}${id === 'inquiries' && newCount ? `<i>${newCount}</i>` : ''}</button>`).join('');
         const section = sections[ws.type + '.' + s.wsTab] || sections[s.wsTab] || sections[ws.type + '.profile'] || sections.profile;
         return `<div class="h-ws" data-kind="${ws.type}" style="--tc:${type.color};--tc2:${type.color2}"><nav class="h-ws-nav" aria-label="${type.name} workspace"><div class="partner-workspace-brand"><a class="h-brand" href="../home/home.html"><span class="mark"><i></i><i></i><i></i></span>Gather</a><span>${HubVisuals.esc(ws.profile.name)}</span></div>
             <div class="h-ws-tabs">${nav}</div>
@@ -2170,6 +2182,7 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
     document.addEventListener('click', event => {
         const target = event.target.closest('[data-ws]');
         if (!target || !store.state.workspace) return;
+        if (store.state.workspace.readOnly && target.dataset.ws !== 'tab') return;
         actions[target.dataset.ws]?.(target, store.state.workspace, store.state);
     });
     window.HubWorkspace = { render, sections, actions, refresh, sectionHead, photoTile };
@@ -2211,11 +2224,11 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
         if (el.dataset.cap) ws.profile.capacity[el.dataset.cap] = el.type === 'checkbox' ? el.checked : Math.max(1, parseInt(el.value, 10) || 1);
         if (el.dataset.hr) {
             const [index, field] = el.dataset.hr.split(':'), day = ws.profile.hours[index];
-            if (field === 'open') { day.closed = !el.checked; WS.refresh(); } else day[field === 'roof' ? 'rooftopOpen' : field === 'from' ? 'open' : 'close'] = el.value;
+            if (field === 'open') { day.closed = !el.checked; if (ws.partnerId && day.closed) HubApi.hours(ws); WS.refresh(); } else day[field === 'roof' ? 'rooftopOpen' : field === 'from' ? 'open' : 'close'] = el.value;
         }
     });
-    WS.actions.price = (target, ws) => { ws.profile.price = target.dataset.value; WS.refresh(); };
-    WS.actions['copy-hours'] = (target, ws) => { const first = ws.profile.hours[0]; ws.profile.hours.forEach(day => { if (!day.closed) { day.open = first.open; day.close = first.close; day.rooftopOpen = first.rooftopOpen || ''; } }); WS.refresh(); HubShell.toast('Hours copied.'); };
+    WS.actions.price = (target, ws) => { ws.profile.price = target.dataset.value; if (ws.partnerId) HubApi.profile(ws); WS.refresh(); };
+    WS.actions['copy-hours'] = (target, ws) => { const first = ws.profile.hours[0]; ws.profile.hours.forEach(day => { if (!day.closed) { day.open = first.open; day.close = first.close; day.rooftopOpen = first.rooftopOpen || ''; } }); if (ws.partnerId) HubApi.hours(ws); WS.refresh(); HubShell.toast('Hours copied.'); };
 
     // ---------- Gallery ----------
     WS.sections.gallery = ws => {
@@ -2227,12 +2240,12 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
     const photoFields = [{ key: 'url', label: 'Upload a photo (optional)', type: 'file' }, { key: 'kind', label: 'Or choose a Gather scene', type: 'select', options: sceneOptions },
         { key: 'palette', label: 'Color mood', type: 'select', options: paletteOptions }, { key: 'caption', label: 'Caption', required: true, ph: 'Friday night at the terrace' }];
     WS.actions['photo-add'] = (target, ws) => HubUI.openForm({ title: 'Add a photo', hand: 'say cheese', fields: photoFields, values: { kind: 'table', palette: 'sunset' }, submitLabel: 'Add to gallery',
-        onSave: v => { ws.gallery.push({ id: W.uid('g'), kind: v.kind, palette: v.palette, url: v.url, caption: v.caption }); WS.refresh(); HubShell.toast('Photo added.'); } });
+        onSave: v => { if (ws.partnerId) return HubApi.photo(ws, null, v, 'Photo added.'); ws.gallery.push({ id: W.uid('g'), kind: v.kind, palette: v.palette, url: v.url, caption: v.caption }); WS.refresh(); HubShell.toast('Photo added.'); } });
     WS.actions['photo-edit'] = (target, ws) => { const photo = ws.gallery.find(p => p.id === target.dataset.id);
-        HubUI.openForm({ title: 'Edit photo', hand: 'make it better', fields: photoFields, values: photo, onSave: v => { Object.assign(photo, { kind: v.kind, palette: v.palette, caption: v.caption, url: v.url || photo.url }); WS.refresh(); HubShell.toast('Photo updated.'); } }); };
+        HubUI.openForm({ title: 'Edit photo', hand: 'make it better', fields: photoFields, values: photo, onSave: v => { if (ws.partnerId) return HubApi.photo(ws, photo.id, v, 'Photo updated.'); Object.assign(photo, { kind: v.kind, palette: v.palette, caption: v.caption, url: v.url || photo.url }); WS.refresh(); HubShell.toast('Photo updated.'); } }); };
     WS.actions['photo-remove'] = (target, ws) => HubUI.confirm({ title: 'Remove this photo?', message: 'It will disappear from your gallery and your Gather card.', yesLabel: 'Remove photo',
-        onYes: () => { const removed = ws.gallery.find(p => p.id === target.dataset.id); ws.gallery = ws.gallery.filter(p => p !== removed); if (removed.cover && ws.gallery[0]) ws.gallery[0].cover = true; WS.refresh(); HubShell.toast('Photo removed.'); } });
-    WS.actions['photo-cover'] = (target, ws) => { ws.gallery.forEach(p => { p.cover = p.id === target.dataset.id; }); WS.refresh(); HubShell.toast('New cover photo set.'); };
+        onYes: () => { if (ws.partnerId) return HubApi.change(ws, 'gallery/' + target.dataset.id + '/remove', {}, 'Photo removed.'); const removed = ws.gallery.find(p => p.id === target.dataset.id); ws.gallery = ws.gallery.filter(p => p !== removed); if (removed.cover && ws.gallery[0]) ws.gallery[0].cover = true; WS.refresh(); HubShell.toast('Photo removed.'); } });
+    WS.actions['photo-cover'] = (target, ws) => { if (ws.partnerId) return HubApi.change(ws, 'gallery/' + target.dataset.id + '/cover', {}, 'New cover photo set.'); ws.gallery.forEach(p => { p.cover = p.id === target.dataset.id; }); WS.refresh(); HubShell.toast('New cover photo set.'); };
 })();
 
 
@@ -2285,15 +2298,16 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
     WS.actions['item-edit'] = (target, ws) => { const item = ws.menu.items.find(i => i.id === target.dataset.id);
         HubUI.openForm({ title: 'Edit dish', hand: 'tweak it', fields: dishFields(ws), values: { ...item, kind: item.art.kind, palette: item.art.palette },
             onSave: v => { Object.assign(item, { name: v.name, cat: v.cat, price: v.price, desc: v.desc, veg: v.veg, popular: v.popular, art: { kind: v.kind, palette: v.palette } }); WS.refresh(); HubShell.toast('Dish updated.'); } }); };
-    WS.actions['item-out'] = (target, ws) => { const item = ws.menu.items.find(i => i.id === target.dataset.id); item.soldOut = !item.soldOut; WS.refresh(); };
+    WS.actions['item-out'] = (target, ws) => { const item = ws.menu.items.find(i => i.id === target.dataset.id); if (ws.partnerId) return HubApi.menuItem(ws, { ...item, soldOut: !item.soldOut }, { category: item.cat, name: item.name, desc: item.desc, price: item.price, url: item.url }); item.soldOut = !item.soldOut; WS.refresh(); };
     WS.actions['item-delete'] = (target, ws) => { const item = ws.menu.items.find(i => i.id === target.dataset.id);
-        HubUI.confirm({ title: `Delete ${item.name}?`, message: 'It will be removed from your menu and your Gather card.', yesLabel: 'Delete dish', onYes: () => { ws.menu.items = ws.menu.items.filter(i => i !== item); WS.refresh(); HubShell.toast('Dish deleted.'); } }); };
+        HubUI.confirm({ title: `Delete ${item.name}?`, message: 'It will be removed from your menu and your Gather card.', yesLabel: 'Delete dish', onYes: () => { if (ws.partnerId) return HubApi.change(ws, 'menu/items/' + item.id + '/hide', {}, null, false).then(saved => { if (saved) return HubApi.loadMenu(ws); }); ws.menu.items = ws.menu.items.filter(i => i !== item); WS.refresh(); HubShell.toast('Dish deleted.'); } }); };
     WS.actions['cat-add'] = (target, ws) => HubUI.openForm({ title: 'New category', hand: 'organize', fields: [{ key: 'name', label: 'Category name', required: true, ph: 'Salads' }], submitLabel: 'Create',
         onSave: v => { const cat = { id: W.uid('c'), name: v.name }; ws.menu.categories.push(cat); store.state.menuCat = cat.id; WS.refresh(); } });
     WS.actions['cat-rename'] = (target, ws, s) => { const cat = ws.menu.categories.find(c => c.id === s.menuCat);
-        HubUI.openForm({ title: 'Rename category', fields: [{ key: 'name', label: 'Category name', required: true }], values: cat, onSave: v => { cat.name = v.name; WS.refresh(); } }); };
+        HubUI.openForm({ title: 'Rename category', fields: [{ key: 'name', label: 'Category name', required: true }], values: cat, onSave: v => { if (ws.partnerId) return HubApi.change(ws, 'menu/categories/' + cat.id + '/rename', { name: v.name }, null, false).then(saved => { if (saved) return HubApi.loadMenu(ws); }); cat.name = v.name; WS.refresh(); } }); };
     WS.actions['cat-delete'] = (target, ws, s) => {
         if (ws.menu.items.some(i => i.cat === s.menuCat)) return HubShell.toast('Move or delete the dishes in this category first.');
+        if (ws.partnerId) return HubApi.change(ws, 'menu/categories/' + s.menuCat + '/delete', {}, null, false).then(saved => { if (saved) { s.menuCat = 'all'; return HubApi.loadMenu(ws); } });
         ws.menu.categories = ws.menu.categories.filter(c => c.id !== s.menuCat); s.menuCat = 'all'; WS.refresh();
     };
 })();
@@ -2331,6 +2345,7 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
             onSave: v => {
                 if (v.end < v.start) { HubShell.toast('The end date must be after the start date.'); return openOffer(ws, offer, v); }
                 if (!Number.isInteger(v.value) || v.value < 1 || v.value > 100) { HubShell.toast('Enter a percentage from 1 to 100.'); return openOffer(ws, offer, v); }
+                if (ws.partnerId) return HubApi.offer(ws, offer?.id, v);
                 const meal = ws.menu.items.find(item => item.id === v.mealId);
                 const data = { title: v.title, desc: v.desc, kind: 'percent', value: v.value, mealId: meal?.id || '', mealName: meal?.name || '', start: v.start, end: v.end };
                 if (offer) {
@@ -2344,10 +2359,10 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
     WS.actions['offer-tab'] = (target, ws, s) => { s.offerTab = target.dataset.tab; WS.refresh(); };
     WS.actions['offer-add'] = (target, ws) => openOffer(ws, null);
     WS.actions['offer-edit'] = (target, ws) => openOffer(ws, findOffer(ws, target));
-    WS.actions['offer-end'] = (target, ws) => { findOffer(ws, target).ended = true; WS.refresh(); HubShell.toast('Offer ended.'); };
-    WS.actions['offer-copy'] = (target, ws) => { const o = findOffer(ws, target); ws.offers.unshift({ ...o, id: W.uid('o'), title: o.title + ' (copy)', ended: false, mod: undefined, start: GatherProviders.offerDate(), end: GatherProviders.offerDate(30) }); WS.refresh(); HubShell.toast('Offer duplicated.'); };
+    WS.actions['offer-end'] = (target, ws) => { if (ws.partnerId) return HubApi.change(ws, 'offers/' + target.dataset.id + '/end', {}, 'Offer ended.'); findOffer(ws, target).ended = true; WS.refresh(); HubShell.toast('Offer ended.'); };
+    WS.actions['offer-copy'] = (target, ws) => { if (ws.partnerId) return HubApi.change(ws, 'offers/' + target.dataset.id + '/copy', {}, 'Offer duplicated.'); const o = findOffer(ws, target); ws.offers.unshift({ ...o, id: W.uid('o'), title: o.title + ' (copy)', ended: false, mod: undefined, start: GatherProviders.offerDate(), end: GatherProviders.offerDate(30) }); WS.refresh(); HubShell.toast('Offer duplicated.'); };
     WS.actions['offer-delete'] = (target, ws) => { const o = findOffer(ws, target);
-        HubUI.confirm({ title: `Delete “${o.title}”?`, message: 'Groups will no longer see this offer.', yesLabel: 'Delete offer', onYes: () => { ws.offers = ws.offers.filter(x => x !== o); WS.refresh(); } }); };
+        HubUI.confirm({ title: `Delete “${o.title}”?`, message: 'Groups will no longer see this offer.', yesLabel: 'Delete offer', onYes: () => { if (ws.partnerId) return HubApi.change(ws, 'offers/' + o.id + '/delete', {}, 'Offer removed.'); ws.offers = ws.offers.filter(x => x !== o); WS.refresh(); } }); };
 
     // ---------- Inquiries board (shared by every provider kind; each kind may override columns, moves and head via kind.board) ----------
     const defaultBoard = {
@@ -2366,8 +2381,9 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
             return `<section class="h-col"><header><h3>${status} <i>${list.length}</i></h3><small>${hint}</small></header>${list.map(q => `<article class="h-inq">
                 <div class="h-row-between"><b>${esc(q.from)}</b><span class="chip sm">${q.size} ${b.unit || 'people'}</span></div><div class="hand">${esc(q.room)}</div><small class="mut">${b.meta(q)}</small>
                 ${q.ref ? `<small class="h-ref">${esc(q.ref)}</small>` : ''}${q.plan ? `<div class="h-reply"><b>${esc(q.plan.occasion)}</b><br>${esc(q.plan.place)} · ${esc(q.plan.area || "")}<br>${q.plan.perPersonBudget} JD each · ${q.plan.size} people</div>` : ''}<p>“${esc(q.note)}”</p>${q.replies.length ? `<div class="h-reply">↩ ${esc(q.replies[q.replies.length - 1])}</div>` : ''}${(q.messages || []).length ? `<div class="h-reply"><b>Latest group message</b><br>${esc(q.messages.at(-1))}</div>` : ''}${b.extra ? b.extra(q, ws) : ''}
-                <div class="h-inq-actions">${(b.moves[status] || []).filter(m=>q.plan?.intent!=='brief' || m[0]!=='inq-confirm').map(m => `<button class="${m[2]}" data-ws="${m[0]}" data-id="${q.id}">${m[1]}</button>`).join('')}</div></article>`).join('') || '<div class="h-col-empty">Nothing here</div>'}</section>`; }).join('');
-        return `${WS.sectionHead(...b.head)}<div class="h-board">${board}</div>`;
+                <div class="h-inq-actions">${(ws.partnerId ? [] : b.moves[status] || []).filter(m=>q.plan?.intent!=='brief' || m[0]!=='inq-confirm').map(m => `<button class="${m[2]}" data-ws="${m[0]}" data-id="${q.id}">${m[1]}</button>`).join('')}</div></article>`).join('') || '<div class="h-col-empty">Nothing here</div>'}</section>`; }).join('');
+        const heading = ws.partnerId ? [b.head[0], b.head[1], ws.counts.requests + ' group requests'] : b.head;
+        return `${WS.sectionHead(...heading)}<div class="h-board">${board}</div>`;
     };
     const find = (ws, target) => ws.inquiries.find(q => q.id === target.dataset.id);
     // Moves an inquiry; a provider kind can veto it (e.g. not enough spots left) or react to it (e.g. hold seats).
@@ -2415,7 +2431,7 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
         <div class="h-panel">${(W.kind(ws).settingRows || settingRows).map(([key, title, hint]) => `<div class="h-setting"><div><b>${title}</b><p>${hint}</p></div><button class="h-switch ${ws.settings[key] ? 'on' : ''}" data-ws="setting" data-key="${key}" role="switch" aria-checked="${ws.settings[key]}" aria-label="${title}"><i></i></button></div>`).join('')}
             <label class="field" style="margin-top:16px"><span>Your own booking link (optional)</span><input class="in" data-set="bookingLink" value="${esc(ws.settings.bookingLink)}" placeholder="https://yourbusiness.com/book"></label></div>
         <div class="h-panel danger-zone"><div><b>Reset demo data</b><p>Restores the sample listings and inquiries. Your application answers stay.</p></div><button class="btn danger small" data-ws="reset">Reset workspace</button></div>`;
-    WS.actions.setting = (target, ws) => { ws.settings[target.dataset.key] = !ws.settings[target.dataset.key]; WS.refresh(); };
+    WS.actions.setting = (target, ws) => { ws.settings[target.dataset.key] = !ws.settings[target.dataset.key]; if (ws.partnerId) HubApi.settings(ws, target.dataset.key); WS.refresh(); };
     WS.actions.reset = () => HubUI.confirm({ title: 'Reset the workspace?', message: 'Your listings, photos and inquiries go back to the starting sample data.', yesLabel: 'Reset it', onYes: () => { store.state.workspace = W.createWorkspace(store.currentRequest(), store.currentRequest().id.startsWith('s')); WS.refresh(); HubShell.toast('Workspace reset.'); } });
     document.addEventListener('input', event => { if (event.target.dataset.set && store.state.workspace) store.state.workspace.settings[event.target.dataset.set] = event.target.value; });
 })();
@@ -2520,7 +2536,7 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
     };
     WS.promoMini = (item, title) => (item.mod && item.mod.status === 'hidden') || promoOf(item.id) ? '' : `<button data-ws="promo" data-id="${item.id}" data-title="${esc(title)}">★ Promote</button>`;
 
-    WS.actions['mod-review'] = (target, ws) => { listingItem(ws, target.dataset.id).mod.review = true; WS.refresh(); HubShell.toast('Review requested. The Gather team will take another look.'); };
+    WS.actions['mod-review'] = (target, ws) => { if (ws.partnerId) return HubApi.change(ws, 'listings/' + target.dataset.id + '/request-review', {}, 'Review requested.'); listingItem(ws, target.dataset.id).mod.review = true; WS.refresh(); HubShell.toast('Review requested. The Gather team will take another look.'); };
     WS.actions.promo = (target, ws) => {
         const itemId = target.dataset.id, title = target.dataset.title;
         HubUI.openForm({ title: `Promote “${title}”`, hand: 'get seen', submitLabel: 'Send for review', values: { plan: '14', placement: placements[0] }, fields: [
@@ -2562,10 +2578,11 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
         if (!ws || HubStore.state.wsTab !== 'profile' || ws.type === 'restaurant') return;
         if (el.dataset.pf) ws.profile[el.dataset.pf] = el.type === 'number' ? Math.max(0, parseInt(el.value, 10) || 0) : el.value;
         if (el.dataset.hr) { const [index, field] = el.dataset.hr.split(':'), day = ws.profile.hours[index];
-            if (field === 'open') { day.closed = !el.checked; WS.refresh(); } else day[field === 'from' ? 'open' : 'close'] = el.value; }
+            if (field === 'open') { day.closed = !el.checked; if (ws.partnerId && day.closed) HubApi.hours(ws); WS.refresh(); } else day[field === 'from' ? 'open' : 'close'] = el.value; }
     });
     WS.actions.pchip = (target, ws) => { const { key, value, multi } = target.dataset;
         if (multi) { const list = ws.profile[key]; ws.profile[key] = list.includes(value) ? list.filter(x => x !== value) : [...list, value]; } else ws.profile[key] = value;
+        if (ws.partnerId) HubApi.tags(ws, key);
         WS.refresh(); };
     WS.hoursPanel = ws => `<div class="h-hours">${ws.type === 'restaurant' ? '<p class="workspace-hours-help">Leave rooftop times blank on days you don’t offer rooftop seating.</p>' : ''}${ws.profile.hours.map((day, index) => `<div class="h-hour ${day.closed ? 'closed' : ''}"><b>${day.day}</b>
         <label class="h-consent"><input type="checkbox" data-hr="${index}:open" ${day.closed ? '' : 'checked'}> ${day.closed ? 'Closed' : 'Open'}</label>
@@ -2749,12 +2766,12 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
     const act = (ws, t) => ws.activities.find(a => a.id === t.dataset.id);
     WS.actions['act-add'] = (t, ws) => openActivity(ws, null);
     WS.actions['act-edit'] = (t, ws) => openActivity(ws, act(ws, t));
-    WS.actions['act-pause'] = (t, ws) => { const a = act(ws, t); a.status = a.status === 'paused' ? 'active' : 'paused'; WS.refresh(); HubShell.toast(a.status === 'paused' ? 'Paused. Groups will not see it.' : 'Back on Gather.'); };
+    WS.actions['act-pause'] = (t, ws) => { const a = act(ws, t); if (ws.partnerId) return HubApi.change(ws, 'activities/' + a.id + '/' + (a.status === 'paused' ? 'resume' : 'pause')); a.status = a.status === 'paused' ? 'active' : 'paused'; WS.refresh(); HubShell.toast(a.status === 'paused' ? 'Paused. Groups will not see it.' : 'Back on Gather.'); };
     WS.actions['act-sessions'] = (t, ws, s) => { s.sessAct = t.dataset.id; s.sessFilter = 'upcoming'; store.set({ wsTab: 'sessions', enter: true }); };
     WS.actions['act-delete'] = (t, ws) => { const a = act(ws, t), booked = ws.sessions.filter(s => s.activityId === a.id && s.status === 'open' && W.upcoming(s.date) && s.booked > 0);
-        if (booked.length) return HubShell.toast(`${booked.length} upcoming session${booked.length > 1 ? 's have' : ' has'} bookings. Cancel ${booked.length > 1 ? 'them' : 'it'} first, or pause the activity.`);
+        if (!ws.partnerId && booked.length) return HubShell.toast(`${booked.length} upcoming session${booked.length > 1 ? 's have' : ' has'} bookings. Cancel ${booked.length > 1 ? 'them' : 'it'} first, or pause the activity.`);
         HubUI.confirm({ title: `Delete ${a.name}?`, message: 'Its sessions are removed too. Packages that include it keep working with the remaining activities.', yesLabel: 'Delete activity',
-            onYes: () => { ws.activities = ws.activities.filter(x => x !== a); ws.sessions = ws.sessions.filter(s => s.activityId !== a.id); ws.packages.forEach(p => { p.activityIds = p.activityIds.filter(id => id !== a.id); }); WS.refresh(); HubShell.toast('Activity deleted.'); } }); };
+            onYes: () => { if (ws.partnerId) return HubApi.change(ws, 'activities/' + a.id + '/delete', {}, 'Activity removed.'); ws.activities = ws.activities.filter(x => x !== a); ws.sessions = ws.sessions.filter(s => s.activityId !== a.id); ws.packages.forEach(p => { p.activityIds = p.activityIds.filter(id => id !== a.id); }); WS.refresh(); HubShell.toast('Activity deleted.'); } }); };
 
     // ---------- Sessions ----------
     WS.sections['activity.sessions'] = (ws, s) => {
@@ -2783,6 +2800,7 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
         const s = store.state, values = draft || (session ? { ...session } : { activityId: s.sessAct !== 'all' && s.sessAct ? s.sessAct : ws.activities[0].id, date: addDays(W.TODAY, 1), time: '19:00', capacity: 16, repeat: 1 });
         HubUI.openForm({ title: session ? 'Edit session' : 'New session', hand: 'pick a time', fields: sesFields(ws, !!session), values, submitLabel: session ? 'Save session' : 'Add session', onSave: v => {
             if (!Number.isInteger(v.capacity) || (session && !Number.isInteger(v.booked))) { HubShell.toast('Capacity and bookings must be whole numbers.'); return openSession(ws, session, v); }
+            if (ws.partnerId) return HubApi.session(ws, session, v);
             if (session) { if (v.booked > v.capacity) { HubShell.toast('Booked seats cannot be more than the capacity.'); return openSession(ws, session, v); }
                 Object.assign(session, { activityId: v.activityId, date: v.date, time: v.time, capacity: v.capacity, booked: v.booked }); WS.refresh(); return HubShell.toast('Session updated.'); }
             if (v.date < W.TODAY) { HubShell.toast('Pick today or a later date.'); return openSession(ws, null, v); }
@@ -2793,16 +2811,16 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
     const ses = (ws, t) => ws.sessions.find(x => x.id === t.dataset.id);
     WS.actions['ses-add'] = (t, ws) => openSession(ws, null);
     WS.actions['ses-edit'] = (t, ws) => openSession(ws, ses(ws, t));
-    WS.actions['ses-reopen'] = (t, ws) => { ses(ws, t).status = 'open'; WS.refresh(); HubShell.toast('Session reopened.'); };
+    WS.actions['ses-reopen'] = (t, ws) => { if (ws.partnerId) return HubApi.change(ws, 'sessions/' + t.dataset.id + '/reopen', {}, 'Session reopened.'); ses(ws, t).status = 'open'; WS.refresh(); HubShell.toast('Session reopened.'); };
     WS.actions['ses-cancel'] = (t, ws) => { const x = ses(ws, t);
-        HubUI.confirm({ title: 'Cancel this session?', message: x.booked ? `${x.booked} seats are booked. Those groups will be told it is cancelled.` : 'No one has booked yet, so nobody is affected.', yesLabel: 'Cancel session', onYes: () => { x.status = 'cancelled'; WS.refresh(); HubShell.toast('Session cancelled.'); } }); };
+        HubUI.confirm({ title: 'Cancel this session?', message: x.booked ? `${x.booked} seats are booked. Those groups will be told it is cancelled.` : 'No one has booked yet, so nobody is affected.', yesLabel: 'Cancel session', onYes: () => { if (ws.partnerId) return HubApi.change(ws, 'sessions/' + x.id + '/cancel', {}, 'Session cancelled.'); x.status = 'cancelled'; WS.refresh(); HubShell.toast('Session cancelled.'); } }); };
     WS.actions['ses-delete'] = (t, ws) => { const x = ses(ws, t);
         if (x.booked > 0 && x.status === 'open' && W.upcoming(x.date)) return HubShell.toast('This session has bookings. Cancel it instead of deleting.');
-        HubUI.confirm({ title: 'Delete this session?', message: 'It disappears from your calendar.', yesLabel: 'Delete', onYes: () => { ws.sessions = ws.sessions.filter(y => y !== x); WS.refresh(); } }); };
+        HubUI.confirm({ title: 'Delete this session?', message: 'It disappears from your calendar.', yesLabel: 'Delete', onYes: () => { if (ws.partnerId) return HubApi.change(ws, 'sessions/' + x.id + '/delete', {}, 'Session removed from the open calendar.'); ws.sessions = ws.sessions.filter(y => y !== x); WS.refresh(); } }); };
     WS.actions['ses-book'] = (t, ws) => { const x = ses(ws, t), l = W.left(x.capacity, x.booked);
         if (!l) return HubShell.toast('This session is full.');
         (function ask(values) { HubUI.openForm({ title: `Record a booking · ${when(x)}`, hand: `${l} spots left`, submitLabel: 'Add booking', values, fields: [{ key: 'name', label: 'Who booked? (walk-in or phone)', required: true, ph: 'Omar K.' }, { key: 'seats', label: 'Seats', type: 'number', min: 1, required: true, err: 'At least 1' }],
-            onSave: v => { if (!Number.isInteger(v.seats) || v.seats > l) { HubShell.toast(`Only ${l} spot${l > 1 ? 's' : ''} left.`); return ask(v); } x.booked += v.seats; WS.refresh(); HubShell.toast(`${v.seats} seat${v.seats > 1 ? 's' : ''} booked for ${v.name}. ${W.left(x.capacity, x.booked)} left.`); } }); })({ seats: 1 }); };
+            onSave: v => { if (!Number.isInteger(v.seats) || v.seats > l) { HubShell.toast(`Only ${l} spot${l > 1 ? 's' : ''} left.`); return ask(v); } if (ws.partnerId) return HubApi.change(ws, 'sessions/' + x.id + '/bookings/add', { name: v.name, seats: v.seats }, 'Booking recorded.'); x.booked += v.seats; WS.refresh(); HubShell.toast(`${v.seats} seat${v.seats > 1 ? 's' : ''} booked for ${v.name}. ${W.left(x.capacity, x.booked)} left.`); } }); })({ seats: 1 }); };
 
     // ---------- Packages ----------
     WS.sections['activity.packages'] = ws => {
@@ -2981,7 +2999,7 @@ if(n===3){if(ws.menu&&ws.menu.items.length<1)return 'Add your first menu item be
 return '';}
 function setupReview(ws) {
     const profile = ws.profile;
-    const count = ws.menu ? ws.menu.items.length + ' menu items' : W.kind(ws).listings(ws).length + ' listings';
+    const count = ws.partnerId ? ws.counts.listings + ' listings' : ws.menu ? ws.menu.items.length + ' menu items' : W.kind(ws).listings(ws).length + ' listings';
     const address = [profile.streetAddress, profile.area, profile.city].filter(Boolean).join(', ');
     const missing = W.completion(ws).missing;
     return `<div class="setup-review">
@@ -2996,11 +3014,34 @@ function setupReview(ws) {
     </div>`;
 }
 function setupRender(s){const ws=s.workspace,q=ws.setup,all=steps(ws),step=all[q.step];s.wsTab=step.tab==='review'?'profile':step.tab;let content='';if(q.step===0)content=intro(ws);else if(q.step===1)content=details(ws);else if(step.tab==='review'){content=setupReview(ws);}else{const section=WS.sections[ws.type+'.'+step.tab]||WS.sections[step.tab];content=section(ws,s);}
-return `<div class="h-ws setup-shell" data-kind="${ws.type}" style="--tc:${HubData.types[ws.type].color};--tc2:${HubData.types[ws.type].color2}"><nav class="setup-top"><a class="h-brand" href="#" data-local-home>Gather</a><span class="chip mint">Approved partner</span><span class="mut">${E(ws.profile.name)}</span>${window.GatherProviderHub.accountAction()}</nav><main class="setup-main"><div class="setup-progress"><span>Step ${q.step+1} of ${all.length}</span><span>${E(HubData.types[ws.type].name)}</span></div><div class="setup-track">${all.map((x,i)=>`<i class="${i<=q.step?'filled':''}"></i>`).join('')}</div><header class="setup-heading"><span class="hand">${q.step===0?'you’re approved — let’s make it yours':'a little at a time'}</span><h1>${step.title}</h1><p>${step.sub}</p></header><div class="setup-content">${content}</div>${q.error?`<p class="setup-error" role="alert">${E(q.error)}</p>`:''}<footer class="setup-footer"><button class="btn ghost" data-setup="back" ${q.step===0?'disabled':''}>← Back</button><small class="mut">Changes are saved in this browser.</small><button class="btn" data-setup="next">${q.step===all.length-1?'Open my profile →':'Continue →'}</button></footer></main></div>`;}
-WS.render=s=>{if(s.workspace&&!s.workspace.setup.done)return setupRender(s);return originalRender(s)};
-document.addEventListener('click',e=>{const t=e.target.closest('[data-setup]');if(!t)return;const ws=S.state.workspace,q=ws.setup,n=steps(ws).length;const a=t.dataset.setup;if(a==='copy-hours'){const hours=ws.profile.hours;const first=hours.find(day=>!day.closed&&day.open&&day.close);if(!first)return HubShell.toast('Choose opening and closing times for one day first.');hours.filter(day=>!day.closed).forEach(day=>{day.open=first.open;day.close=first.close;day.rooftopOpen=first.rooftopOpen||''});return WS.refresh()}if(a==='edit'){q.done=false;q.step=0;q.error='';return WS.refresh()}if(a==='back'){q.step=Math.max(0,q.step-1);q.error='';return WS.refresh()}if(a==='next'){const error=issue(ws,q.step);if(error){q.error=error;WS.refresh();return}if(q.step===n-1){for(let i=0;i<n-1;i++){const missing=issue(ws,i);if(missing){q.step=i;q.error=missing;return WS.refresh()}}q.done=true;S.state.wsTab='profile';}else q.step++;q.error='';WS.refresh();window.scrollTo({top:0,behavior:'instant'})}});
+return `<div class="h-ws setup-shell" data-kind="${ws.type}" style="--tc:${HubData.types[ws.type].color};--tc2:${HubData.types[ws.type].color2}"><nav class="setup-top"><a class="h-brand" href="#" data-local-home>Gather</a><span class="chip mint">Approved partner</span><span class="mut">${E(ws.profile.name)}</span>${window.GatherProviderHub.accountAction()}</nav><main class="setup-main"><div class="setup-progress"><span>Step ${q.step+1} of ${all.length}</span><span>${E(HubData.types[ws.type].name)}</span></div><div class="setup-track">${all.map((x,i)=>`<i class="${i<=q.step?'filled':''}"></i>`).join('')}</div><header class="setup-heading"><span class="hand">${q.step===0?'you’re approved — let’s make it yours':'a little at a time'}</span><h1>${step.title}</h1><p>${step.sub}</p></header><div class="setup-content">${content}</div>${q.error?`<p class="setup-error" role="alert">${E(q.error)}</p>`:''}<footer class="setup-footer"><button class="btn ghost" data-setup="back" ${q.step===0?'disabled':''}>← Back</button><small class="mut">${ws.partnerId ? 'Changes are saved to your workspace.' : 'Changes are saved in this browser.'}</small><button class="btn" data-setup="next">${q.step===all.length-1?'Open my profile →':'Continue →'}</button></footer></main></div>`;}
+WS.render=s=>{if(s.workspace&&!s.workspace.readOnly&&!s.workspace.setup.done)return setupRender(s);return originalRender(s)};
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-setup]');if(!t)return;const ws=S.state.workspace;if(!ws||ws.readOnly)return;const q=ws.setup,n=steps(ws).length;const a=t.dataset.setup;
+if(ws.partnerId&&a==='edit'&&q.done){ws.setup={step:0,done:false,error:'',reviewing:true};return WS.refresh();}
+if(ws.partnerId&&a!=='copy-hours'){
+    if(a==='next'){
+        const error=issue(ws,q.step);
+        if(error){q.error=error;return WS.refresh();}
+        if(q.step===n-1){
+            for(let i=0;i<n-1;i++){const missing=issue(ws,i);if(missing){q.step=i;q.error=missing;return WS.refresh();}}
+        }
+    }
+    t.disabled=true;
+    try {
+        if(a==='next' && !await HubApi.saveSetup(ws,q.step))return;
+        const step=a==='edit'?0:a==='back'?Math.max(0,q.step-1):q.step+1;
+        if(q.reviewing){
+            if(step===5) ws.setup={step:4,done:true,error:''};
+            else {q.step=step;q.error='';}
+            WS.refresh();
+        } else if(!await HubApi.change(ws,'setup',{step}))return;
+        if(step===5){S.state.wsTab='profile';WS.refresh();}
+        else if(steps(ws)[step]?.tab==='menu') HubApi.loadMenu(ws);
+    } finally { t.disabled=false; }
+    return;
+}if(a==='copy-hours'){const hours=ws.profile.hours;const first=hours.find(day=>!day.closed&&day.open&&day.close);if(!first)return HubShell.toast('Choose opening and closing times for one day first.');hours.filter(day=>!day.closed).forEach(day=>{day.open=first.open;day.close=first.close;day.rooftopOpen=first.rooftopOpen||''});if(ws.partnerId)HubApi.hours(ws);return WS.refresh()}if(a==='edit'){q.done=false;q.step=0;q.error='';return WS.refresh()}if(a==='back'){q.step=Math.max(0,q.step-1);q.error='';return WS.refresh()}if(a==='next'){const error=issue(ws,q.step);if(error){q.error=error;WS.refresh();return}if(q.step===n-1){for(let i=0;i<n-1;i++){const missing=issue(ws,i);if(missing){q.step=i;q.error=missing;return WS.refresh()}}q.done=true;S.state.wsTab='profile';}else q.step++;q.error='';WS.refresh();window.scrollTo({top:0,behavior:'instant'})}});
 // Navigation inside a setup step must not expose the dashboard prematurely.
-const tabAction=WS.actions.tab;WS.actions.tab=(t,ws,s)=>{if(!ws.setup.done)return;tabAction(t,ws,s)};
+const tabAction=WS.actions.tab;WS.actions.tab=(t,ws,s)=>{if(!ws.setup.done&&!ws.readOnly)return;tabAction(t,ws,s)};
 window.HubSetup={steps,issue,fresh,render:setupRender};
 })();
 
@@ -3038,6 +3079,7 @@ function addMenuCategory(ws) {
     UI.openForm({title:'Add menu category',submitLabel:'Add category',fields:[
         {key:'name',label:'Category name',required:true,ph:'e.g. Starters'}
     ],onSave:({name})=>{
+        if(ws.partnerId)return HubApi.change(ws,'menu/categories/add',{name},null,false).then(saved=>{if(saved)return HubApi.loadMenu(ws)});
         if(ws.menu.categories.some(category=>category.name.toLowerCase()===name.toLowerCase())) {
             return HubShell.toast('That category already exists.');
         }
@@ -3055,6 +3097,7 @@ function dish(ws,item) {
         {key:'desc',label:'Ingredients or serving details (optional)',type:'textarea'},
         {key:'tags',label:'Dietary tags (optional, comma separated)',ph:'e.g. Vegetarian, Spicy'}
     ],onSave:values=>{
+        if(ws.partnerId)return HubApi.menuItem(ws,item,values);
         const category=ws.menu.categories.find(option=>option.id===values.category);
         if(!category) return HubShell.toast('Choose an existing category.');
         const tags=list(values.tags);
@@ -3069,7 +3112,7 @@ WS.actions['category-add']=(target,ws)=>addMenuCategory(ws);
 WS.actions['item-add']=(t,ws)=>dish(ws);WS.actions['item-edit']=(t,ws)=>dish(ws,ws.menu.items.find(i=>i.id===t.dataset.id));
 WS.sections.menu=(ws,s)=>{const q=(s.menuQuery||'').toLowerCase(),shown=ws.menu.items.filter(i=>(!s.menuCat||s.menuCat==='all'||i.cat===s.menuCat)&&(i.name+' '+i.desc).toLowerCase().includes(q));return `${WS.sectionHead('your menu','Menu','Create categories first, then choose one for each item.','<div class="menu-actions"><button class="btn ghost" data-ws="category-add">+ Add category</button><button class="btn" data-ws="item-add">+ Add menu item</button></div>')}${ws.menu.items.length?`<label class="field"><span>Find an item in your menu</span><input class="in" data-menu-find value="${E(s.menuQuery||'')}" placeholder="Search by item name or ingredient"></label><label class="field"><span>Menu category</span><select class="in" data-menu-category><option value="all">All categories</option>${ws.menu.categories.map(c=>`<option value="${E(c.id)}" ${s.menuCat===c.id?'selected':''}>${E(c.name)}</option>`).join('')}</select></label><div class="menu-rows">${shown.map(i=>`<article class="h-panel menu-row"><div class="menu-item-copy"><h3>${E(i.name)}</h3><small>${E(ws.menu.categories.find(c=>c.id===i.cat)?.name||'')}</small><p class="mut">${E(i.desc)}</p><div class="h-tags">${(i.tags||[]).map(t=>`<span class="chip sm">${E(t)}</span>`).join('')}</div></div><b>${W.jd(i.price)}</b><div class="h-mini"><button data-ws="item-edit" data-id="${i.id}">Edit</button><button data-ws="item-delete" data-id="${i.id}">Remove</button></div></article>`).join('')||'<p>No items match. Try a different name or ingredient.</p>'}</div>`:`<div class="h-panel empty-menu"><h2>Start with one item people can order</h2><p class="mut">For example, add “Grilled chicken with rice”, choose “Grills” as its section, and enter the price. Photos and extra tags are optional.</p><button class="btn" data-ws="item-add">Add your first menu item</button></div>`}`};
 // Activity type belongs to the provider; individual activities use its own categories.
-function activity(ws,a,draft){UI.openForm({title:a?'Edit activity':'Describe an activity',values:draft||{...a,category:a?.category||ws.profile.category||'',mode:a?.mode||'Ask before visiting',price:a?.price??'',duration:a?.duration??'',minGroup:a?.minGroup||ws.profile.minGroup,maxGroup:a?.maxGroup||ws.profile.maxGroup,tags:(a?.tags||[]).join(', ')},fields:[{key:'name',label:'What can people do?',required:true,ph:'e.g. One game of bowling'},{key:'category',label:'Your category — use your own words',required:true,ph:'e.g. Bowling, Pottery, Climbing'},{key:'desc',label:'What does the experience include?',type:'textarea',required:true,ph:'e.g. One game, shoe rental and lane access'},{key:'price',label:'Starting price per person (JOD)',type:'number',min:0,required:true},{key:'duration',label:'Typical duration in minutes',type:'number',min:1,required:true},{key:'minGroup',label:'Minimum people',type:'number',min:1,required:true},{key:'maxGroup',label:'Maximum people',type:'number',min:1,required:true},{key:'mode',label:'How do people visit?',type:'select',options:['Walk in during opening hours','Ask before visiting','Scheduled times']},{key:'tags',label:'Useful details (comma separated)',ph:'e.g. Indoor, Beginners welcome, Equipment included'}],onSave:v=>{if(!Number.isInteger(v.minGroup)||!Number.isInteger(v.maxGroup)||v.maxGroup<v.minGroup){HubShell.toast('Use whole group sizes, with maximum at least minimum.');return activity(ws,a,v)}const data={...v,tags:list(v.tags),art:a?.art||{kind:'games',palette:'ocean'},minAge:a?.minAge||0};if(a)Object.assign(a,data);else ws.activities.push({id:W.uid('a'),status:'active',...data});WS.refresh()}})}
+function activity(ws,a,draft){UI.openForm({title:a?'Edit activity':'Describe an activity',values:draft||{...a,category:a?.category||ws.profile.category||'',mode:a?.mode||'Ask before visiting',price:a?.price??'',duration:a?.duration??'',minGroup:a?.minGroup||ws.profile.minGroup,maxGroup:a?.maxGroup||ws.profile.maxGroup,tags:(a?.tags||[]).join(', ')},fields:[{key:'name',label:'What can people do?',required:true,ph:'e.g. One game of bowling'},{key:'category',label:'Your category — use your own words',required:true,ph:'e.g. Bowling, Pottery, Climbing'},{key:'desc',label:'What does the experience include?',type:'textarea',required:true,ph:'e.g. One game, shoe rental and lane access'},{key:'price',label:'Starting price per person (JOD)',type:'number',min:0,required:true},{key:'duration',label:'Typical duration in minutes',type:'number',min:1,required:true},{key:'minGroup',label:'Minimum people',type:'number',min:1,required:true},{key:'maxGroup',label:'Maximum people',type:'number',min:1,required:true},{key:'mode',label:'How do people visit?',type:'select',options:['Walk in during opening hours','Ask before visiting','Scheduled times']},{key:'tags',label:'Useful details (comma separated)',ph:'e.g. Indoor, Beginners welcome, Equipment included'}],onSave:v=>{if(!Number.isInteger(v.minGroup)||!Number.isInteger(v.maxGroup)||v.maxGroup<v.minGroup){HubShell.toast('Use whole group sizes, with maximum at least minimum.');return activity(ws,a,v)}if(ws.partnerId)return HubApi.activity(ws,a?.id,v,list(v.tags));const data={...v,tags:list(v.tags),art:a?.art||{kind:'games',palette:'ocean'},minAge:a?.minAge||0};if(a)Object.assign(a,data);else ws.activities.push({id:W.uid('a'),status:'active',...data});WS.refresh()}})}
 WS.actions['act-add']=(t,ws)=>activity(ws);WS.actions['act-edit']=(t,ws)=>activity(ws,ws.activities.find(a=>a.id===t.dataset.id));
 const activities=WS.sections['activity.activities'];WS.sections['activity.activities']=(ws,s)=>activities(ws,s).replace(/No upcoming session · /g,'').replace(/<a href="#" data-ws="act-sessions"[^>]*>Schedule one<\/a>/g,'').replace(/<button data-ws="act-sessions" data-id="([^"]+)">Sessions<\/button>/g,(m,id)=>ws.activities.find(a=>a.id===id)?.mode==='Scheduled times'?m.replace('>Sessions<','>Manage times<'):'');
 const ac=W.kinds.activity.completion;W.kinds.activity.completion=ws=>{const c=ac(ws);return W.finish(c.items.filter(i=>i.id!=='sessions'))};
@@ -3086,7 +3129,7 @@ WS.sections.preview=preview;for(const t of ['activity','guide','events'])WS.sect
 // Show an editable request brief without pretending to generate AI itineraries.
 function requestFlow(ws){const guide=ws.type==='guide';UI.openForm({title:guide?'Optional guide for your trip':'Ask for help planning an event',submitLabel:guide?'Request this guide':'Send planning brief',values:guide?{route:'Amman Citadel → Jerash → Ajloun',language:'Arabic'}:{occasion:'Birthday'},fields:[{key:'name',label:'Your name',required:true},...(guide?[{key:'route',label:'Your group’s chosen places',type:'textarea',required:true},{key:'language',label:'Preferred language',required:true}]:[{key:'occasion',label:'Occasion (birthdays, graduations or private gatherings)',required:true},{key:'location',label:'Preferred area or venue',required:true}]),{key:'date',label:'Preferred date',type:'date',required:true},{key:'size',label:guide?'People in your group':'Guest count',type:'number',min:1,required:true},{key:'budget',label:'Total budget in JOD',type:'number',min:1,required:true},{key:'note',label:'What would you like help with?',type:'textarea',required:true}],onSave:v=>{if(!Number.isInteger(v.size)||v.date<W.TODAY)return HubShell.toast('Use a future date and whole guest count.');ws.inquiries.unshift({id:W.uid('q'),from:v.name,room:guide?'Guide for our trip':v.occasion,size:v.size,date:v.date,budget:v.budget,note:(guide?'Route: '+v.route+'; language: '+v.language:'Location: '+v.location)+'\n'+v.note,status:'New',replies:[]});WS.refresh();UI.info('<h2>Request sent in this demo</h2><p>The provider can review it under '+(guide?'Trip requests':'Event briefs')+'. This is a request for availability and a quote, not a confirmed booking.</p>')}})}
 document.addEventListener('input',e=>{const ws=S.state.workspace;if(!ws)return;if(e.target.dataset.service){init(ws);ws.service[e.target.dataset.service]=e.target.value}if(e.target.matches('[data-menu-find]')){S.state.menuQuery=e.target.value;const start=e.target.selectionStart;WS.refresh();const n=document.querySelector('[data-menu-find]');n?.focus();n?.setSelectionRange(start,start)}});
-document.addEventListener('click',e=>{const d=e.target.closest('[data-custom-draft]');if(d){const key=d.dataset.customDraft,field=HubData.types[S.state.typeId].specifics.find(f=>f.key===key);return custom('Add your own option','Your '+key,v=>{if(!field.options.includes(v))field.options.push(v);S.state.draft[key]=field.multi?[...new Set([...(S.state.draft[key]||[]),v])]:v})}const t=e.target.closest('[data-ux]');if(!t)return;const ws=S.state.workspace;init(ws);const action=t.dataset.ux;if(action==='sample-request')return requestFlow(ws);if(action==='tags')return UI.openForm({title:'Details people can filter by',values:{value:ws.profile.tags.join(', ')},fields:[{key:'value',label:'Listing tags (comma separated)',ph:'e.g. Outdoor seating, Wheelchair access, Family friendly'}],onSave:v=>{ws.profile.tags=list(v.value);WS.refresh()}});if(action==='language')return custom('Add a language','Language',v=>{ws.profile.languages=[...new Set([...(ws.profile.languages||[]),v])]});if(action==='expertise')return custom('Add expertise','Your speciality',v=>{ws.profile.expertise=[...new Set([...ws.profile.expertise,v])]});if(action==='occasion')return custom('Add an occasion','Occasion you support',v=>{ws.service.occasions=[...new Set([...(ws.service.occasions||[]),v])]})});
+document.addEventListener('click',e=>{const d=e.target.closest('[data-custom-draft]');if(d){const key=d.dataset.customDraft,field=HubData.types[S.state.typeId].specifics.find(f=>f.key===key);return custom('Add your own option','Your '+key,v=>{if(!field.options.includes(v))field.options.push(v);S.state.draft[key]=field.multi?[...new Set([...(S.state.draft[key]||[]),v])]:v})}const t=e.target.closest('[data-ux]');if(!t)return;const ws=S.state.workspace;init(ws);const action=t.dataset.ux;if(action==='sample-request'&&!ws.partnerId)return requestFlow(ws);if(action==='tags')return UI.openForm({title:'Details people can filter by',values:{value:ws.profile.tags.join(', ')},fields:[{key:'value',label:'Listing tags (comma separated)',ph:'e.g. Outdoor seating, Wheelchair access, Family friendly'}],onSave:v=>{ws.profile.tags=list(v.value);if(ws.partnerId)HubApi.tags(ws,'tags');WS.refresh()}});if(action==='language')return custom('Add a language','Language',v=>{ws.profile.languages=[...new Set([...(ws.profile.languages||[]),v])];if(ws.partnerId)HubApi.tags(ws,'languages')});if(action==='expertise')return custom('Add expertise','Your speciality',v=>{ws.profile.expertise=[...new Set([...ws.profile.expertise,v])];if(ws.partnerId)HubApi.tags(ws,'expertise')});if(action==='occasion')return custom('Add an occasion','Occasion you support',v=>{ws.service.occasions=[...new Set([...(ws.service.occasions||[]),v])]})});
 // Profile tags remain editable independently from business categories.
 })();
 
@@ -3118,7 +3161,7 @@ return open({...config,values})};
 const S=HubStore,W=HubWS,WS=HubWorkspace,E=HubVisuals.esc;
 const thumb=i=>`<div class="dish-thumb" aria-label="${E(i.url?'Menu item photo':'Illustrated menu placeholder')}">${WS.photoTile(i.url?{...i.art,url:i.url}:i.art||{kind:'bowl',palette:'sunset'})}</div>`;
 // Extend the existing short dish form with an optional local photo.
-const open=HubUI.openForm;HubUI.openForm=c=>{if(/^(Add a menu item|Edit menu item)$/.test(c.title)){const item=S.state.workspace?.menu.items.find(i=>i.name===c.values?.name);const save=c.onSave;c={...c,values:{...c.values,url:item?.url||''},fields:[...c.fields,{key:'url',label:'Item photo (optional)',type:'file'}],onSave:v=>{save(v);const ws=S.state.workspace,updated=ws.menu.items.find(i=>i.name===v.name&&i.price===v.price);if(updated&&v.url)updated.url=v.url;WS.refresh()}}}return open(c)};
+const open=HubUI.openForm;HubUI.openForm=c=>{if(/^(Add a menu item|Edit menu item)$/.test(c.title)){const item=S.state.workspace?.menu.items.find(i=>i.name===c.values?.name);const save=c.onSave;c={...c,values:{...c.values,url:item?.url||''},fields:[...c.fields,{key:'url',label:'Item photo (optional)',type:'file'}],onSave:v=>{if(S.state.workspace?.partnerId)return save(v);save(v);const ws=S.state.workspace,updated=ws.menu.items.find(i=>i.name===v.name&&i.price===v.price);if(updated&&v.url)updated.url=v.url;WS.refresh()}}}return open(c)};
 const menu=WS.sections.menu;WS.sections.menu=(ws,s)=>{let h=menu(ws,s);for(const i of ws.menu.items){const marker=`<div class="menu-item-copy"><h3>${E(i.name)}</h3>`;h=h.replace(marker,thumb(i)+marker)}return h};
 const preview=WS.sections.preview;WS.sections.preview=ws=>{let h=preview(ws);if(ws.type==='restaurant')for(const i of ws.menu.items)h=h.replace(`<div class="public-line"><span>${E(i.name)}`,`<div class="public-line">${thumb(i)}<span>${E(i.name)}`);return h};
 const service=WS.sections['events.services'];WS.sections['events.services']=(ws,s)=>service(ws,s)+`<div class="h-panel"><h2>How people find you</h2><p class="mut">Your profile appears in the organizer directory after you publish. People narrow the list, look through your portfolio and ask for a quote. Sending a brief does not book or pay for an event.</p><p class="mut">Edit the occasions you plan in your profile.</p><button class="btn ghost" data-organizer-browser>See the group’s organizer directory →</button></div>`;
@@ -3137,7 +3180,8 @@ window.HubOrganizerDemo={providers,browser,profile,quote};
 </script>
     <script src="~/assets/partners-store.js" asp-append-version="true"></script>
 <script src="~/assets/provider-hub.js" asp-append-version="true"></script>
-<script src="~/assets/partner-applications.js" asp-append-version="true"></script>
+<script src="~/assets/hub-api.js" asp-append-version="true"></script>
+ <script src="~/assets/partner-applications.js" asp-append-version="true"></script>
     <script>
 // hub-shell.js
 /* Draws the right screen for the current role and view, plus the floating Demo director. */
@@ -3163,6 +3207,9 @@ window.HubOrganizerDemo={providers,browser,profile,quote};
         else if (s.view === 'workspace') screen = HubWorkspace.render(s);
         else screen = HubStatus.render(s);
         hub.innerHTML = screen;
+        if (s.workspace?.readOnly && s.view === 'workspace') {
+            hub.querySelectorAll('main button:not([data-ws="tab"]), main input, main textarea, main select').forEach(control => { control.disabled = true; });
+        }
         window.GatherProviderHub.animateLanding(hub);
         const screenKey = s.role + s.view + s.step + (s.workspace?.setup?.step ?? '') + s.wsTab + s.wsId + (s.view === 'status' ? store.myApplication()?.status : '') + s.adminTab + (s.tourEdit || '');
         if (screenKey !== lastScreen && !s.openId) {
