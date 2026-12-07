@@ -32,13 +32,18 @@
             if (reload) {
                 const review = ws.setup?.reviewing ? ws.setup : null;
                 Object.assign(ws, await load(ws.partnerId));
+                if (ws.subscriptionState?.status === 'active' || path === 'unpublish') delete ws.publishGateError;
                 if (review) ws.setup = review;
                 HubWorkspace.refresh();
             }
             if (message) HubShell.toast(message);
             return true;
         }).catch(error => {
-            HubShell.toast(error.message);
+            if (path === 'publish' && error.status === 400 && error.message === ws.publishGate?.message) {
+                ws.publishGateError = error.message;
+                HubWorkspace.refresh();
+                HubShell.toast(error.message, ws.publishGate.subscriptionUrl);
+            } else HubShell.toast(error.message);
             return false;
         });
         queues.set(ws, next);

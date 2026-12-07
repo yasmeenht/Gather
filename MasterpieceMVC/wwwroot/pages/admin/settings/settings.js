@@ -1,5 +1,10 @@
 /* SETTINGS — page rendering and its action handlers. */
-function settingsInput(key,label,type='text'){return `<label class="field mt16"><span>${label}</span><input class="in" name="${key}" type="${type}" value="${esc(String(siteSettings[key]))}" ${type==='number'?'min="0" max="10000" required':''} ${['name','contact'].includes(key)?'required':''}></label>`;
+const storedPartnerPrices = document.getElementById('app').dataset;
+siteSettings.partnerMonthly = Number(storedPartnerPrices.partnerMonthly);
+siteSettings.partnerYearly = Number(storedPartnerPrices.partnerYearly);
+
+let savingPartnerSettings = false;
+function settingsInput(key,label,type='text'){return `<label class="field mt16"><span>${label}</span><input class="in" name="${key}" type="${type}" value="${esc(String(siteSettings[key]))}" ${type==='number'?(key==='partnerMonthly'||key==='partnerYearly'?'min="0.01" max="99999999.99" step="0.01" required':'min="0" max="10000" required'):''} ${['name','contact'].includes(key)?'required':''}></label>`;
 }
 function settingsSwitch(key,label,description){return `<div class="setrow"><div><b>${label}</b><div class="sm mut">${description}</div></div><input type="checkbox" class="sw" name="${key}" ${siteSettings[key]?'checked':''} aria-label="${label}" style="appearance:none;cursor:pointer"></div>`;
 }
@@ -8,17 +13,31 @@ adminSettings=function(){return admShell('settings','Settings','Preview rules, a
 ACT.settingscancel=()=>{rerender();
 toast('Unsaved changes discarded');
 };
-FORM.adminsettings=form=>{const data=new FormData(form),next={...siteSettings};
+FORM.adminsettings=async form=>{if(savingPartnerSettings)return;const data=new FormData(form),next={...siteSettings};
 Object.keys(ADMIN_DEFAULTS).forEach(key=>{next[key]=typeof ADMIN_DEFAULTS[key]==='boolean'?data.has(key):typeof ADMIN_DEFAULTS[key]==='number'?Number(data.get(key)):String(data.get(key)||'').trim();
 });
 if(!(next.partnerMonthly>0)||!(next.partnerYearly>0))return toast('Partner prices must be more than 0');
 if(!Number.isInteger(next.maxParticipants)||next.maxParticipants<2)return toast('Maximum participants must be at least 2');
 for(const key of ['logo','heroImage'])if(next[key]&&!safeLink(next[key]))return toast('Images need an http or https URL');
+const pricesChanged=next.partnerMonthly!==siteSettings.partnerMonthly||next.partnerYearly!==siteSettings.partnerYearly;
+if(pricesChanged){
+    savingPartnerSettings=true;
+    const submit=form.querySelector('button:not([type="button"])');
+    submit.disabled=true;
+    try {
+        await gatherPost('/admin/api/settings/prices',{partnerMonthly:next.partnerMonthly,partnerYearly:next.partnerYearly});
+    } catch(error) {
+        return toast(error.message);
+    } finally {
+        savingPartnerSettings=false;
+        submit.disabled=false;
+    }
+}
 siteSettings=next;
 saveAdminState();
 closeModal();
 rerender();
-toast('Settings preview updated');
+toast(pricesChanged?'Partner prices saved':'Settings preview updated');
 };
 document.addEventListener('input',event=>{const form=event.target.closest('[data-form="adminsettings"]');
 if(!form)return;

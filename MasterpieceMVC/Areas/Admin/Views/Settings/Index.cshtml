@@ -1,3 +1,5 @@
+@using System.Globalization
+@model MasterpieceMVC.Models.ViewModels.Partners.PartnerPricesViewModel
 @{
     ViewData["Title"] = "Settings | Gather Admin";
     ViewData["BodyAttributes"] = "data-admin-page=\"settings\"";
@@ -17,5 +19,5 @@
 <script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
 }
 
-<div id="app"></div><div class="wipe" id="wipe"><i></i><i></i><i></i></div>
+<div id="app" data-partner-monthly="@Model.PartnerMonthly.ToString(CultureInfo.InvariantCulture)" data-partner-yearly="@Model.PartnerYearly.ToString(CultureInfo.InvariantCulture)"></div><div class="wipe" id="wipe"><i></i><i></i><i></i></div>
 

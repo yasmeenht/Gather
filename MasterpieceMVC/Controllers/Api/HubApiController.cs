@@ -69,11 +69,11 @@ public sealed class HubApiController(HubService hub, ListingService listings) : 
 
     [HttpPost("publish")]
     public Task<IActionResult> Publish(int partnerId, CancellationToken token) =>
-        Write(partnerId, partner => hub.PublishAsync(partner, true, token), token);
+        Write(partnerId, partner => hub.PublishAsync(partner, token), token, HubService.PublishGateMessage);
 
     [HttpPost("unpublish")]
-    public Task<IActionResult> Unpublish(int partnerId, CancellationToken token) =>
-        Write(partnerId, partner => hub.PublishAsync(partner, false, token), token);
+    public async Task<IActionResult> Unpublish(int partnerId, CancellationToken token) =>
+        Answer(await hub.PauseAsync(partnerId, User.UserId(), token));
 
     [HttpPost("gallery/{id:int}/cover")]
     public Task<IActionResult> CoverPhoto(int partnerId, int id, CancellationToken token) =>
@@ -230,18 +230,26 @@ public sealed class HubApiController(HubService hub, ListingService listings) : 
                 : await listings.CreateMenuItemAsync(partnerId, User.UserId(), input, token);
         }, token);
 
-    private async Task<IActionResult> Write(int partnerId, Func<Partner, Task<RoomResult>> change, CancellationToken token)
+    private async Task<IActionResult> Write(int partnerId, Func<Partner, Task<RoomResult>> change,
+        CancellationToken token, string? inactiveMessage = null)
     {
-        var result = await hub.WriteAsync(partnerId, User.UserId(), change, token);
-        return result.Outcome switch
-        {
-            RoomOutcome.Ok => NoContent(),
-            RoomOutcome.NotFound => NotFound(),
-            RoomOutcome.Conflict => Problem(statusCode: 409, detail: result.Message),
-            RoomOutcome.Forbidden => Problem(statusCode: 403, detail: result.Message),
-            _ => Problem(statusCode: 400, detail: result.Message)
-        };
+        var result = await hub.WriteAsync(partnerId, User.UserId(), change, token, inactiveMessage);
+        if (result.Outcome == RoomOutcome.Forbidden && result.Message == HubService.PublishGateMessage)
+            return Problem(statusCode: 400, detail: result.Message, extensions: new Dictionary<string, object?>
+            {
+                ["subscriptionUrl"] = HubService.SubscriptionUrl(partnerId)
+            });
+        return Answer(result);
     }
+
+    private IActionResult Answer(RoomResult result) => result.Outcome switch
+    {
+        RoomOutcome.Ok => NoContent(),
+        RoomOutcome.NotFound => NotFound(),
+        RoomOutcome.Conflict => Problem(statusCode: 409, detail: result.Message),
+        RoomOutcome.Forbidden => Problem(statusCode: 403, detail: result.Message),
+        _ => Problem(statusCode: 400, detail: result.Message)
+    };
 
     private static Task<RoomResult> Set(Action change)
     {

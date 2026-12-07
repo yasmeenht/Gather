@@ -1,5 +1,6 @@
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Entities;
+using MasterpieceMVC.Models.ViewModels.Partners;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -22,17 +23,36 @@ public sealed class SubscriptionService(GatherDbContext db)
     private const string TrialMessage = "The free month is available once, when you have no active subscription.";
     private static readonly TimeZoneInfo Amman = TimeZoneInfo.FindSystemTimeZoneById("Asia/Amman");
 
+    public Task<PartnerPricesViewModel> PricesAsync(CancellationToken token) =>
+        db.SiteSettings.Where(row => row.SettingsId == 1)
+            .Select(row => new PartnerPricesViewModel(row.PartnerMonthlyPrice, row.PartnerYearlyPrice)).SingleAsync(token);
+
+    public async Task<RoomResult> SavePricesAsync(PartnerPricesViewModel prices, int adminId, CancellationToken token)
+    {
+        if (!ValidPrice(prices.PartnerMonthly) || !ValidPrice(prices.PartnerYearly))
+            return RoomResult.Invalid("Partner prices must be positive amounts with at most two decimal places.");
+
+        var now = DateTime.UtcNow;
+        var changed = await db.SiteSettings.Where(row => row.SettingsId == 1).ExecuteUpdateAsync(update => update
+            .SetProperty(row => row.PartnerMonthlyPrice, prices.PartnerMonthly)
+            .SetProperty(row => row.PartnerYearlyPrice, prices.PartnerYearly)
+            .SetProperty(row => row.UpdatedBy, adminId)
+            .SetProperty(row => row.UpdatedAt, now), token);
+        return changed == 1 ? RoomResult.Ok : RoomResult.NotFound;
+    }
+
+    private static bool ValidPrice(decimal price) => price is > 0 and <= 99_999_999.99m && decimal.Round(price, 2) == price;
+
     public async Task<IReadOnlyDictionary<string, SubscriptionPlanDto>> PlansAsync(CancellationToken token = default)
     {
-        var settings = await db.SiteSettings.Where(row => row.SettingsId == 1)
-            .Select(row => new { row.PartnerMonthlyPrice, row.PartnerYearlyPrice }).SingleAsync(token);
+        var settings = await PricesAsync(token);
 
         return new Dictionary<string, SubscriptionPlanDto>
         {
             ["trial"] = new("trial", "Free month", "New partners", "mint", 1, 0, "month", "Try Gather once, with nothing to pay."),
-            ["monthly"] = new("monthly", "Monthly", "Flexible", "lil", 1, settings.PartnerMonthlyPrice, "month",
+            ["monthly"] = new("monthly", "Monthly", "Flexible", "lil", 1, settings.PartnerMonthly, "month",
                 "Pay one month at a time. Nothing renews by itself."),
-            ["yearly"] = new("yearly", "Yearly", "Best value", "but", 12, settings.PartnerYearlyPrice, "year",
+            ["yearly"] = new("yearly", "Yearly", "Best value", "but", 12, settings.PartnerYearly, "year",
                 "Twelve months with one payment.")
         };
     }

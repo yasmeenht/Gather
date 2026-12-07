@@ -1,3 +1,4 @@
+@model MasterpieceMVC.Models.ViewModels.Partners.PartnerPricesViewModel
 @{
     ViewData["Title"] = "Pricing | Gather";
     ViewData["BodyAttributes"] = "data-page=\"pricing\"";
@@ -30,8 +31,8 @@
                 <div class="plan hot rv r"><span class="chip but" style="width:max-content;color:var(--ink)">Partners</span>
                     <h3 style="font-size:2.4rem">Subscription</h3>
                     <p style="opacity:.85">First month free.</p>
-                    <b class="d" style="font-size:3.6rem">15 JD <span style="opacity:.6;font-size:1.4rem">/ month</span></b>
-                    <p style="opacity:.85">or 150 JD for a full year</p>
+                    <b class="d" style="font-size:3.6rem">@Model.PartnerMonthly.ToString("0.##") JD <span style="opacity:.6;font-size:1.4rem">/ month</span></b>
+                    <p style="opacity:.85">or @Model.PartnerYearly.ToString("0.##") JD for a full year</p>
                     <ul><li>Your public listing and gallery</li><li>A place in group recommendations</li><li>Requests straight from planning rooms</li><li>Messages with every group</li><li>No commission on bookings</li></ul>
                     <a class="btn y blk" asp-controller="Partners" asp-action="Index" style="margin-top:auto">Become a partner</a></div>
             </div>

@@ -11,19 +11,23 @@ namespace MasterpieceMVC.Services.Partners;
 public sealed class HubService(GatherDbContext db, ListingService listings, SubscriptionService subscriptions, IWebHostEnvironment environment, ILogger<HubService> logger)
 {
     public const int PhotoLimit = 5 * 1024 * 1024;
+    public const string PublishGateMessage = "Your listing can go live once your subscription is active.";
+
+    public static string SubscriptionUrl(int partnerId) => $"/pages/partners/subscription.html?partner={partnerId}";
     private static readonly string[] Days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
     public Task<Partner?> FindOwnedAsync(int partnerId, int userId, CancellationToken token) =>
         db.Partners.AsNoTracking().SingleOrDefaultAsync(row => row.Id == partnerId && row.OwnerId == userId, token);
 
     // Serialize this hub's writes for one partner, including concurrent first cover selections.
-    public async Task<RoomResult> WriteAsync(int partnerId, int userId, Func<Partner, Task<RoomResult>> change, CancellationToken token)
+    public async Task<RoomResult> WriteAsync(int partnerId, int userId, Func<Partner, Task<RoomResult>> change, CancellationToken token,
+        string? inactiveMessage = null)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(token);
         var partner = await db.Partners.FromSqlInterpolated(
             $"SELECT * FROM partners WITH (UPDLOCK) WHERE id = {partnerId} AND owner_id = {userId}").SingleOrDefaultAsync(token);
         if (partner is null) return RoomResult.NotFound;
-        if (partner.Status != "active") return RoomResult.Forbidden("Your partner account is read-only.");
+        if (partner.Status != "active") return RoomResult.Forbidden(inactiveMessage ?? "Your partner account is read-only.");
         if (partner.PartnerType == "events") return RoomResult.NotFound;
         var committed = false;
         try
@@ -114,7 +118,8 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
             listingData.Destinations,
             packages = Array.Empty<object>(), programs = Array.Empty<object>(), departures = Array.Empty<object>(),
             counts = new { listings = listingData.Count, requests = requests.Count },
-            subscriptionState = subscription?.State
+            subscriptionState = subscription?.State,
+            publishGate = new { message = PublishGateMessage, subscriptionUrl = SubscriptionUrl(partner.Id) }
         };
     }
 
@@ -212,12 +217,16 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
         return RoomResult.Ok;
     }
 
-    public async Task<RoomResult> PublishAsync(Partner partner, bool publish, CancellationToken token)
+    public async Task<RoomResult> PublishAsync(Partner partner, CancellationToken token)
     {
-        if (publish && !partner.IsPublished)
+        var today = PartnerVisibility.AmmanToday();
+        var canPublish = partner.Status == "active" && await db.Partners.AnyAsync(row => row.Id == partner.Id &&
+            row.Application.Status == "approved" && row.PartnerSubscriptions.Any(subscription =>
+                subscription.Status == "active" && subscription.StartsOn <= today && subscription.EndsOn >= today), token);
+        if (!canPublish) return RoomResult.Forbidden(PublishGateMessage);
+
+        if (!partner.IsPublished)
         {
-            if (!await db.PartnerApplications.AnyAsync(row => row.Id == partner.ApplicationId && row.Status == "approved", token))
-                return RoomResult.Forbidden("Only approved partners can publish.");
 
             if (partner.Description?.Trim().Length < 40 || string.IsNullOrWhiteSpace(partner.Description) ||
                 await db.GalleryPhotos.CountAsync(row => row.PartnerId == partner.Id, token) < 3)
@@ -233,13 +242,17 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
             };
             if (!ready) return RoomResult.Invalid("Complete the required listings before publishing.");
         }
-        partner.IsPublished = publish;
-        if (publish)
-        {
-            partner.SetupDoneAt ??= DateTime.UtcNow;
-            partner.SetupStep = 5;
-        }
+        partner.IsPublished = true;
+        partner.SetupDoneAt ??= DateTime.UtcNow;
+        partner.SetupStep = 5;
         return RoomResult.Ok;
+    }
+
+    public async Task<RoomResult> PauseAsync(int partnerId, int userId, CancellationToken token)
+    {
+        var count = await db.Partners.Where(row => row.Id == partnerId && row.OwnerId == userId && row.PartnerType != "events")
+            .ExecuteUpdateAsync(update => update.SetProperty(row => row.IsPublished, false), token);
+        return count == 1 ? RoomResult.Ok : RoomResult.NotFound;
     }
 
     public async Task<RoomResult> PhotoAsync(Partner partner, int? id, HubPhotoInput input, CancellationToken token)

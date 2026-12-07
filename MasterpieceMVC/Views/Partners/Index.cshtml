@@ -2156,6 +2156,8 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
     actions.publish = (target, ws) => {
         if (ws.published && ws.partnerId) return HubApi.change(ws, 'unpublish', {}, 'Unpublished. You are back to draft.');
         if (ws.published) { ws.published = false; HubShell.toast('Unpublished. You are back to draft.'); return refresh(); }
+        if (ws.partnerId && ws.subscriptionState?.status !== 'active')
+            return HubApi.change(ws, 'publish', {}, ws.profile.name + ' was published.');
         if (store.currentRequest()?.status === 'suspended') return HubShell.toast('Your account is suspended. Contact Gather to be reinstated.');
         const missing = W.completion(ws).missing;
         if (missing.length) {
@@ -3196,9 +3198,15 @@ window.HubOrganizerDemo={providers,browser,profile,quote};
     const { esc } = HubVisuals, store = HubStore, hub = document.querySelector('#hub');
     let lastScreen = '';
 
-    function toast(message) {
+    function toast(message, subscriptionUrl) {
         const el = document.createElement('div');
         el.className = 'h-toast'; el.textContent = message;
+        if (subscriptionUrl) {
+            const link = document.createElement('a');
+            link.href = subscriptionUrl;
+            link.textContent = 'Subscription';
+            el.append(' ', link);
+        }
         document.querySelector('#toastHost').append(el);
         setTimeout(() => el.remove(), 3500);
     }

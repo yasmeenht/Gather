@@ -304,20 +304,22 @@ HubWS.kinds.events.tabs = HubWS.kinds.events.tabs.map(([key, label]) => [key, ke
 /* A listing is public only during an active subscription. Admins activate it. */
 (() => {
     const escape = HubVisuals.esc;
-    const page = () => 'subscription.html?partner=' + encodeURIComponent(HubStore.state.workspace?.partnerId || HubStore.state.wsId);
+    const page = workspace => workspace.publishGate?.subscriptionUrl ||
+        'subscription.html?partner=' + encodeURIComponent(workspace.partnerId || HubStore.state.wsId);
     const stateOf = workspace => workspace.subscriptionState || GatherProviders.subscriptions.state(workspace);
 
     function banner(workspace) {
         const state = stateOf(workspace);
-        if (state.status === 'active' && (state.daysLeft > 7 || state.pending)) return '';
-        const text = {
+        const blocked = workspace.publishGateError || (state.status !== 'active' && workspace.publishGate?.message);
+        if (!blocked && state.status === 'active' && (state.daysLeft > 7 || state.pending)) return '';
+        const text = blocked ? '<b>' + escape(blocked) + '</b>' : {
             none: '<b>Activate your subscription to go live.</b> Your first month is free.',
             pending: '<b>Your subscription is waiting for Gather.</b> You can publish once it is active.',
             active: '<b>Your subscription ends in ' + state.daysLeft + (state.daysLeft === 1 ? ' day.' : ' days.') + '</b> Renew to stay visible.',
             expired: '<b>Your subscription has ended.</b> Your listing is hidden, and nothing was deleted.',
             rejected: '<b>Your subscription request was not accepted.</b> ' + escape(state.last?.reason || '')
         }[state.status];
-        return '<div class="h-banner ' + (['expired', 'rejected'].includes(state.status) ? 'bad' : 'warn') + '" role="status"><span>' + text + '</span><a class="btn small" href="' + page() + '">Subscription</a></div>';
+        return '<div class="h-banner ' + (['expired', 'rejected'].includes(state.status) ? 'bad' : 'warn') + '" role="status"><span>' + text + '</span><a class="btn small" href="' + page(workspace) + '">Subscription</a></div>';
     }
 
     const render = HubWorkspace.render;
@@ -326,7 +328,7 @@ HubWS.kinds.events.tabs = HubWS.kinds.events.tabs.map(([key, label]) => [key, ke
     const publish = HubWorkspace.actions.publish;
     HubWorkspace.actions.publish = (target, workspace, state) => {
         if (workspace.partnerId || workspace.published || stateOf(workspace).status === 'active') return publish(target, workspace, state);
-        HubUI.info('<div class="hand" style="font-size:24px;color:var(--tc)">one more step</div><h2>Activate your subscription</h2><p class="mut">Groups can see your listing once your subscription is active. You can keep editing everything until then.</p><a class="btn mt24" href="' + page() + '">Choose a plan</a>');
+        HubUI.info('<div class="hand" style="font-size:24px;color:var(--tc)">one more step</div><h2>Activate your subscription</h2><p class="mut">Groups can see your listing once your subscription is active. You can keep editing everything until then.</p><a class="btn mt24" href="' + page(workspace) + '">Choose a plan</a>');
     };
 
     const isLive = HubWS.isLive;
