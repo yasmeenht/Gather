@@ -21,14 +21,17 @@
     }
 
     async function initialize() {
-        if (!window.gatherCurrentUser) return;
         const query = new URLSearchParams(location.search);
+        if (query.has('organizer') && query.get('workspace') !== 'true') {
+            await HubEventProfile.openPublic(query.get('organizer'));
+            return;
+        }
+        if (!window.gatherCurrentUser) return;
         try {
             const own = await refresh();
             if (own) {
                 if (query.get('workspace') === 'true' && own.partnerId) {
-                    if (own.typeId === 'events') state.workspaces[own.id] = HubWS.createWorkspace(own);
-                    else state.workspaces[own.id] = await HubApi.load(own.partnerId);
+                    state.workspaces[own.id] = await HubApi.load(own.partnerId);
                     HubAccounts.open(own.id);
                     const workspace = state.workspaces[own.id];
                     if (workspace.partnerId && !workspace.setup.done && workspace.setup.step === 3 && workspace.menu)

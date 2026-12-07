@@ -150,7 +150,7 @@
     function currentChange(event) {
         const ws = HubStore.state.workspace;
         const input = event.target;
-        if (!ws?.partnerId || ws.readOnly || !input.closest('#hub')) return;
+        if (!ws?.partnerId || ws.readOnly || ws.eventProfile || !input.closest('#hub')) return;
         if (input.matches('[data-pf="minGroup"],[data-pf="maxGroup"],[data-cap]')) capacity(ws);
         else if (input.matches('[data-pf],[data-map-edit]') && input.getAttribute('aria-invalid') !== 'true') profile(ws);
         else if (input.matches('[data-hr]')) hours(ws);

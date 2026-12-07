@@ -8,7 +8,7 @@ using Microsoft.Data.SqlClient;
 
 namespace MasterpieceMVC.Services.Partners;
 
-public sealed class HubService(GatherDbContext db, ListingService listings, SubscriptionService subscriptions, IWebHostEnvironment environment, ILogger<HubService> logger)
+public sealed class HubService(GatherDbContext db, ListingService listings, SubscriptionService subscriptions, EventProfileService events, IWebHostEnvironment environment, ILogger<HubService> logger)
 {
     public const int PhotoLimit = 5 * 1024 * 1024;
     public const string PublishGateMessage = "Your listing can go live once your subscription is active.";
@@ -28,7 +28,6 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
             $"SELECT * FROM partners WITH (UPDLOCK) WHERE id = {partnerId} AND owner_id = {userId}").SingleOrDefaultAsync(token);
         if (partner is null) return RoomResult.NotFound;
         if (partner.Status != "active") return RoomResult.Forbidden(inactiveMessage ?? "Your partner account is read-only.");
-        if (partner.PartnerType == "events") return RoomResult.NotFound;
         var committed = false;
         try
         {
@@ -84,6 +83,7 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
             .ToListAsync(token);
         var listingData = await listings.ReadAsync(partner, token);
         var subscription = await subscriptions.MineAsync(partner.Id, partner.OwnerId, token);
+        var eventProfile = partner.PartnerType == "events" ? await events.SectionsAsync(partner.Id, true, token) : null;
         return new
         {
             partnerId = partner.Id, requestId = partner.ApplicationId.ToString(), type = partner.PartnerType,
@@ -118,6 +118,7 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
             listingData.Destinations,
             packages = Array.Empty<object>(), programs = Array.Empty<object>(), departures = Array.Empty<object>(),
             counts = new { listings = listingData.Count, requests = requests.Count },
+            eventProfile,
             subscriptionState = subscription?.State,
             publishGate = new { message = PublishGateMessage, subscriptionUrl = SubscriptionUrl(partner.Id) }
         };
@@ -125,29 +126,40 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
 
     public async Task<RoomResult> ProfileAsync(Partner partner, HubProfileInput input, CancellationToken token)
     {
+        if (partner.PartnerType == "events") return RoomResult.NotFound;
+        if (input.PriceRange is not (null or "low" or "medium" or "high")) return RoomResult.Invalid("Choose a price range.");
+        var contact = new EventAboutInput(input.Name, input.Email, input.Phone, input.Whatsapp, input.City, input.Area,
+            input.StreetAddress, input.MapLocation, input.Latitude, input.Longitude);
+        var result = await SaveContactAsync(partner, contact, token);
+        if (result.Outcome != RoomOutcome.Ok) return result;
+
+        partner.Tagline = Clean(input.Tagline);
+        partner.Description = Clean(input.Description);
+        partner.Landmark = Clean(input.Landmark);
+        partner.Category = Clean(input.Category);
+        partner.PriceRange = input.PriceRange;
+        partner.ExperienceYears = input.Experience;
+        return RoomResult.Ok;
+    }
+
+    public async Task<RoomResult> SaveContactAsync(Partner partner, EventAboutInput input, CancellationToken token)
+    {
         var cities = await db.Cities.Where(row => row.Name == input.City.Trim()).Select(row => row.Id).Take(2).ToListAsync(token);
         if (cities.Count != 1) return RoomResult.Invalid("Choose a city in Gather.");
         if (!IsHttps(input.MapLocation) || input.Latitude is < -90 or > 90 || input.Longitude is < -180 or > 180 ||
             input.Latitude.HasValue != input.Longitude.HasValue)
             return RoomResult.Invalid("Enter a valid HTTPS map link or coordinates.");
-        if (input.PriceRange is not (null or "low" or "medium" or "high")) return RoomResult.Invalid("Choose a price range.");
 
         partner.Name = input.Name.Trim();
-        partner.Tagline = Clean(input.Tagline);
-        partner.Description = Clean(input.Description);
         partner.CityId = cities[0];
         partner.Area = Clean(input.Area);
         partner.StreetAddress = Clean(input.StreetAddress);
-        partner.Landmark = Clean(input.Landmark);
         partner.Phone = input.Phone.Trim();
         partner.Email = input.Email.Trim();
         partner.Whatsapp = Clean(input.Whatsapp);
         partner.MapUrl = Clean(input.MapLocation);
         partner.Latitude = input.Latitude;
         partner.Longitude = input.Longitude;
-        partner.Category = Clean(input.Category);
-        partner.PriceRange = input.PriceRange;
-        partner.ExperienceYears = input.Experience;
         return RoomResult.Ok;
     }
 
@@ -225,7 +237,7 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
                 subscription.Status == "active" && subscription.StartsOn <= today && subscription.EndsOn >= today), token);
         if (!canPublish) return RoomResult.Forbidden(PublishGateMessage);
 
-        if (!partner.IsPublished)
+        if (!partner.IsPublished && partner.PartnerType != "events")
         {
 
             if (partner.Description?.Trim().Length < 40 || string.IsNullOrWhiteSpace(partner.Description) ||
@@ -250,7 +262,7 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
 
     public async Task<RoomResult> PauseAsync(int partnerId, int userId, CancellationToken token)
     {
-        var count = await db.Partners.Where(row => row.Id == partnerId && row.OwnerId == userId && row.PartnerType != "events")
+        var count = await db.Partners.Where(row => row.Id == partnerId && row.OwnerId == userId)
             .ExecuteUpdateAsync(update => update.SetProperty(row => row.IsPublished, false), token);
         return count == 1 ? RoomResult.Ok : RoomResult.NotFound;
     }
@@ -336,7 +348,7 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
         return ("/uploads/hub/" + key, null);
     }
 
-    private void RetirePhoto(string? url)
+    internal void RetirePhoto(string? url)
     {
         const string prefix = "/uploads/hub/";
         if (url?.StartsWith(prefix, StringComparison.Ordinal) != true) return;

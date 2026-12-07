@@ -1,0 +1,190 @@
+using System.Linq.Expressions;
+using MasterpieceMVC.Data;
+using MasterpieceMVC.Models.Entities;
+using MasterpieceMVC.Models.ViewModels.Partners;
+using MasterpieceMVC.Services.Rooms;
+using Microsoft.EntityFrameworkCore;
+
+namespace MasterpieceMVC.Services.Partners;
+
+public sealed record EventPhotoDto(int Id, string? Url, string? Kind, string? Palette, string? Caption);
+public sealed record EventPackageDto(int Id, string Title, string Included, decimal Price, short SortOrder,
+    bool IsHidden, IReadOnlyList<EventPhotoDto> Photos);
+public sealed record PastEventDto(int Id, string Title, DateOnly HeldOn, string Description, IReadOnlyList<EventPhotoDto> Photos);
+public sealed record EventFeatureDto(int Id, string Name, decimal Price, string Unit, bool IsHidden);
+public sealed record EventSectionsDto(IReadOnlyList<EventPackageDto> Packages, IReadOnlyList<PastEventDto> PastEvents,
+    IReadOnlyList<EventFeatureDto> Features);
+public sealed record EventOrganizerCard(int Id, string Name, string Area, short? Max, string[] Occasions);
+public sealed record PublicEventAbout(int Id, string Name, string? Tagline, string? Description, string Email, string Phone,
+    string? Whatsapp, string City, string? Area, string? StreetAddress, string? MapLocation, decimal? Latitude, decimal? Longitude);
+public sealed record PublicEventProfile(PublicEventAbout About, EventSectionsDto Sections);
+
+public enum EventPhotoOwner { Package, PastEvent }
+
+public sealed class EventProfileService(GatherDbContext db)
+{
+    private static readonly Expression<Func<GalleryPhoto, EventPhotoDto>> Photo =
+        row => new EventPhotoDto(row.Id, row.Url, row.Scene, row.Palette, row.Caption);
+
+    public async Task<EventSectionsDto> SectionsAsync(int partnerId, bool includeHidden, CancellationToken token)
+    {
+        var packages = await db.EventPackages.AsNoTracking().Where(row => row.PartnerId == partnerId && (includeHidden || !row.IsHidden))
+            .OrderBy(row => row.SortOrder).ThenBy(row => row.Title).ThenBy(row => row.Id)
+            .Select(row => new EventPackageDto(row.Id, row.Title, row.Included, row.Price, row.SortOrder, row.IsHidden,
+                row.GalleryPhotos.AsQueryable().OrderBy(photo => photo.SortOrder).ThenBy(photo => photo.Id).Select(Photo).ToList()))
+            .ToListAsync(token);
+        var pastEvents = await db.PartnerEvents.AsNoTracking().Where(row => row.PartnerId == partnerId)
+            .OrderByDescending(row => row.HeldOn).ThenByDescending(row => row.Id)
+            .Select(row => new PastEventDto(row.Id, row.Title, row.HeldOn, row.Description,
+                row.GalleryPhotos.AsQueryable().OrderBy(photo => photo.SortOrder).ThenBy(photo => photo.Id).Select(Photo).ToList()))
+            .ToListAsync(token);
+        var features = await db.EventFeatures.AsNoTracking().Where(row => row.PartnerId == partnerId && (includeHidden || !row.IsHidden))
+            .OrderBy(row => row.Name).ThenBy(row => row.Id)
+            .Select(row => new EventFeatureDto(row.Id, row.Name, row.Price, row.Unit, row.IsHidden)).ToListAsync(token);
+        return new(packages, pastEvents, features);
+    }
+
+    public async Task<IReadOnlyList<EventOrganizerCard>> DirectoryAsync(CancellationToken token) =>
+        await VisibleOrganizers().OrderBy(row => row.Name).ThenBy(row => row.Id)
+            .Select(row => new EventOrganizerCard(row.Id, row.Name, row.Area ?? row.City.Name, row.MaxGroup,
+                db.PartnerTags.Where(link => link.PartnerId == row.Id && link.Tag.Kind == "occasion")
+                    .OrderBy(link => link.Tag.Name).Select(link => link.Tag.Name).ToArray()))
+            .ToListAsync(token);
+
+    public async Task<PublicEventProfile?> PublicAsync(int partnerId, CancellationToken token)
+    {
+        var about = await VisibleOrganizers().Where(row => row.Id == partnerId)
+            .Select(row => new PublicEventAbout(row.Id, row.Name, row.Tagline, row.Description, row.Email, row.Phone,
+                row.Whatsapp, row.City.Name, row.Area, row.StreetAddress, row.MapUrl, row.Latitude, row.Longitude))
+            .SingleOrDefaultAsync(token);
+        return about is null ? null : new(about, await SectionsAsync(partnerId, false, token));
+    }
+
+    private IQueryable<Partner> VisibleOrganizers() =>
+        db.Partners.AsNoTracking().Where(row => row.PartnerType == "events").Where(PartnerVisibility.IsVisible(PartnerVisibility.AmmanToday()));
+
+    public async Task<RoomResult> PackageAsync(int partnerId, int? id, EventPackageInput input, CancellationToken token)
+    {
+        var row = id.HasValue
+            ? await db.EventPackages.SingleOrDefaultAsync(row => row.Id == id && row.PartnerId == partnerId, token)
+            : new EventPackage { PartnerId = partnerId };
+        if (row is null) return RoomResult.NotFound;
+        row.Title = input.Title.Trim();
+        row.Included = input.Included.Trim();
+        row.Price = input.Price;
+        row.SortOrder = input.SortOrder;
+        if (!id.HasValue) db.EventPackages.Add(row);
+        return RoomResult.Ok;
+    }
+
+    public async Task<RoomResult> PackageVisibilityAsync(int partnerId, int id, bool hidden, CancellationToken token)
+    {
+        var row = await db.EventPackages.SingleOrDefaultAsync(row => row.Id == id && row.PartnerId == partnerId, token);
+        if (row is null) return RoomResult.NotFound;
+        // A package keeps its ID and details for future references from requests.
+        row.IsHidden = hidden;
+        return RoomResult.Ok;
+    }
+
+    public async Task<RoomResult> PastEventAsync(int partnerId, int? id, PartnerEventInput input, CancellationToken token)
+    {
+        var row = id.HasValue
+            ? await db.PartnerEvents.SingleOrDefaultAsync(row => row.Id == id && row.PartnerId == partnerId, token)
+            : new PartnerEvent { PartnerId = partnerId };
+        if (row is null) return RoomResult.NotFound;
+        if (input.HeldOn == default || input.HeldOn > PartnerVisibility.AmmanToday())
+            return RoomResult.Invalid("Choose a date when the event has already taken place.");
+        row.Title = input.Title.Trim();
+        row.HeldOn = input.HeldOn;
+        row.Description = input.Description.Trim();
+        if (!id.HasValue) db.PartnerEvents.Add(row);
+        return RoomResult.Ok;
+    }
+
+    public async Task<RoomResult> RemovePastEventAsync(int partnerId, int id, Action<string?> retire, CancellationToken token)
+    {
+        var row = await db.PartnerEvents.Include(row => row.GalleryPhotos)
+            .SingleOrDefaultAsync(row => row.Id == id && row.PartnerId == partnerId, token);
+        if (row is null) return RoomResult.NotFound;
+        foreach (var photo in row.GalleryPhotos) retire(photo.Url);
+        db.GalleryPhotos.RemoveRange(row.GalleryPhotos);
+        db.PartnerEvents.Remove(row);
+        return RoomResult.Ok;
+    }
+
+    public async Task<RoomResult> FeatureAsync(int partnerId, int? id, EventFeatureInput input, CancellationToken token)
+    {
+        var row = id.HasValue
+            ? await db.EventFeatures.SingleOrDefaultAsync(row => row.Id == id && row.PartnerId == partnerId, token)
+            : new EventFeature { PartnerId = partnerId };
+        if (row is null) return RoomResult.NotFound;
+        if (input.Unit is not ("per_event" or "per_guest")) return RoomResult.Invalid("Choose per event or per guest.");
+        row.Name = input.Name.Trim();
+        row.Price = input.Price;
+        row.Unit = input.Unit;
+        if (!id.HasValue) db.EventFeatures.Add(row);
+        return RoomResult.Ok;
+    }
+
+    public async Task<RoomResult> FeatureVisibilityAsync(int partnerId, int id, bool hidden, CancellationToken token)
+    {
+        var row = await db.EventFeatures.SingleOrDefaultAsync(row => row.Id == id && row.PartnerId == partnerId, token);
+        if (row is null) return RoomResult.NotFound;
+        row.IsHidden = hidden;
+        return RoomResult.Ok;
+    }
+
+    public async Task<RoomResult> PhotoAsync(int partnerId, EventPhotoOwner owner, int id, int? photoId, HubPhotoInput input,
+        Func<IFormFile, CancellationToken, Task<(string? Url, string? Error)>> uploadPhoto,
+        Action<string?> retire, CancellationToken token)
+    {
+        if (!await OwnsPhotoParentAsync(partnerId, owner, id, token)) return RoomResult.NotFound;
+        var photos = PhotosFor(owner, id);
+        var row = photoId.HasValue
+            ? await photos.SingleOrDefaultAsync(row => row.Id == photoId, token)
+            : new GalleryPhoto
+            {
+                EventPackageId = owner == EventPhotoOwner.Package ? id : null,
+                PartnerEventId = owner == EventPhotoOwner.PastEvent ? id : null
+            };
+        if (row is null) return RoomResult.NotFound;
+        if (input.Photo is { } file)
+        {
+            var upload = await uploadPhoto(file, token);
+            if (upload.Url is null) return RoomResult.Invalid(upload.Error!);
+            retire(row.Url);
+            row.Url = upload.Url;
+        }
+        row.Scene = HubService.Clean(input.Kind);
+        row.Palette = HubService.Clean(input.Palette);
+        if (row.Url is null && row.Scene is null) return RoomResult.Invalid("Choose a Gather scene or upload a photo.");
+        row.Caption = input.Caption.Trim();
+        if (!photoId.HasValue)
+        {
+            var last = await photos.MaxAsync(row => (short?)row.SortOrder, token) ?? -1;
+            row.SortOrder = (short)Math.Min(short.MaxValue, last + 1);
+            db.GalleryPhotos.Add(row);
+        }
+        return RoomResult.Ok;
+    }
+
+    public async Task<RoomResult> RemovePhotoAsync(int partnerId, EventPhotoOwner owner, int id, int photoId,
+        Action<string?> retire, CancellationToken token)
+    {
+        if (!await OwnsPhotoParentAsync(partnerId, owner, id, token)) return RoomResult.NotFound;
+        var row = await PhotosFor(owner, id).SingleOrDefaultAsync(photo => photo.Id == photoId, token);
+        if (row is null) return RoomResult.NotFound;
+        retire(row.Url);
+        db.GalleryPhotos.Remove(row);
+        return RoomResult.Ok;
+    }
+
+    private Task<bool> OwnsPhotoParentAsync(int partnerId, EventPhotoOwner owner, int id, CancellationToken token) =>
+        owner == EventPhotoOwner.Package
+            ? db.EventPackages.AnyAsync(row => row.Id == id && row.PartnerId == partnerId, token)
+            : db.PartnerEvents.AnyAsync(row => row.Id == id && row.PartnerId == partnerId, token);
+
+    private IQueryable<GalleryPhoto> PhotosFor(EventPhotoOwner owner, int id) => owner == EventPhotoOwner.Package
+        ? db.GalleryPhotos.Where(row => row.EventPackageId == id)
+        : db.GalleryPhotos.Where(row => row.PartnerEventId == id);
+}

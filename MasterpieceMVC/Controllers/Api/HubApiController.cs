@@ -12,13 +12,13 @@ namespace MasterpieceMVC.Controllers.Api;
 [ApiController]
 [Route("api/hub/{partnerId:int}")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class HubApiController(HubService hub, ListingService listings) : ControllerBase
+public sealed class HubApiController(HubService hub, ListingService listings, EventProfileService events) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> Workspace(int partnerId, CancellationToken token)
     {
         var partner = await hub.FindOwnedAsync(partnerId, User.UserId(), token);
-        return partner is null || partner.PartnerType == "events" ? NotFound() : Ok(await hub.WorkspaceAsync(partner, token));
+        return partner is null ? NotFound() : Ok(await hub.WorkspaceAsync(partner, token));
     }
 
     [HttpGet("menu")]
@@ -229,6 +229,107 @@ public sealed class HubApiController(HubService hub, ListingService listings) : 
                 ? await listings.UpdateMenuItemAsync(partnerId, User.UserId(), itemId, input, token)
                 : await listings.CreateMenuItemAsync(partnerId, User.UserId(), input, token);
         }, token);
+
+    [HttpPost("about")]
+    public Task<IActionResult> SaveEventAbout(int partnerId, EventAboutInput input, CancellationToken token) =>
+        WriteEvent(partnerId, partner => hub.SaveContactAsync(partner, input, token), token);
+
+    [HttpGet("packages")]
+    public Task<IActionResult> Packages(int partnerId, CancellationToken token) =>
+        ReadEvent(partnerId, sections => sections.Packages, token);
+
+    [HttpGet("past-events")]
+    public Task<IActionResult> PastEvents(int partnerId, CancellationToken token) =>
+        ReadEvent(partnerId, sections => sections.PastEvents, token);
+
+    [HttpGet("features")]
+    public Task<IActionResult> Features(int partnerId, CancellationToken token) =>
+        ReadEvent(partnerId, sections => sections.Features, token);
+
+    [HttpPost("packages/add")]
+    public Task<IActionResult> AddPackage(int partnerId, EventPackageInput input, CancellationToken token) =>
+        WriteEvent(partnerId, partner => events.PackageAsync(partner.Id, null, input, token), token);
+
+    [HttpPost("packages/{id:int}/edit")]
+    public Task<IActionResult> EditPackage(int partnerId, int id, EventPackageInput input, CancellationToken token) =>
+        WriteEvent(partnerId, partner => events.PackageAsync(partner.Id, id, input, token), token);
+
+    [HttpPost("packages/{id:int}/hide")]
+    public Task<IActionResult> HidePackage(int partnerId, int id, CancellationToken token) =>
+        WriteEvent(partnerId, partner => events.PackageVisibilityAsync(partner.Id, id, true, token), token);
+
+    [HttpPost("packages/{id:int}/show")]
+    public Task<IActionResult> ShowPackage(int partnerId, int id, CancellationToken token) =>
+        WriteEvent(partnerId, partner => events.PackageVisibilityAsync(partner.Id, id, false, token), token);
+
+    [HttpPost("past-events/add")]
+    public Task<IActionResult> AddPastEvent(int partnerId, PartnerEventInput input, CancellationToken token) =>
+        WriteEvent(partnerId, partner => events.PastEventAsync(partner.Id, null, input, token), token);
+
+    [HttpPost("past-events/{id:int}/edit")]
+    public Task<IActionResult> EditPastEvent(int partnerId, int id, PartnerEventInput input, CancellationToken token) =>
+        WriteEvent(partnerId, partner => events.PastEventAsync(partner.Id, id, input, token), token);
+
+    [HttpPost("past-events/{id:int}/remove")]
+    public Task<IActionResult> RemovePastEvent(int partnerId, int id, CancellationToken token) =>
+        WriteEvent(partnerId, partner => events.RemovePastEventAsync(partner.Id, id, hub.RetirePhoto, token), token);
+
+    [HttpPost("features/add")]
+    public Task<IActionResult> AddFeature(int partnerId, EventFeatureInput input, CancellationToken token) =>
+        WriteEvent(partnerId, partner => events.FeatureAsync(partner.Id, null, input, token), token);
+
+    [HttpPost("features/{id:int}/edit")]
+    public Task<IActionResult> EditFeature(int partnerId, int id, EventFeatureInput input, CancellationToken token) =>
+        WriteEvent(partnerId, partner => events.FeatureAsync(partner.Id, id, input, token), token);
+
+    [HttpPost("features/{id:int}/hide")]
+    public Task<IActionResult> HideFeature(int partnerId, int id, CancellationToken token) =>
+        WriteEvent(partnerId, partner => events.FeatureVisibilityAsync(partner.Id, id, true, token), token);
+
+    [HttpPost("features/{id:int}/show")]
+    public Task<IActionResult> ShowFeature(int partnerId, int id, CancellationToken token) =>
+        WriteEvent(partnerId, partner => events.FeatureVisibilityAsync(partner.Id, id, false, token), token);
+
+    [HttpPost("packages/{id:int}/photos/add")]
+    [RequestSizeLimit(HubService.PhotoLimit + 65536)]
+    public Task<IActionResult> AddPackagePhoto(int partnerId, int id, [FromForm] HubPhotoInput input, CancellationToken token) =>
+        EventPhoto(partnerId, EventPhotoOwner.Package, id, null, input, token);
+
+    [HttpPost("packages/{id:int}/photos/{photoId:int}/edit")]
+    [RequestSizeLimit(HubService.PhotoLimit + 65536)]
+    public Task<IActionResult> EditPackagePhoto(int partnerId, int id, int photoId, [FromForm] HubPhotoInput input, CancellationToken token) =>
+        EventPhoto(partnerId, EventPhotoOwner.Package, id, photoId, input, token);
+
+    [HttpPost("packages/{id:int}/photos/{photoId:int}/remove")]
+    public Task<IActionResult> RemovePackagePhoto(int partnerId, int id, int photoId, CancellationToken token) =>
+        WriteEvent(partnerId, partner => events.RemovePhotoAsync(partner.Id, EventPhotoOwner.Package, id, photoId, hub.RetirePhoto, token), token);
+
+    [HttpPost("past-events/{id:int}/photos/add")]
+    [RequestSizeLimit(HubService.PhotoLimit + 65536)]
+    public Task<IActionResult> AddPastEventPhoto(int partnerId, int id, [FromForm] HubPhotoInput input, CancellationToken token) =>
+        EventPhoto(partnerId, EventPhotoOwner.PastEvent, id, null, input, token);
+
+    [HttpPost("past-events/{id:int}/photos/{photoId:int}/edit")]
+    [RequestSizeLimit(HubService.PhotoLimit + 65536)]
+    public Task<IActionResult> EditPastEventPhoto(int partnerId, int id, int photoId, [FromForm] HubPhotoInput input, CancellationToken token) =>
+        EventPhoto(partnerId, EventPhotoOwner.PastEvent, id, photoId, input, token);
+
+    [HttpPost("past-events/{id:int}/photos/{photoId:int}/remove")]
+    public Task<IActionResult> RemovePastEventPhoto(int partnerId, int id, int photoId, CancellationToken token) =>
+        WriteEvent(partnerId, partner => events.RemovePhotoAsync(partner.Id, EventPhotoOwner.PastEvent, id, photoId, hub.RetirePhoto, token), token);
+
+    private async Task<IActionResult> ReadEvent(int partnerId, Func<EventSectionsDto, object> select, CancellationToken token)
+    {
+        var partner = await hub.FindOwnedAsync(partnerId, User.UserId(), token);
+        return partner?.PartnerType != "events" ? NotFound() : Ok(select(await events.SectionsAsync(partner.Id, true, token)));
+    }
+
+    private Task<IActionResult> WriteEvent(int partnerId, Func<Partner, Task<RoomResult>> change, CancellationToken token) =>
+        Write(partnerId, partner => partner.PartnerType == "events" ? change(partner) : Task.FromResult(RoomResult.NotFound), token);
+
+    private Task<IActionResult> EventPhoto(int partnerId, EventPhotoOwner owner, int id, int? photoId, HubPhotoInput input,
+        CancellationToken token) => WriteEvent(partnerId, partner =>
+            events.PhotoAsync(partner.Id, owner, id, photoId, input, hub.StorePhotoAsync, hub.RetirePhoto, token), token);
 
     private async Task<IActionResult> Write(int partnerId, Func<Partner, Task<RoomResult>> change,
         CancellationToken token, string? inactiveMessage = null)

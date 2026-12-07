@@ -586,6 +586,103 @@ namespace MasterpieceMVC.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.EventFeature", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsHidden")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_hidden");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("PartnerId")
+                        .HasColumnType("int")
+                        .HasColumnName("partner_id");
+
+                    b.Property<decimal>("Price")
+                        .HasColumnType("decimal(10,2)")
+                        .HasColumnName("price");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("unit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PartnerId");
+
+                    b.ToTable("event_features", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_event_features_price", "price > 0");
+
+                            t.HasCheckConstraint("CK_event_features_unit", "unit IN ('per_event', 'per_guest')");
+                        });
+                });
+
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.EventPackage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Included")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)")
+                        .HasColumnName("included");
+
+                    b.Property<bool>("IsHidden")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_hidden");
+
+                    b.Property<int>("PartnerId")
+                        .HasColumnType("int")
+                        .HasColumnName("partner_id");
+
+                    b.Property<decimal>("Price")
+                        .HasColumnType("decimal(10,2)")
+                        .HasColumnName("price");
+
+                    b.Property<short>("SortOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)0)
+                        .HasColumnName("sort_order");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PartnerId");
+
+                    b.ToTable("event_packages", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_event_packages_price", "price > 0");
+                        });
+                });
+
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.GalleryPhoto", b =>
                 {
                     b.Property<int>("Id")
@@ -600,6 +697,10 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnType("nvarchar(120)")
                         .HasColumnName("caption");
 
+                    b.Property<int?>("EventPackageId")
+                        .HasColumnType("int")
+                        .HasColumnName("event_package_id");
+
                     b.Property<bool>("IsCover")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
@@ -610,6 +711,10 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("varchar(20)")
                         .HasColumnName("palette");
+
+                    b.Property<int?>("PartnerEventId")
+                        .HasColumnType("int")
+                        .HasColumnName("partner_event_id");
 
                     b.Property<int?>("PartnerId")
                         .HasColumnType("int")
@@ -637,6 +742,10 @@ namespace MasterpieceMVC.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("EventPackageId");
+
+                    b.HasIndex("PartnerEventId");
+
                     b.HasIndex("PartnerId")
                         .HasDatabaseName("IX_gallery_photos_partner_id");
 
@@ -655,7 +764,7 @@ namespace MasterpieceMVC.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_gallery_photos_has_image", "url IS NOT NULL OR scene IS NOT NULL");
 
-                            t.HasCheckConstraint("CK_gallery_photos_one_owner", "(place_id IS NULL AND partner_id IS NOT NULL) OR (place_id IS NOT NULL AND partner_id IS NULL)");
+                            t.HasCheckConstraint("CK_gallery_photos_one_owner", "(CASE WHEN place_id IS NULL THEN 0 ELSE 1 END + CASE WHEN partner_id IS NULL THEN 0 ELSE 1 END + CASE WHEN partner_event_id IS NULL THEN 0 ELSE 1 END + CASE WHEN event_package_id IS NULL THEN 0 ELSE 1 END) = 1");
                         });
                 });
 
@@ -1692,6 +1801,42 @@ namespace MasterpieceMVC.Data.Migrations
                     b.HasKey("PartnerId", "StatDate");
 
                     b.ToTable("partner_daily_stats", (string)null);
+                });
+
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.PartnerEvent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)")
+                        .HasColumnName("description");
+
+                    b.Property<DateOnly>("HeldOn")
+                        .HasColumnType("date")
+                        .HasColumnName("held_on");
+
+                    b.Property<int>("PartnerId")
+                        .HasColumnType("int")
+                        .HasColumnName("partner_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PartnerId");
+
+                    b.ToTable("partner_events", (string)null);
                 });
 
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.PartnerHour", b =>
@@ -4754,8 +4899,44 @@ namespace MasterpieceMVC.Data.Migrations
                     b.Navigation("City");
                 });
 
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.EventFeature", b =>
+                {
+                    b.HasOne("MasterpieceMVC.Models.Entities.Partner", "Partner")
+                        .WithMany()
+                        .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_event_features_partner_id");
+
+                    b.Navigation("Partner");
+                });
+
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.EventPackage", b =>
+                {
+                    b.HasOne("MasterpieceMVC.Models.Entities.Partner", "Partner")
+                        .WithMany()
+                        .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_event_packages_partner_id");
+
+                    b.Navigation("Partner");
+                });
+
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.GalleryPhoto", b =>
                 {
+                    b.HasOne("MasterpieceMVC.Models.Entities.EventPackage", "EventPackage")
+                        .WithMany("GalleryPhotos")
+                        .HasForeignKey("EventPackageId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_gallery_photos_event_package_id");
+
+                    b.HasOne("MasterpieceMVC.Models.Entities.PartnerEvent", "PartnerEvent")
+                        .WithMany("GalleryPhotos")
+                        .HasForeignKey("PartnerEventId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_gallery_photos_partner_event_id");
+
                     b.HasOne("MasterpieceMVC.Models.Entities.Partner", "Partner")
                         .WithMany("GalleryPhotos")
                         .HasForeignKey("PartnerId")
@@ -4768,7 +4949,11 @@ namespace MasterpieceMVC.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .HasConstraintName("FK_gallery_photos_place_id");
 
+                    b.Navigation("EventPackage");
+
                     b.Navigation("Partner");
+
+                    b.Navigation("PartnerEvent");
 
                     b.Navigation("Place");
                 });
@@ -5085,6 +5270,18 @@ namespace MasterpieceMVC.Data.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("FK_partner_daily_stats_partner_id");
+
+                    b.Navigation("Partner");
+                });
+
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.PartnerEvent", b =>
+                {
+                    b.HasOne("MasterpieceMVC.Models.Entities.Partner", "Partner")
+                        .WithMany()
+                        .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_partner_events_partner_id");
 
                     b.Navigation("Partner");
                 });
@@ -5830,6 +6027,11 @@ namespace MasterpieceMVC.Data.Migrations
                     b.Navigation("Photos");
                 });
 
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.EventPackage", b =>
+                {
+                    b.Navigation("GalleryPhotos");
+                });
+
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.GuidePlace", b =>
                 {
                     b.Navigation("PartnerRequests");
@@ -5900,6 +6102,11 @@ namespace MasterpieceMVC.Data.Migrations
                     b.Navigation("ApplicationProofs");
 
                     b.Navigation("Partner");
+                });
+
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.PartnerEvent", b =>
+                {
+                    b.Navigation("GalleryPhotos");
                 });
 
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.PartnerRequest", b =>

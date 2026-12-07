@@ -54,7 +54,9 @@ public class GalleryPhotoConfiguration : IEntityTypeConfiguration<GalleryPhoto>
     {
         builder.ToTable("gallery_photos", table =>
         {
-            table.HasCheckConstraint("CK_gallery_photos_one_owner", "(place_id IS NULL AND partner_id IS NOT NULL) OR (place_id IS NOT NULL AND partner_id IS NULL)");
+            table.HasCheckConstraint("CK_gallery_photos_one_owner",
+                "(CASE WHEN place_id IS NULL THEN 0 ELSE 1 END + CASE WHEN partner_id IS NULL THEN 0 ELSE 1 END " +
+                "+ CASE WHEN partner_event_id IS NULL THEN 0 ELSE 1 END + CASE WHEN event_package_id IS NULL THEN 0 ELSE 1 END) = 1");
             table.HasCheckConstraint("CK_gallery_photos_has_image", "url IS NOT NULL OR scene IS NOT NULL");
         });
         builder.HasKey(x => x.Id);
@@ -71,6 +73,11 @@ public class GalleryPhotoConfiguration : IEntityTypeConfiguration<GalleryPhoto>
 
         builder.HasOne(x => x.Place).WithMany(x => x.GalleryPhotos).HasForeignKey(x => x.PlaceId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_gallery_photos_place_id");
         builder.HasOne(x => x.Partner).WithMany(x => x.GalleryPhotos).HasForeignKey(x => x.PartnerId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_gallery_photos_partner_id");
+
+        builder.HasOne(x => x.PartnerEvent).WithMany(x => x.GalleryPhotos).HasForeignKey(x => x.PartnerEventId)
+            .OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_gallery_photos_partner_event_id");
+        builder.HasOne(x => x.EventPackage).WithMany(x => x.GalleryPhotos).HasForeignKey(x => x.EventPackageId)
+            .OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_gallery_photos_event_package_id");
 
         builder.HasIndex(x => x.PlaceId, "UX_gallery_photos_place_cover").IsUnique().HasFilter("is_cover = 1 AND place_id IS NOT NULL");
         builder.HasIndex(x => x.PartnerId, "UX_gallery_photos_partner_cover").IsUnique().HasFilter("is_cover = 1 AND partner_id IS NOT NULL");

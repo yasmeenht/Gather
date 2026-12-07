@@ -10,9 +10,18 @@ namespace MasterpieceMVC.Controllers.Api;
 [Authorize]
 [Route("api/providers")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class ProvidersApiController(ProviderQueryService providers) : ControllerBase
+public class ProvidersApiController(ProviderQueryService providers, EventProfileService events) : ControllerBase
 {
     [HttpGet]
     public Task<IReadOnlyList<ProviderDto>> Get(CancellationToken cancellationToken) =>
         providers.GetVisibleAsync(cancellationToken);
+
+    [AllowAnonymous]
+    [HttpGet("event-organizers")]
+    public Task<IReadOnlyList<EventOrganizerCard>> EventOrganizers(CancellationToken token) => events.DirectoryAsync(token);
+
+    [AllowAnonymous]
+    [HttpGet("event-organizers/{partnerId:int}")]
+    public async Task<IActionResult> EventOrganizer(int partnerId, CancellationToken token) =>
+        await events.PublicAsync(partnerId, token) is { } profile ? Ok(profile) : NotFound();
 }

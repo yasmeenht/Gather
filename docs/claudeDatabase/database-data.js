@@ -328,11 +328,13 @@
     },
     {
       name: 'gallery_photos', group: 'places',
-      description: 'Gallery pictures of a place or a partner: an uploaded photo or a drawn Gather scene.',
+      description: 'Photos or Gather scenes belonging to a place, partner, past event, or event package.',
       columns: [
         id(),
         c('place_id', 'INT', 'fk null'),
         c('partner_id', 'INT', 'fk null'),
+        c('partner_event_id', 'INT', 'fk null'),
+        c('event_package_id', 'INT', 'fk null'),
         c('url', 'NVARCHAR(500)', 'null'),
         c('scene', 'VARCHAR(20)', 'null'),
         c('palette', 'VARCHAR(20)', 'null'),
@@ -345,7 +347,7 @@
         { name: 'partner_cover', columns: ['partner_id'], where: 'is_cover = 1 AND partner_id IS NOT NULL' }
       ],
       checks: [
-        { name: 'one_owner', sql: '(place_id IS NULL AND partner_id IS NOT NULL) OR (place_id IS NOT NULL AND partner_id IS NULL)' },
+        { name: 'one_owner', sql: '(CASE WHEN place_id IS NULL THEN 0 ELSE 1 END + CASE WHEN partner_id IS NULL THEN 0 ELSE 1 END + CASE WHEN partner_event_id IS NULL THEN 0 ELSE 1 END + CASE WHEN event_package_id IS NULL THEN 0 ELSE 1 END) = 1' },
         { name: 'has_image', sql: 'url IS NOT NULL OR scene IS NOT NULL' }
       ]
     },
@@ -857,6 +859,47 @@
       compositeFks: [{ columns: ['listing_id', 'partner_id'], to: 'listings', refColumns: ['id', 'partner_id'] }]
     },
     {
+      name: 'event_packages', group: 'listings',
+      description: 'An event manager package with included services, a base price and an optional gallery.',
+      columns: [
+        id(),
+        c('partner_id', 'INT', 'fk'),
+        c('title', 'NVARCHAR(120)'),
+        c('included', 'NVARCHAR(2000)'),
+        c('price', 'DECIMAL(10,2)'),
+        c('sort_order', 'SMALLINT', '', { default: '0' }),
+        bit('is_hidden', 0)
+      ],
+      indexes: [['partner_id']],
+      checks: [{ name: 'price', sql: 'price > 0' }]
+    },
+    {
+      name: 'partner_events', group: 'listings',
+      description: 'An event previously held by an event manager, with its own gallery.',
+      columns: [
+        id(),
+        c('partner_id', 'INT', 'fk'),
+        c('title', 'NVARCHAR(120)'),
+        c('held_on', 'DATE'),
+        c('description', 'NVARCHAR(2000)')
+      ],
+      indexes: [['partner_id']]
+    },
+    {
+      name: 'event_features', group: 'listings',
+      description: 'A priced add-on charged once per event or per guest.',
+      columns: [
+        id(),
+        c('partner_id', 'INT', 'fk'),
+        c('name', 'NVARCHAR(120)'),
+        c('price', 'DECIMAL(10,2)'),
+        oneOf('unit', ['per_event', 'per_guest']),
+        bit('is_hidden', 0)
+      ],
+      indexes: [['partner_id']],
+      checks: [{ name: 'price', sql: 'price > 0' }]
+    },
+    {
       name: 'promotions', group: 'listings',
       description: 'A request to feature a listing, reviewed by an admin. Not used yet: partners pay by subscription.',
       columns: [
@@ -1096,6 +1139,8 @@
     r('place_tags', 'tag_id', 'tags', 'zeroMany', 'one', 'uses'),
     r('gallery_photos', 'place_id', 'places', 'zeroMany', 'zeroOne', 'shows', CASCADE),
     r('gallery_photos', 'partner_id', 'partners', 'zeroMany', 'zeroOne', 'shows'),
+    r('gallery_photos', 'partner_event_id', 'partner_events', 'zeroMany', 'zeroOne', 'shows'),
+    r('gallery_photos', 'event_package_id', 'event_packages', 'zeroMany', 'zeroOne', 'shows'),
 
     r('rooms', 'created_by', 'users', 'zeroMany', 'one', 'created by'),
     r('rooms', 'city_id', 'cities', 'zeroMany', 'zeroOne', 'planned in'),
@@ -1156,6 +1201,9 @@
     r('guide_places', 'place_id', 'places', 'zeroMany', 'one', 'covers'),
     r('partner_services', 'listing_id', 'listings', 'zeroOne', 'one', 'is a'),
     r('partner_services', 'partner_id', 'partners', 'zeroOne', 'one', 'offered by'),
+    r('event_packages', 'partner_id', 'partners', 'zeroMany', 'one', 'offered by'),
+    r('partner_events', 'partner_id', 'partners', 'zeroMany', 'one', 'held by'),
+    r('event_features', 'partner_id', 'partners', 'zeroMany', 'one', 'offered by'),
     r('promotions', 'listing_id', 'listings', 'zeroMany', 'one', 'features'),
     r('promotions', 'reviewed_by', 'users', 'zeroMany', 'zeroOne', 'reviewed by'),
 
@@ -1196,7 +1244,7 @@
     ['recommendations', 'preference_options', 'option_tags', 'tags', 'cities', 'places', 'place_tags', 'gallery_photos'],
     ['partner_applications', 'application_proofs', 'partners', 'partner_subscriptions', 'partner_hours'],
     ['partner_tags', 'partner_daily_stats', 'partner_requests', 'request_messages', 'session_bookings', 'activity_sessions', 'activities'],
-    ['listings', 'listing_tags', 'menu_categories', 'menu_items', 'group_offers', 'guide_places', 'partner_services', 'promotions']
+    ['listings', 'listing_tags', 'menu_categories', 'menu_items', 'group_offers', 'guide_places', 'partner_services', 'event_packages', 'partner_events', 'event_features', 'promotions']
   ];
 
   /* ---------- RULES ----------

@@ -51,6 +51,7 @@ builder.Services.AddScoped<WishReader>();
 builder.Services.AddScoped<PartnerApplicationService>();
 builder.Services.AddScoped<SubscriptionService>();
 builder.Services.AddScoped<HubService>();
+builder.Services.AddScoped<EventProfileService>();
 builder.Services.AddScoped<ListingService>();
 builder.Services.AddScoped<CandidateService>();
 builder.Services.AddScoped<RecommendationService>();
