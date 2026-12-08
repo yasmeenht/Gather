@@ -12,14 +12,11 @@ function prototypeRouteURL(route) {
         return adminPageURL(adminPageNames[section] || 'dashboard');
     }
     if (route === 'login') return new URL('login/login.html', projectPagesURL).href;
-    if (route.startsWith('gallery')) return adminPageURL('gallery-demo');
     const name = route.split('/')[0] || 'home';
     return new URL(name + '/' + name + '.html', projectPagesURL).href;
 }
 const originalFileParse = parse;
 parse = function () {
-    if (adminPageName === 'demo') return { name: 'login', args: [] };
-    if (adminPageName === 'gallery-demo') return { name: 'gallery', args: ['a2'] };
     const tab = adminPageName === 'dashboard' ? '' : adminPageName === 'statistics' ? 'stats' : adminPageName;
     return { name: 'admin', args: [tab] };
 };
@@ -38,7 +35,7 @@ hydrate = function (...args) {
     if (drawerButton) drawerButton.hidden = true;
 };
 document.addEventListener('DOMContentLoaded', async function () {
-    if (window.GatherAdminData?.supports(adminPageName)) await window.GatherAdminData.load(adminPageName);
+    await window.GatherAdminData.start(adminPageName);
     navigate();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     document.querySelector('.adm > main')?.animate(

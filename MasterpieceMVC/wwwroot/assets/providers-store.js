@@ -4,7 +4,7 @@
     const STORAGE_KEY = 'gather.partners.v1';
     const SESSION_KEY = 'gather.provider.session.v1';
     // Member pages (preferences, combine, recommendations) do not load providers-data.js:
-    // they read the visible partners from GET /api/providers once. The partner hub and admin still use the sample file.
+    // they read the visible partners from GET /api/providers once. The partner hub and legacy admin partner tabs still use the sample file.
     const fromServer = !window.GatherProviderData;
     const samples = fromServer ? [] : window.GatherProviderData.providers;
     const assetRoot = document.currentScript.src ? new URL('./', document.currentScript.src) : new URL('assets/', location.href);
@@ -125,13 +125,10 @@
     /* ---------- SUBSCRIPTION PREVIEW DATA ----------
        The unfinished hub and pricing pages still read browser-local preview data. */
     function subscriptionPlans() {
-        let settings = {};
-        try { settings = JSON.parse(window.GatherPreviewState.getItem('gather.admin.v1'))?.settings || {}; } catch (error) { /* use the starting prices */ }
-        const price = (value, start) => Number(value) > 0 ? Number(value) : start;
         return {
             trial: {id: 'trial', name: 'Free month', tag: 'New partners', chip: 'mint', months: 1, price: 0, per: 'month', note: 'Try Gather once, with nothing to pay.'},
-            monthly: {id: 'monthly', name: 'Monthly', tag: 'Flexible', chip: 'lil', months: 1, price: price(settings.partnerMonthly, 15), per: 'month', note: 'Pay one month at a time. Nothing renews by itself.'},
-            yearly: {id: 'yearly', name: 'Yearly', tag: 'Best value', chip: 'but', months: 12, price: price(settings.partnerYearly, 150), per: 'year', note: 'Twelve months with one payment.'}
+            monthly: {id: 'monthly', name: 'Monthly', tag: 'Flexible', chip: 'lil', months: 1, price: 15, per: 'month', note: 'Pay one month at a time. Nothing renews by itself.'},
+            yearly: {id: 'yearly', name: 'Yearly', tag: 'Best value', chip: 'but', months: 12, price: 150, per: 'year', note: 'Twelve months with one payment.'}
         };
     }
 

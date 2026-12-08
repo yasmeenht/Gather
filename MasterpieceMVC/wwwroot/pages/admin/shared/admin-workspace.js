@@ -21,7 +21,8 @@
         rerender();
     }
 
-    document.addEventListener('DOMContentLoaded', () => refreshSubscriptions().catch(error => toast(error.message)));
+    if (document.body.dataset.adminPage === 'partners')
+        document.addEventListener('DOMContentLoaded', () => refreshSubscriptions().catch(error => toast(error.message)));
     function partnerState() { return GatherProviders.readSnapshot(); }
 
     async function fetchApplicationData(url) {
@@ -73,21 +74,15 @@
         if (!listing) return null;
         return listing.collection === 'service' ? snapshot.workspaces[owner].service : listing.item;
     }
-    function counts() {
-        const snapshot = partnerState();
-        return {pending:snapshot.requests.filter(item=>item.status==='pending').length,
-            subscriptions:subscriptionRows.filter(item=>item.status==='pending').length,
-            reports:REPORTS.filter(item=>item.st==='Open').length + (snapshot.reports || []).filter(item=>item.status==='open').length};
-    }
-
     /* ---------- Shared navigation and page frame ---------- */
     admShell = function(tab, title, subtitle, inner, action='') {
-        const totals = counts();
+        const data = GatherAdminData.dashboard();
+        const totals = {pending:data?.pendingApplications || 0, subscriptions:data?.pendingSubscriptions || 0, reports:data?.openReports || 0};
         inner = inner.replace(/data-count="([0-9]+)"/g, 'data-admin-value="$1"').replace(/(data-admin-value="([0-9]+)"[^>]*>)0(<\/b>)/g, '$1$2$3');
         return `<div class="adm"><aside id="admin-sidebar" aria-label="Administration"><a class="brand admin-brand" href="#/admin"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="admin-brand-name">Gather</span><span class="admin-label">ADMIN</span></a>
             <p class="admin-nav-label">Workspace</p><nav aria-label="Admin navigation">${ADMIN_NAV.map(([key,label,symbol]) =>
                 `<a href="#/admin${key?'/'+key:''}" class="${tab===key?'on':''}" ${tab===key?'aria-current="page"':''}>${icon(symbol)}<span>${label}</span>${key==='partners' && totals.pending+totals.subscriptions ? '<i class="admin-nav-count">'+(totals.pending+totals.subscriptions)+'</i>' : key==='reports' && totals.reports ? '<i class="admin-nav-count">'+totals.reports+'</i>' : ''}</a>`).join('')}</nav>
-            <div class="admin-sidebar-bottom"><span class="admin-preview-label"><i></i> Preview workspace</span><a href="#/dashboard">${icon('back')}<span>Exit admin</span></a><a href="#/login" data-act="adminlogout">${icon('lock')}<span>Log out</span></a></div></aside>
+            <div class="admin-sidebar-bottom"><span class="admin-preview-label"><i></i> Admin workspace</span><a href="#/dashboard">${icon('back')}<span>Exit admin</span></a><a href="#/login" data-act="adminlogout">${icon('lock')}<span>Log out</span></a></div></aside>
             <main><header class="admin-page-header"><div><div class="admin-eyebrow">GATHER / ADMINISTRATION</div><h1>${esc(title)}</h1><p class="mut mt8">${esc(subtitle)}</p></div><div class="row g8"><button class="admin-menu-toggle" data-act="adminmenu" aria-label="Toggle admin navigation" aria-expanded="false" aria-controls="admin-sidebar">${icon('grid')}</button>${action}</div></header>${inner}</main></div>`;
     };
     ACT.adminmenu = () => {
@@ -97,12 +92,11 @@
         toggle.setAttribute('aria-expanded', String(shell.classList.contains('sidebar-open')));
     };
     const adminView = V.admin;
-    V.admin = tab => tab === 'partners' && demoSession.role === 'admin' ? adminPartners() : adminView(tab);
+    V.admin = tab => tab === 'partners' ? adminPartners() : adminView(tab);
 
     /* ---------- Applications, directory, listings and subscriptions ---------- */
     function adminPartners() {
         const snapshot = partnerState();
-        const summary = readPartnerSummary();
         const tabs = [['applications','Applications'],['directory','Directory'],['listings','Listings'],['subscriptions','Subscriptions']];
         const options = values => '<option value="">All statuses</option>' + values.map(value=>`<option ${partnerStatus===value?'selected':''}>${esc(value)}</option>`).join('');
         let rows;
@@ -242,51 +236,6 @@
         confirmAdmin('Activate subscription','Activate only after you have checked the payment reference. The free month needs no payment.',()=>apply(''));
     };
 
-    /* ---------- Shared reports queue ---------- */
-    function allReports() {
-        const partners=partnerState();
-        return [...REPORTS.map(report=>({...report,origin:'Gather'})),...(partners.reports || []).map(report=>
-            ({id:'partner:'+report.id,partnerId:report.id,origin:'Partner',w:report.title,
-                why:report.reason+(report.note?' · '+report.note:''),by:report.reporter,date:report.created || '',
-                st:report.status==='open'?'Open':report.status==='dismissed'?'Dismissed':'Removed',wsId:report.wsId,itemId:report.itemId}))];
-    }
-    adminReports = () => {
-        const all=allReports(),filter=adminFilters.reports;
-        const rows=all.filter(report=>!filter.status || report.st===filter.status);
-        return admShell('reports','Reports',all.filter(report=>report.st==='Open').length+' open reports across Gather and partner listings.',
-            `<div class="admin-toolbar">${filterSelect('reports','status','All statuses',['Open','Dismissed','Removed'])}</div><div class="admin-report-list">${pageRows(rows,'reports').map(report=>
-                `<article class="card admin-report-row"><div class="admin-report-symbol">${icon(report.origin==='Partner'?'pin':'flag')}</div><div class="admin-report-copy"><div class="row g8 w">${statusChip(report.st)}<span class="admin-source">${report.origin}</span></div><h3>${esc(report.w)}</h3><p class="sm mut">${esc(report.why)}</p><p class="xs mut mt8">${esc(report.date)}</p></div>${button('Review',report.origin==='Partner'?'adminpartnerreport':'areport',report.origin==='Partner'?report.partnerId:report.id)}</article>`).join('') ||
-                '<div class="card admin-empty"><h3>All clear</h3><p>No reports match this status.</p></div>'}</div>${pagination(rows,'reports')}`);
-    };
-    ACT.adminpartnerreport = element => {
-        const snapshot=partnerState(),report=snapshot.reports.find(item=>item.id===element.dataset.id);if(!report)return;
-        modal(`<div class="row sp"><h3>Review partner report</h3><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div><h2 class="mt24">${esc(report.title)}</h2><p class="mut mt16">${esc(report.reason)}</p><p class="sm mt16">${esc(report.note || '')}</p>${report.status==='open'?'<div class="row g8 mt24">'+button('Dismiss','partnerreportdecision',report.id,'data-status="dismissed"')+button('Hide listing & resolve','partnerreportdecision',report.id,'data-status="resolved"')+'</div>':statusChip(report.status)}`);
-    };
-    ACT.partnerreportdecision = element => confirmAdmin('Resolve partner report',element.dataset.status==='dismissed'?'Dismiss and keep this listing?':'Hide the reported listing and resolve this report?',()=>{
-        const snapshot=partnerState(),report=snapshot.reports.find(item=>item.id===element.dataset.id);if(!report)return;
-        if(element.dataset.status==='resolved'){
-            const item=listingItem(snapshot,report.wsId,report.itemId);if(!item)return toast('Listing no longer exists. Dismiss this report instead.');
-            item.mod={status:'hidden',reason:report.reason,review:false};
-        }
-        report.status=element.dataset.status;savePartners(snapshot);rerender();toast('Report updated');
-    });
-
-    /* ---------- Counts come from the records displayed in this workspace ---------- */
-    adminDash = () => {
-        const pending=counts(),snapshot=partnerState(),live=readPartnerSummary()?.live || 0;
-        return admShell('','Dashboard','The current preview, with the actions that need your attention.',
-            `<div class="grid g4 admin-metrics">${kpi('Registered users',USERS.length,'preview accounts')}${kpi('Planning rooms',ROOMS.filter(item=>item.adminStatus!=='Suspended' && item.stage!=='done').length,'active rooms')}${kpi('Live partners',live,'public listings')}${kpi('Open reports',pending.reports,'awaiting review')}</div>
-            <div class="admin-overview-grid mt24"><section class="card"><div class="row sp"><h2>Needs attention</h2><span class="chip but">Review queue</span></div><a class="admin-queue-link" href="#/admin/partners"><span>${icon('users')}Partner applications</span><b>${pending.pending}</b>${icon('arrow')}</a><a class="admin-queue-link" href="#/admin/reports"><span>${icon('flag')}Open reports</span><b>${pending.reports}</b>${icon('arrow')}</a><a class="admin-queue-link" href="../partners/partners.html?tab=subscriptions"><span>${icon('wallet')}Subscriptions to activate</span><b>${pending.subscriptions}</b>${icon('arrow')}</a></section>
-            <section class="card admin-overview-note"><span class="admin-eyebrow">ONE CONNECTED WORKSPACE</span><h2>A clearer view of Gather.</h2><p>Partner approvals, public listings and reports share the same records. Changes stay with this preview as you move between admin pages.</p><a class="btn s" href="#/admin/stats">View statistics ${icon('arrow')}</a></section></div>
-            <section class="card mt24"><div class="row sp"><h2>Recent rooms</h2><a class="link sm" href="#/admin/rooms">Manage rooms →</a></div><div class="admin-recent-list">${ROOMS.slice(0,5).map(item=>'<div><span>'+esc(item.name)+'</span>'+statusChip(item.adminStatus || 'Active')+'</div>').join('')}</div></section>`);
-    };
-    adminStats = () => {
-        const snapshot=partnerState(),groups=[['restaurant','Food & drink'],['activity','Activities'],['tourism','Trips'],['other','Events']];
-        const total=ROOMS.length || 1;
-        return admShell('stats','Statistics','Counts from the current preview records.',
-            `<div class="grid g4 admin-metrics">${kpi('Users',USERS.length,'registered accounts')}${kpi('Rooms',ROOMS.length,'total rooms')}${kpi('Plans locked',ROOMS.filter(item=>['final','done'].includes(item.stage)).length,'final or completed')}${kpi('Published partners',readPartnerSummary()?.live || 0,'live on Gather')}</div>
-            <div class="admin-overview-grid mt24"><section class="card"><h2>What people plan</h2><div class="admin-data-bars">${groups.map(([type,label])=>{const count=ROOMS.filter(item=>item.type===type).length;return '<div><div class="row sp"><span>'+label+'</span><b>'+count+'</b></div><div class="vb mt8"><i style="width:'+Math.round(count/total*100)+'%;background:var(--cob)"></i></div></div>'}).join('')}</div></section><section class="card"><h2>Account status</h2><div class="admin-recent-list">${['Active','Inactive','Suspended','Unverified'].map(status=>'<div>'+statusChip(status)+'<b>'+USERS.filter(user=>user.s===status).length+'</b></div>').join('')}</div></section></div>${partnerStatisticsCard()}`);
-    };
     // Record titles and visible navigation stay correct after every local action.
     const hydratePage = hydrate;
     hydrate = function(...args) {
@@ -294,7 +243,7 @@
         document.title = (document.querySelector('.admin-page-header h1')?.textContent || 'Admin') + ' | Gather Admin';
         document.querySelectorAll('.scrim .modal').forEach(dialog=>{dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-label','Admin review');});
     };
-    window.GatherAdminWorkspace = {partnerListings, allReports};
+    window.GatherAdminWorkspace = {partnerListings};
 })();
 
 /* Shared dialogs return keyboard users to the control they opened. */
@@ -326,6 +275,4 @@
         if(event.shiftKey&&(document.activeElement===first||!dialog.contains(document.activeElement))){event.preventDefault();last.focus();}
         else if(!event.shiftKey&&(document.activeElement===last||!dialog.contains(document.activeElement))){event.preventDefault();first.focus();}
     });
-    const clearFilters = ACT.aclear;
-    ACT.aclear = () => {clearFilters();if(!window.GatherAdminData?.supports(CUR.args[0]))saveAdminState();};
 })();

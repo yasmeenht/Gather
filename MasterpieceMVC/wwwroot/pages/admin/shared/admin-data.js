@@ -1,9 +1,24 @@
-/* Users and rooms use live, server-paged data on their standalone admin pages. */
+/* Load the server records before the standalone admin view renders. */
 (() => {
     const pages = {};
-    const supports = page => page === 'users' || page === 'rooms';
+    const supports = page => Object.hasOwn(adminFilters, page);
     const endpoint = page => '/admin/api/' + page;
-    let request, debounce;
+    let request, debounce, dashboard, cities = [];
+    const rows = {users: data => { USERS = data; }, rooms: data => { ROOMS = data; },
+        places: data => { APLACES = data; }, reports: data => { REPORTS = data; }};
+
+    async function start(page) {
+        const loadDashboard = read(endpoint('dashboard')).then(data => { dashboard = data; });
+        const initial = [loadDashboard];
+        if (supports(page)) initial.push(load(page));
+        if (page === 'settings') initial.push(read(endpoint(page)).then(data => Object.assign(siteSettings, data)));
+        if (page === 'places') initial.push(read(endpoint(page) + '/cities').then(data => { cities = data; }));
+        const results = await Promise.allSettled(initial);
+        for (const result of results) {
+            if (result.status === 'rejected') toast(result.reason.message);
+        }
+    }
+
 
     async function read(url, signal) {
         const response = await fetch(url, {
@@ -28,17 +43,13 @@
         const controller = new AbortController();
         request = controller;
         const filter = adminFilters[page];
-        const params = new URLSearchParams({q: filter.query, status: filter.status, page: filter.page, size: 8});
+        const params = new URLSearchParams({q: filter.query || '', status: filter.status, page: filter.page, size: 8});
         if (filter.date) params.set('from', filter.date);
-        if (!pages[page]) {
-            if (page === 'users') USERS = [];
-            else ROOMS = [];
-        }
+        if (!pages[page]) rows[page]([]);
         try {
             const result = await read(endpoint(page) + '?' + params, controller.signal);
             if (controller.signal.aborted) return false;
-            if (page === 'users') USERS = result.rows;
-            else ROOMS = result.rows;
+            rows[page](result.rows);
             pages[page] = result;
             filter.page = result.page;
             return true;
@@ -80,7 +91,19 @@
     }
 
     window.GatherAdminData = {
-        supports, load, refresh, moderate,
+        start, supports, load, refresh, moderate,
+        dashboard: () => dashboard,
+        cities: () => cities,
+        async resolveReport(id, action) {
+            try {
+                await gatherPost(endpoint('reports') + '/' + id + '/resolve', {action});
+                dashboard = await read(endpoint('dashboard'));
+                await refresh('reports');
+                toast('Report resolved');
+            } catch (error) {
+                toast(error.message);
+            }
+        },
         page: name => pages[name],
         detail: (page, id) => read(endpoint(page) + '/' + encodeURIComponent(id))
     };

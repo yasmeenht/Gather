@@ -1,0 +1,93 @@
+using System.Globalization;
+using MasterpieceMVC.Data;
+using MasterpieceMVC.Models.Entities;
+using MasterpieceMVC.Models.ViewModels.Admin;
+using Microsoft.EntityFrameworkCore;
+
+namespace MasterpieceMVC.Services.Admin;
+
+public sealed record AdminPlaceRow(int Id, string N, string C, string A, string Pr, string St, string? Ph,
+    string Kind, int? CityId, decimal? PriceFrom, string? Website, string? Reservation, string? Notes, string? TownSection);
+public sealed record AdminPlaceCity(int Id, string Name);
+
+public class AdminPlaceService(GatherDbContext db)
+{
+    public async Task<AdminPage<AdminPlaceRow>> ListAsync(string? q, string? status, int page, int size, CancellationToken ct)
+    {
+        var places = db.Places.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var term = q.Trim();
+            places = places.Where(p => p.Name.Contains(term) || p.Area.Contains(term) || p.Category.Contains(term));
+        }
+
+        var filter = status?.Trim().ToLowerInvariant();
+        if (filter is "live" or "review" or "hidden") places = places.Where(p => p.Status == filter);
+        var paging = await AdminPaging.CountAsync(places, page, size, ct);
+        var rows = await places.OrderByDescending(p => p.CreatedAt).ThenBy(p => p.Id)
+            .Skip((paging.Page - 1) * paging.Size).Take(paging.Size)
+            .Select(p => new
+            {
+                p.Id, p.Name, p.Category, p.Area, p.PriceFrom, p.PriceLabel, p.Status, p.Kind, p.CityId,
+                p.WebsiteUrl, p.ReservationUrl, p.Notes, p.TownSection,
+                Photo = p.GalleryPhotos.OrderByDescending(g => g.IsCover).ThenBy(g => g.SortOrder)
+                    .Select(g => g.Url).FirstOrDefault()
+            }).ToListAsync(ct);
+        return new(paging.Total, paging.Page, paging.Size, rows.Select(p => new AdminPlaceRow(
+            p.Id, p.Name, p.Category, p.Area, p.PriceLabel ?? PriceLabel(p.PriceFrom) ?? "—",
+            AdminPaging.Label(p.Status), p.Photo, p.Kind, p.CityId, p.PriceFrom, p.WebsiteUrl,
+            p.ReservationUrl, p.Notes, p.TownSection)).ToList());
+    }
+
+    public Task<List<AdminPlaceCity>> CitiesAsync(CancellationToken ct) =>
+        db.Cities.AsNoTracking().OrderBy(city => city.Name).Select(city => new AdminPlaceCity(city.Id, city.Name)).ToListAsync(ct);
+
+    public async Task<AdminDecision> SaveAsync(int? id, int actor, PlaceInput input, CancellationToken ct)
+    {
+        if (!AdminUrls.IsHttp(input.Website) || !AdminUrls.IsHttp(input.Reservation))
+            return new(400, "Use an http or https link.");
+        if (input.CityId is { } city && !await db.Cities.AnyAsync(c => c.Id == city, ct))
+            return new(400, "Choose a valid city.");
+
+        var place = id is { } placeId ? await db.Places.FindAsync([placeId], ct) : new Place { AddedBy = actor };
+        if (place is null) return new(404);
+        if (id is null)
+        {
+            var review = await db.SiteSettings.Where(s => s.SettingsId == 1).Select(s => s.ReviewNewPlaces).SingleAsync(ct);
+            place.Status = review ? "review" : "live";
+            db.Places.Add(place);
+        }
+        place.Name = input.Name.Trim();
+        place.Kind = input.Kind;
+        place.Category = input.Category.Trim();
+        place.CityId = input.CityId;
+        place.Area = input.Area.Trim();
+        if (id is null || place.PriceFrom != input.PriceFrom) place.PriceLabel = PriceLabel(input.PriceFrom);
+        place.PriceFrom = input.PriceFrom;
+        place.WebsiteUrl = AdminUrls.Optional(input.Website);
+        place.ReservationUrl = AdminUrls.Optional(input.Reservation);
+        place.Notes = AdminUrls.Optional(input.Notes);
+        place.TownSection = AdminUrls.Optional(input.TownSection);
+        await db.SaveChangesAsync(ct);
+        return new(204);
+    }
+
+    public async Task<AdminDecision> StatusAsync(int id, string? status, CancellationToken ct)
+    {
+        if (status is not ("live" or "hidden" or "review")) return new(400, "Choose Live, Hidden, or Review.");
+        var updated = await db.Places.Where(p => p.Id == id).ExecuteUpdateAsync(s => s.SetProperty(p => p.Status, status), ct);
+        return new(updated == 0 ? 404 : 204);
+    }
+
+    private static string? PriceLabel(decimal? price) => price is { } value
+        ? value.ToString("0.##", CultureInfo.InvariantCulture) + " JD" : null;
+}
+
+internal static class AdminUrls
+{
+    internal static string? Optional(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    internal static bool IsHttp(string? value) => string.IsNullOrWhiteSpace(value) ||
+        (Uri.TryCreate(value.Trim(), UriKind.Absolute, out var uri) &&
+            (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) && !string.IsNullOrEmpty(uri.Host));
+}

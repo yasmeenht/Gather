@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MasterpieceMVC.Services.Partners;
 
 /// <summary>
-/// Builds GET /api/providers: visible partners (PartnerVisibility) and live destination places,
+/// Builds GET /api/providers: visible partners (PartnerVisibility) and live curated places,
 /// in the shape the member pages already read. Read-only; public fields only.
 /// </summary>
 public class ProviderQueryService(GatherDbContext db)
@@ -59,10 +59,10 @@ public class ProviderQueryService(GatherDbContext db)
 
         var places = await db.Places
             .AsNoTracking()
-            .Where(p => p.Status == "live" && p.Kind == "destination")
+            .Where(p => p.Status == "live")
             .OrderBy(p => p.Id)
             .Select(p => new PlaceRow(
-                p.Id, p.Name, p.Category, p.Description, p.City != null ? p.City.Name : null, p.Area, p.PriceLabel,
+                p.Id, p.Kind, p.TownSection, p.Name, p.Category, p.Description, p.City != null ? p.City.Name : null, p.Area, p.PriceLabel,
                 p.PlaceTags.Select(t => t.Tag.Name).ToList(),
                 p.GalleryPhotos.OrderBy(g => g.SortOrder)
                     .Select(g => new PhotoRow(g.Id, g.Url, g.Caption, g.IsCover, g.Scene, g.Palette)).ToList()))
@@ -120,15 +120,15 @@ public class ProviderQueryService(GatherDbContext db)
             new ProviderWorkspaceDto(p.Type, true, profile, activities, sessions, menu, service, photos, None, None));
     }
 
-    /// <summary>Destinations are places added by Gather: shown as activity providers with destination = true.</summary>
+    /// <summary>Curated places are shown as activities and trips retain the destination flag.</summary>
     private static ProviderDto ToDto(PlaceRow p)
     {
         var photos = p.Photos.Select(Photo).ToList();
         var profile = new ProviderProfileDto(p.Name, null, p.Description, p.City, p.Area, null, p.Category, p.PriceLabel,
             p.Tags, [], [], null, null, null, [], null);
-        return new ProviderDto("place-" + p.Id, "activity", p.Name, p.City, p.Area, p.Category, p.Category, null, true,
+        return new ProviderDto("place-" + p.Id, "activity", p.Name, p.City, p.Area, p.Category, p.Category, null, p.Kind == "destination",
             p.Description, p.Tags, PhotoKey(p.Photos), photos, "approved", true,
-            new ProviderWorkspaceDto("activity", true, profile, [], [], null, null, photos, None, None));
+            new ProviderWorkspaceDto("activity", true, profile, [], [], null, null, photos, None, None), p.TownSection);
     }
 
     private static ProviderPhotoDto Photo(PhotoRow g) =>
@@ -181,6 +181,6 @@ public class ProviderQueryService(GatherDbContext db)
         string City, string? Area, string? Landmark, byte? ExperienceYears, short? MinGroup, short? MaxGroup, short? TotalSeats,
         List<TagRow> Tags, List<PhotoRow> Photos, List<HourRow> Hours, List<CategoryRow> Categories, List<MenuItemRow> MenuItems,
         List<ActivityRow> Activities, ServiceRow? Service, List<ProviderGuidePlaceDto> GuidePlaces);
-    private sealed record PlaceRow(int Id, string Name, string Category, string? Description, string? City, string Area,
+    private sealed record PlaceRow(int Id, string Kind, string? TownSection, string Name, string Category, string? Description, string? City, string Area,
         string? PriceLabel, List<string> Tags, List<PhotoRow> Photos);
 }

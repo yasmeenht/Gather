@@ -20,7 +20,8 @@ public record ProviderDto(
     IReadOnlyList<ProviderPhotoDto> Photos,
     string Status,
     bool Published,
-    ProviderWorkspaceDto Workspace);
+    ProviderWorkspaceDto Workspace,
+    string? TownSection = null);
 
 public record ProviderPhotoDto(string Id, string Url, string? Caption, bool Cover, string? Kind, string? Palette);
 

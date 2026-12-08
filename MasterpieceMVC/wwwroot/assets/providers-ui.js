@@ -598,8 +598,10 @@
         }
         const filter = rail.dataset.liveDiscovery;
         const town = document.body.dataset.page === 'town';
+        const townSections = {local_favorites:'Food', things_to_do:'Activities', cultural_spots:'Culture', meeting_places:'Meet'};
         const list = providers.samples.filter(provider => {
             if (!providers.isPublic(providers.getProvider(provider.id))) return false;
+            if (town && townSections[provider.townSection]) return filter === townSections[provider.townSection];
             const category = discoveryCategory(provider);
             return filter === 'All' || category === filter || (town && filter === 'Activities' && category === 'Outdoors');
         });

@@ -54,11 +54,6 @@
                 if (index >= 0) data.rooms[index] = saved;
                 else data.rooms.unshift(saved);
             }
-            const moderation = JSON.parse(window.GatherPreviewState.getItem('gather.admin.v1') || '{"rooms":[]}');
-            for (const room of data.rooms) {
-                const reviewed = moderation.rooms?.find(item => item.id === room.id);
-                if (reviewed) room.adminStatus = reviewed.adminStatus;
-            }
             return data;
         },
         suspensionNotice(room) {
