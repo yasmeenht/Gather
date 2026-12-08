@@ -1,31 +1,31 @@
-/* After-plan pages use original GatherFinal views and temporary photo previews. */
+/* After-plan pages use the original Gather views and the memories API. */
 (() => {
     'use strict';
     const pageMode = 'archive';
-    const scriptURL = document.currentScript.src;
     const params = new URLSearchParams(location.search);
-    const requestedAlbum = params.get('archive') || params.get('id') || params.get('room');
+    const requestedAlbum = params.get('archive') || params.get('id');
+    const requestedRoom = params.get('room') || (requestedAlbum?.startsWith('a-') ? requestedAlbum.slice(2) : null);
     const content = document.querySelector('#app');
     let projectData, people, albums, renderPage;
-    let saveChanges;
     const pageViews = {},
         actionHandlers = {},
         pageInitializers = {};
     const pageState = { me: {}, savedPlaces: [] };
     const revealObserver = { observe: (node) => node.classList.add('vis') };
-    let saveTimer,
-        returnFocus;
-  // All edits exist only in this page preview.
+    let returnFocus;
     const repository = {
-        async json(relative) {
-            const response = await fetch(new URL(relative, scriptURL), {
-                headers: { Accept: 'application/json' }
+        async json(url) {
+            const response = await fetch(url, {
+                headers: { Accept: 'application/json', 'X-Requested-With':'XMLHttpRequest' }
             });
+            if (response.status === 401) {
+                location.assign('/pages/login/login.html?returnUrl=' + encodeURIComponent(location.pathname + location.search));
+                throw Error('Please sign in again.');
+            }
             if (!response.ok) throw Error('Request failed (' + response.status + ')');
             return response.json();
         }
     };
-    window.GatherMemoriesRepository = repository;
     function destination(route) {
         const parts = route.replace(/^#\//, '').split('/');
         const paths = {
@@ -96,80 +96,37 @@
         document.querySelector('#dashboardNavbar').replaceChildren(navbar);
     }
 
+    function adaptAlbum(album) {
+        return {...album, id:String(album.id), photos:album.photos.map(photo => ({
+            ...photo, id:String(photo.id), src:photo.url, liked:photo.likedByMe,
+            by:photo.mine?'me':null, sz:photo.size, rot:photo.rotation
+        }))};
+    }
+
     async function initializePage() {
         try {
-            ([roomsData, archiveData, profileData] = await Promise.all([
-                repository.json('../../rooms.json'),
-                repository.json('../../archive.json'),
-                repository.json('../../profile.json')
-            ]));
-            projectData = window.GatherRoomStore.merge(roomsData);
+            const [rooms, records] = await Promise.all([repository.json('/api/rooms'), repository.json('/api/albums')]);
+            projectData = rooms;
             people = projectData.people;
-            for (const room of projectData.rooms) {
-                for (const member of room.members || []) people[member.id] ||= member;
-            }
-            saved = null;
-            pageState.me = structuredClone(profileData.profile);
-            pageState.savedPlaces = profileData.savedPlaces;
-            map = new Map(
-                (saved?.albums || archiveData.albums).map((album) => [album.id, album])
-            );
-            for (const room of projectData.rooms.filter((room) => room.stage === 'done')) {
-                const id = room.archive?.id || 'a-' + room.id;
-                if (map.has(id)) continue;
-                const date = new Date(room.completedAt || Date.now());
-                const text = new Intl.DateTimeFormat('en-GB', {
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric'
-                }).format(date);
-                map.set(id, {
-                    id,
-                    name: room.name,
-                    type: room.type,
-                    place: room.finalPlan?.name || room.archive?.place || room.name,
-                    location: room.finalPlan?.area || room.area,
-                    date: text,
-                    mon: new Intl.DateTimeFormat('en-GB', {
-                        month: 'short',
-                        year: 'numeric'
-                    }).format(date),
-                    ph:
-                        room.recommendations?.[room.winner ?? 0]?.ph ||
-                        projectData.types[room.type]?.ph ||
-                        'friends1',
-                    members: room.members.filter(member => member.joined !== false).map((member) => member.id),
-                    note: 'A completed Gather, ready for your memories.',
-                    photos: [
-                        {id:'example-place',k:projectData.types[room.type]?.ph || 'friends1',cap:'We made it',people:[],by:'me',loc:room.area,lay:'ls'},
-                        {id:'example-friends',k:'friends1',cap:'The whole crew',people:['Lina Haddad','Omar Khalil'],by:'omar',loc:room.area,lay:'t'}
-                    ]
-                });
-            }
-            albums = [...map.values()].sort((album, secondItem) => new Date(secondItem.date) - new Date(album.date));
+            for (const room of projectData.rooms)
+                for (const member of room.members) people[member.id] ||= member;
+            pageState.me = {name:people.me.name, avatar:window.gatherCurrentUser?.avatar};
+            albums = records.map(adaptAlbum);
 
             configurePageHelpers();
             configureIconPaths();
             configurePhotoCatalog();
             configureAlbumMetadata();
             configureArchiveFeatures();
-            configurePhotoInputs();
-            configurePhotoComposer();
-            configureLightbox();
-            configureGalleryStudio();
-            registerGalleryDragEvents();
-            configureProfileFeatures();
-            configureSubscriptionFeatures();
-            configureBrowserPersistence();
+
             await configurePageRendering();
         } catch (error) {
             console.error(error);
             content.innerHTML =
-                '<div class="page wrap"><h2>Gather</h2><p class="mt16" role="alert">We couldn’t load this page. Please open this prototype through a local web server.</p><button class="btn mt24" onclick="location.reload()">Try again</button></div>';
+                '<div class="page wrap"><h2>Gather</h2><p class="mt16" role="alert">We couldn’t load this page. Try again in a moment.</p><button class="btn mt24" onclick="location.reload()">Try again</button></div>';
         }
     }
     // Page-local values are assigned by startup sections in their original order.
-    let roomsData, archiveData, profileData, saved;
     let map, queryElement, queryElements, escapeHtml;
     let initials, clamp, getPageContent, iconPaths;
     let icon, photoCatalog, fallbackArtwork, unsplashUrl;
@@ -183,7 +140,6 @@
     let getGallerySettings, getCurrentAlbum, getSelectedPhoto, renderGalleryDock;
     let openGalleryLightbox, addGalleryImageFiles, taggedPhotos, renderProfileTab;
     let addProfileImageFiles, renderSharingDialog, refreshSharingDialog, originalRefresh;
-    let saveProfile;
 
     function artSvg(kind) {
         return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${fallbackArtwork[kind] || fallbackArtwork.hills}</svg>`;
@@ -212,7 +168,6 @@
         node.textContent = message;
         document.body.append(node);
         setTimeout(() => node.remove(), 3000);
-        saveChanges?.();
     }
 
     function openModal(markup) {
@@ -233,31 +188,13 @@
 
     function refreshPage() {
         renderPage();
-        saveChanges?.();
     }
 
-    function footer() {
-        return `<footer class="big"><div class="wrap"><div class="row sp w g24"><div><div class="brand" style="font-size:30px">${'<span class="mark"><i></i><i></i><i></i></span>'}Gather</div><p style="max-width:32ch;opacity:.7;margin-top:12px">Good places are better together. Made for people who’d rather show up than scroll.</p></div>
-   <div class="row g24 w"><a href="#/">Home</a><a href="#/town">New to town</a><a href="#/pricing">Pricing</a><a href="#/login">Log in</a><a href="#/admin">Admin</a></div></div>
-   <div class="wm">gather</div><p class="xs" style="opacity:.5;margin-top:20px">© 2026 Gather · a graduation project · Amman, Jordan</p></div></footer>`;
+    function renderArchiveCover(album, options) {
+        const cover = album.photos[0];
+        return cover ? renderPhotoImage(cover, options) : photo(album.ph, options);
     }
 
-    function renderPricingPage() {
-        return `<div class="page flush">
- <section class="sec" style="padding:150px 0 70px;background:linear-gradient(180deg,var(--lil) 0,var(--fog) 100%)"><div class="wide"><div class="cap" style="color:var(--cob)">Subscription</div><h1 class="rv mt16" style="max-width:9ch">Two Gathers on us.</h1><p class="rv mt24" style="--i:1;font-size:1.25rem;max-width:40ch">Create two Gathers free — full flow, no limits on friends. After that, a Gather subscription keeps your plans going.</p>
-  <div class="tryrow mt32" style="max-width:520px"><div class="try used rv z"><div class="cap">Try 1</div><b class="d" style="font-size:2.2rem;display:block;margin:8px 0">Friday Dinner Club</b><span class="sm">Used</span></div><div class="try left rv z" style="--i:1"><div class="cap">Try 2</div><b class="d" style="font-size:2.2rem;display:block;margin:8px 0">Yours to plan</b><span class="sm b">1 free try left</span></div></div></div></section>
- <section class="sec" style="padding:30px 0 100px"><div class="wide"><div class="grid g2" style="gap:30px;align-items:stretch">
-  <div class="plan rv l"><span class="chip mint" style="width:max-content">Starter</span><h3 style="font-size:2.4rem">Free</h3><p class="mut">Try the whole product.</p><b class="d" style="font-size:3.6rem">2 Gathers</b><ul><li>Unlimited friends per Gather</li><li>Availability, budget, taste — all preferences</li><li>Top 3 matches + group voting</li><li>Final plan & Meet Online</li><li>Shared gallery & archive</li></ul><a class="btn k blk" href="#/register" style="margin-top:auto">Start free</a></div>
-  <div class="plan hot rv r"><span class="chip but" style="width:max-content">Gather Plus</span><h3 style="font-size:2.4rem">Subscription</h3><p style="opacity:.85">For people who plan all the time.</p><b class="d" style="font-size:3.6rem">Price <span style="opacity:.6">— to be announced</span></b><ul><li>Unlimited Gathers</li><li>Everything in Free</li><li>Priority recommendations</li><li>Bigger shared galleries</li><li>Early access to new features</li></ul><button class="btn y blk" data-act="notify" style="margin-top:auto">Notify me when it launches</button></div></div>
-  <p class="center mut mt32 sm">Final subscription pricing hasn’t been set. This page is a placeholder for the prototype.</p></div></section>
- ${footer()}</div>`;
-    }
-
-    function saveSubscriptionInterest() {
-        showToast('You’re on the list (prototype)', 'mail');
-    }
-
-            /* ---------- ARCHIVE (light timeline) ---------- */
     function renderArchivePage() {
         const filterName = pageState.afilter || 'all';
         const list = albums.filter((album) => filterName === 'all' || album.type === filterName);
@@ -267,7 +204,7 @@
             .map((album, index) => {
             let monthLabel;
             if (album.mon !== lastMon) {
-                monthLabel = `<div class="tmon rv z"><span>${album.mon}</span></div>`;
+                monthLabel = `<div class="tmon rv z"><span>${escapeHtml(album.mon)}</span></div>`;
             } else {
                 monthLabel = '';
             }
@@ -275,7 +212,7 @@
             const [day, member] = album.date.split(' ');
             return `${monthLabel}<div class="tit ${index % 2 ? 'alt' : ''}"><span class="node"></span>
      <div class="side rv ${index % 2 ? 'r' : 'l'}"><div class="bigdate">${day}<span style="color:var(--cob)"> ${member}</span></div><div class="cap mut mt8">${album.date.split(' ')[2]} · ${albumTypeLabels[album.type]}</div><div class="row g8 mt16">${renderAvatarStack(albumMembers(album), 'sm')}<span class="sm mut">${album.members.length} people</span></div></div>
-     <a class="cardx rv ${index % 2 ? 'l' : 'r'}" style="--r:${[-1.5, 1.2, -0.8, 1.6, -1.2][index % 5]}deg" href="#/gallery/${album.id}">${photo(album.ph, { cls: 'zoom', w: 900, inner: `<span class="chip sm ov" style="left:14px;top:14px;background:var(--but)">${icon('pin')}${escapeHtml(album.location)}</span>` })}
+     <a class="cardx rv ${index % 2 ? 'l' : 'r'}" style="--r:${[-1.5, 1.2, -0.8, 1.6, -1.2][index % 5]}deg" href="#/gallery/${album.id}">${renderArchiveCover(album, { cls: 'zoom', w: 900, inner: `<span class="chip sm ov" style="left:14px;top:14px;background:var(--but)">${icon('pin')}${escapeHtml(album.location)}</span>` })}
       <div class="bd"><h3 style="font-size:1.8rem">${escapeHtml(album.name)}</h3><p class="sm mut mt8">${escapeHtml(album.place)}</p><p class="hand mt8" style="font-size:1.5rem;color:var(--cob-d)">“${escapeHtml(album.note)}”</p>
        <div class="row sp mt16"><div class="memstrip">${album.photos
                 .slice(0, 4)
@@ -292,7 +229,7 @@
    <div class="deco px fl hide-s archive-photo archive-photo-front" data-d="16">${polaroid('lanterns', 'golden hour', { w: 300 })}</div>
    <div class="deco px fl hide-s archive-photo archive-photo-back" data-d="-12">${polaroid('castle', 'top tower', { w: 260 })}</div>
    <div class="cap rv" style="color:var(--ink);opacity:.7">Archive</div><h1 class="rv archive-title" style="--i:1">Every plan, kept.</h1><p class="rv mt16" style="--i:2;font-size:1.2rem;max-width:40ch">All the Gathers that actually happened — with the photos to prove it.</p>
-   <div class="row g16 w mt24 rv" style="--i:3"><span class="chip ink">${albums.length} Gathers</span><span class="chip">${photoCount} memories</span><span class="chip">${new Set(albums.flatMap((album) => album.members)).size} friends</span></div>
+   <div class="row g16 w mt24 rv" style="--i:3"><span class="chip ink">${albums.length} Gathers</span><span class="chip">${photoCount} memories</span><span class="chip">${new Set(albums.flatMap((album) => album.members).filter(id => id !== 'me')).size} friends</span></div>
    </div></section><div class="wide archive-content"><div class="filters mt48">${[
 ['all', 'All'],
 ['restaurant', 'Food'],
@@ -331,7 +268,7 @@
 
     function renderPhotoImage(photoRecord, options = {}) {
         if (photoRecord.src) {
-            return `<div class="ph ${options.cls || ''}" style="${options.style || ''}"><img class="ok" src="${photoRecord.src}" alt="${escapeHtml(photoRecord.cap || '')}" loading="lazy"></div>`;
+            return `<div class="ph ${options.cls || ''}" style="${options.style || ''}"><img class="ok" src="${escapeHtml(photoRecord.src)}" alt="${escapeHtml(photoRecord.cap || '')}" loading="lazy">${options.inner || ''}</div>`;
         } else {
             return photo(photoRecord.k, options);
         }
@@ -642,7 +579,7 @@ photoRecord.look || 'none',
         if (count && old) count.scrollTop = previousScrollTop;
     }
 
-    function renderGalleryPage(id = 'a2') {
+    function renderGalleryPage(id) {
         const album = findAlbum(id);
         pageState.ga = album.id;
         pageState.gsel = null;
@@ -655,12 +592,12 @@ photoRecord.look || 'none',
   <div class="row sp w g24 mt24" style="align-items:flex-end"><div><div class="hand rv" style="font-size:2.6rem;color:var(--ga);rotate:-3deg;margin-bottom:22px;filter:brightness(.92)">memories from our day</div><h1 class="rv" id="gtitle" style="--i:1;font-size:clamp(3rem,8vw,7rem);max-width:12ch">${escapeHtml(album.name)}</h1>
    <div class="row g16 w mt16 rv" style="--i:2"><span class="chip">${icon('cal')}${escapeHtml(album.date)}</span><span class="chip">${icon('pin')}${escapeHtml(album.place)}</span></div></div>
    <div class="col rv" style="--i:3;align-items:flex-end;gap:14px">${renderAvatarStack(durationMs, '', 6)}<div class="row g8 w" style="justify-content:flex-end"><button class="btn w" data-act="gshare">${icon('link')}Share</button><button class="btn" data-act="gadd">${icon('upload')}Add photos</button></div></div></div>
-  <div class="filters mt32 rv" style="--i:4"><span class="cap" style="opacity:.6;margin-right:6px">Filter</span><button class="chip on" data-act="gfilter" data-k="all">Everyone</button>${durationMs.map((member) => `<button class="chip" data-act="gfilter" data-k="${escapeHtml(member.name)}">${renderAvatar(member, 'sm')}${member.name.split(' ')[0]}</button>`).join('')}</div>
+  <div class="filters mt32 rv" style="--i:4"><span class="cap" style="opacity:.6;margin-right:6px">Filter</span><button class="chip on" data-act="gfilter" data-k="all">Everyone</button>${durationMs.map((member) => `<button class="chip" data-act="gfilter" data-k="${escapeHtml(member.name)}">${renderAvatar(member, 'sm')}${escapeHtml(member.name.split(' ')[0])}</button>`).join('')}</div>
   <div class="gwall anim" id="gwall">${renderGalleryItems(album)}</div></div>
   <div class="gdock" id="gdock"></div><div id="gpanelw"></div><button class="btn y s gpvx" data-act="gmode" data-m="edit">${icon('gear')}Back to customizing</button></div>`;
     }
 
-    function renderGalleryPage2(id = 'a2') {
+    function renderGalleryPage2(id) {
         const album = findAlbum(id);
         applyGalleryAppearance(album);
         refreshGalleryControls(album);
@@ -928,7 +865,7 @@ photoRecord.look || 'none',
         const me = pageState.me,
             tab = pageState.ptab || 'posts',
             taggedPhotos2 = taggedPhotos(),
-            friendCount = new Set(albums.flatMap((album) => album.members)).size;
+            friendCount = new Set(albums.flatMap((album) => album.members).filter(id => id !== 'me')).size;
         const nums = [
             [pageState.posts.length, 'posts'],
             [albums.length, 'Gathers'],
@@ -1086,7 +1023,6 @@ photoRecord.look || 'none',
     function saveProfileAndNavigation() {
         saveProfile();
         currentUserName = pageState.me.name;
-        saveChanges();
         loadNavbar();
     }
 
@@ -1094,13 +1030,11 @@ photoRecord.look || 'none',
         button.classList.toggle('on');
         button.setAttribute('aria-checked', button.classList.contains('on'));
         pageState.settings[button.getAttribute('aria-label')] = button.classList.contains('on');
-        saveChanges();
     }
 
     function persistSubscriptionInterest() {
         pageState.subscription.notify = true;
-        saveChanges();
-        showToast('Launch interest saved (prototype)');
+        showToast('Launch interest saved');
         const button = document.querySelector('[data-act=notify]');
         if (button) {
             button.textContent = 'You’re on the list';
@@ -1270,7 +1204,7 @@ photoRecord.look || 'none',
                 ...options
         });
 
-        findAlbum = (id) => albums.find((album) => album.id === id) || albums[0];
+        findAlbum = (id) => albums.find((album) => album.id === id);
 
         brand = (route = '') =>
             `<a class="brand" href="../home/home.html"><span class="mark"><i></i><i></i><i></i></span>Gather</a>`;
@@ -1278,9 +1212,6 @@ photoRecord.look || 'none',
         polaroid = (key, caption, options = {}) =>
             `<div class="polaroid ${options.cls || ''}" style="${options.style || ''}">${photo(key, { w: options.w || 500 })}<span class="cp">${caption}</span></div>`;
 
-        pageViews.pricing = renderPricingPage;
-
-        actionHandlers.notify = saveSubscriptionInterest;
     }
 
     function configureAlbumMetadata() {
@@ -1822,95 +1753,24 @@ photoRecord.look || 'none',
         actionHandlers.saveprof = saveProfileChanges;
     }
 
-    function configureSubscriptionFeatures() {
-
-            /* ---------- SUBSCRIPTION ---------- */
-        pageViews.subscription = renderSubscriptionPage;
-
-        if (saved?.profile) pageState.me = saved.profile;
-
-        if (saved?.posts) pageState.posts = saved.posts;
-
-        if (saved?.settings) pageState.settings = saved.settings;
-
-        if (saved?.subscription) pageState.subscription = saved.subscription;
-
-        pageState.settings = pageState.settings || {};
-
-        pageState.subscription = pageState.subscription || {};
-
-        currentUserName = pageState.me.name;
-
-        people.me.name = pageState.me.name;
-    }
-
-    function configureBrowserPersistence() {
-
-        saveChanges = scheduleMemoriesSave;
-
-        originalRefresh = refreshGallery;
-
-        refreshGallery = (...args) => {
-            originalRefresh(...args);
-            saveChanges();
-            decorate();
-        };
-
-        actionHandlers.close = closeDialogFromButton;
-
-        actionHandlers.pavatar = chooseDurableProfileAvatar;
-
-        saveProfile = actionHandlers.saveprof;
-
-        actionHandlers.saveprof = saveProfileAndNavigation;
-
-        actionHandlers.tog = saveSettingChange;
-
-        actionHandlers.notify = persistSubscriptionInterest;
-
-        actionHandlers.gshare = copyGalleryPageLink;
-    }
-
     async function configurePageRendering() {
 
         renderPage = () => {
-            if (
-                pageMode === 'gallery' &&
-                requestedAlbum &&
-                !albums.some((album) => album.id === requestedAlbum)
-            ) {
-                content.innerHTML =
-                    '<div class="page wrap"><h2>Gallery not found</h2><a class="btn mt24" href="../archive/archive.html">Open archive</a></div>';
+            const selected = requestedRoom ? albums.find(album => String(album.roomId) === requestedRoom) :
+                requestedAlbum ? albums.find(album => album.id === requestedAlbum) : albums[0];
+            if (pageMode === 'gallery' && !selected) {
+                content.innerHTML = requestedAlbum || requestedRoom
+                    ? '<div class="page wrap"><h2>Gallery not found</h2><a class="btn mt24" href="../archive/archive.html">Open archive</a></div>'
+                    : '<div class="page wrap"><h2>No memories yet</h2><a class="btn mt24" href="../rooms/rooms.html">Open rooms</a></div>';
                 return;
             }
-            if (pageMode === 'gallery' && !albums.length) {
-                content.innerHTML =
-                    '<div class="page wrap"><h2>No memories yet</h2><a class="btn mt24" href="../rooms/rooms.html">Open rooms</a></div>';
-                return;
-            }
-            content.innerHTML = pageViews[pageMode](
-                requestedAlbum || (pageMode === 'gallery' ? 'a2' : undefined)
-            );
+            content.innerHTML = pageViews[pageMode](selected?.id);
             content.classList.add('memoryContent');
             if (pageMode === 'gallery') pageInitializers.gallery(pageState.ga);
             decorate();
-            if (pageMode === 'subscription' && pageState.subscription.notify) {
-                const button = content.querySelector('[data-act=notify]');
-                if (button) {
-                    button.textContent = 'You’re on the list';
-                    button.disabled = true;
-                }
-            }
-            saveChanges();
         };
 
         document.addEventListener('click', handleMemoryActionClick);
-
-        document.addEventListener('input', (event) => {
-            if (event.target.closest('[data-in]')) saveChanges();
-        });
-
-        document.addEventListener('drop', () => setTimeout(saveChanges, 120));
 
         document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape') closeModal();
@@ -1970,8 +1830,6 @@ photoRecord.look || 'none',
         });
     }
 
-    /* ---------- Temporary preview state ---------- */
-    function scheduleMemoriesSave() { /* Preview only; refresh restores the examples. */ }
 
     async function handleMemoryActionClick(event) {
         const button = event.target.closest('[data-act]');
@@ -1980,7 +1838,6 @@ photoRecord.look || 'none',
         if (!handleAction) return;
         try {
             await handleAction(button, event);
-            saveChanges();
             decorate();
         } catch (error) {
             console.error(error);

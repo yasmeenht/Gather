@@ -47,6 +47,7 @@ builder.Services.AddMemoryCache();
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<ProfileService>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Memories.PhotoService>();
+builder.Services.AddScoped<MasterpieceMVC.Services.Memories.AlbumService>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Admin.AdminUserService>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Admin.AdminRoomService>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Admin.AdminPlaceService>();

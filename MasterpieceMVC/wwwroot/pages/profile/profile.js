@@ -831,7 +831,21 @@
     openLightbox(items, Math.min(index, items.length - 1), isProfilePost);
     showToast('Post deleted', 'trash');
   };
-  actionHandlers.pshare = actionHandlers.lbshare = () => showToast('Gallery sharing is not available yet.');
+  actionHandlers.lbshare = async () => {
+    const post = lightboxState.items[lightboxState.selectedIndex];
+    const galleries = (await repository.json('/api/albums')).filter(album => !album.readOnly);
+    closeLightbox(true);
+    openModal(`<div class="row sp"><h3>Share to a Gather</h3><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div>
+      <div class="col mt16" style="gap:12px">${galleries.map(album => `<button class="contact" data-act="pshto" data-a="${album.id}" data-id="${post.id}"><b>${escapeHtml(album.name)}</b><span class="sm mut">${escapeHtml(album.date)}</span></button>`).join('') || '<p class="mut">No galleries available.</p>'}</div>`);
+  };
+  actionHandlers.pshto = async button => {
+    button.disabled = true;
+    try {
+      await gatherPost('/api/albums/' + button.dataset.a + '/photos', {sourcePhotoId:Number(button.dataset.id)});
+      closeModal();
+      showToast('Shared to the gallery');
+    } finally { button.disabled = false; }
+  };
 
   actionHandlers.editprof = async () => {
     const cities = await repository.json('/api/me/cities');

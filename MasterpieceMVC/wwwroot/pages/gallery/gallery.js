@@ -1,31 +1,31 @@
-/* After-plan pages use original GatherFinal views and temporary photo previews. */
+/* After-plan pages use the original Gather views and the memories API. */
 (() => {
     'use strict';
     const pageMode = 'gallery';
-    const scriptURL = document.currentScript.src;
     const params = new URLSearchParams(location.search);
-    const requestedAlbum = params.get('archive') || params.get('id') || params.get('room');
+    const requestedAlbum = params.get('archive') || params.get('id');
+    const requestedRoom = params.get('room') || (requestedAlbum?.startsWith('a-') ? requestedAlbum.slice(2) : null);
     const content = document.querySelector('#app');
     let projectData, people, albums, renderPage;
-    let saveChanges;
     const pageViews = {},
         actionHandlers = {},
         pageInitializers = {};
     const pageState = { me: {}, savedPlaces: [] };
     const revealObserver = { observe: (node) => node.classList.add('vis') };
-    let saveTimer,
-        returnFocus;
-  // All edits exist only in this page preview.
+    let returnFocus;
     const repository = {
-        async json(relative) {
-            const response = await fetch(new URL(relative, scriptURL), {
-                headers: { Accept: 'application/json' }
+        async json(url) {
+            const response = await fetch(url, {
+                headers: { Accept: 'application/json', 'X-Requested-With':'XMLHttpRequest' }
             });
+            if (response.status === 401) {
+                location.assign('/pages/login/login.html?returnUrl=' + encodeURIComponent(location.pathname + location.search));
+                throw Error('Please sign in again.');
+            }
             if (!response.ok) throw Error('Request failed (' + response.status + ')');
             return response.json();
         }
     };
-    window.GatherMemoriesRepository = repository;
     function destination(route) {
         const parts = route.replace(/^#\//, '').split('/');
         const paths = {
@@ -54,8 +54,12 @@
         );
     }
     function closeModal() {
+        if (document.querySelector('.scrim [data-act="cmpdone"]')) {
+            for (const item of pageState.cmp?.items || []) URL.revokeObjectURL(item.src);
+            pageState.cmp = null;
+        }
         document.querySelector('.scrim')?.remove();
-        document.body.style.overflow = '';
+        document.body.style.overflow = document.querySelector('#lb') ? 'hidden' : '';
         returnFocus?.focus();
     }
     function readImage(file) {
@@ -96,57 +100,22 @@
         document.querySelector('#dashboardNavbar').replaceChildren(navbar);
     }
 
+    function adaptAlbum(album) {
+        return {...album, id:String(album.id), photos:album.photos.map(photo => ({
+            ...photo, id:String(photo.id), src:photo.url, liked:photo.likedByMe,
+            by:photo.mine?'me':null, sz:photo.size, rot:photo.rotation
+        }))};
+    }
+
     async function initializePage() {
         try {
-            ([roomsData, archiveData, profileData] = await Promise.all([
-                repository.json('../../rooms.json'),
-                repository.json('../../archive.json'),
-                repository.json('../../profile.json')
-            ]));
-            projectData = window.GatherRoomStore.merge(roomsData);
+            const [rooms, records] = await Promise.all([repository.json('/api/rooms'), repository.json('/api/albums')]);
+            projectData = rooms;
             people = projectData.people;
-            for (const room of projectData.rooms) {
-                for (const member of room.members || []) people[member.id] ||= member;
-            }
-            saved = null;
-            pageState.me = structuredClone(profileData.profile);
-            pageState.savedPlaces = profileData.savedPlaces;
-            map = new Map(
-                (saved?.albums || archiveData.albums).map((album) => [album.id, album])
-            );
-            for (const room of projectData.rooms.filter((room) => room.stage === 'done')) {
-                const id = room.archive?.id || 'a-' + room.id;
-                if (map.has(id)) continue;
-                const date = new Date(room.completedAt || Date.now());
-                const text = new Intl.DateTimeFormat('en-GB', {
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric'
-                }).format(date);
-                map.set(id, {
-                    id,
-                    name: room.name,
-                    type: room.type,
-                    place: room.finalPlan?.name || room.archive?.place || room.name,
-                    location: room.finalPlan?.area || room.area,
-                    date: text,
-                    mon: new Intl.DateTimeFormat('en-GB', {
-                        month: 'short',
-                        year: 'numeric'
-                    }).format(date),
-                    ph:
-                        room.recommendations?.[room.winner ?? 0]?.ph ||
-                        projectData.types[room.type]?.ph ||
-                        'friends1',
-                    members: room.members.filter(member => member.joined !== false).map((member) => member.id),
-                    note: 'A completed Gather, ready for your memories.',
-                    photos: [
-                        {id:'example-place',k:projectData.types[room.type]?.ph || 'friends1',cap:'We made it',people:[],by:'me',loc:room.area,lay:'ls'},
-                        {id:'example-friends',k:'friends1',cap:'The whole crew',people:['Lina Haddad','Omar Khalil'],by:'omar',loc:room.area,lay:'t'}
-                    ]
-                });
-            }
-            albums = [...map.values()].sort((album, secondItem) => new Date(secondItem.date) - new Date(album.date));
+            for (const room of projectData.rooms)
+                for (const member of room.members) people[member.id] ||= member;
+            pageState.me = {name:people.me.name, avatar:window.gatherCurrentUser?.avatar};
+            albums = records.map(adaptAlbum);
 
             configurePageHelpers();
             configureIconPaths();
@@ -158,18 +127,15 @@
             configureLightbox();
             configureGalleryStudio();
             registerGalleryDragEvents();
-            configureProfileFeatures();
-            configureSubscriptionFeatures();
-            configureBrowserPersistence();
+            configureServerWrites();
             await configurePageRendering();
         } catch (error) {
             console.error(error);
             content.innerHTML =
-                '<div class="page wrap"><h2>Gather</h2><p class="mt16" role="alert">We couldn’t load this page. Please open this prototype through a local web server.</p><button class="btn mt24" onclick="location.reload()">Try again</button></div>';
+                '<div class="page wrap"><h2>Gather</h2><p class="mt16" role="alert">We couldn’t load this page. Try again in a moment.</p><button class="btn mt24" onclick="location.reload()">Try again</button></div>';
         }
     }
     // Page-local values are assigned by startup sections in their original order.
-    let roomsData, archiveData, profileData, saved;
     let map, queryElement, queryElements, escapeHtml;
     let initials, clamp, getPageContent, iconPaths;
     let icon, photoCatalog, fallbackArtwork, unsplashUrl;
@@ -181,9 +147,7 @@
     let galleryTextures, galleryFrames, galleryLayouts, defaultPhotoRotations;
     let defaultPhotoSizes, layoutIcons, galleryDecorations, createGalleryTheme;
     let getGallerySettings, getCurrentAlbum, getSelectedPhoto, renderGalleryDock;
-    let openGalleryLightbox, addGalleryImageFiles, taggedPhotos, renderProfileTab;
-    let addProfileImageFiles, renderSharingDialog, refreshSharingDialog, originalRefresh;
-    let saveProfile;
+    let openGalleryLightbox, addGalleryImageFiles;
 
     function artSvg(kind) {
         return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${fallbackArtwork[kind] || fallbackArtwork.hills}</svg>`;
@@ -212,7 +176,6 @@
         node.textContent = message;
         document.body.append(node);
         setTimeout(() => node.remove(), 3000);
-        saveChanges?.();
     }
 
     function openModal(markup) {
@@ -233,31 +196,13 @@
 
     function refreshPage() {
         renderPage();
-        saveChanges?.();
     }
 
-    function footer() {
-        return `<footer class="big"><div class="wrap"><div class="row sp w g24"><div><div class="brand" style="font-size:30px">${'<span class="mark"><i></i><i></i><i></i></span>'}Gather</div><p style="max-width:32ch;opacity:.7;margin-top:12px">Good places are better together. Made for people who’d rather show up than scroll.</p></div>
-   <div class="row g24 w"><a href="#/">Home</a><a href="#/town">New to town</a><a href="#/pricing">Pricing</a><a href="#/login">Log in</a><a href="#/admin">Admin</a></div></div>
-   <div class="wm">gather</div><p class="xs" style="opacity:.5;margin-top:20px">© 2026 Gather · a graduation project · Amman, Jordan</p></div></footer>`;
+    function renderArchiveCover(album, options) {
+        const cover = album.photos[0];
+        return cover ? renderPhotoImage(cover, options) : photo(album.ph, options);
     }
 
-    function renderPricingPage() {
-        return `<div class="page flush">
- <section class="sec" style="padding:150px 0 70px;background:linear-gradient(180deg,var(--lil) 0,var(--fog) 100%)"><div class="wide"><div class="cap" style="color:var(--cob)">Subscription</div><h1 class="rv mt16" style="max-width:9ch">Two Gathers on us.</h1><p class="rv mt24" style="--i:1;font-size:1.25rem;max-width:40ch">Create two Gathers free — full flow, no limits on friends. After that, a Gather subscription keeps your plans going.</p>
-  <div class="tryrow mt32" style="max-width:520px"><div class="try used rv z"><div class="cap">Try 1</div><b class="d" style="font-size:2.2rem;display:block;margin:8px 0">Friday Dinner Club</b><span class="sm">Used</span></div><div class="try left rv z" style="--i:1"><div class="cap">Try 2</div><b class="d" style="font-size:2.2rem;display:block;margin:8px 0">Yours to plan</b><span class="sm b">1 free try left</span></div></div></div></section>
- <section class="sec" style="padding:30px 0 100px"><div class="wide"><div class="grid g2" style="gap:30px;align-items:stretch">
-  <div class="plan rv l"><span class="chip mint" style="width:max-content">Starter</span><h3 style="font-size:2.4rem">Free</h3><p class="mut">Try the whole product.</p><b class="d" style="font-size:3.6rem">2 Gathers</b><ul><li>Unlimited friends per Gather</li><li>Availability, budget, taste — all preferences</li><li>Top 3 matches + group voting</li><li>Final plan & Meet Online</li><li>Shared gallery & archive</li></ul><a class="btn k blk" href="#/register" style="margin-top:auto">Start free</a></div>
-  <div class="plan hot rv r"><span class="chip but" style="width:max-content">Gather Plus</span><h3 style="font-size:2.4rem">Subscription</h3><p style="opacity:.85">For people who plan all the time.</p><b class="d" style="font-size:3.6rem">Price <span style="opacity:.6">— to be announced</span></b><ul><li>Unlimited Gathers</li><li>Everything in Free</li><li>Priority recommendations</li><li>Bigger shared galleries</li><li>Early access to new features</li></ul><button class="btn y blk" data-act="notify" style="margin-top:auto">Notify me when it launches</button></div></div>
-  <p class="center mut mt32 sm">Final subscription pricing hasn’t been set. This page is a placeholder for the prototype.</p></div></section>
- ${footer()}</div>`;
-    }
-
-    function saveSubscriptionInterest() {
-        showToast('You’re on the list (prototype)', 'mail');
-    }
-
-            /* ---------- ARCHIVE (light timeline) ---------- */
     function renderArchivePage() {
         const filterName = pageState.afilter || 'all';
         const list = albums.filter((album) => filterName === 'all' || album.type === filterName);
@@ -267,7 +212,7 @@
             .map((album, index) => {
             let monthLabel;
             if (album.mon !== lastMon) {
-                monthLabel = `<div class="tmon rv z"><span>${album.mon}</span></div>`;
+                monthLabel = `<div class="tmon rv z"><span>${escapeHtml(album.mon)}</span></div>`;
             } else {
                 monthLabel = '';
             }
@@ -275,7 +220,7 @@
             const [day, member] = album.date.split(' ');
             return `${monthLabel}<div class="tit ${index % 2 ? 'alt' : ''}"><span class="node"></span>
      <div class="side rv ${index % 2 ? 'r' : 'l'}"><div class="bigdate">${day}<span style="color:var(--cob)"> ${member}</span></div><div class="cap mut mt8">${album.date.split(' ')[2]} · ${albumTypeLabels[album.type]}</div><div class="row g8 mt16">${renderAvatarStack(albumMembers(album), 'sm')}<span class="sm mut">${album.members.length} people</span></div></div>
-     <a class="cardx rv ${index % 2 ? 'l' : 'r'}" style="--r:${[-1.5, 1.2, -0.8, 1.6, -1.2][index % 5]}deg" href="#/gallery/${album.id}">${photo(album.ph, { cls: 'zoom', w: 900, inner: `<span class="chip sm ov" style="left:14px;top:14px;background:var(--but)">${icon('pin')}${escapeHtml(album.location)}</span>` })}
+     <a class="cardx rv ${index % 2 ? 'l' : 'r'}" style="--r:${[-1.5, 1.2, -0.8, 1.6, -1.2][index % 5]}deg" href="#/gallery/${album.id}">${renderArchiveCover(album, { cls: 'zoom', w: 900, inner: `<span class="chip sm ov" style="left:14px;top:14px;background:var(--but)">${icon('pin')}${escapeHtml(album.location)}</span>` })}
       <div class="bd"><h3 style="font-size:1.8rem">${escapeHtml(album.name)}</h3><p class="sm mut mt8">${escapeHtml(album.place)}</p><p class="hand mt8" style="font-size:1.5rem;color:var(--cob-d)">“${escapeHtml(album.note)}”</p>
        <div class="row sp mt16"><div class="memstrip">${album.photos
                 .slice(0, 4)
@@ -292,7 +237,7 @@
    <div class="deco px fl hide-s" data-d="16" style="position:absolute;right:4%;top:-10px;width:170px;rotate:7deg;z-index:3">${polaroid('lanterns', 'golden hour', { w: 300 })}</div>
    <div class="deco px fl hide-s" data-d="-12" style="position:absolute;right:17%;top:60px;width:140px;rotate:-6deg;--i:2;z-index:2">${polaroid('castle', 'top tower', { w: 260 })}</div>
    <div class="cap rv" style="color:var(--ink);opacity:.7">Archive</div><h1 class="rv" style="--i:1;margin-top:10px;font-size:clamp(3rem,8vw,7rem)">Every plan, kept.</h1><p class="rv mt16" style="--i:2;font-size:1.2rem;max-width:40ch">All the Gathers that actually happened — with the photos to prove it.</p>
-   <div class="row g16 w mt24 rv" style="--i:3"><span class="chip ink">${albums.length} Gathers</span><span class="chip">${photoCount} memories</span><span class="chip">${new Set(albums.flatMap((album) => album.members)).size} friends</span></div>
+   <div class="row g16 w mt24 rv" style="--i:3"><span class="chip ink">${albums.length} Gathers</span><span class="chip">${photoCount} memories</span><span class="chip">${new Set(albums.flatMap((album) => album.members).filter(id => id !== 'me')).size} friends</span></div>
    <div class="filters mt48">${[
 ['all', 'All'],
 ['restaurant', 'Food'],
@@ -322,7 +267,7 @@
         document.body.append(index);
         index.onchange = async () => {
             try { if (index.files.length) await onFilesChosen(index.files); }
-            catch (error) { console.error(error); showToast('Those photos could not be loaded'); }
+            catch (error) { showToast(error.message || 'Those photos could not be loaded'); }
             finally { index.remove(); }
         };
         index.addEventListener('cancel', () => index.remove(), {once:true});
@@ -331,7 +276,7 @@
 
     function renderPhotoImage(photoRecord, options = {}) {
         if (photoRecord.src) {
-            return `<div class="ph ${options.cls || ''}" style="${options.style || ''}"><img class="ok" src="${photoRecord.src}" alt="${escapeHtml(photoRecord.cap || '')}" loading="lazy"></div>`;
+            return `<div class="ph ${options.cls || ''}" style="${options.style || ''}"><img class="ok" src="${escapeHtml(photoRecord.src)}" alt="${escapeHtml(photoRecord.cap || '')}" loading="lazy">${options.inner || ''}</div>`;
         } else {
             return photo(photoRecord.k, options);
         }
@@ -344,12 +289,12 @@
     }
 
     function renderComposerPeople() {
-        return pageState.cmp.items.map((item, index) => '<fieldset class="field mt16"><legend>Tag people · photo ' + (index + 1) + '</legend><div class="row g8 w">' + Object.values(people).filter(person => person.id !== 'me' && (findAlbum(pageState.cmp.albumId || pageState.cmp.share)?.members || []).includes(person.id)).map(person => '<label class="chip line"><input type="checkbox" data-tag-photo="' + index + '" value="' + escapeHtml(person.name) + '" ' + ((item.people || []).includes(person.name) ? 'checked' : '') + '> ' + escapeHtml(person.name) + '</label>').join('') + '</div></fieldset>').join('');
+        return pageState.cmp.items.map((item, index) => '<fieldset class="field mt16"><legend>Tag people · photo ' + (index + 1) + '</legend><div class="row g8 w">' + Object.values(people).filter(person => person.id !== 'me' && (findAlbum(pageState.cmp.albumId || pageState.cmp.share)?.members || []).includes(person.id)).map(person => '<label class="chip line"><input type="checkbox" data-tag-photo="' + index + '" value="' + Number(person.id.slice(1)) + '" ' + ((item.tagIds || []).includes(Number(person.id.slice(1))) ? 'checked' : '') + '> ' + escapeHtml(person.name) + '</label>').join('') + '</div></fieldset>').join('');
     }
     document.addEventListener('change', event => {
         const input = event.target.closest('[data-tag-photo]');
         if (!input) return;
-        pageState.cmp.items[Number(input.dataset.tagPhoto)].people = [...document.querySelectorAll('[data-tag-photo="' + input.dataset.tagPhoto + '"]:checked')].map(box => box.value);
+        pageState.cmp.items[Number(input.dataset.tagPhoto)].tagIds = [...document.querySelectorAll('[data-tag-photo="' + input.dataset.tagPhoto + '"]:checked')].map(box => Number(box.value));
     });
     function handleCmpcap(target) {
         pageState.cmp.items[Number(target.dataset.i)].cap = target.value;
@@ -362,7 +307,8 @@
     }
 
     function removeComposerPhoto(button) {
-        pageState.cmp.items.splice(Number(button.dataset.i), 1);
+        const [removed] = pageState.cmp.items.splice(Number(button.dataset.i), 1);
+        if (removed) URL.revokeObjectURL(removed.src);
         pageState.cmp.items.length ? refreshPhotoComposer() : closeModal();
     }
 
@@ -373,10 +319,14 @@
         });
     }
 
-    function finishPhotoComposer() {
+    async function finishPhotoComposer(button) {
         const options = pageState.cmp;
-        closeModal();
-        options.done(options.items, options.share);
+        button.disabled = true;
+        try { await options.done(options.items); }
+        catch (error) {
+            if (queryElement('.scrim [data-act="cmpdone"]')) refreshPhotoComposer();
+            throw error;
+        } finally { button.disabled = false; }
     }
 
     function openLightbox(items, index, context = {}) {
@@ -412,8 +362,8 @@
             ? `url(${photoRecord.src})`
             : `linear-gradient(135deg,${photoDetails[2]},${photoDetails[3]})`;
         queryElement('.lbst', element).innerHTML =
-            `<figure class="lbf ${direction < 0 ? 'l' : direction > 0 ? 'r' : ''}" style="--ar:${photoAspectRatio(photoRecord)};--r:${[-1.5, 1.2, -0.8][index % 3]}deg"><div class="lbimg">${renderPhotoImage(photoRecord, { w: 1400 })}</div><input class="lbcap" data-in="lbcap" value="${escapeHtml(photoRecord.cap || '')}" placeholder="Add a caption…" maxlength="60" aria-label="Caption"></figure>
-  <div class="lbmeta">${photoRecord.loc ? `<span class="chip sm lil">${icon('pin')}${escapeHtml(photoRecord.loc)}</span>` : ''}${photoRecord.date ? `<span class="chip sm">${icon('cal')}${escapeHtml(photoRecord.date)}</span>` : ''}${(photoRecord.people || []).map((count) => `<span class="chip sm but">${escapeHtml(count)}</span>`).join('')}<button class="lbheart ${photoRecord.liked ? 'on' : ''}" data-act="lbheart" aria-label="Like">${icon('heart')}</button>${context.actions ? context.actions(photoRecord) : ''}<span class="chip sm ink">${index + 1} / ${items.length}</span></div>`;
+            `<figure class="lbf ${direction < 0 ? 'l' : direction > 0 ? 'r' : ''}" style="--ar:${photoAspectRatio(photoRecord)};--r:${[-1.5, 1.2, -0.8][index % 3]}deg"><div class="lbimg">${renderPhotoImage(photoRecord, { w: 1400 })}</div><input class="lbcap" data-in="lbcap" data-photo-id="${photoRecord.id}" ${photoRecord.mine && !getCurrentAlbum().readOnly?'':'readonly'} value="${escapeHtml(photoRecord.cap || '')}" placeholder="Add a caption…" maxlength="60" aria-label="Caption"></figure>
+  <div class="lbmeta">${photoRecord.loc ? `<span class="chip sm lil">${icon('pin')}${escapeHtml(photoRecord.loc)}</span>` : ''}${photoRecord.date ? `<span class="chip sm">${icon('cal')}${escapeHtml(photoRecord.date)}</span>` : ''}${(photoRecord.people || []).map((count) => `<span class="chip sm but">${escapeHtml(count)}</span>`).join('')}<button class="lbheart ${photoRecord.liked ? 'on' : ''}" data-act="lbheart" aria-label="Like" ${getCurrentAlbum().readOnly?'disabled':''}>${icon('heart')}</button><span data-like-count>${photoRecord.likes}</span>${context.actions ? context.actions(photoRecord) : ''}<span class="chip sm ink">${index + 1} / ${items.length}</span></div>`;
         queryElements('.lbth button', element).forEach((secondItem, key) => {
             secondItem.classList.toggle('on', key === index);
             if (key === index) secondItem.scrollIntoView({ inline: 'center', block: 'nearest' });
@@ -459,9 +409,16 @@
         renderLightboxPhoto(day);
     }
 
-    function togglePhotoLike(button) {
+    async function togglePhotoLike(button) {
         const photoRecord = lightboxState.items[lightboxState.i];
-        photoRecord.liked = !photoRecord.liked;
+        button.disabled = true;
+        try {
+            const result = await gatherPost('/api/photos/' + photoRecord.id + '/like');
+            photoRecord.liked = result.liked;
+            photoRecord.likes = result.count;
+            const count = queryElement('#lb [data-like-count]');
+            if (count) count.textContent = result.count;
+        } finally { button.disabled = false; }
         button.classList.toggle('on', photoRecord.liked);
         if (photoRecord.liked) {
             const bounds = button.getBoundingClientRect();
@@ -604,9 +561,10 @@
         const photoRecord = getSelectedPhoto(album);
         if (!photoRecord) return `<p class="mut">Tap a photo in the gallery to edit it.</p>`;
         const photoIndex = album.photos.indexOf(photoRecord),
+            editable = photoRecord.mine && !album.readOnly,
             rotation = photoRecord.rot ?? defaultPhotoRotations[photoIndex % 8];
-        return `<div class="gins"><div>${renderPhotoImage(photoRecord, { w: 300 })}<div class="row g8 mt8"><button class="chip sm" data-act="gmove" data-d="-1" aria-label="Move earlier">${icon('back')}</button><button class="chip sm" data-act="gmove" data-d="1" aria-label="Move later">${icon('arrow')}</button></div></div><div><label class="field" style="margin-bottom:10px"><span>Caption</span><input class="in" data-in="gcap" value="${escapeHtml(photoRecord.cap)}" maxlength="60"></label><label class="field" style="margin-bottom:0"><span>Where</span><input class="in" data-in="gloc" value="${escapeHtml(photoRecord.loc || '')}"></label></div></div>
-  <h5>Tilt · ${rotation}°</h5><input type="range" class="rg" min="-14" max="14" value="${rotation}" data-in="grot" aria-label="Tilt">
+        return `<div class="gins"><div>${renderPhotoImage(photoRecord, { w: 300 })}<div class="row g8 mt8"><button class="chip sm" data-act="gmove" data-d="-1" aria-label="Move earlier">${icon('back')}</button><button class="chip sm" data-act="gmove" data-d="1" aria-label="Move later">${icon('arrow')}</button></div></div><div><label class="field" style="margin-bottom:10px"><span>Caption</span><input class="in" data-in="gcap" ${editable?'':'readonly'} value="${escapeHtml(photoRecord.cap)}" maxlength="60"></label><label class="field" style="margin-bottom:0"><span>Where</span><input class="in" data-in="gloc" maxlength="140" ${editable?'':'readonly'} value="${escapeHtml(photoRecord.loc || '')}"></label></div></div>
+  <h5>Tilt · ${rotation}°</h5><input type="range" class="rg" min="-14" max="14" value="${rotation}" data-in="grot" ${editable?'':'disabled'} aria-label="Tilt">
   <h5>Size</h5>${chips(
 [
   ['s', 'Small'],
@@ -614,7 +572,7 @@
   ['l', 'Large']
 ],
 photoRecord.sz || defaultPhotoSizes[photoIndex % 8],
-'gsz'
+'gsz', !editable
 )}<h5>Look</h5>${chips(
 [
   ['none', 'Natural'],
@@ -624,9 +582,9 @@ photoRecord.sz || defaultPhotoSizes[photoIndex % 8],
   ['pop', 'Pop']
 ],
 photoRecord.look || 'none',
-'glook'
+'glook', !editable
 )}
-  <div class="row g8 mt24"><button class="btn s w" data-act="gexp">${icon('eye')}Open</button><button class="btn s ghost" data-act="gdel">${icon('trash')}Remove</button></div>`;
+  <div class="row g8 mt24"><button class="btn s w" data-act="gexp">${icon('eye')}Open</button><button class="btn s ghost" data-act="gdel" ${editable?'':'disabled'}>${icon('trash')}Remove</button>${!album.readOnly?'<button class="btn s w" data-act="gtags">Tag people</button>':''}</div>`;
     }
 
     function refreshGalleryControls(album) {
@@ -642,7 +600,7 @@ photoRecord.look || 'none',
         if (count && old) count.scrollTop = previousScrollTop;
     }
 
-    function renderGalleryPage(id = 'a2') {
+    function renderGalleryPage(id) {
         const album = findAlbum(id);
         pageState.ga = album.id;
         pageState.gsel = null;
@@ -655,12 +613,12 @@ photoRecord.look || 'none',
   <div class="row sp w g24 mt24" style="align-items:flex-end"><div><div class="hand rv" style="font-size:2.6rem;color:var(--ga);rotate:-3deg;margin-bottom:22px;filter:brightness(.92)">memories from our day</div><h1 class="rv" id="gtitle" style="--i:1;font-size:clamp(3rem,8vw,7rem);max-width:12ch">${escapeHtml(album.name)}</h1>
    <div class="row g16 w mt16 rv" style="--i:2"><span class="chip">${icon('cal')}${escapeHtml(album.date)}</span><span class="chip">${icon('pin')}${escapeHtml(album.place)}</span></div></div>
    <div class="col rv" style="--i:3;align-items:flex-end;gap:14px">${renderAvatarStack(durationMs, '', 6)}<div class="row g8 w" style="justify-content:flex-end"><button class="btn w" data-act="gshare">${icon('link')}Share</button><button class="btn" data-act="gadd">${icon('upload')}Add photos</button></div></div></div>
-  <div class="filters mt32 rv" style="--i:4"><span class="cap" style="opacity:.6;margin-right:6px">Filter</span><button class="chip on" data-act="gfilter" data-k="all">Everyone</button>${durationMs.map((member) => `<button class="chip" data-act="gfilter" data-k="${escapeHtml(member.name)}">${renderAvatar(member, 'sm')}${member.name.split(' ')[0]}</button>`).join('')}</div>
+  <div class="filters mt32 rv" style="--i:4"><span class="cap" style="opacity:.6;margin-right:6px">Filter</span><button class="chip on" data-act="gfilter" data-k="all">Everyone</button>${durationMs.map((member) => `<button class="chip" data-act="gfilter" data-k="${escapeHtml(member.name)}">${renderAvatar(member, 'sm')}${escapeHtml(member.name.split(' ')[0])}</button>`).join('')}</div>
   <div class="gwall anim" id="gwall">${renderGalleryItems(album)}</div></div>
   <div class="gdock" id="gdock"></div><div id="gpanelw"></div><button class="btn y s gpvx" data-act="gmode" data-m="edit">${icon('gear')}Back to customizing</button></div>`;
     }
 
-    function renderGalleryPage2(id = 'a2') {
+    function renderGalleryPage2(id) {
         const album = findAlbum(id);
         applyGalleryAppearance(album);
         refreshGalleryControls(album);
@@ -862,250 +820,8 @@ photoRecord.look || 'none',
         chooseImageFiles(addGalleryImageFiles);
     }
 
-    function sharePostToGallery(photoRecord, album) {
-        if (album.photos.some((item) => item.from === photoRecord.id)) return false;
-        album.photos.push({
-            id: 's' + photoRecord.id + Date.now(),
-            from: photoRecord.id,
-            src: photoRecord.src,
-            k: photoRecord.k,
-            ar: photoRecord.ar,
-            cap: photoRecord.cap,
-            loc: photoRecord.loc || album.location,
-            people: [currentUserName, ...(photoRecord.people || [])],
-            by: 'me',
-            lay: 't'
-        });
-        photoRecord.gather = album.id;
-        return true;
-    }
-
-    function renderProfilePosts() {
-        const ps = pageState.posts;
-        return `<div class="pgrid"><button class="pt up" data-act="pnew">${icon('upload')}<div>Add photos<div class="xs" style="font-weight:500">tap, or drop files here</div></div></button>${ps.map((photoRecord, index) => `<figure class="pt ${ps.length > 3 && index % 9 === 0 ? 'big' : ''} ${photoRecord.fresh ? 'fresh' : ''}" data-act="popen" data-i="${index}">${renderPhotoImage(photoRecord, { cls: 'zoom', w: 700 })}${photoRecord.gather ? `<span class="chip sm but gtag">${icon('ticket')}${escapeHtml(findAlbum(photoRecord.gather).name)}</span>` : ''}<figcaption class="ov2"><div class="hand">${escapeHtml(photoRecord.cap)}</div><span>${icon('heart')}${photoRecord.likes + (photoRecord.liked ? 1 : 0)}<i style="font-style:normal;opacity:.7;margin-left:6px">${escapeHtml(photoRecord.loc || '')}</i></span></figcaption></figure>`).join('')}</div>`;
-    }
-
-    function renderProfileGathers() {
-        return `<div class="gcards">${albums.map((album, index) => {
-            const mine = pageState.posts.filter((photoRecord) => photoRecord.gather === album.id).length,
-                taggedPhotos2 = album.photos.filter(
-                    (photoRecord) => (photoRecord.people || []).includes(currentUserName) && photoRecord.by !== 'me'
-                ).length;
-            return `<div class="card gc1 rv z" style="--i:${index % 2}"><a class="hd" href="#/gallery/${album.id}" style="display:block">${photo(album.ph, { cls: 'zoom', w: 800 })}<span class="chip sm but" style="position:absolute;left:14px;top:14px;z-index:4">${icon('pin')}${escapeHtml(album.location)}</span></a><div class="bd"><div class="row sp"><h3 style="font-size:1.6rem">${escapeHtml(album.name)}</h3><span class="sm mut">${album.date}</span></div><p class="hand mt8" style="font-size:1.5rem;color:var(--cob-d)">“${escapeHtml(album.note)}”</p>
-  <div class="row sp mt16">${renderAvatarStack(albumMembers(album), 'sm')}<div class="memstrip" style="margin:0">${album.photos
-                .slice(0, 4)
-                .map(
-  (photoRecord, key) => `<div class="m" style="--r:${[-6, 4, -3, 6][key]}deg">${renderPhotoImage(photoRecord, { w: 160 })}</div>`
-)
-      .join('')}</div></div>
-  <div class="thread"><i></i><span>${mine} of your posts · ${taggedPhotos2} tagged</span><b class="chip sm ink">${album.photos.length} in gallery</b></div>
-  <div class="row g8 mt16 w"><a class="btn s" href="#/gallery/${album.id}">${icon('camera')}Open gallery</a><button class="btn s w" data-act="pshare" data-a="${album.id}">${icon('upload')}Add my photos</button></div></div></div>`;
-        }).join('')}</div>`;
-    }
-
-    function renderTaggedPhotos() {
-        const target = taggedPhotos();
-        return `<p class="hand" style="font-size:2rem;color:var(--cob-d);margin-bottom:16px">photos your friends tagged you in</p><div class="pgrid">${target.map((photoRecord, index) => `<figure class="pt" data-act="ptag" data-i="${index}">${renderPhotoImage(photoRecord, { cls: 'zoom', w: 600 })}<span class="chip sm but gtag">${icon('ticket')}${escapeHtml(photoRecord.g.name)}</span><figcaption class="ov2"><div class="hand">${escapeHtml(photoRecord.cap)}</div></figcaption></figure>`).join('') || '<p class="mut">Nothing yet.</p>'}</div>`;
-    }
-
-    function renderProfileSettings() {
-        return `<div class="grid g2" style="gap:24px;align-items:start"><div class="col" style="gap:24px"><div class="card"><div class="row sp"><h3>Saved places</h3><span class="sm mut">${pageState.savedPlaces.length} saved</span></div><div class="grid g4 mt16" style="gap:12px">${pageState.savedPlaces.map((key) => `<div style="border-radius:20px;overflow:hidden;aspect-ratio:1;position:relative">${photo(key, { cls: 'zoom', w: 300, style: 'position:absolute;inset:0' })}</div>`).join('')}</div></div></div>
-  <div class="card"><h3>Settings</h3><div class="mt16">${[
-['Push notifications', 1],
-['Email me when it’s my turn', 1],
-['Show me in friends’ suggestions', 0]
-]
-    .map(
-  ([l, on]) =>
-      `<div class="setrow"><span>${l}</span><button class="sw ${on ? 'on' : ''}" data-act="tog" aria-label="${l}"></button></div>`
-)
-          .join(
-  ''
-)}<div class="setrow"><span>Email</span><span class="mut">${escapeHtml(pageState.me.email)}</span></div><div class="setrow"><span>Password</span><a class="link sm" href="#/forgot">Change</a></div><div class="setrow"><span>Log out</span><a class="btn s ghost" href="#/login">Log out</a></div></div></div></div>`;
-    }
-
-    function renderProfilePage() {
-        const me = pageState.me,
-            tab = pageState.ptab || 'posts',
-            taggedPhotos2 = taggedPhotos(),
-            friendCount = new Set(albums.flatMap((album) => album.members)).size;
-        const nums = [
-            [pageState.posts.length, 'posts'],
-            [albums.length, 'Gathers'],
-            [friendCount, 'friends'],
-            [albums.length * 2 + 3, 'places']
-        ];
-        const TABS = [
-            ['posts', 'grid', 'Posts', pageState.posts.length],
-            ['gathers', 'ticket', 'Gathers', albums.length],
-            ['tagged', 'tag', 'Tagged', taggedPhotos2.length],
-            ['settings', 'gear', 'Settings']
-        ];
-        return `<div class="page" id="pprof"><div class="wrap">
-  <div class="pcov rv z" style="background:linear-gradient(120deg,var(--cob),#6a7bff 60%,var(--lil))"><div class="doodle" style="right:30px;top:20px;opacity:.25;color:#fff"><svg width="180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z"/></svg></div>${pageState.posts
-            .slice(0, 2)
-            .map(
-  (photoRecord, index) =>
-      `<div class="polaroid hide-s fl" style="position:absolute;right:${7 + index * 13}%;top:${index ? 44 : 24}px;width:112px;rotate:${index ? 7 : -6}deg;--i:${index};z-index:2">${renderPhotoImage(photoRecord, { w: 240 })}<span class="cp" style="font-size:17px">${escapeHtml(photoRecord.cap)}</span></div>`
-)
-          .join('')}</div>
-  <div class="ptop"><div class="pavw">${renderAvatar(people.me, 'xl')}<button class="pcam" data-act="pavatar" aria-label="Change profile picture">${icon('camera')}</button></div>
-   <div><div class="row sp w g16"><div><h1 style="font-size:clamp(2.2rem,5vw,3.6rem)">${escapeHtml(me.name)}</h1><p class="mut" style="margin-top:6px">@${escapeHtml(me.user)} · ${escapeHtml(me.city)}</p></div><div class="row g8"><button class="btn w s" data-act="editprof">${icon('gear')}Edit profile</button><button class="btn s" data-act="pnew">${icon('plus')}New post</button></div></div>
-   <div class="pnums">${nums.map((count) => `<div><b data-count="${count[0]}">0</b><span>${count[1]}</span></div>`).join('')}</div><p style="max-width:52ch;font-size:1.05rem">${escapeHtml(me.bio)}</p><div class="chips2 mt16">${me.tags.map((target, index) => `<span class="chip ${['but', 'mint', 'lil', 'coral', 'but', 'mint', 'lil'][index % 7]}">${escapeHtml(target)}</span>`).join('')}</div></div></div>
-  <div class="hls"><button class="hl1 new" data-act="pnew"><div class="rg2">${icon('plus')}</div>New</button>${albums.map((album) => `<a class="hl1" href="#/gallery/${album.id}"><div class="rg2">${photo(album.ph, { w: 200 })}</div>${escapeHtml(album.name)}</a>`).join('')}</div>
-  <div class="ptabs"><div>${TABS.map(([key, iconName, l, count]) => `<button class="ptab ${tab === key ? 'on' : ''}" data-act="ptab" data-k="${key}">${icon(iconName)}${l}${count != null ? `<small>${count}</small>` : ''}</button>`).join('')}</div></div>
-  <div id="ptab">${renderProfileTab(tab)}</div></div></div>`;
-    }
-
-    function selectProfileTab(button) {
-        pageState.ptab = button.dataset.k;
-        queryElements('.ptab').forEach((secondItem) => secondItem.classList.toggle('on', secondItem === button));
-        queryElement('#ptab').innerHTML = renderProfileTab(pageState.ptab);
-        queryElements('#ptab .rv').forEach((item) => revealObserver && revealObserver.observe(item));
-    }
-
-    function toggleSetting(button) {
-        return button.classList.toggle('on');
-    }
-
-    function chooseProfilePhotos() {
-        return chooseImageFiles(addProfileImageFiles);
-    }
-
-    function chooseProfileAvatar() {
-        return chooseImageFiles((files) => {
-            pageState.me.avatar = URL.createObjectURL(files[0]);
-            showToast('Profile picture updated', 'camera');
-            refreshPage();
-        }, false);
-    }
-
-    function openProfilePhoto(button) {
-        return openLightbox(pageState.posts, Number(button.dataset.i), {
-                        actions: (photoRecord) =>
-                            `<button class="chip sm" data-act="lbshare">${icon('ticket')}Share to a Gather</button><button class="chip sm coral" data-act="lbdel" aria-label="Delete post">${icon('trash')}</button>`,
-                        onClose: () => refreshPage()
-                    });
-    }
-
-    function openTaggedPhoto(button) {
-        return openLightbox(taggedPhotos(), Number(button.dataset.i), {});
-    }
-
-    function deleteCurrentPhoto() {
-        const { items, i: index, ctx: context } = lightboxState;
-        items.splice(index, 1);
-        if (!items.length) {
-            closeLightbox();
-            return;
-        }
-        openLightbox(items, Math.min(index, items.length - 1), context);
-        showToast('Post deleted', 'trash');
-    }
-
-    function choosePostsForAlbum(button) {
-        pageState.psh = { a: button.dataset.a, sel: [] };
-        openModal(renderSharingDialog());
-    }
-
-    function toggleSharingSelection(button) {
-        const value = pageState.psh.sel,
-            index = value.indexOf(button.dataset.id);
-        index >= 0 ? value.splice(index, 1) : value.push(button.dataset.id);
-        refreshSharingDialog();
-    }
-
-    function shareSelectedPosts() {
-        const album = findAlbum(pageState.psh.a);
-        let count = 0;
-        pageState.psh.sel.forEach((id) => {
-            const photoRecord = pageState.posts.find((item) => item.id === id);
-            if (photoRecord && sharePostToGallery(photoRecord, album)) count++;
-        });
-        closeModal();
-        showToast(count ? `${count} added to “${album.name}”` : 'Already in that gallery', 'camera');
-        refreshPage();
-    }
-
-    function shareCurrentPhoto() {
-        const photoRecord = lightboxState.items[lightboxState.i];
-        closeLightbox(true);
-        pageState.psh = { post: photoRecord };
-        openModal(renderSharingDialog());
-    }
-
-    function sharePostToSelectedAlbum(button) {
-        const album = findAlbum(button.dataset.a),
-            wasSuccessful = sharePostToGallery(pageState.psh.post, album);
-        closeModal();
-        showToast(wasSuccessful ? `Shared to “${album.name}”` : 'Already in that gallery', 'ticket');
-        refreshPage();
-    }
-
-    function editProfile() {
-        return openModal(`<div class="row sp"><h3 style="font-size:2rem">Edit profile</h3><button class="chip" data-act="close">${icon('x')}</button></div>
- <div class="row g16 mt16">${renderAvatar(people.me, 'lg')}<button class="btn s w" data-act="pavatar">${icon('camera')}Change photo</button></div>
- <label class="field mt16"><span>Name</span><input class="in" id="epn" value="${escapeHtml(pageState.me.name)}"></label><div class="grid g2" style="gap:12px"><label class="field"><span>Username</span><input class="in" id="epu" value="${escapeHtml(pageState.me.user)}"></label><label class="field"><span>City</span><input class="in" id="epc" value="${escapeHtml(pageState.me.city)}"></label></div>
- <label class="field"><span>Bio</span><textarea class="in" id="epb" maxlength="160">${escapeHtml(pageState.me.bio)}</textarea></label><label class="field"><span>Interests <small class="mut">(comma separated)</small></span><input class="in" id="epi" value="${escapeHtml(pageState.me.tags.join(', '))}"></label><button class="btn blk l" data-act="saveprof">${icon('check')}Save changes</button>`);
-    }
-
-    function saveProfileChanges() {
-        const gallery = (id) => queryElement('#' + id).value.trim();
-        pageState.me.name = gallery('epn') || pageState.me.name;
-        people.me.name = pageState.me.name;
-        pageState.me.user = gallery('epu') || pageState.me.user;
-        pageState.me.city = gallery('epc') || pageState.me.city;
-        pageState.me.bio = gallery('epb');
-        pageState.me.tags = gallery('epi')
-            .split(',')
-            .map((item) => item.trim())
-            .filter(Boolean)
-            .slice(0, 10);
-        closeModal();
-        showToast('Profile updated');
-        refreshPage();
-    }
-
-            /* ---------- SUBSCRIPTION ---------- */
-    function renderSubscriptionPage() {
-        return pageViews.pricing();
-    }
-
     function closeDialogFromButton() {
         return closeModal();
-    }
-
-    function chooseDurableProfileAvatar() {
-        return chooseImageFiles(async (files) => {
-            pageState.me.avatar = await readImage(files[0]);
-            showToast('Profile picture updated');
-            refreshPage();
-        }, false);
-    }
-
-    function saveProfileAndNavigation() {
-        saveProfile();
-        currentUserName = pageState.me.name;
-        saveChanges();
-        loadNavbar();
-    }
-
-    function saveSettingChange(button) {
-        button.classList.toggle('on');
-        button.setAttribute('aria-checked', button.classList.contains('on'));
-        pageState.settings[button.getAttribute('aria-label')] = button.classList.contains('on');
-        saveChanges();
-    }
-
-    function persistSubscriptionInterest() {
-        pageState.subscription.notify = true;
-        saveChanges();
-        showToast('Launch interest saved (prototype)');
-        const button = document.querySelector('[data-act=notify]');
-        if (button) {
-            button.textContent = 'You’re on the list';
-            button.disabled = true;
-        }
     }
 
     async function copyGalleryPageLink() {
@@ -1270,7 +986,7 @@ photoRecord.look || 'none',
                 ...options
         });
 
-        findAlbum = (id) => albums.find((album) => album.id === id) || albums[0];
+        findAlbum = (id) => albums.find((album) => album.id === id);
 
         brand = (route = '') =>
             `<a class="brand" href="../home/home.html"><span class="mark"><i></i><i></i><i></i></span>Gather</a>`;
@@ -1278,9 +994,6 @@ photoRecord.look || 'none',
         polaroid = (key, caption, options = {}) =>
             `<div class="polaroid ${options.cls || ''}" style="${options.style || ''}">${photo(key, { w: options.w || 500 })}<span class="cp">${caption}</span></div>`;
 
-        pageViews.pricing = renderPricingPage;
-
-        actionHandlers.notify = saveSubscriptionInterest;
     }
 
     function configureAlbumMetadata() {
@@ -1332,7 +1045,7 @@ photoRecord.look || 'none',
             const options = pageState.cmp,
                 count = options.items.length;
             return `<div class="row sp"><h3 style="font-size:2rem">${options.title}</h3><button class="chip" data-act="close">${icon('x')}</button></div><p class="sm mut mt8">${count} photo${count > 1 ? 's' : ''} ready. Give each a caption — you can change everything later.</p>
- <div class="cmp mt16">${options.items.map((imageItem, index) => `<div class="cmpi" style="--i:${index}"><div class="tb" style="--r:${[-3, 2, -1, 3][index % 4]}deg"><div class="ph"><img class="ok" src="${imageItem.src}" alt=""></div><button data-act="cmprm" data-i="${index}" aria-label="Remove">${icon('x')}</button></div><input class="in" data-in="cmpcap" data-i="${index}" value="${escapeHtml(imageItem.cap)}" placeholder="Caption (optional)"></div>`).join('')}</div>
+ <div class="cmp mt16">${options.items.map((imageItem, index) => `<div class="cmpi" style="--i:${index}"><div class="tb" style="--r:${[-3, 2, -1, 3][index % 4]}deg"><div class="ph"><img class="ok" src="${imageItem.src}" alt=""></div><button data-act="cmprm" data-i="${index}" aria-label="Remove">${icon('x')}</button></div><input class="in" data-in="cmpcap" maxlength="60" data-i="${index}" value="${escapeHtml(imageItem.cap)}" placeholder="Caption (optional)"></div>`).join('')}</div>
  ${renderComposerPeople()}${options.extra ? options.extra() : ''}<div class="row mt16"><button class="chip" data-act="cmpmore">${icon('plus')}Add more</button></div><button class="btn blk l mt16" data-act="cmpdone" ${count ? '' : 'disabled'}>${icon('check')}${options.cta}</button>`;
         };
 
@@ -1500,7 +1213,7 @@ photoRecord.look || 'none',
         renderGalleryDock = () => {
             const target = pageState.gtab,
                 panelButtons = (key, iconName, l, item = '') =>
-                    `<button class="${target === key ? 'on' : ''}" data-act="gtab" data-k="${key}" ${item}>${icon(iconName)}<span>${l}</span></button>`;
+                    `<button class="${target === key ? 'on' : ''}" data-act="gtab" data-k="${key}" aria-label="${l}" ${item}>${icon(iconName)}<span>${l}</span></button>`;
             return `${pageState.ghint ? '' : '<div class="hint">make it yours ↓</div>'}${panelButtons('theme', 'spark', 'Theme')}${panelButtons('layout', 'grid', 'Layout')}${panelButtons('style', 'sun', 'Style')}${panelButtons('extras', 'star', 'Extras')}${panelButtons('photo', 'camera', 'Photo', pageState.gsel ? '' : 'disabled')}<button class="add" data-act="gadd">${icon('upload')}<span>Add</span></button><button data-act="gmode" data-m="pv">${icon('eye')}<span>Preview</span></button>`;
         };
 
@@ -1549,7 +1262,9 @@ photoRecord.look || 'none',
                     0,
                     list.findIndex((photoRecord) => photoRecord.id === id)
                 ),
-                { onClose: () => refreshGallery(album) }
+                { onClose: () => refreshGallery(getCurrentAlbum()), actions: item =>
+                    content.dataset.photoReporting === 'true' && !album.readOnly
+                        ? `<button class="chip sm" data-act="greport" data-id="${item.id}">Report photo</button>` : '' }
             );
         };
 
@@ -1576,38 +1291,27 @@ photoRecord.look || 'none',
             openPhotoComposer({
                 title: 'Add to the scrapbook',
                 albumId: album.id,
-                cta: 'Preview in gallery',
-                items: items.map((imageItem) => ({ ...imageItem, cap: imageItem.name })),
-                done: (imageItems) => {
-                    imageItems.forEach((imageItem, index) =>
-                        album.photos.push({
-                            id: 'u' + Date.now() + index,
-                            src: imageItem.src,
-                            ar: imageItem.ar,
-                            cap: imageItem.cap || 'New memory',
-                            people: [currentUserName, ...(imageItem.people || [])],
-                            by: 'me',
-                            loc: album.location
-                        })
-                    );
-                    pageState.gfilter = 'all';
-                    queryElements('[data-act="gfilter"]').forEach((secondItem) =>
-                        secondItem.classList.toggle('on', secondItem.dataset.k === 'all')
-                    );
-                    refreshGallery(album, 'anim');
-                    showToast(
-                        imageItems.length + ' photo' + (imageItems.length > 1 ? 's' : '') + ' added',
-                        'camera'
-                    );
-                    setTimeout(
-                        () =>
-                            queryElement('#gwall .gi:last-of-type') &&
-                            queryElement('#gwall .gi:last-of-type').scrollIntoView({
-                                behavior: 'smooth',
-                                block: 'center'
-                            }),
-                        400
-                    );
+                cta: 'Add photos',
+                items: items.map(image => ({...image, cap:image.name})),
+                done: async imageItems => {
+                    try {
+                        while (imageItems.length) {
+                            const item = imageItems[0];
+                            const form = new FormData();
+                            form.append('file', item.file);
+                            form.append('caption', item.cap);
+                            form.append('location', album.location || '');
+                            const photo = item.uploaded || await gatherUpload('/api/albums/' + album.id + '/photos', form);
+                            item.uploaded = photo;
+                            if (item.tagIds?.length) await gatherPut('/api/photos/' + photo.id + '/tags', {userIds:item.tagIds});
+                            imageItems.shift();
+                            URL.revokeObjectURL(item.src);
+                        }
+                        closeModal();
+                        pageState.gfilter = 'all';
+                        queryElements('[data-act="gfilter"]').forEach(item => item.classList.toggle('on', item.dataset.k === 'all'));
+                        showToast('Photos added');
+                    } finally { await reloadGallery(album.id, 'anim'); }
                 }
             });
         };
@@ -1664,14 +1368,16 @@ photoRecord.look || 'none',
             queryElements('.gi.drag,.gi.over').forEach((item) => item.classList.remove('drag', 'over'));
         });
 
-        document.addEventListener('drop', (event) => {
+        document.addEventListener('drop', async (event) => {
             const galleryPage = queryElement('#gpage'),
                 profileElement = queryElement('#pprof');
             galleryPage && galleryPage.classList.remove('dropping');
             const droppedFiles = event.dataTransfer && event.dataTransfer.files;
             if (droppedFiles && droppedFiles.length && (galleryPage || profileElement)) {
                 event.preventDefault();
-                (galleryPage ? addGalleryImageFiles : addProfileImageFiles)(droppedFiles);
+                if (galleryPage && !getCurrentAlbum().readOnly) {
+                    try { await addGalleryImageFiles(droppedFiles); } catch (error) { showToast(error.message); }
+                }
                 return;
             }
             const gallery = event.target.closest && event.target.closest('.gi[data-id]');
@@ -1682,235 +1388,168 @@ photoRecord.look || 'none',
                 to = album.photos.findIndex((item) => item.id === gallery.dataset.id);
             pageState.gdrag = null;
             if (from < 0 || to < 0 || from === to) return;
-            const [member] = album.photos.splice(from, 1);
-            album.photos.splice(to, 0, member);
-            refreshGallery(album, 'flip');
+            try {
+                await saveGalleryMutation(async () => {
+                    const [member] = album.photos.splice(from, 1);
+                    album.photos.splice(to, 0, member);
+                    await saveOrder(album);
+                }, 'flip');
+            } catch (error) { showToast(error.message); }
         });
     }
 
-    function configureProfileFeatures() {
+    let galleryWritePending = false;
 
-            /* ================= PROFILE ================= */
-        pageState.me.tags = [
-            'Levantine food',
-            'Sunsets',
-            'History',
-            'Quiet terraces',
-            'Day trips',
-            'Board games',
-            'Up to 20 JD'
-        ];
+    async function reloadGallery(id, mode) {
+        const incoming = adaptAlbum(await repository.json('/api/albums/' + id));
+        const index = albums.findIndex(album => album.id === id);
+        if (index < 0) return;
+        albums[index] = incoming;
+        const title = queryElement('#gtitle');
+        if (title) title.textContent = incoming.name;
+        refreshGallery(incoming, mode);
+        refreshGalleryControls(incoming);
+        decorate();
+    }
 
-        pageState.me.avatar = null;
+    async function saveGalleryMutation(work, mode) {
+        const album = getCurrentAlbum();
+        if (album.readOnly) throw Error('This room is suspended. Its gallery is read-only.');
+        if (galleryWritePending) throw Error('Wait for the current gallery change to finish.');
+        galleryWritePending = true;
+        try {
+            await work();
+        } finally {
+            try { await reloadGallery(album.id, mode); }
+            finally { galleryWritePending = false; }
+        }
+    }
 
-        pageState.ptab = 'posts';
+    function saveOrder(album) {
+        return gatherPut('/api/albums/' + album.id + '/order', {photoIds:album.photos.map(photo => Number(photo.id))});
+    }
 
-        pageState.posts = [
-            ['lanterns', 'Golden hour hoarder', 'Rainbow Street', '3 Oct', 24],
-            ['sunset', 'Chasing the last light', 'Umm Qais', '28 Sep', 41],
-            ['mezze', 'Dips. So many dips.', 'Downtown', '11 Jul', 18],
-            ['hike2', 'Climb to the sunset rock', 'Wadi Rum', '18 Apr', 63],
-            ['friends1', 'The usual suspects', 'Amman', '2 May', 35],
-            ['picnic', 'Lunch in the shade', 'Ajloun', '23 Aug', 29],
-            ['castle', 'Every. Single. Tower.', 'Ajloun Castle', '23 Aug', 52]
-        ].map((item, index) => ({
-            id: 'sp' + index,
-            k: item[0],
-            cap: item[1],
-            loc: item[2],
-            date: item[3],
-            likes: item[4],
-            people: []
-        }));
+    function savePhoto(photo) {
+        return gatherPut('/api/photos/' + photo.id, {
+            caption:photo.cap || '', location:photo.loc || '', look:photo.look, size:photo.sz, rotation:photo.rot
+        });
+    }
 
-        taggedPhotos = () =>
-            albums.flatMap((album) =>
-                album.photos
-                    .filter((photoRecord) => (photoRecord.people || []).includes(currentUserName) && photoRecord.by !== 'me')
-                    .map((photoRecord) => ({ ...photoRecord, date: album.date, g: album }))
-            );
+    function saveStyle(album) {
+        const {theme,layout,bg,acc,tex,frame,deco} = album.cfg;
+        return gatherPut('/api/albums/' + album.id + '/style', {
+            title:album.name, stickyNote:album.note || '', theme, layout, background:bg, accent:acc, texture:tex, frame,
+            showTape:!!deco.tape, showPins:!!deco.pins, showDoodles:!!deco.doodles, showExtras:!!deco.extras
+        });
+    }
 
-        renderProfileTab = (target) =>
-            (
-                ({
-                    posts: renderProfilePosts,
-                    gathers: renderProfileGathers,
-                    tagged: renderTaggedPhotos,
-                    settings: renderProfileSettings
-                })[target] || renderProfilePosts
-            )();
-
-        pageViews.profile = renderProfilePage;
-
-        actionHandlers.ptab = selectProfileTab;
-
-        actionHandlers.tog = toggleSetting;
-
-        addProfileImageFiles = async (files) => {
-            const items = await loadImageFiles(files);
-            if (!items.length) return showToast('Choose image files (JPG, PNG, WebP)', 'camera');
-            openPhotoComposer({
-                title: items.length > 1 ? 'New posts' : 'New post',
-                cta: 'Post to my profile',
-                items: items.map((imageItem) => ({ ...imageItem, cap: imageItem.name })),
-                extra: () =>
-                    `<label class="field mt16" style="margin-bottom:0"><span>Also share to a Gather gallery</span><select class="in" data-in="cmpshare"><option value="">Just my profile</option>${albums.map((album) => `<option value="${album.id}" ${pageState.cmp.share === album.id ? 'selected' : ''}>${escapeHtml(album.name)}</option>`).join('')}</select></label>`,
-                done: (imageItems, share) => {
-                    const album = share && findAlbum(share);
-                    const ps = imageItems.map((imageItem, index) => ({
-                        id: 'u' + Date.now() + index,
-                        src: imageItem.src,
-                        ar: imageItem.ar,
-                        cap: imageItem.cap || 'New post',
-                        loc: pageState.me.city,
-                        date: 'Today',
-                        likes: 0,
-                        people: imageItem.people || [],
-                        fresh: true
-                    }));
-                    pageState.posts.unshift(...ps);
-                    if (album) ps.forEach((photoRecord) => sharePostToGallery(photoRecord, album));
-                    pageState.ptab = 'posts';
-                    refreshPage();
-                    setTimeout(() => ps.forEach((photoRecord) => delete photoRecord.fresh), 1500);
-                    showToast(
-                        album ? `Posted · also in “${album.name}”` : 'Posted to your profile',
-                        'camera'
-                    );
-                }
+    function configureServerWrites() {
+        const styleActions = ['gtheme','glay','gbg','gacc','gtex','gframe','gdeco'];
+        const photoActions = ['gsz','glook'];
+        for (const action of [...styleActions, ...photoActions, 'gmove']) {
+            const apply = actionHandlers[action];
+            actionHandlers[action] = button => saveGalleryMutation(async () => {
+                const album = getCurrentAlbum();
+                const photo = getSelectedPhoto(album);
+                if (photoActions.includes(action) && !photo?.mine) return;
+                apply(button);
+                if (styleActions.includes(action)) await saveStyle(album);
+                else if (action === 'gmove') await saveOrder(album);
+                else await savePhoto(photo);
             });
-        };
-
-        actionHandlers.pnew = chooseProfilePhotos;
-
-        actionHandlers.pavatar = chooseProfileAvatar;
-
-        actionHandlers.popen = openProfilePhoto;
-
-        actionHandlers.ptag = openTaggedPhoto;
-
-        actionHandlers.lbdel = deleteCurrentPhoto;
-
-        renderSharingDialog = () => {
-            const value = pageState.psh,
-                single = !!value.post;
-            return `<div class="row sp"><h3 style="font-size:1.8rem">${single ? 'Share to a Gather' : 'Add to ' + escapeHtml(findAlbum(value.a).name)}</h3><button class="chip" data-act="close">${icon('x')}</button></div>
- ${
- single
-     ? `<p class="sm mut mt8">Pick the gallery this photo should join.</p><div class="col mt16" style="gap:10px">${albums.map((album) => `<button class="contact" data-act="pshto" data-a="${album.id}" style="text-align:left"><div style="width:54px;height:54px;border-radius:14px;overflow:hidden;position:relative;flex:none">${photo(album.ph, { w: 120, style: 'position:absolute;inset:0' })}</div><div><b>${escapeHtml(album.name)}</b><div class="xs mut">${album.date} · ${album.photos.length} photos</div></div></button>`).join('')}</div>`
-     : `<p class="sm mut mt8">Pick from your posts — they join the shared gallery with your name on them.</p><div class="thumbs mt16" style="max-height:40vh;overflow:auto;padding:4px">${pageState.posts.map((photoRecord) => `<button class="${value.sel.includes(photoRecord.id) ? 'on' : ''}" data-act="pshpick" data-id="${photoRecord.id}">${renderPhotoImage(photoRecord, { w: 200 })}</button>`).join('')}</div><button class="btn blk l mt16" data-act="pshgo" ${value.sel.length ? '' : 'disabled'}>${icon('check')}Add ${value.sel.length || ''} to gallery</button>`
-}`;
-        };
-
-        refreshSharingDialog = () => {
-            const dialog = queryElement('.modal');
-            if (dialog) dialog.innerHTML = renderSharingDialog();
-        };
-
-        actionHandlers.pshare = choosePostsForAlbum;
-
-        actionHandlers.pshpick = toggleSharingSelection;
-
-        actionHandlers.pshgo = shareSelectedPosts;
-
-        actionHandlers.lbshare = shareCurrentPhoto;
-
-        actionHandlers.pshto = sharePostToSelectedAlbum;
-
-        actionHandlers.editprof = editProfile;
-
-        actionHandlers.saveprof = saveProfileChanges;
-    }
-
-    function configureSubscriptionFeatures() {
-
-            /* ---------- SUBSCRIPTION ---------- */
-        pageViews.subscription = renderSubscriptionPage;
-
-        if (saved?.profile) pageState.me = saved.profile;
-
-        if (saved?.posts) pageState.posts = saved.posts;
-
-        if (saved?.settings) pageState.settings = saved.settings;
-
-        if (saved?.subscription) pageState.subscription = saved.subscription;
-
-        pageState.settings = pageState.settings || {};
-
-        pageState.subscription = pageState.subscription || {};
-
-        currentUserName = pageState.me.name;
-
-        people.me.name = pageState.me.name;
-    }
-
-    function configureBrowserPersistence() {
-
-        saveChanges = scheduleMemoriesSave;
-
-        originalRefresh = refreshGallery;
-
-        refreshGallery = (...args) => {
-            originalRefresh(...args);
-            saveChanges();
-            decorate();
-        };
-
+        }
+        actionHandlers.gdel = () => saveGalleryMutation(async () => {
+            const photo = getSelectedPhoto(getCurrentAlbum());
+            if (!photo?.mine) return;
+            await gatherDelete('/api/photos/' + photo.id);
+            pageState.gsel = null;
+            pageState.gtab = null;
+            showToast('Photo removed');
+        }, 'flip');
         actionHandlers.close = closeDialogFromButton;
-
-        actionHandlers.pavatar = chooseDurableProfileAvatar;
-
-        saveProfile = actionHandlers.saveprof;
-
-        actionHandlers.saveprof = saveProfileAndNavigation;
-
-        actionHandlers.tog = saveSettingChange;
-
-        actionHandlers.notify = persistSubscriptionInterest;
-
         actionHandlers.gshare = copyGalleryPageLink;
+        const add = actionHandlers.gadd;
+        actionHandlers.gadd = button => {
+            if (getCurrentAlbum().readOnly) throw Error('This room is suspended. Its gallery is read-only.');
+            return add(button);
+        };
+
+        document.addEventListener('change', async event => {
+            const input = event.target.closest('[data-in]');
+            if (!input) return;
+            const key = input.dataset.in;
+            try {
+                if (['gtitle','gnote','gbgc','gaccc'].includes(key)) {
+                    await saveGalleryMutation(() => saveStyle(getCurrentAlbum()));
+                } else if (['gcap','gloc','grot','lbcap'].includes(key)) {
+                    const album = getCurrentAlbum();
+                    const photo = key === 'lbcap' ? album.photos.find(item => item.id === input.dataset.photoId) : getSelectedPhoto(album);
+                    if (!photo?.mine || input.readOnly) return;
+                    if (key === 'lbcap') photo.cap = input.value;
+                    await saveGalleryMutation(() => savePhoto(photo));
+                }
+            } catch (error) { showToast(error.message); }
+        });
+
+        actionHandlers.gtags = () => {
+            const album = getCurrentAlbum(), photo = getSelectedPhoto(album);
+            if (!photo || album.readOnly) return;
+            const options = album.members.filter(id=>id !== 'me').map(id => {
+                const userId = Number(id.slice(1));
+                return `<label class="chip line"><input type="checkbox" name="tagUser" value="${userId}" ${photo.tagIds.includes(userId)?'checked':''}> ${escapeHtml(person(id).name)}</label>`;
+            }).join('');
+            openModal(`<div class="row sp"><h3>Tag people</h3><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div>
+                <div class="row g8 w mt16">${options || '<p class="mut">There are no other joined members.</p>'}</div><button class="btn blk mt16" data-act="gtagsave" data-id="${photo.id}">Save tags</button>`);
+        };
+        actionHandlers.gtagsave = button => saveGalleryMutation(async () => {
+            const album = getCurrentAlbum();
+            const photo = album.photos.find(item => item.id === button.dataset.id);
+            const userIds = queryElements('.modal input[name="tagUser"]:checked').map(input => Number(input.value));
+            // Keep tags outside this editor's choices, such as the uploader's own tag.
+            for (const id of photo.tagIds) if (!album.members.includes('u' + id)) userIds.push(id);
+            await gatherPut('/api/photos/' + button.dataset.id + '/tags', {userIds});
+            closeModal();
+            showToast('Tags saved');
+        });
+
+        actionHandlers.greport = button => {
+            const dialog = openModal(`<div class="row sp"><h3>Report photo</h3><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div>
+                <label class="field mt16"><span>Reason</span><select class="in" id="galleryReportReason"><option value="">Choose a reason</option><option value="no_permission">Shared without permission</option><option value="inappropriate">Inappropriate content</option><option value="harassment">Harassment or hate</option><option value="spam">Spam</option><option value="other">Other</option></select></label>
+                <label class="field"><span>Additional context (optional)</span><textarea class="in" id="galleryReportContext" maxlength="300"></textarea></label>
+                <button class="btn blk mt16" data-act="greportsend" data-id="${button.dataset.id}">Submit report</button>`);
+            dialog.style.zIndex = "270";
+        };
+        actionHandlers.greportsend = async button => {
+            const reason = queryElement('#galleryReportReason').value;
+            if (!reason) return showToast('Choose a reason.');
+            button.disabled = true;
+            try {
+                await gatherPost('/api/photos/' + button.dataset.id + '/report',
+                    {reason,context:queryElement('#galleryReportContext').value});
+                closeModal();
+                showToast('Report submitted for review');
+            } finally { button.disabled = false; }
+        };
     }
 
     async function configurePageRendering() {
 
         renderPage = () => {
-            if (
-                pageMode === 'gallery' &&
-                requestedAlbum &&
-                !albums.some((album) => album.id === requestedAlbum)
-            ) {
-                content.innerHTML =
-                    '<div class="page wrap"><h2>Gallery not found</h2><a class="btn mt24" href="../archive/archive.html">Open archive</a></div>';
+            const selected = requestedRoom ? albums.find(album => String(album.roomId) === requestedRoom) :
+                requestedAlbum ? albums.find(album => album.id === requestedAlbum) : albums[0];
+            if (pageMode === 'gallery' && !selected) {
+                content.innerHTML = requestedAlbum || requestedRoom
+                    ? '<div class="page wrap"><h2>Gallery not found</h2><a class="btn mt24" href="../archive/archive.html">Open archive</a></div>'
+                    : '<div class="page wrap"><h2>No memories yet</h2><a class="btn mt24" href="../rooms/rooms.html">Open rooms</a></div>';
                 return;
             }
-            if (pageMode === 'gallery' && !albums.length) {
-                content.innerHTML =
-                    '<div class="page wrap"><h2>No memories yet</h2><a class="btn mt24" href="../rooms/rooms.html">Open rooms</a></div>';
-                return;
-            }
-            content.innerHTML = pageViews[pageMode](
-                requestedAlbum || (pageMode === 'gallery' ? 'a2' : undefined)
-            );
+            content.innerHTML = pageViews[pageMode](selected?.id);
             content.classList.add('memoryContent');
             if (pageMode === 'gallery') pageInitializers.gallery(pageState.ga);
             decorate();
-            if (pageMode === 'subscription' && pageState.subscription.notify) {
-                const button = content.querySelector('[data-act=notify]');
-                if (button) {
-                    button.textContent = 'You’re on the list';
-                    button.disabled = true;
-                }
-            }
-            saveChanges();
         };
 
         document.addEventListener('click', handleMemoryActionClick);
-
-        document.addEventListener('input', (event) => {
-            if (event.target.closest('[data-in]')) saveChanges();
-        });
-
-        document.addEventListener('drop', () => setTimeout(saveChanges, 120));
 
         document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape') closeModal();
@@ -1942,8 +1581,7 @@ photoRecord.look || 'none',
     async function readSelectedImageFiles(files) {
         const imageRequests = [];
         for (const file of files) {
-            if (!file.type.startsWith('image/')) continue;
-            if (imageRequests.length === 24) break;
+                        if (imageRequests.length === 24) break;
             imageRequests.push(readSingleImageFile(file));
         }
         // Independent files can load together; Promise.all preserves selection order.
@@ -1951,9 +1589,10 @@ photoRecord.look || 'none',
     }
 
     async function readSingleImageFile(file) {
-        const imageSource = await readImage(file);
+        const imageSource = URL.createObjectURL(file);
         const imageRatio = await measureImageAspectRatio(imageSource);
         return {
+            file,
             src: imageSource,
             ar: clamp(imageRatio, 0.65, 1.8),
             name: file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').slice(0, 40)
@@ -1970,8 +1609,6 @@ photoRecord.look || 'none',
         });
     }
 
-    /* ---------- Temporary preview state ---------- */
-    function scheduleMemoriesSave() { /* Preview only; refresh restores the examples. */ }
 
     async function handleMemoryActionClick(event) {
         const button = event.target.closest('[data-act]');
@@ -1980,11 +1617,9 @@ photoRecord.look || 'none',
         if (!handleAction) return;
         try {
             await handleAction(button, event);
-            saveChanges();
             decorate();
         } catch (error) {
-            console.error(error);
-            showToast('That change could not be saved');
+            showToast(error.message || 'That change could not be saved');
         }
     }
 
