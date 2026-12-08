@@ -22,6 +22,7 @@ public class Room
     public string Stage { get; set; } = "setup";
     /// <summary>One of: active, suspended.</summary>
     public string Moderation { get; set; } = "active";
+    public string? ModerationReason { get; set; }
     public bool WantsGuide { get; set; }
     /// <summary>Event brief: a tag of kind “occasion”</summary>
     public int? OccasionId { get; set; }

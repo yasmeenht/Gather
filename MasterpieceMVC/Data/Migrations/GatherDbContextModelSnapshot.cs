@@ -463,6 +463,15 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasDefaultValue("active")
                         .HasColumnName("status");
 
+                    b.Property<DateTime?>("StatusChangedAt")
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("status_changed_at");
+
+                    b.Property<string>("StatusReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)")
+                        .HasColumnName("status_reason");
+
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("bit")
                         .HasColumnName("two_factor_enabled");
@@ -500,6 +509,8 @@ namespace MasterpieceMVC.Data.Migrations
                             t.HasCheckConstraint("CK_users_interests_json", "ISJSON(interests) = 1");
 
                             t.HasCheckConstraint("CK_users_status", "[status] IN ('active', 'inactive', 'suspended')");
+
+                            t.HasCheckConstraint("CK_users_status_reason", "status <> 'suspended' OR status_reason IS NOT NULL");
                         });
                 });
 
@@ -3764,6 +3775,11 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasDefaultValue("active")
                         .HasColumnName("moderation");
 
+                    b.Property<string>("ModerationReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)")
+                        .HasColumnName("moderation_reason");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -3851,6 +3867,8 @@ namespace MasterpieceMVC.Data.Migrations
                             t.HasCheckConstraint("CK_rooms_meeting", "(meeting_at IS NULL AND meeting_link IS NULL AND meeting_by IS NULL) OR (meeting_at IS NOT NULL AND meeting_by IS NOT NULL AND meeting_link IS NOT NULL AND meeting_link LIKE 'https://%')");
 
                             t.HasCheckConstraint("CK_rooms_moderation", "[moderation] IN ('active', 'suspended')");
+
+                            t.HasCheckConstraint("CK_rooms_moderation_reason", "moderation <> 'suspended' OR moderation_reason IS NOT NULL");
 
                             t.HasCheckConstraint("CK_rooms_planning_stage", "[planning_stage] IN ('scratch', 'venue_chosen', 'finishing')");
 

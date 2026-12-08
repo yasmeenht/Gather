@@ -148,6 +148,8 @@
         c('full_name', 'NVARCHAR(100)'),
         c('handle', 'NVARCHAR(40)', 'uq null', { note: 'Public username, chosen later on the profile page' }),
         oneOf('status', ['active', 'inactive', 'suspended'], 'active'),
+        c('status_reason', 'NVARCHAR(300)', 'null'),
+        c('status_changed_at', 'DATETIME2(0)', 'null'),
         c('city_id', 'INT', 'fk null'),
         c('bio', 'NVARCHAR(160)', 'null'),
         c('avatar_url', 'NVARCHAR(500)', 'null'),
@@ -171,7 +173,10 @@
         c('lockout_enabled', 'BIT', '', { note: 'Identity' }),
         c('access_failed_count', 'INT', '', { note: 'Identity: wrong passwords in a row' })
       ],
-      checks: [{ name: 'interests_json', sql: 'ISJSON(interests) = 1' }],
+      checks: [
+        { name: 'interests_json', sql: 'ISJSON(interests) = 1' },
+        { name: 'status_reason', sql: "status <> 'suspended' OR status_reason IS NOT NULL" }
+      ],
       indexes: [['status']]
     },
     {
@@ -376,6 +381,7 @@
         c('end_date', 'DATE'),
         oneOf('stage', ['setup', 'prefs', 'recs', 'vote', 'final', 'done'], 'setup'),
         oneOf('moderation', ['active', 'suspended'], 'active'),
+        c('moderation_reason', 'NVARCHAR(300)', 'null'),
         bit('wants_guide', 0),
         c('occasion_id', 'INT', 'fk null', { note: 'Event brief: a tag of kind “occasion”' }),
         c('event_budget', 'DECIMAL(10,2)', 'null', { note: 'Event brief: total for the group' }),
@@ -394,7 +400,8 @@
         { name: 'event_values', sql: 'event_budget > 0 AND guest_count BETWEEN 1 AND 100' },
         { name: 'meeting', sql: "(meeting_at IS NULL AND meeting_link IS NULL AND meeting_by IS NULL) OR (meeting_at IS NOT NULL AND meeting_by IS NOT NULL AND meeting_link IS NOT NULL AND meeting_link LIKE 'https://%')" },
         { name: 'dates', sql: 'end_date >= start_date' },
-        { name: 'done', sql: "stage <> 'done' OR completed_at IS NOT NULL" }
+        { name: 'done', sql: "stage <> 'done' OR completed_at IS NOT NULL" },
+        { name: 'moderation_reason', sql: "moderation <> 'suspended' OR moderation_reason IS NOT NULL" }
       ],
       indexes: [['created_by'], ['stage', 'moderation']]
     },

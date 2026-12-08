@@ -3,9 +3,7 @@ const ADMIN_DEFAULTS={name:'Gather',contact:'hello@gather.example',logo:'',maint
 let siteSettings={...ADMIN_DEFAULTS};
 let demoSession={role:'admin'};
 const adminFilters={users:{query:'',status:'',page:1},rooms:{query:'',status:'',date:'',page:1},places:{query:'',status:'',source:'',page:1},reports:{status:'',page:1}};
-USERS.forEach((user,index)=>user.subscription=index%3===0?'Plus':'Free');
 APLACES.forEach((place,index)=>{place.id='place-'+index;place.reservation='https://example.com/reservations/'+encodeURIComponent(place.id);place.website='';place.notes='';});
-ROOMS.forEach((room,index)=>{room.createdDate='2026-10-'+String(1+index%12).padStart(2,'0');room.adminStatus='Active';});
 REPORTS=REPORTS.filter(report=>report.t==='Photo');
 ARCHIVE.forEach(gallery=>gallery.photos.forEach((photo,index)=>photo.id=photo.id||gallery.id+'-photo-'+index));
 const firstGallery=ARCHIVE.find(gallery=>gallery.photos.length);
@@ -19,8 +17,7 @@ function readAdminState() {
 function loadAdminState() {
     const saved = readAdminState();
     if (saved?.version === 1) {
-        USERS = saved.users || USERS;
-        ROOMS = saved.rooms || ROOMS;
+        if (document.body.dataset.adminPage !== 'rooms') ROOMS = saved.rooms || ROOMS;
         ARCHIVE = saved.archive || ARCHIVE;
         REPORTS = saved.reports || REPORTS;
         APLACES = saved.places || APLACES;
@@ -30,43 +27,44 @@ function loadAdminState() {
             if (adminFilters[key]) Object.assign(adminFilters[key], value);
         }
     }
-    try {
-        const created = JSON.parse(window.GatherPreviewState.getItem('gather.rooms.created.v1'))?.rooms || [];
-        for (const room of created) {
-            const existing = ROOMS.find(item => item.id === room.id);
-            const merged = {...room, adminStatus:existing?.adminStatus || room.adminStatus || 'Active',
-                createdDate: existing?.createdDate || room.startDate || ''};
-            if (existing) Object.assign(existing, merged);
-            else ROOMS.unshift(merged);
-        }
-    } catch { /* A new preview may have no created rooms yet. */ }
+
 }
 function saveAdminState() {
     window.GatherPreviewState.setItem(ADMIN_STATE_KEY, JSON.stringify({version:1,
-        users:USERS, rooms:ROOMS, archive:ARCHIVE, reports:REPORTS, places:APLACES,
+        rooms:document.body.dataset.adminPage === 'rooms' ? readAdminState()?.rooms : ROOMS,
+        archive:ARCHIVE, reports:REPORTS, places:APLACES,
         settings:siteSettings, filters:adminFilters, session:demoSession}));
-    const created = JSON.parse(window.GatherPreviewState.getItem('gather.rooms.created.v1') || '{"rooms":[]}');
-    for (const room of created.rooms || []) {
-        const moderated = ROOMS.find(item => item.id === room.id);
-        if (moderated) room.adminStatus = moderated.adminStatus;
-    }
-    if (created.rooms?.length) window.GatherPreviewState.setItem('gather.rooms.created.v1', JSON.stringify(created));
     window.dispatchEvent(new Event('gather:admin-changed'));
 }
 loadAdminState();
 function adminButton(label,action,id,extra=''){return `<button class="btn s ghost" data-act="${action}" data-id="${esc(String(id))}" ${extra}>${label}</button>`;}
 function emptyAdmin(columns,label){return `<tr><td colspan="${columns}" style="text-align:center;padding:40px"><h3>${label}</h3><p class="mut mt8">Try another search or clear the filters.</p><button class="btn s mt16" data-act="aclear">Clear filters</button></td></tr>`;}
 function pageRows(rows,key){const filter=adminFilters[key];filter.page=Math.min(filter.page,Math.max(1,Math.ceil(rows.length/8)));return rows.slice((filter.page-1)*8,filter.page*8);}
-function pagination(rows,key){const filter=adminFilters[key],pages=Math.max(1,Math.ceil(rows.length/8));return `<div class="row sp w g16 mt16"><span class="sm mut">${rows.length} results · page ${filter.page} of ${pages}</span><div class="row g8"><button class="btn s w" data-act="apage" data-key="${key}" data-dir="-1" ${filter.page===1?'disabled':''}>Previous</button><button class="btn s w" data-act="apage" data-key="${key}" data-dir="1" ${filter.page===pages?'disabled':''}>Next</button></div></div>`;}
+function pagination(rows,key){
+const filter=adminFilters[key],server=window.GatherAdminData?.page(key);
+const total=server?.total ?? rows.length, size=server?.size ?? 8, current=server?.page ?? filter.page;
+const pages=Math.max(1,Math.ceil(total/size));return `<div class="row sp w g16 mt16"><span class="sm mut">${total} results · page ${current} of ${pages}</span><div class="row g8"><button class="btn s w" data-act="apage" data-key="${key}" data-dir="-1" ${current===1?'disabled':''}>Previous</button><button class="btn s w" data-act="apage" data-key="${key}" data-dir="1" ${current===pages?'disabled':''}>Next</button></div></div>`;}
 function filterSelect(key,field,label,values){return `<select class="in" aria-label="${label}" data-admin-filter="${field}" data-key="${key}" style="width:auto"><option value="">${label}</option>${values.map(value=>`<option ${adminFilters[key][field]===value?'selected':''}>${value}</option>`).join('')}</select>`;}
 function searchField(key,placeholder){return `<input class="in" data-admin-filter="query" data-key="${key}" value="${esc(adminFilters[key].query)}" aria-label="${placeholder}" placeholder="${placeholder}" style="max-width:360px">`;}
-function confirmAdmin(title,message,action){S.adminConfirm=action;modal(`<div class="row sp"><h3>${esc(title)}</h3><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div><p class="mt16">${esc(message)}</p><div class="row g8 mt24"><button class="btn w" data-act="close">Cancel</button><button class="btn blk" data-act="aconfirm">Confirm</button></div>`);}
-ACT.aconfirm=()=>{const action=S.adminConfirm;S.adminConfirm=null;closeModal();if(action)action();};
-ACT.aclear=()=>{const key=CUR.args[0];if(adminFilters[key]){Object.keys(adminFilters[key]).forEach(field=>adminFilters[key][field]=field==='page'?1:'');rerender();}};
-ACT.apage=element=>{adminFilters[element.dataset.key].page+=Number(element.dataset.dir);rerender();};
-function updateAdminFilter(event){const input=event.target;if(!input.dataset.adminFilter)return;const filter=adminFilters[input.dataset.key];filter[input.dataset.adminFilter]=input.value;filter.page=1;const field=input.dataset.adminFilter,key=input.dataset.key,pos=input.selectionStart;rerender();const replacement=document.querySelector(`[data-admin-filter="${field}"][data-key="${key}"]`);if(replacement){replacement.focus();if(pos!==null&&replacement.type!=='date')replacement.setSelectionRange(pos,pos);}}
-document.addEventListener('input',event=>{if(event.target.dataset.adminFilter==='query'){updateAdminFilter(event);saveAdminState();}});
-document.addEventListener('change',event=>{if(event.target.dataset.adminFilter&&event.target.dataset.adminFilter!=='query'){updateAdminFilter(event);saveAdminState();}});
+function confirmAdmin(title,message,action,{reasonMinimum=0}={}){S.adminConfirm=action;modal(`<div class="row sp"><h3>${esc(title)}</h3><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div><p class="mt16">${esc(message)}</p>${reasonMinimum ? '<label class="field mt16"><span>Reason</span><textarea class="in" data-admin-reason rows="3" maxlength="300" minlength="'+reasonMinimum+'" required></textarea></label>' : ''}<div class="row g8 mt24"><button class="btn w" data-act="close">Cancel</button><button class="btn blk" data-act="aconfirm">Confirm</button></div>`);}
+ACT.aconfirm=()=>{
+    const field=document.querySelector('[data-admin-reason]');
+    const reason=field?.value.trim();
+    if(field && (reason.length<field.minLength || reason.length>field.maxLength)){
+        field.focus();
+        toast(field.minLength===1 ? 'Enter a reason.' : 'Enter a reason between 3 and 300 characters.');
+        return;
+    }
+    const action=S.adminConfirm;
+    S.adminConfirm=null;
+    closeModal();
+    action?.(reason);
+};
+ACT.aclear=()=>{const key=CUR.args[0];if(adminFilters[key]){Object.keys(adminFilters[key]).forEach(field=>adminFilters[key][field]=field==='page'?1:'');if(window.GatherAdminData?.supports(key))return window.GatherAdminData.refresh(key);rerender();}};
+ACT.apage=element=>{adminFilters[element.dataset.key].page+=Number(element.dataset.dir);if(window.GatherAdminData?.supports(element.dataset.key))return window.GatherAdminData.refresh(element.dataset.key);rerender();};
+function updateAdminFilter(event){const input=event.target;if(!input.dataset.adminFilter)return;const filter=adminFilters[input.dataset.key];filter[input.dataset.adminFilter]=input.value;filter.page=1;const field=input.dataset.adminFilter,key=input.dataset.key,pos=input.selectionStart;if(window.GatherAdminData?.supports(key))return window.GatherAdminData.refresh(key,input);rerender();const replacement=document.querySelector(`[data-admin-filter="${field}"][data-key="${key}"]`);if(replacement){replacement.focus();if(pos!==null&&replacement.type!=='date')replacement.setSelectionRange(pos,pos);}}
+document.addEventListener('input',event=>{if(event.target.dataset.adminFilter==='query'){updateAdminFilter(event);if(!window.GatherAdminData?.supports(event.target.dataset.key))saveAdminState();}});
+document.addEventListener('change',event=>{if(event.target.dataset.adminFilter&&event.target.dataset.adminFilter!=='query'){updateAdminFilter(event);if(!window.GatherAdminData?.supports(event.target.dataset.key))saveAdminState();}});
 const originalAdminShell=admShell;
 admShell=function(...args){return originalAdminShell(...args).replace('<div style="flex:1"></div>','<div style="flex:1"></div><a href="#/login" data-act="adminlogout">'+icon('back')+'<span>Log out</span></a>');};
 const originalAdmin=V.admin;
@@ -80,8 +78,6 @@ const originalHomeInit=INIT.home;
 INIT.home=function(...args){if(siteSettings.heroTitle){const title=document.querySelector('#htext h1');if(title)title.textContent=siteSettings.heroTitle;}if(siteSettings.heroDescription){const description=document.querySelector('#htext .lead');if(description)description.textContent=siteSettings.heroDescription;}if(siteSettings.sectionText){const section=document.querySelector('#how p');if(section)section.textContent=siteSettings.sectionText;}if(siteSettings.featureText){const feature=document.querySelector('#features .txt p');if(feature)feature.textContent=siteSettings.featureText;}if(originalHomeInit)originalHomeInit(...args);};
 const originalHydrate=hydrate;
 hydrate=function(...args){document.documentElement.style.setProperty('--cob',siteSettings.primary);document.documentElement.style.setProperty('--but',siteSettings.secondary);if(!siteSettings.heroImage)document.documentElement.style.removeProperty('--hero');if(siteSettings.heroImage)document.documentElement.style.setProperty('--hero',`url("${safeLink(siteSettings.heroImage)}")`);document.querySelectorAll('.brand').forEach(brand=>{Array.from(brand.childNodes).filter(node=>node.nodeType===3&&node.textContent.includes('Gather')).forEach(node=>node.textContent=siteSettings.name);if(siteSettings.logo){const mark=brand.querySelector('.mark');if(mark)mark.innerHTML=`<img src="${esc(safeLink(siteSettings.logo))}" alt="" style="width:100%;height:100%;object-fit:contain">`;}});document.querySelectorAll('a[href^="mailto:"]').forEach(link=>link.href='mailto:'+siteSettings.contact);return originalHydrate(...args);};
-const originalCreate=ACT.ccreate;
-ACT.ccreate=()=>{originalCreate();const room=ROOMS[0];room.createdDate=new Date().toISOString().slice(0,10);room.adminStatus='Active';saveAdminState();};
 const originalGallery=V.gallery;
 V.gallery=(...args)=>siteSettings.galleries?originalGallery(...args):`<div class="page wrap"><h2>Shared galleries are currently disabled</h2><a class="btn mt24" href="#/dashboard">Back to Gather</a></div>`;
 const originalRender=render;

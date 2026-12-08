@@ -12,12 +12,15 @@ public class ApplicationUserConfiguration : IEntityTypeConfiguration<Application
         builder.ToTable("users", table =>
         {
             table.HasCheckConstraint("CK_users_status", "[status] IN ('active', 'inactive', 'suspended')");
+            table.HasCheckConstraint("CK_users_status_reason", "status <> 'suspended' OR status_reason IS NOT NULL");
             table.HasCheckConstraint("CK_users_interests_json", "ISJSON(interests) = 1");
         });
 
         builder.Property(x => x.FullName).HasMaxLength(100).HasColumnType("nvarchar(100)");
         builder.Property(x => x.Handle).HasMaxLength(40).HasColumnType("nvarchar(40)");
         builder.Property(x => x.Status).HasMaxLength(20).HasColumnType("varchar(20)").HasDefaultValue("active");
+        builder.Property(x => x.StatusReason).HasMaxLength(300).HasColumnType("nvarchar(300)");
+        builder.Property(x => x.StatusChangedAt).HasColumnType("datetime2(0)");
         builder.Property(x => x.CityId).HasColumnType("int");
         builder.Property(x => x.Bio).HasMaxLength(160).HasColumnType("nvarchar(160)");
         builder.Property(x => x.AvatarUrl).HasMaxLength(500).HasColumnType("nvarchar(500)");

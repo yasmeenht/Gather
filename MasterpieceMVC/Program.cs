@@ -45,6 +45,8 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options => options.Val
 
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<AccountService>();
+builder.Services.AddScoped<MasterpieceMVC.Services.Admin.AdminUserService>();
+builder.Services.AddScoped<MasterpieceMVC.Services.Admin.AdminRoomService>();
 builder.Services.AddScoped<RoomQueryService>();
 builder.Services.AddScoped<RoomService>();
 builder.Services.AddScoped<PreferenceService>();

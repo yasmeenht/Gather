@@ -275,7 +275,7 @@
     adminDash = () => {
         const pending=counts(),snapshot=partnerState(),live=readPartnerSummary()?.live || 0;
         return admShell('','Dashboard','The current preview, with the actions that need your attention.',
-            `<div class="grid g4 admin-metrics">${kpi('Registered users',USERS.length,'preview accounts')}${kpi('Planning rooms',ROOMS.filter(item=>item.adminStatus==='Active' && item.stage!=='done').length,'active rooms')}${kpi('Live partners',live,'public listings')}${kpi('Open reports',pending.reports,'awaiting review')}</div>
+            `<div class="grid g4 admin-metrics">${kpi('Registered users',USERS.length,'preview accounts')}${kpi('Planning rooms',ROOMS.filter(item=>item.adminStatus!=='Suspended' && item.stage!=='done').length,'active rooms')}${kpi('Live partners',live,'public listings')}${kpi('Open reports',pending.reports,'awaiting review')}</div>
             <div class="admin-overview-grid mt24"><section class="card"><div class="row sp"><h2>Needs attention</h2><span class="chip but">Review queue</span></div><a class="admin-queue-link" href="#/admin/partners"><span>${icon('users')}Partner applications</span><b>${pending.pending}</b>${icon('arrow')}</a><a class="admin-queue-link" href="#/admin/reports"><span>${icon('flag')}Open reports</span><b>${pending.reports}</b>${icon('arrow')}</a><a class="admin-queue-link" href="../partners/partners.html?tab=subscriptions"><span>${icon('wallet')}Subscriptions to activate</span><b>${pending.subscriptions}</b>${icon('arrow')}</a></section>
             <section class="card admin-overview-note"><span class="admin-eyebrow">ONE CONNECTED WORKSPACE</span><h2>A clearer view of Gather.</h2><p>Partner approvals, public listings and reports share the same records. Changes stay with this preview as you move between admin pages.</p><a class="btn s" href="#/admin/stats">View statistics ${icon('arrow')}</a></section></div>
             <section class="card mt24"><div class="row sp"><h2>Recent rooms</h2><a class="link sm" href="#/admin/rooms">Manage rooms →</a></div><div class="admin-recent-list">${ROOMS.slice(0,5).map(item=>'<div><span>'+esc(item.name)+'</span>'+statusChip(item.adminStatus || 'Active')+'</div>').join('')}</div></section>`);
@@ -327,5 +327,5 @@
         else if(!event.shiftKey&&(document.activeElement===last||!dialog.contains(document.activeElement))){event.preventDefault();first.focus();}
     });
     const clearFilters = ACT.aclear;
-    ACT.aclear = () => {clearFilters();saveAdminState();};
+    ACT.aclear = () => {clearFilters();if(!window.GatherAdminData?.supports(CUR.args[0]))saveAdminState();};
 })();

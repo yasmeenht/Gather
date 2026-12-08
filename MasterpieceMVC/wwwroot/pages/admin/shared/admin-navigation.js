@@ -37,7 +37,8 @@ hydrate = function (...args) {
     const drawerButton = document.querySelector('.dock');
     if (drawerButton) drawerButton.hidden = true;
 };
-document.addEventListener('DOMContentLoaded', function () {
+document.addEventListener('DOMContentLoaded', async function () {
+    if (window.GatherAdminData?.supports(adminPageName)) await window.GatherAdminData.load(adminPageName);
     navigate();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     document.querySelector('.adm > main')?.animate(

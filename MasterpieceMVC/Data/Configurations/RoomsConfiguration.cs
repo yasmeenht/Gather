@@ -15,6 +15,7 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
             table.HasCheckConstraint("CK_rooms_region", "[region] IN ('north', 'central', 'south')");
             table.HasCheckConstraint("CK_rooms_stage", "[stage] IN ('setup', 'prefs', 'recs', 'vote', 'final', 'done')");
             table.HasCheckConstraint("CK_rooms_moderation", "[moderation] IN ('active', 'suspended')");
+            table.HasCheckConstraint("CK_rooms_moderation_reason", "moderation <> 'suspended' OR moderation_reason IS NOT NULL");
             table.HasCheckConstraint("CK_rooms_planning_stage", "[planning_stage] IN ('scratch', 'venue_chosen', 'finishing')");
             table.HasCheckConstraint("CK_rooms_support", "[support] IN ('full', 'venue_setup', 'decorations', 'space_only')");
             table.HasCheckConstraint("CK_rooms_event_brief", "(occasion_id IS NULL AND event_budget IS NULL) OR (gather_type = 'other' AND occasion_id IS NOT NULL AND event_budget IS NOT NULL)");
@@ -39,6 +40,7 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
         builder.Property(x => x.EndDate).HasColumnType("date");
         builder.Property(x => x.Stage).HasMaxLength(20).HasColumnType("varchar(20)").HasDefaultValue("setup");
         builder.Property(x => x.Moderation).HasMaxLength(20).HasColumnType("varchar(20)").HasDefaultValue("active");
+        builder.Property(x => x.ModerationReason).HasMaxLength(300).HasColumnType("nvarchar(300)");
         builder.Property(x => x.WantsGuide).HasColumnType("bit").HasDefaultValue(false);
         builder.Property(x => x.OccasionId).HasColumnType("int");
         builder.Property(x => x.EventBudget).HasColumnType("decimal(10,2)");

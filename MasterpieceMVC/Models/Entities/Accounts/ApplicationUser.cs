@@ -10,6 +10,8 @@ public class ApplicationUser : IdentityUser<int>
     public string? Handle { get; set; }
     /// <summary>One of: active, inactive, suspended.</summary>
     public string Status { get; set; } = "active";
+    public string? StatusReason { get; set; }
+    public DateTime? StatusChangedAt { get; set; }
     public int? CityId { get; set; }
     public string? Bio { get; set; }
     public string? AvatarUrl { get; set; }
