@@ -4,11 +4,22 @@ namespace MasterpieceMVC.Services.Admin;
 
 public static class SubscriptionStats
 {
-    public static IQueryable<PlanCount> ActivePerPlan(IQueryable<PartnerSubscription> subscriptions, DateOnly today) =>
-        subscriptions.Take(0).Select(s => new PlanCount(s.PlanCode, 0));
+    private static readonly string[] Plans = ["trial", "monthly", "yearly"];
 
-    public static IReadOnlyDictionary<string, int> WithAllPlans(IEnumerable<PlanCount> counts) =>
-        new Dictionary<string, int>();
+    public static IQueryable<PlanCount> ActivePerPlan(IQueryable<PartnerSubscription> subscriptions, DateOnly today) =>
+        subscriptions
+            .Where(subscription => subscription.Status == "active" &&
+                subscription.StartsOn <= today && subscription.EndsOn >= today)
+            .GroupBy(subscription => subscription.PlanCode)
+            .Select(plan => new PlanCount(plan.Key, plan.Count()));
+
+    public static IReadOnlyDictionary<string, int> WithAllPlans(IEnumerable<PlanCount> counts)
+    {
+        var result = Plans.ToDictionary(plan => plan, _ => 0);
+        foreach (var count in counts)
+            result[count.Plan] = count.Count;
+        return result;
+    }
 
     public record PlanCount(string Plan, int Count);
 }
