@@ -129,6 +129,13 @@
         };
     }
 
+    function memberAvatarImage(member) {
+        const avatar = member.avatar || (member.id === 'me' ? window.gatherCurrentUser?.avatar : null);
+        return avatar
+            ? `<img src="${escapeHtml(avatar)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`
+            : escapeHtml(initials(member.name));
+    }
+
     async function initializePage() {
         try {
             projectData = await repository.load();
@@ -382,7 +389,7 @@
 
      ${room2.type === 'other' ? '' : `<div class="card rv" style="padding:28px"><div class="row sp w"><div><h3 style="font-size:1.9rem">Who’s added their preferences</h3><p class="sm mut mt8">${submittedPreferenceCount} of ${count} submitted${submittedPreferenceCount < count ? ' · waiting on ' + (count - submittedPreferenceCount) : ' · everyone’s in'}</p></div><div class="ring" data-p="${percentage}" style="--p:0">${renderAvatar(people.me)}</div></div>
       ${prog(percentage, 'cob mt16')}
-      <div class="grid g2 mt24" style="gap:6px 24px">${roomMembers.map((member) => `<div class="mem"><span class="av c${member.c} ${member.prefs ? '' : 'pend'}">${initials(member.name)}${member.prefs ? `<span class="atk">${icon('check')}</span>` : ''}</span><div style="flex:1"><b>${member.name.split(' ')[0]}</b>${member.host ? ' <span class="chip sm but">host</span>' : ''}<div class="xs mut">${member.prefs ? 'Submitted' : 'Pending'}</div></div>${!member.prefs && member.id !== 'me' ? `<button class="chip sm line" data-act="nudge" data-n="${escapeHtml(member.name.split(' ')[0])}" title="Save a reminder to submit preferences">Remind</button>` : ''}${member.id === 'me' && !member.prefs ? `<a class="btn s y" href="#/prefs/${room2.id}/1">Add yours</a>` : ''}</div>`).join('')}</div>
+      <div class="grid g2 mt24" style="gap:6px 24px">${roomMembers.map((member) => `<div class="mem"><span class="av c${member.c} ${member.prefs ? '' : 'pend'}">${memberAvatarImage(member)}${member.prefs ? `<span class="atk">${icon('check')}</span>` : ''}</span><div style="flex:1"><b>${escapeHtml(member.name.split(' ')[0])}</b>${member.host ? ' <span class="chip sm but">host</span>' : ''}<div class="xs mut">${member.prefs ? 'Submitted' : 'Pending'}</div></div>${!member.prefs && member.id !== 'me' ? `<button class="chip sm line" data-act="nudge" data-n="${escapeHtml(member.name.split(' ')[0])}" title="Save a reminder to submit preferences">Remind</button>` : ''}${member.id === 'me' && !member.prefs ? `<a class="btn s y" href="#/prefs/${room2.id}/1">Add yours</a>` : ''}</div>`).join('')}</div>
      </div>
 
      <div class="constraint rv"><div class="row sp"><h3 style="font-size:1.6rem">What the group has so far</h3><span class="chip sm ink">${submittedPreferenceCount} of ${count} counted</span></div><p class="sm mut mt8">Gather combines these into hard limits and soft wishes.</p><div class="mt16">${constraintsFor(
@@ -405,7 +412,7 @@
              .slice(0, 4)
              .map(
      (member) =>
-         `<div class="mem">${renderAvatar(member, 'sm')}<span style="flex:1">${member.name}</span><span class="chip sm ${member.joined ? 'mint' : 'line'}">${member.joined ? 'Joined' : 'Pending'}</span></div>`
+         `<div class="mem">${renderAvatar(member, 'sm')}<span style="flex:1">${escapeHtml(member.name)}</span><span class="chip sm ${member.joined ? 'mint' : 'line'}">${member.joined ? 'Joined' : 'Pending'}</span></div>`
  )
              .join(
      ''
@@ -614,7 +621,7 @@
         person = (id) => people[id] || { id, name: id, c: 0 };
 
         renderAvatar = (member, className = '', extra = '') =>
-            `<span class="av c${member.c} ${className}" title="${escapeHtml(member.name)}" ${extra}>${member.id === 'me' && typeof pageState !== 'undefined' && pageState.me && pageState.me.avatar ? `<img src="${pageState.me.avatar}" alt="">` : initials(member.name)}</span>`;
+            `<span class="av c${member.c} ${className}" title="${escapeHtml(member.name)}" ${extra}>${memberAvatarImage(member)}</span>`;
 
         renderAvatarStack = (list, className = '', maximumVisible = 6) =>
             `<span class="stack ${className}">${list

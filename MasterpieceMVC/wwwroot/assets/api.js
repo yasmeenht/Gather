@@ -44,13 +44,23 @@
         return gatherSend('PUT', url, data);
     }
 
+    function gatherUpload(url, formData) {
+        return gatherSend('POST', url, formData);
+    }
+
+    function gatherDelete(url) {
+        return gatherSend('DELETE', url);
+    }
+
     async function gatherSend(method, url, data) {
         const token = meta('gather-antiforgery');
         const headers = { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
         if (token?.content) headers[token.dataset.header || 'RequestVerificationToken'] = token.content;
 
         let body;
-        if (data instanceof FormData || data instanceof URLSearchParams) {
+        if (method === 'DELETE') {
+            body = undefined;
+        } else if (data instanceof FormData || data instanceof URLSearchParams) {
             body = data;
         } else {
             headers['Content-Type'] = 'application/json';
@@ -94,11 +104,33 @@
     const currentUser = userMeta ? Object.freeze({
         name: userMeta.content,
         firstName: userMeta.dataset.firstName || '',
-        initials: userMeta.dataset.initials || ''
+        initials: userMeta.dataset.initials || '',
+        avatar: userMeta.dataset.avatar || null
     }) : null;
 
     window.GatherApiError = GatherApiError;
     window.gatherPost = gatherPost;
     window.gatherPut = gatherPut;
+    window.gatherUpload = gatherUpload;
+    window.gatherDelete = gatherDelete;
     window.gatherCurrentUser = currentUser;
+
+    function showNavbarAvatar() {
+        if (!currentUser?.avatar) return;
+        document.querySelectorAll('.nav .bar a[href*="/profile/profile.html"] .av').forEach(element => {
+            if (element.querySelector('img')) return;
+            const image = document.createElement('img');
+            image.src = currentUser.avatar;
+            image.alt = '';
+            Object.assign(image.style, {width:'100%', height:'100%', objectFit:'cover', borderRadius:'inherit'});
+            element.replaceChildren(image);
+        });
+    }
+
+    if (currentUser?.avatar && location.pathname !== '/pages/profile/profile.html') {
+        document.addEventListener('DOMContentLoaded', () => {
+            showNavbarAvatar();
+            new MutationObserver(showNavbarAvatar).observe(document.body, {childList:true, subtree:true});
+        });
+    }
 })();

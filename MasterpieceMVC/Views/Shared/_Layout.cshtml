@@ -1,5 +1,7 @@
+@inject MasterpieceMVC.Services.Accounts.ProfileService Profiles
 @inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
 @{
+    var profile = User.Identity?.IsAuthenticated == true ? await Profiles.NavbarAsync(MasterpieceMVC.Services.Accounts.CurrentUserExtensions.UserId(User), Context.RequestAborted) : null;
     var antiforgery = Antiforgery.GetAndStoreTokens(Context);
 }
 <!doctype html>
@@ -11,7 +13,7 @@
     @if (User.Identity?.IsAuthenticated == true)
     {
         <link rel="stylesheet" href="~/assets/notifications.css" asp-append-version="true">
-        <meta name="gather-user" content="@User.FullName()" data-first-name="@User.FirstName()" data-initials="@User.Initials()">
+        <meta name="gather-user" content="@(profile?.Name ?? User.FullName())" data-first-name="@(profile?.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? User.FirstName())" data-initials="@(profile?.Initials ?? User.Initials())" data-avatar="@profile?.Avatar">
     }
     <title>@(ViewData["Title"] ?? "Gather")</title>
     <script src="~/assets/app-state.js" asp-append-version="true"></script>

@@ -27,13 +27,13 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                 r.Id, r.Name, r.GatherType,
                 r.City != null ? r.City.Name : null,
                 r.Region, r.Area, r.Note, r.CoverColor, r.Stage, r.Moderation,
-                r.StartDate, r.EndDate, r.CreatedAt, r.MeetingAt, r.MeetingLink, r.RowVersion,
+                r.StartDate, r.EndDate, r.CreatedAt, r.CompletedAt, r.MeetingAt, r.MeetingLink, r.RowVersion,
                 // The join code never leaves the database for anyone but the manager.
                 r.RoomMembers.Any(m => m.UserId == userId && m.Role == "manager") ? r.JoinCode : null,
                 r.RoomMembers
                     .Where(m => VisibleStatuses.Contains(m.Status))
                     .OrderBy(m => m.Id)
-                    .Select(m => new MemberRow(m.Id, m.UserId, m.User != null ? m.User.FullName : null, m.Email, m.Role, m.Status, m.Rsvp,
+                    .Select(m => new MemberRow(m.Id, m.UserId, m.User != null ? m.User.FullName : null, m.User != null ? m.User.AvatarUrl : null, m.Email, m.Role, m.Status, m.Rsvp,
                         m.Preference != null && m.Preference.SubmittedAt != null,
                         // Who voted in the open round is public; what they chose is not.
                         m.Votes.Any(v => v.VoteRound.Status == "open")))
@@ -85,12 +85,13 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
             var members = room.Members.Select(m =>
             {
                 var person = m.UserId is int id
-                    ? new PersonDto(PersonKey(id), id == userId ? myName : m.FullName ?? "", id % 6)
+                    ? new PersonDto(PersonKey(id), m.FullName ?? (id == userId ? myName : ""), id % 6, m.Avatar)
                     // Invited by email, no account yet: show the name part only, never the address.
                     : new PersonDto("e" + m.MemberId, (m.Email ?? "").Split('@')[0], m.MemberId % 6);
-                people.TryAdd(person.Id, person);
+                if (person.Id == Me) people[Me] = person;
+                else people.TryAdd(person.Id, person);
                 return new MemberDto(person.Id, person.Name, person.C,
-                    Host: m.Role == "manager", Joined: m.Status == "joined", Prefs: m.Status == "joined" && m.Submitted, Voted: m.Status == "joined" && m.Voted, Guest: m.Role == "guest");
+                    Host: m.Role == "manager", Joined: m.Status == "joined", Prefs: m.Status == "joined" && m.Submitted, Voted: m.Status == "joined" && m.Voted, Guest: m.Role == "guest", Avatar: person.Avatar);
             }).ToList();
 
             var meet = room.MeetingAt is DateTime at && !string.IsNullOrEmpty(room.MeetingLink)
@@ -139,7 +140,8 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                 PlannedDate: eventPlan?.Date ?? plan?.PlannedDate,
                 EventPlan: eventPlan,
                 MyRsvp: me.Role == "guest" ? me.Rsvp : null,
-                RsvpCounts: rsvp));
+                RsvpCounts: rsvp,
+                CompletedAt: me.Status == "joined" && room.CompletedAt is { } completed ? DateTime.SpecifyKind(completed, DateTimeKind.Utc) : null));
         }
 
         var data = Design;
@@ -260,8 +262,8 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
     private sealed record RoomRow(
         int Id, string Name, string GatherType, string? City, string? Region, string? Area, string? Note,
         string CoverColor, string Stage, string Moderation, DateOnly StartDate, DateOnly EndDate,
-        DateTime CreatedAt, DateTime? MeetingAt, string? MeetingLink, byte[] RowVersion, string? JoinCode, List<MemberRow> Members);
+        DateTime CreatedAt, DateTime? CompletedAt, DateTime? MeetingAt, string? MeetingLink, byte[] RowVersion, string? JoinCode, List<MemberRow> Members);
 
-    private sealed record MemberRow(int MemberId, int? UserId, string? FullName, string? Email, string Role, string Status, string? Rsvp, bool Submitted, bool Voted);
+    private sealed record MemberRow(int MemberId, int? UserId, string? FullName, string? Avatar, string? Email, string Role, string Status, string? Rsvp, bool Submitted, bool Voted);
 
 }

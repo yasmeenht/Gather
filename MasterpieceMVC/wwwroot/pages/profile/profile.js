@@ -1,6 +1,6 @@
 /* Gather profile — reference markup and styles are preserved.
- * Sections: sample data and startup, visual helpers, uploads and composer,
- * lightbox, profile tabs and actions, preview state and delegated events.
+ * Sections: server data and startup, visual helpers, uploads and composer,
+ * lightbox, profile tabs and actions, delegated events.
  * Short record keys (cap, loc, k, ar) belong to the shared album data format.
  */
 (function initializeGatherProfilePage() {
@@ -8,7 +8,6 @@
 
   // This function runs once and keeps page variables separate from other scripts.
 
-  const scriptURL = document.currentScript.src;
   const content = document.querySelector('#app');
   let roomData, people, albums;
   // Keys match existing data-act attributes; function names describe what each action does.
@@ -17,21 +16,18 @@
     me: {},
     savedPlaces: []
   };
-  let saveTimer,
-    returnFocus;
-  // All edits exist only in this page preview.
+  let returnFocus;
   const repository = {
-    async json(relative) {
-      const response = await fetch(new URL(relative, scriptURL), {
-        headers: {
-          Accept: 'application/json'
-        }
-      });
-      if (!response.ok) throw Error('Request failed (' + response.status + ')');
+    async json(url) {
+      const response = await fetch(url, {headers:{Accept:'application/json','X-Requested-With':'XMLHttpRequest'}});
+      if (response.status === 401) {
+        location.assign('/pages/login/login.html?returnUrl=' + encodeURIComponent(location.pathname + location.search));
+        throw new Error('Please sign in again.');
+      }
+      if (!response.ok) throw new Error('We couldn’t load this data.');
       return response.json();
     }
   };
-  window.GatherMemoriesRepository = repository;
   function destination(route) {
     const parts = route.replace(/^#\//, '').split('/');
     const paths = {
@@ -58,18 +54,13 @@
     return pagePath + '?' + parameterName + '=' + encodeURIComponent(recordId);
   }
   function closeModal() {
+    if (document.querySelector('.scrim [data-act="cmpdone"]')) {
+      for (const item of profileState.composer?.items || []) URL.revokeObjectURL(item.src);
+      profileState.composer = null;
+    }
     document.querySelector('.scrim')?.remove();
     document.body.style.overflow = '';
     returnFocus?.focus();
-  }
-  // FileReader is event-based too. This small wrapper lets uploads use async/await.
-  function readImage(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = () => reject(reader.error);
-      reader.readAsDataURL(file);
-    });
   }
   async function loadNavbar() {
     const navbar = document.createElement('div');
@@ -87,67 +78,61 @@
     });
     const profile = navbar.querySelector('.av');
     if (profile) {
-      profile.textContent = (window.gatherCurrentUser?.name || profileState.me.name || 'Lina Haddad').split(' ').map(word => word[0]).join('').slice(0, 2);
-      if (profileState.me.avatar) profile.innerHTML = '<img src="' + profileState.me.avatar + '" alt="">';
+      profile.textContent = initials(profileState.me.name);
+      if (profileState.me.avatar) profile.innerHTML = '<img src="' + escapeHtml(profileState.me.avatar) + '" alt="">';
     }
     document.querySelector('#dashboardNavbar').replaceChildren(navbar);
   }
   /* ================= Startup and album data ================= */
   async function initializeProfile() {
     try {
-      const savedState = await loadProfileData();
-      initializeDefaultPosts();
-      restoreSavedProfile(savedState);
+      await loadProfileData();
+      profileState.selectedTab = 'posts';
       profileState.highlightIds = albums.slice(0, 2).map(album => album.id);
       renderProfile();
       await loadNavbar();
     } catch (error) {
       console.error(error);
-      content.innerHTML = '<div class="page wrap"><h2>Gather</h2><p class="mt16" role="alert">We couldn’t load this page. Please open this prototype through a local web server.</p><button class="btn mt24" onclick="location.reload()">Try again</button></div>';
+      content.innerHTML = '<div class="page wrap"><h2>Gather</h2><p class="mt16" role="alert">We couldn’t load your profile.</p><button class="btn mt24" onclick="location.reload()">Try again</button></div>';
     }
   }
 
   async function loadProfileData() {
-    // These files are independent, so fetch them together instead of waiting three times.
-    const [roomsData, archiveData, profileData] = await Promise.all([
-      repository.json('../../rooms.json'),
-      repository.json('../../archive.json'),
-      repository.json('../../profile.json')
+    const [roomsData, profile, tagged] = await Promise.all([
+      repository.json('/api/rooms'), repository.json('/api/me'), repository.json('/api/me/tagged-posts')
     ]);
-    roomData = window.GatherRoomStore.merge(roomsData);
+    roomData = roomsData;
     people = roomData.people;
     for (const room of roomData.rooms) {
       for (const member of room.members || []) people[member.id] ||= member;
     }
     photoCatalog = roomData.photos;
-    const savedState = null;
-
-    // Copy seed data so edits belong to this profile, not the fetched reference object.
-    profileState.me = structuredClone(profileData.profile);
-    profileState.savedPlaces = profileData.savedPlaces;
-    let initialAlbums = archiveData.albums;
-    if (savedState && savedState.albums) initialAlbums = savedState.albums;
-    albums = buildAlbumsFromRooms(initialAlbums, roomData.rooms);
-    return savedState;
+    albums = roomsData.rooms.filter(room => room.stage === 'done' &&
+      room.members.some(member => member.id === 'me' && member.joined))
+      .map(room => createAlbumFromCompletedRoom(room, 'a-' + room.id))
+      .sort(compareAlbumDates);
+    profileState.tagged = tagged.map(photo => ({...photo, src:photo.url, g:albums.find(album=>album.id==='a-'+photo.roomId)}));
+    applyProfile(profile);
   }
 
-  function buildAlbumsFromRooms(initialAlbums, rooms) {
-    const mergedAlbums = [];
-    for (const album of initialAlbums) {
-      const existingIndex = mergedAlbums.findIndex(existingAlbum => existingAlbum.id === album.id);
-      if (existingIndex === -1) mergedAlbums.push(album);
-      else mergedAlbums[existingIndex] = album;
+  function applyProfile(data) {
+    profileState.me = {...data.profile, tags:data.interests};
+    profileState.savedPlaces = data.savedPlaces;
+    profileState.settings = data.settings;
+    profileState.posts = data.posts.map(post => ({...post, id:String(post.id), src:post.url}));
+    people.me.name = profileState.me.name;
+  }
+
+  async function reloadProfile(animatePosts = false) {
+    const previousIds = new Set(profileState.posts.map(post => post.id));
+    applyProfile(await repository.json('/api/me'));
+    if (animatePosts) {
+      const added = profileState.posts.filter(post => !previousIds.has(post.id));
+      added.forEach(post => post.fresh = true);
+      setTimeout(() => added.forEach(post => delete post.fresh), 1500);
     }
-    for (const room of rooms) {
-      if (room.stage !== 'done') continue;
-      let albumId = 'a-' + room.id;
-      if (room.archive && room.archive.id) albumId = room.archive.id;
-      const existingAlbum = mergedAlbums.find(album => album.id === albumId);
-      // Keep existing photos when a completed room already has an album.
-      if (!existingAlbum) mergedAlbums.push(createAlbumFromCompletedRoom(room, albumId));
-    }
-    mergedAlbums.sort(compareAlbumDates);
-    return mergedAlbums;
+    refreshProfile();
+    await loadNavbar();
   }
 
   function compareAlbumDates(firstAlbum, secondAlbum) {
@@ -155,7 +140,7 @@
   }
 
   function createAlbumFromCompletedRoom(room, albumId) {
-    const completedDate = new Date(room.completedAt || Date.now());
+    const completedDate = new Date(room.completedAt || room.endDate);
     const dateText = new Intl.DateTimeFormat('en-GB', {
       day: 'numeric', month: 'short', year: 'numeric'
     }).format(completedDate);
@@ -178,7 +163,7 @@
       if (winningRecommendation && winningRecommendation.ph) photoKey = winningRecommendation.ph;
     }
     const memberIds = [];
-    for (const member of room.members) memberIds.push(member.id);
+    for (const member of room.members) if (member.joined) memberIds.push(member.id);
     return {
       id: albumId, name: room.name, type: room.type, place: placeName,
       location, date: dateText, mon: monthText, ph: photoKey,
@@ -316,7 +301,7 @@
   function renderAvatar(member, className = '', extraAttributes = '') {
     let avatarContents = initials(member.name);
     if (member.id === 'me' && profileState.me.avatar) {
-      avatarContents = '<img src="' + profileState.me.avatar + '" alt="">';
+      avatarContents = '<img src="' + escapeHtml(profileState.me.avatar) + '" alt="">';
     }
     return `<span class="av c${member.c} ${className}" title="${escapeHtml(member.name)}" ${extraAttributes}>${avatarContents}</span>`;
   }
@@ -342,7 +327,6 @@
     node.textContent = message;
     document.body.append(node);
     setTimeout(() => node.remove(), 3000);
-    scheduleSave();
   }
   function openModal(markup) {
     closeModal();
@@ -360,13 +344,11 @@
   }
   function refreshProfile() {
     renderProfile();
-    scheduleSave();
   }
   const albumMembers = album => album.members.map(id => person(id));
 
   /* ================= shared helpers: files, photos, inputs ================= */
   const inputHandlers = {};
-  let currentUserName;
   /* ================= Image selection and loading ================= */
   function chooseImageFiles(onFilesChosen, allowMultiple = true) {
     const fileInput = document.createElement('input');
@@ -382,7 +364,7 @@
         await onFilesChosen(fileInput.files);
       } catch (error) {
         console.error(error);
-        showToast('Those photos could not be loaded');
+        showToast(error.message || 'Those photos could not be loaded');
       }
     }
   }
@@ -403,18 +385,17 @@
   }
 
   async function loadSingleImageFile(file) {
-    const imageSource = await readImage(file);
+    const imageSource = URL.createObjectURL(file);
     const measuredRatio = await measureImageAspectRatio(imageSource);
     // Existing layouts support this range; preserve it for unusually tall or wide images.
     const aspectRatio = Math.max(0.65, Math.min(1.8, measuredRatio));
     const captionName = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').slice(0, 40);
-    return { src: imageSource, ar: aspectRatio, name: captionName };
+    return { file, src: imageSource, ar: aspectRatio, name: captionName };
   }
 
   async function loadImageFiles(files) {
     const imageRequests = [];
     for (const file of files) {
-      if (!file.type.startsWith('image/')) continue;
       if (imageRequests.length === 24) break;
       imageRequests.push(loadSingleImageFile(file));
     }
@@ -424,7 +405,7 @@
 
   function renderPostImage(photoRecord, options = {}) {
     if (!photoRecord.src) return photo(photoRecord.k, options);
-    return `<div class="ph ${options.cls || ''}" style="${options.style || ''}"><img class="ok" src="${photoRecord.src}" alt="${escapeHtml(photoRecord.cap || '')}" loading="lazy"></div>`;
+    return `<div class="ph ${options.cls || ''}" style="${options.style || ''}"><img class="ok" src="${escapeHtml(photoRecord.src)}" alt="${escapeHtml(photoRecord.cap || '')}" loading="lazy"></div>`;
   }
 
   function photoAspectRatio(photoRecord) {
@@ -440,19 +421,9 @@
     let title = 'New post';
     if (imageItems.length > 1) title = 'New posts';
     profileState.composer = {
-      title, cta: 'Post to my profile', items: imageItems, share: ''
+      title, cta: 'Post to my profile', items: imageItems
     };
     openModal(renderPostComposer());
-  }
-
-  function renderAlbumSharingOptions() {
-    let albumOptions = '';
-    for (const album of albums) {
-      let selectedAttribute = '';
-      if (profileState.composer.share === album.id) selectedAttribute = 'selected';
-      albumOptions += `<option value="${album.id}" ${selectedAttribute}>${escapeHtml(album.name)}</option>`;
-    }
-    return `<label class="field mt16" style="margin-bottom:0"><span>Also share to a Gather gallery</span><select class="in" data-in="cmpshare"><option value="">Just my profile</option>${albumOptions}</select></label>`;
   }
 
   const renderPostComposer = () => {
@@ -463,18 +434,9 @@
 <p class="sm mut mt8">${count} photo${count > 1 ? 's' : ''} ready. Give each a caption — you can change everything later.</p>
  <div class="cmp mt16">${options.items.map((imageItem, index) => `<div class="cmpi" style="--i:${index}">
 <div class="tb" style="--r:${[-3, 2, -1, 3][index % 4]}deg">
-<div class="ph"><img class="ok" src="${imageItem.src}" alt=""></div><button data-act="cmprm" data-i="${index}" aria-label="Remove">${icon('x')}</button></div><input class="in" data-in="cmpcap" data-i="${index}" value="${escapeHtml(imageItem.cap)}" placeholder="Caption (optional)"></div>`).join('')}</div>
- ${renderComposerPeople()}${renderAlbumSharingOptions()}<div class="row mt16"><button class="chip" data-act="cmpmore">${icon('plus')}Add more</button></div><button class="btn blk l mt16" data-act="cmpdone" ${count ? '' : 'disabled'}>${icon('check')}${options.cta}</button>`;
+<div class="ph"><img class="ok" src="${imageItem.src}" alt=""></div><button data-act="cmprm" data-i="${index}" aria-label="Remove">${icon('x')}</button></div><input class="in" data-in="cmpcap" data-i="${index}" value="${escapeHtml(imageItem.cap)}" maxlength="60" placeholder="Caption (optional)"></div>`).join('')}</div>
+ <div class="row mt16"><button class="chip" data-act="cmpmore">${icon('plus')}Add more</button></div><button class="btn blk l mt16" data-act="cmpdone" ${count ? '' : 'disabled'}>${icon('check')}${options.cta}</button>`;
   };
-  function renderComposerPeople() {
-    return profileState.composer.items.map((item, index) => '<fieldset class="field mt16"><legend>Tag people · photo ' + (index + 1) + '</legend><div class="row g8 w">' + Object.values(people).filter(person => person.id !== 'me' && (albums.find(album => album.id === profileState.composer.share)?.members || []).includes(person.id)).map(person => '<label class="chip line"><input type="checkbox" data-tag-photo="' + index + '" value="' + escapeHtml(person.name) + '" ' + ((item.people || []).includes(person.name) ? 'checked' : '') + '> ' + escapeHtml(person.name) + '</label>').join('') + '</div></fieldset>').join('');
-  }
-  document.addEventListener('change', event => {
-    const input = event.target.closest('[data-tag-photo]');
-    if (!input) return;
-    const item = profileState.composer.items[Number(input.dataset.tagPhoto)];
-    item.people = [...document.querySelectorAll('[data-tag-photo="' + input.dataset.tagPhoto + '"]:checked')].map(box => box.value);
-  });
   const refreshPostComposer = () => {
     const composerDialog = document.querySelector('.modal');
     if (composerDialog) composerDialog.innerHTML = renderPostComposer();
@@ -482,13 +444,9 @@
   inputHandlers.cmpcap = item => {
     profileState.composer.items[Number(item.dataset.i)].cap = item.value;
   };
-  inputHandlers.cmpshare = item => {
-    profileState.composer.share = item.value;
-    profileState.composer.items.forEach(photo => { photo.people = []; });
-    refreshPostComposer();
-  };
   actionHandlers.cmprm = button => {
-    profileState.composer.items.splice(Number(button.dataset.i), 1);
+    const [removed] = profileState.composer.items.splice(Number(button.dataset.i), 1);
+    if (removed) URL.revokeObjectURL(removed.src);
     if (profileState.composer.items.length > 0) {
       refreshPostComposer();
     } else {
@@ -508,32 +466,30 @@
     chooseImageFiles(addMoreComposerPhotos);
   }
 
-  function publishComposedPosts() {
+  async function publishComposedPosts(button) {
     const composer = profileState.composer;
-    closeModal();
-    let sharedAlbum = null;
-    if (composer.share) sharedAlbum = findAlbum(composer.share);
-    const newPosts = [];
-    for (let index = 0; index < composer.items.length; index++) {
-      const imageItem = composer.items[index];
-      newPosts.push({
-        id: 'u' + Date.now() + index, src: imageItem.src, ar: imageItem.ar,
-        cap: imageItem.cap || 'New post', loc: profileState.me.city,
-        date: 'Today', likes: 0, people: imageItem.people || [], fresh: true
-      });
+    button.disabled = true;
+    try {
+      while (composer.items.length) {
+        const item = composer.items[0];
+        const data = new FormData();
+        data.append('file', item.file);
+        data.append('caption', item.cap);
+        data.append('location', profileState.me.city || '');
+        await gatherUpload('/api/me/posts', data);
+        composer.items.shift();
+        URL.revokeObjectURL(item.src);
+      }
+      closeModal();
+      profileState.selectedTab = 'posts';
+      await reloadProfile(true);
+      showToast('Posted to your profile');
+    } catch (error) {
+      if (profileState.composer === composer) refreshPostComposer();
+      throw error;
+    } finally {
+      button.disabled = false;
     }
-    profileState.posts.unshift(...newPosts);
-    if (sharedAlbum) {
-      for (const post of newPosts) sharePostToGallery(post, sharedAlbum);
-    }
-    profileState.selectedTab = 'posts';
-    refreshProfile();
-    // The CSS entrance effect should apply only to newly published posts.
-    setTimeout(function clearNewPostAnimation() {
-      for (const post of newPosts) delete post.fresh;
-    }, 1500);
-    if (sharedAlbum) showToast('Posted · also in “' + sharedAlbum.name + '”');
-    else showToast('Posted to your profile');
   }
 
   actionHandlers.cmpmore = chooseMoreComposerPhotos;
@@ -589,8 +545,8 @@
     element.querySelector('.lbst').innerHTML = `<figure class="lbf ${animationClass}" style="--ar:${photoAspectRatio(photoRecord)};--r:${[-1.5, 1.2, -0.8][index % 3]}deg">
 <div class="lbimg">${renderPostImage(photoRecord, {
       w: 1400
-    })}</div><input class="lbcap" data-in="lbcap" value="${escapeHtml(photoRecord.cap || '')}" placeholder="Add a caption…" maxlength="60" aria-label="Caption"></figure>
-  <div class="lbmeta">${photoRecord.loc ? `<span class="chip sm lil">${icon('pin')}${escapeHtml(photoRecord.loc)}</span>` : ''}${photoRecord.date ? `<span class="chip sm">${icon('cal')}${escapeHtml(photoRecord.date)}</span>` : ''}${(photoRecord.people || []).map(count => `<span class="chip sm but">${escapeHtml(count)}</span>`).join('')}<button class="lbheart ${photoRecord.liked ? 'on' : ''}" data-act="lbheart" aria-label="Like">${icon('heart')}</button>${renderLightboxActions()}<span class="chip sm ink">${index + 1} / ${items.length}</span></div>`;
+    })}</div><input class="lbcap" data-post-caption ${lightboxState.isProfilePost?'':'readonly'} value="${escapeHtml(photoRecord.cap || '')}" placeholder="Add a caption…" maxlength="60" aria-label="Caption"></figure>
+  <div class="lbmeta">${photoRecord.loc ? `<span class="chip sm lil">${icon('pin')}${escapeHtml(photoRecord.loc)}</span>` : ''}${photoRecord.date ? `<span class="chip sm">${icon('cal')}${escapeHtml(photoRecord.date)}</span>` : ''}${(photoRecord.people || []).map(count => `<span class="chip sm but">${escapeHtml(count)}</span>`).join('')}<button class="lbheart ${photoRecord.liked ? 'on' : ''}" data-act="lbheart" aria-label="Like" ${lightboxState.isProfilePost?'':'disabled'}>${icon('heart')}</button>${renderLightboxActions()}<span class="chip sm ink">${index + 1} / ${items.length}</span></div>`;
     element.querySelectorAll('.lbth button').forEach((b, key) => {
       b.classList.toggle('on', key === index);
       if (key === index) b.scrollIntoView({
@@ -615,11 +571,6 @@
     if (!silent && wasProfilePost) refreshProfile();
   }
 
-  function updateLightboxCaption(input) {
-    const currentPhoto = lightboxState.items[lightboxState.selectedIndex];
-    currentPhoto.cap = input.value;
-  }
-
   function moveLightboxPhoto(direction) {
     if (!lightboxState) return;
     let nextIndex = lightboxState.selectedIndex + direction;
@@ -640,7 +591,18 @@
     renderLightboxPhoto(direction);
   }
 
-  inputHandlers.lbcap = updateLightboxCaption;
+  document.addEventListener('change', async event => {
+    const input = event.target.closest('[data-post-caption]');
+    if (!input || !lightboxState?.isProfilePost) return;
+    const post = lightboxState.items[lightboxState.selectedIndex];
+    try {
+      await gatherPut('/api/me/posts/' + post.id, {caption:input.value});
+      post.cap = input.value;
+    } catch(error) {
+      input.value = post.cap || '';
+      showToast(error.message);
+    }
+  });
   actionHandlers.lbclose = closeLightboxFromButton;
   actionHandlers.lbnav = moveLightboxFromButton;
   actionHandlers.lbgo = selectLightboxThumbnail;
@@ -652,9 +614,15 @@
     moveLightboxPhoto(Number(button.dataset.d));
   }
 
-  actionHandlers.lbheart = button => {
+  actionHandlers.lbheart = async button => {
+    if (!lightboxState?.isProfilePost) return;
     const photoRecord = lightboxState.items[lightboxState.selectedIndex];
-    photoRecord.liked = !photoRecord.liked;
+    button.disabled = true;
+    try {
+      const result = await gatherPost('/api/me/posts/' + photoRecord.id + '/like',{liked:!photoRecord.liked});
+      photoRecord.liked = result.liked;
+      photoRecord.likes = result.count;
+    } finally { button.disabled = false; }
     button.classList.toggle('on', photoRecord.liked);
     if (photoRecord.liked) {
       const rootElement = button.getBoundingClientRect();
@@ -699,65 +667,15 @@
     event.preventDefault();
     createPostsFromFiles(files).catch(error => {
       console.error(error);
-      showToast('Those photos could not be loaded');
+      showToast(error.message || 'Those photos could not be loaded');
     });
   });
 
   /* ================= PROFILE ================= */
-  function initializeDefaultPosts() {
-    // Seed values are replaced by saved browser data later in initialization.
-    profileState.me.tags = ['Levantine food', 'Sunsets', 'History', 'Quiet terraces', 'Day trips', 'Board games', 'Up to 20 JD'];
-    profileState.me.avatar = null;
-    profileState.selectedTab = 'posts';
-    profileState.posts = [['lanterns', 'Golden hour hoarder', 'Rainbow Street', '3 Oct', 24],
-      ['sunset', 'Chasing the last light', 'Umm Qais', '28 Sep', 41],
-      ['mezze', 'Dips. So many dips.', 'Downtown', '11 Jul', 18],
-      ['hike2', 'Climb to the sunset rock', 'Wadi Rum', '18 Apr', 63],
-      ['friends1', 'The usual suspects', 'Amman', '2 May', 35],
-      ['picnic', 'Lunch in the shade', 'Ajloun', '23 Aug', 29],
-      ['castle', 'Every. Single. Tower.', 'Ajloun Castle', '23 Aug', 52]].map((entry, index) => ({
-      id: 'sp' + index,
-      k: entry[0],
-      cap: entry[1],
-      loc: entry[2],
-      date: entry[3],
-      likes: entry[4],
-      people: []
-    }));
-    }
   function taggedPhotos() {
-    const taggedPhotoList = [];
-    for (const album of albums) {
-      for (const photoRecord of album.photos) {
-        const taggedPeople = photoRecord.people || [];
-        const isTagged = taggedPeople.includes(currentUserName);
-        const isOwnPhoto = photoRecord.by === 'me';
-        if (!isTagged || isOwnPhoto) continue;
-        // Keep the original gallery record separate from its profile display information.
-        const taggedPhoto = { ...photoRecord, date: album.date, g: album };
-        taggedPhotoList.push(taggedPhoto);
-      }
-    }
-    return taggedPhotoList;
+    return profileState.tagged;
   }
 
-  function sharePostToGallery(photoRecord, album) {
-    if (album.photos.some(entry => entry.from === photoRecord.id)) return false;
-    album.photos.push({
-      id: 's' + photoRecord.id + Date.now(),
-      from: photoRecord.id,
-      src: photoRecord.src,
-      k: photoRecord.k,
-      ar: photoRecord.ar,
-      cap: photoRecord.cap,
-      loc: photoRecord.loc || album.location,
-      people: [currentUserName, ...(photoRecord.people || [])],
-      by: 'me',
-      lay: 't'
-    });
-    photoRecord.gather = album.id;
-    return true;
-  }
   /* ================= Profile tab markup ================= */
   function renderPostsTab() {
     let postCards = '';
@@ -771,10 +689,9 @@
     let sizeClass = '';
     let entranceClass = '';
     let galleryBadge = '';
-    let likeCount = post.likes;
+    const likeCount = post.likes;
     if (profileState.posts.length > 3 && index % 9 === 0) sizeClass = 'big';
     if (post.fresh) entranceClass = 'fresh';
-    if (post.liked) likeCount++;
     if (post.gather) {
       const sharedAlbum = findAlbum(post.gather);
       galleryBadge = '<span class="chip sm but gtag">' + icon('ticket') + escapeHtml(sharedAlbum.name) + '</span>';
@@ -783,39 +700,13 @@
 <div class="hand">${escapeHtml(post.cap)}</div><span>${icon('heart')}${likeCount}<i style="font-style:normal;opacity:.7;margin-left:6px">${escapeHtml(post.loc || '')}</i></span></figcaption></figure>`;
   }
 
-  function renderGathersTab() {
-    let gatherCards = '';
-    for (let index = 0; index < albums.length; index++) {
-      gatherCards += renderGatherCard(albums[index], index);
-    }
-    return '<div class="gcards">' + gatherCards + '</div>';
-  }
-
-  function renderGatherCard(album, index) {
-  const mine = profileState.posts.filter(photoRecord => photoRecord.gather === album.id).length,
-    taggedCount = album.photos.filter(photoRecord => (photoRecord.people || []).includes(currentUserName) && photoRecord.by !== 'me').length;
-  return `<div class="card gc1 rv z" style="--i:${index % 2}"><a class="hd" href="#/gallery/${album.id}" style="display:block">${photo(album.ph, {
-    cls: 'zoom',
-    w: 800
-  })}<span class="chip sm but" style="position:absolute;left:14px;top:14px;z-index:4">${icon('pin')}${escapeHtml(album.location)}</span></a>
-<div class="bd">
-<div class="row sp">
-<h3 style="font-size:1.6rem">${escapeHtml(album.name)}</h3><span class="sm mut">${album.date}</span></div>
-<p class="hand mt8" style="font-size:1.5rem;color:var(--cob-d)">“${escapeHtml(album.note)}”</p>
-  <div class="row sp mt16">${renderAvatarStack(albumMembers(album), 'sm')}<div class="memstrip" style="margin:0">${album.photos.slice(0, 4).map((photoRecord, key) => `<div class="m" style="--r:${[-6, 4, -3, 6][key]}deg">${renderPostImage(photoRecord, {
-    w: 160
-  })}</div>`).join('')}</div></div>
-  <div class="thread"><i></i><span>${mine} of your posts · ${taggedCount} tagged</span><b class="chip sm ink">${album.photos.length} in gallery</b></div>
-  <div class="row g8 mt16 w"><a class="btn s" href="#/gallery/${album.id}">${icon('camera')}Open gallery</a><button class="btn s w" data-act="pshare" data-a="${album.id}">${icon('upload')}Add my photos</button></div></div></div>`;
-  }
-
   function renderTaggedTab() {
     const taggedPhotoList = taggedPhotos();
     return `<p class="hand" style="font-size:2rem;color:var(--cob-d);margin-bottom:16px">photos your friends tagged you in</p>
 <div class="pgrid">${taggedPhotoList.map((photoRecord, index) => `<figure class="pt" data-act="ptag" data-i="${index}">${renderPostImage(photoRecord, {
       cls: 'zoom',
       w: 600
-    })}<span class="chip sm but gtag">${icon('ticket')}${escapeHtml(photoRecord.g.name)}</span>
+    })}<span class="chip sm but gtag">${icon('ticket')}${escapeHtml(photoRecord.g?.name || 'Shared gallery')}</span>
 <figcaption class="ov2">
 <div class="hand">${escapeHtml(photoRecord.cap)}</div></figcaption></figure>`).join('') || '<p class="mut">Nothing yet.</p>'}</div>`;
   }
@@ -824,15 +715,15 @@
 <div class="col" style="gap:24px">
 <div class="card">
 <div class="row sp">
-<h3>Saved places</h3><span class="sm mut">${profileState.savedPlaces.length} saved</span></div>
-<div class="grid g4 mt16" style="gap:12px">${profileState.savedPlaces.map(key => `<div style="border-radius:20px;overflow:hidden;aspect-ratio:1;position:relative">${photo(key, {
+<h3>Saved places</h3><div class="row g8"><span class="sm mut">${profileState.savedPlaces.length} saved</span><button class="btn s w" data-act="savedplaces">Manage</button></div></div>
+<div class="grid g4 mt16" style="gap:12px">${profileState.savedPlaces.map(place => `<div title="${escapeHtml(place.name+' · '+place.area)}" style="border-radius:20px;overflow:hidden;aspect-ratio:1;position:relative">${photo(place.k, {
       cls: 'zoom',
       w: 300,
       style: 'position:absolute;inset:0'
     })}</div>`).join('')}</div></div></div>
   <div class="card">
 <h3>Settings</h3>
-<div class="mt16">${[['Push notifications', 1], ['Email me when it’s my turn', 1], ['Show me in friends’ suggestions', 0]].map(([settingLabel, enabledByDefault]) => `<div class="setrow"><span>${settingLabel}</span><button class="sw ${enabledByDefault ? 'on' : ''}" data-act="tog" aria-label="${settingLabel}"></button></div>`).join('')}<div class="setrow"><span>Email</span><span class="mut">${escapeHtml(profileState.me.email)}</span></div>
+<div class="mt16">${[['Push notifications', 'pushEnabled'], ['Email me when it’s my turn', 'emailMyTurn'], ['Show me in friends’ suggestions', 'showInSuggestions']].map(([settingLabel, key]) => `<div class="setrow"><span>${settingLabel}</span><button class="sw ${profileState.settings[key] ? 'on' : ''}" data-act="tog" data-setting="${key}" aria-label="${settingLabel}"></button></div>`).join('')}<div class="setrow"><span>Email</span><span class="mut">${escapeHtml(profileState.me.email)}</span></div>
 <div class="setrow"><span>Password</span><a class="link sm" href="#/forgot">Change</a></div>
 <div class="setrow"><span>Log out</span><form method="post" action="/account/logout" style="margin:0"><input type="hidden" name="__RequestVerificationToken" value="${escapeHtml(document.querySelector('meta[name="gather-antiforgery"]')?.content || '')}"><button type="submit" class="btn s ghost">Log out</button></form></div></div></div></div>`;
   }
@@ -846,7 +737,7 @@
     const friendIds = [];
     for (const album of albums) {
       for (const memberId of album.members) {
-        if (!friendIds.includes(memberId)) friendIds.push(memberId);
+        if (memberId !== 'me' && !friendIds.includes(memberId)) friendIds.push(memberId);
       }
     }
     return friendIds.length;
@@ -857,7 +748,7 @@
       tab = profileState.selectedTab || 'posts',
       taggedCount = taggedPhotos(),
       friendCount = countFriendsAcrossAlbums();
-    const statistics = [[profileState.posts.length, 'posts'], [albums.length, 'Gathers'], [friendCount, 'friends'], [albums.length * 2 + 3, 'places']];
+    const statistics = [[profileState.posts.length, 'posts'], [albums.length, 'Gathers'], [friendCount, 'friends'], [profileState.savedPlaces.length, 'places']];
     const profileTabs = [['posts', 'grid', 'Posts', profileState.posts.length], ['tagged', 'tag', 'Tagged', taggedCount.length], ['settings', 'gear', 'Settings']];
     return `<div class="page" id="pprof">
 <div class="wrap">
@@ -871,7 +762,7 @@
 <div class="row sp w g16">
 <div>
 <h1 style="font-size:clamp(2.2rem,5vw,3.6rem)">${escapeHtml(me.name)}</h1>
-<p class="mut" style="margin-top:6px">@${escapeHtml(me.user)} · ${escapeHtml(me.city)}</p></div>
+<p class="mut" style="margin-top:6px">${[me.user && '@'+me.user,me.city].filter(Boolean).map(escapeHtml).join(' · ')}</p></div>
 <div class="row g8"><button class="btn w s" data-act="editprof">${icon('gear')}Edit profile</button><button class="btn s" data-act="pnew">${icon('plus')}New post</button></div></div>
    <div class="pnums">${statistics.map(count => `<div><b data-count="${count[0]}">0</b><span>${count[1]}</span></div>`).join('')}</div>
 <p style="max-width:52ch;font-size:1.05rem">${escapeHtml(me.bio)}</p>
@@ -899,7 +790,7 @@
   actionHandlers.phighlightpick = button => {
     profileState.highlightIds = profileState.highlightIds || albums.slice(0, 2).map(album => album.id);
     if (!profileState.highlightIds.includes(button.dataset.a)) profileState.highlightIds.push(button.dataset.a);
-    closeModal(); refreshProfile(); showToast('Highlight preview updated');
+    closeModal(); refreshProfile(); showToast('Highlight selected');
   };
   profileState.highlightIds = null;
   actionHandlers.ptab = selectProfileTab;
@@ -925,12 +816,13 @@
   actionHandlers.popen = openProfilePost;
   actionHandlers.ptag = openTaggedPhoto;
 
-  actionHandlers.lbdel = () => {
+  actionHandlers.lbdel = async () => {
     const {
       items,
       selectedIndex: index,
       isProfilePost
     } = lightboxState;
+    await gatherDelete('/api/me/posts/' + items[index].id);
     items.splice(index, 1);
     if (!items.length) {
       closeLightbox();
@@ -939,188 +831,102 @@
     openLightbox(items, Math.min(index, items.length - 1), isProfilePost);
     showToast('Post deleted', 'trash');
   };
-  /* ================= Sharing profile posts with albums ================= */
-  function renderGallerySharingDialog() {
-    const sharing = profileState.gallerySharing;
-    let title;
-    let dialogContents;
-    if (sharing.post) {
-      title = 'Share to a Gather';
-      dialogContents = renderAlbumChoices();
-    } else {
-      title = 'Add to ' + escapeHtml(findAlbum(sharing.albumId).name);
-      dialogContents = renderShareablePosts(sharing.selectedPostIds);
-    }
-    return `<div class="row sp">
-<h3 style="font-size:1.8rem">${title}</h3><button class="chip" data-act="close">${icon('x')}</button></div>
- ${dialogContents}`;
-  }
+  actionHandlers.pshare = actionHandlers.lbshare = () => showToast('Gallery sharing is not available yet.');
 
-  function renderAlbumChoices() {
-    let albumButtons = '';
-    for (const album of albums) {
-      albumButtons += `<button class="contact" data-act="pshto" data-a="${album.id}" style="text-align:left">
-<div style="width:54px;height:54px;border-radius:14px;overflow:hidden;position:relative;flex:none">${photo(album.ph, { w: 120, style: 'position:absolute;inset:0' })}</div>
-<div><b>${escapeHtml(album.name)}</b>
-<div class="xs mut">${album.date} · ${album.photos.length} photos</div></div></button>`;
-    }
-    return '<p class="sm mut mt8">Pick the gallery this photo should join.</p>\n<div class="col mt16" style="gap:10px">' + albumButtons + '</div>';
-  }
-
-  function renderShareablePosts(selectedPostIds) {
-    let postButtons = '';
-    for (const post of profileState.posts) {
-      let selectedClass = '';
-      if (selectedPostIds.includes(post.id)) selectedClass = 'on';
-      postButtons += `<button class="${selectedClass}" data-act="pshpick" data-id="${post.id}">${renderPostImage(post, { w: 200 })}</button>`;
-    }
-    let disabledAttribute = '';
-    let selectionCount = '';
-    if (selectedPostIds.length === 0) disabledAttribute = 'disabled';
-    else selectionCount = selectedPostIds.length;
-    return `<p class="sm mut mt8">Pick from your posts — they join the shared gallery with your name on them.</p>
-<div class="thumbs mt16" style="max-height:40vh;overflow:auto;padding:4px">${postButtons}</div><button class="btn blk l mt16" data-act="pshgo" ${disabledAttribute}>${icon('check')}Add ${selectionCount} to gallery</button>`;
-  }
-
-  function refreshGallerySharingDialog() {
-    const dialog = document.querySelector('.modal');
-    if (dialog) dialog.innerHTML = renderGallerySharingDialog();
-  }
-
-  function choosePostsForAlbum(button) {
-    profileState.gallerySharing = { albumId: button.dataset.a, selectedPostIds: [] };
-    openModal(renderGallerySharingDialog());
-  }
-
-  function togglePostSharingSelection(button) {
-    const selectedPostIds = profileState.gallerySharing.selectedPostIds;
-    const selectionIndex = selectedPostIds.indexOf(button.dataset.id);
-    if (selectionIndex >= 0) selectedPostIds.splice(selectionIndex, 1);
-    else selectedPostIds.push(button.dataset.id);
-    refreshGallerySharingDialog();
-  }
-
-  function shareSelectedPosts() {
-    const sharing = profileState.gallerySharing;
-    const album = findAlbum(sharing.albumId);
-    let addedPostCount = 0;
-    for (const postId of sharing.selectedPostIds) {
-      const post = profileState.posts.find(entry => entry.id === postId);
-      if (post && sharePostToGallery(post, album)) addedPostCount++;
-    }
-    closeModal();
-    if (addedPostCount > 0) showToast(addedPostCount + ' added to “' + album.name + '”');
-    else showToast('Already in that gallery');
-    refreshProfile();
-  }
-
-  function chooseAlbumForCurrentPost() {
-    const post = lightboxState.items[lightboxState.selectedIndex];
-    closeLightbox(true);
-    profileState.gallerySharing = { post };
-    openModal(renderGallerySharingDialog());
-  }
-
-  function shareCurrentPostToAlbum(button) {
-    const album = findAlbum(button.dataset.a);
-    const wasAdded = sharePostToGallery(profileState.gallerySharing.post, album);
-    closeModal();
-    if (wasAdded) showToast('Shared to “' + album.name + '”');
-    else showToast('Already in that gallery');
-    refreshProfile();
-  }
-
-  actionHandlers.pshare = choosePostsForAlbum;
-  actionHandlers.pshpick = togglePostSharingSelection;
-  actionHandlers.pshgo = shareSelectedPosts;
-  actionHandlers.lbshare = chooseAlbumForCurrentPost;
-  actionHandlers.pshto = shareCurrentPostToAlbum;
-
-  actionHandlers.editprof = () => openModal(`<div class="row sp">
+  actionHandlers.editprof = async () => {
+    const cities = await repository.json('/api/me/cities');
+    openModal(`<div class="row sp">
 <h3 style="font-size:2rem">Edit profile</h3><button class="chip" data-act="close">${icon('x')}</button></div>
- <div class="row g16 mt16">${renderAvatar(people.me, 'lg')}<button class="btn s w" data-act="pavatar">${icon('camera')}Change photo</button></div>
+ <div class="row g16 mt16">${renderAvatar(people.me, 'lg')}<button class="btn s w" data-act="pavatar">${icon('camera')}Change photo</button>${profileState.me.avatar?'<button class="btn s ghost" data-act="removeavatar">Remove photo</button>':''}</div>
  <label class="field mt16"><span>Name</span><input class="in" id="epn" value="${escapeHtml(profileState.me.name)}"></label>
 <div class="grid g2" style="gap:12px">
 <label class="field"><span>Username</span><input class="in" id="epu" value="${escapeHtml(profileState.me.user)}"></label>
-<label class="field"><span>City</span><input class="in" id="epc" value="${escapeHtml(profileState.me.city)}"></label></div>
+<label class="field"><span>City</span><select class="in" id="epc"><option value="">No city</option>${cities.map(city=>`<option value="${city.id}" ${city.id === profileState.me.cityId ? 'selected' : ''}>${escapeHtml(city.name)}</option>`).join('')}</select></label></div>
  <label class="field"><span>Bio</span><textarea class="in" id="epb" maxlength="160">${escapeHtml(profileState.me.bio)}</textarea></label>
 <label class="field"><span>Interests <small class="mut">(comma separated)</small></span><input class="in" id="epi" value="${escapeHtml(profileState.me.tags.join(', '))}"></label><button class="btn blk l" data-act="saveprof">${icon('check')}Save changes</button>`);
   /* ================= Profile editing ================= */
-  function updateProfileDetailsFromForm() {
-    const name = document.querySelector('#epn').value.trim();
-    const username = document.querySelector('#epu').value.trim();
-    const city = document.querySelector('#epc').value.trim();
-    if (name) profileState.me.name = name;
-    if (username) profileState.me.user = username;
-    if (city) profileState.me.city = city;
-    people.me.name = profileState.me.name;
-    profileState.me.bio = document.querySelector('#epb').value.trim();
+  };
 
-    const interestsText = document.querySelector('#epi').value.trim();
-    const interests = [];
-    for (const interestText of interestsText.split(',')) {
-      const interest = interestText.trim();
-      if (!interest) continue;
-      interests.push(interest);
-      if (interests.length === 10) break;
-    }
-    profileState.me.tags = interests;
+  function profileInput() {
+    const {me,settings} = profileState;
+    return {fullName:me.name, handle:me.user, bio:me.bio, cityId:me.cityId,
+      interests:me.tags, ...settings};
   }
 
-  function saveProfileChanges() {
-    updateProfileDetailsFromForm();
-    closeModal();
-    showToast('Profile updated');
-    refreshProfile();
-    currentUserName = profileState.me.name;
-    scheduleSave();
-    loadNavbar();
+  async function saveProfileChanges(button) {
+    const value = selector => document.querySelector(selector).value.trim();
+    button.disabled = true;
+    try {
+      await gatherPut('/api/me', {...profileInput(),
+        fullName:value('#epn'), handle:value('#epu') || null, cityId:Number(value('#epc')) || null,
+        bio:value('#epb'), interests:value('#epi').split(',').map(interest=>interest.trim()).filter(Boolean)});
+      closeModal();
+      await reloadProfile();
+      showToast('Profile updated');
+    } finally { button.disabled = false; }
   }
   actionHandlers.saveprof = saveProfileChanges;
 
-  function restoreSavedProfile(savedState) {
-    if (savedState) {
-      if (savedState.profile) profileState.me = savedState.profile;
-      if (savedState.posts) profileState.posts = savedState.posts;
-      if (savedState.settings) profileState.settings = savedState.settings;
-      if (savedState.subscription) profileState.subscription = savedState.subscription;
-    }
-    if (!profileState.settings) profileState.settings = {};
-    if (!profileState.subscription) profileState.subscription = {};
-    currentUserName = profileState.me.name;
-    people.me.name = currentUserName;
-  }
-
-  /* ================= Temporary preview state ================= */
-  function scheduleSave() { /* Preview only; refresh restores the examples. */ }
-
   async function updateAvatarFromFiles(files) {
-    // A temporary object URL would stop working after reload; keep a durable data URL.
-    profileState.me.avatar = await readImage(files[0]);
-    showToast('Profile picture updated');
+    const data = new FormData();
+    data.append('file', files[0]);
+    const result = await gatherUpload('/api/me/avatar', data);
+    profileState.me.avatar = result.avatar;
+    closeModal();
     refreshProfile();
     await loadNavbar();
+    showToast('Profile picture updated');
   }
 
-  function chooseAvatar() {
-    chooseImageFiles(updateAvatarFromFiles, false);
-  }
   actionHandlers.close = closeModal;
-  actionHandlers.pavatar = chooseAvatar;
-
-  actionHandlers.tog = button => {
-    button.classList.toggle('on');
-    button.setAttribute('aria-checked', button.classList.contains('on'));
-    profileState.settings[button.getAttribute('aria-label')] = button.classList.contains('on');
-    scheduleSave();
+  actionHandlers.pavatar = () => chooseImageFiles(updateAvatarFromFiles, false);
+  actionHandlers.removeavatar = async () => {
+    await gatherDelete('/api/me/avatar');
+    closeModal();
+    await reloadProfile();
   };
+
+  let savingSettings = false;
+  actionHandlers.tog = async button => {
+    if (savingSettings) return;
+    savingSettings = true;
+    try {
+      const key = button.dataset.setting;
+      await gatherPut('/api/me', {...profileInput(), [key]:!profileState.settings[key]});
+      await reloadProfile();
+    } finally { savingSettings = false; }
+  };
+
+  async function openSavedPlaces(query = '') {
+    const choices = await repository.json('/api/me/places?q=' + encodeURIComponent(query));
+    const saved = new Set(profileState.savedPlaces.map(place=>place.id));
+    openModal(`<div class="row sp"><h3>Saved places</h3><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div>
+      <div class="row g8 mt16"><input class="in" id="savedPlaceQuery" value="${escapeHtml(query)}" placeholder="Search places" aria-label="Search places"><button class="btn s" data-act="searchsaved">Search</button></div>
+      <div class="col mt16" style="gap:12px">${choices.map(place=>`<div class="row sp g8"><div><b>${escapeHtml(place.name)}</b><div class="xs mut">${escapeHtml(place.area)}</div></div><button class="btn s w" data-act="togsaveplace" data-id="${place.id}" aria-label="${saved.has(place.id)?'Remove':'Save'} ${escapeHtml(place.name)}">${saved.has(place.id)?'Remove':'Save'}</button></div>`).join('') || '<p class="mut">No live places found.</p>'}</div>`);
+  }
+
+  actionHandlers.savedplaces = () => openSavedPlaces();
+  actionHandlers.searchsaved = () => openSavedPlaces(document.querySelector('#savedPlaceQuery').value);
+  actionHandlers.togsaveplace = async button => {
+    button.disabled = true;
+    const id = Number(button.dataset.id);
+    const url = '/api/me/saved-places/' + id;
+    const query = document.querySelector('#savedPlaceQuery').value;
+    try {
+      if (profileState.savedPlaces.some(place=>place.id===id)) await gatherDelete(url);
+      else await gatherPost(url);
+      await reloadProfile();
+      await openSavedPlaces(query);
+    } finally { button.disabled = false; }
+  };
+
   function initializeRenderedElements() {
     document.querySelectorAll('a[href^="#/"]').forEach(link => link.href = destination(link.getAttribute('href')));
     content.querySelectorAll('.rv').forEach(node => node.classList.add('vis'));
     content.querySelectorAll('[data-count]').forEach(node => node.textContent = node.dataset.count);
     content.querySelectorAll('[data-w]').forEach(node => node.style.width = node.dataset.w + '%');
     content.querySelectorAll('.setrow .sw').forEach(button => {
-      const key = button.getAttribute('aria-label');
+      const key = button.dataset.setting;
       if (key in profileState.settings) button.classList.toggle('on', profileState.settings[key]);
       button.setAttribute('role', 'switch');
       button.setAttribute('aria-checked', button.classList.contains('on'));
@@ -1130,7 +936,6 @@
     content.innerHTML = renderProfileMarkup();
     content.classList.add('memoryContent');
     initializeRenderedElements();
-    scheduleSave();
   }
   /* ================= Page event listeners ================= */
   async function handleProfileClick(event) {
@@ -1140,11 +945,9 @@
     if (!handleAction) return;
     try {
       await handleAction(button, event);
-      scheduleSave();
-      initializeRenderedElements();
+        initializeRenderedElements();
     } catch (error) {
-      console.error(error);
-      showToast('That change could not be saved');
+      showToast(error.message || 'That change could not be saved');
     }
   }
 
@@ -1153,12 +956,6 @@
     if (!input) return;
     const handleInput = inputHandlers[input.dataset.in];
     if (handleInput) handleInput(input, event);
-    scheduleSave();
-  }
-
-  function saveAfterFileDrop() {
-    // File reading starts in the drop listener; a later save follows its changes.
-    setTimeout(scheduleSave, 120);
   }
 
   function handleModalKeyboard(event) {
@@ -1186,7 +983,6 @@
   // The handler objects are simple action-name lists, not a separate UI framework.
   document.addEventListener('click', handleProfileClick);
   document.addEventListener('input', handleProfileInput);
-  document.addEventListener('drop', saveAfterFileDrop);
   document.addEventListener('keydown', handleModalKeyboard);
 
   initializeProfile();
