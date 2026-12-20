@@ -14,6 +14,7 @@ public class MemoriesController(SiteSettingsService settings, AlbumService album
     public IActionResult Archive() => View();
 
     [HttpGet("/pages/gallery/gallery.html")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Gallery(string? archive, string? id, string? room, CancellationToken ct)
     {
         var selector = archive ?? id;

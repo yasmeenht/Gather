@@ -7,6 +7,12 @@
         month: '2-digit',
         day: '2-digit'
     }).format(new Date());
+    function suggestedEndDate(start) {
+        if (!start) return '';
+        const date = new Date(start + 'T00:00:00Z');
+        date.setUTCDate(date.getUTCDate() + 7);
+        return date.toISOString().slice(0, 10);
+    }
     const formatDate = value => {
         const date = new Date(value + 'T12:00:00');
         if (Number.isNaN(+date)) {
@@ -29,12 +35,17 @@
         city: 'Amman',
         area: 'Rainbow Street, Jabal Amman',
         startDate: today,
-        endDate: today,
+        endDate: suggestedEndDate(today),
+        customEndDate: false,
         planningStage:'Starting from scratch', occasion:'Birthday', support:'Full planning', totalBudget:300, groupSize:3, guide:false
     };
     const requestedType = new URLSearchParams(location.search).get('type');
     const typeFromCard = ['restaurant','activity','tourism','other'].includes(requestedType) ? { type: requestedType } : {};
     const pageState = { create: { ...defaults, ...saved, ...typeFromCard } };
+    const draft = pageState.create;
+    draft.customEndDate = saved?.customEndDate ?? Boolean(saved?.endDate && saved.endDate !== saved.startDate);
+    if (!draft.customEndDate && draft.type !== 'other') draft.endDate = suggestedEndDate(draft.startDate);
+
     const coverColors = ['#3347FF', '#FF6A4D', '#8CE7C0', '#FFE17A', '#C9C2FF', '#0E1630'];
     const coverChoices = coverColors;
     const coverColorNames = {
@@ -526,13 +537,21 @@
         const key = keys[event.target.id];
         if (!key) return;
         pageState.create[key] = event.target.type === 'checkbox' ? event.target.checked : ['totalBudget','groupSize'].includes(key) ? Number(event.target.value) : event.target.value;
+        if (key === 'endDate') pageState.create.customEndDate = Boolean(event.target.value);
+        if (key === 'startDate') {
+            const to = document.querySelector('#cto');
+            if (to) {
+                to.min = event.target.value;
+                if (!pageState.create.customEndDate || pageState.create.endDate < event.target.value) {
+                    pageState.create.endDate = suggestedEndDate(event.target.value);
+                    pageState.create.customEndDate = false;
+                    to.value = pageState.create.endDate;
+                }
+            }
+        }
         saveChanges();
         updateTicket?.();
         error('');
-        if (key === 'startDate') {
-            const to = document.querySelector('#cto');
-            if (to) to.min = event.target.value;
-        }
     });
     content.addEventListener('click', async event => {
         if (event.target.closest('[data-retry]')) return initializePage();

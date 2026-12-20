@@ -2,6 +2,10 @@
 (() => {
     'use strict';
     const pageMode = 'gallery';
+    // A browser can restore this page from history after sign-out in another tab.
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) location.reload();
+    });
     const params = new URLSearchParams(location.search);
     const requestedAlbum = params.get('archive') || params.get('id');
     const requestedRoom = params.get('room') || (requestedAlbum?.startsWith('a-') ? requestedAlbum.slice(2) : null);
