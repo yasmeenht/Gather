@@ -22,9 +22,9 @@ public class HomeController : Controller
     [HttpGet("/pages/home/home.html", Order = 2)]
     public IActionResult Index() => View();
 
-    /// <summary>The original homepage. To bring it back, return View("Classic") from Index.</summary>
+    /// <summary>The original homepage, kept for comparison in Development only.</summary>
     [HttpGet("/pages/home/classic.html")]
-    public IActionResult Classic() => View();
+    public IActionResult Classic() => _env.IsDevelopment() ? View() : NotFound();
 
     [HttpGet("/pages/how/how.html")]
     public IActionResult How() => View();
