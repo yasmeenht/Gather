@@ -228,3 +228,5 @@ textarea.in{resize:vertical;min-height:110px;line-height:1.5}
 .scrim[hidden]{display:none}
 .dashboardNavLinks a[aria-current=page]{background:var(--ink);color:white}
 @media(max-width:420px){.wide{width:calc(100% - 28px)}.dashboardNavActions{gap:3px;margin-left:0}.dashboardNavbarContainer{gap:0}.dashboardBrand{margin-right:4px}.dashboardNavbar .dashboardCreateButton{padding:9px 10px;font-size:12px}.dashboardNotifications{width:30px}.dashboardNavbar .dashboardProfile{width:30px;height:30px}.roomsGrid .btn.s{padding:9px 12px}}
+.roomTitleLink { text-decoration: none; }
+.roomTitleLink:hover, .roomTitleLink:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
