@@ -456,7 +456,6 @@ labels: [
        <button class="btn blk mt16 ${mine ? 'm' : 'k'}" data-act="castvote" data-r="${room2.id}" data-i="${index}" ${value.complete || result ? 'disabled' : ''}>${mine ? icon('check') + ' Your vote' : 'Vote for this'}</button></div></article>`;
         }).join('')}</div>
    ${sealedNote}
-   ${isRoomManager(room2) && !value.complete ? `<div class="row g16 w mt24 sample-progress"><span class="cap">Group preview</span><p class="sm mt8">Your vote stays yours. Add sample friends’ votes to reveal the result.</p><button class="chip line" data-act="simvotes">Add sample friends’ votes</button></div>` : ''}
   </div></div>`;
     }
 
@@ -472,30 +471,6 @@ labels: [
             'vote'
         );
         if (value.complete) confetti(40);
-        refreshPage();
-    }
-
-    function simulateRemainingVotes(button) {
-        const room2 = findRoom(button.dataset.r);
-        const al = room2.revote || [0, 1, 2];
-        room2.members.forEach((member, index) => {
-            if (!(member.id in room2.votes))
-                room2.votes[member.id] = al[index % 3 === 2 ? Math.min(1, al.length - 1) : 0];
-        });
-        if (getVotingStatus(room2).complete) confetti(40);
-        refreshPage();
-    }
-
-    function simulateVotingTie(button) {
-        const room2 = findRoom(button.dataset.r);
-        const al = room2.revote || [0, 1, 2];
-        const count = room2.members.length,
-            host = Math.floor(count / 2);
-        room2.votes = {};
-        room2.members.forEach((member, index) => {
-            room2.votes[member.id] =
-                index < host ? al[0] : index < 2 * host ? al[1] : al[2] !== undefined ? al[2] : al[0];
-        });
         refreshPage();
     }
 
@@ -542,7 +517,7 @@ labels: [
    ${window.GatherProviderUI.planServices(room2)}
     <div class="grid mt32" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:26px;align-items:start">
      <div class="col" style="gap:26px"><div class="card rv"><div class="row sp"><h3 style="font-size:1.9rem">Why the group landed here</h3><div class="score sm" style="rotate:8deg"><div><b>${item.match}</b><small>MATCH</small></div></div></div><ul class="why mt16" style="padding:0">${item.why.map((target) => `<li>${escapeHtml(target)}</li>`).join('')}</ul><div class="row g8 w mt16">${[item.cat, item.hours, ...item.tags].map((target) => `<span class="chip sm lil">${escapeHtml(target)}</span>`).join('')}</div></div>
-      <div class="card rv" style="padding:20px"><h3 style="font-size:1.9rem;padding:6px 8px 14px">Getting there</h3><div class="mapbox" style="height:300px;box-shadow:none">${mapSvg({ w: 700, h: 360, pins: [[420, 190, '#FF6A4D', 17, '★']], route: 'M20 320C140 280 220 300 300 230S380 200 420 190', labels: [['START', 30, 300]] })}</div><div class="row g8 w mt16" style="padding:0 8px"><button class="btn" data-act="soon" data-msg="Prototype — opens directions">${icon('map')}Open directions</button>${window.GatherProviderUI.reservationButton(item, room2)}</div><p class="xs mut mt16" style="padding:0 8px">Send your plan to the provider. They confirm availability before your reservation is agreed. No payment is taken.</p></div></div>
+      <div class="card rv" style="padding:20px"><h3 style="font-size:1.9rem;padding:6px 8px 14px">Getting there</h3><div class="mapbox" style="height:300px;box-shadow:none">${mapSvg({ w: 700, h: 360, pins: [[420, 190, '#FF6A4D', 17, '★']], route: 'M20 320C140 280 220 300 300 230S380 200 420 190', labels: [['START', 30, 300]] })}</div><div class="row g8 w mt16" style="padding:0 8px"><button class="btn" data-act="directions">${icon('map')}Open directions</button>${window.GatherProviderUI.reservationButton(item, room2)}</div><p class="xs mut mt16" style="padding:0 8px">Send your plan to the provider. They confirm availability before your reservation is agreed. No payment is taken.</p></div></div>
      <div class="col" style="gap:26px"><div class="card rv"><h3 style="font-size:1.9rem">Who’s coming</h3><div class="mt16 col" style="gap:2px">${roomMembers.map((member) => `<div class="mem">${renderAvatar(member)}<b style="flex:1">${escapeHtml(member.name)}</b><span class="chip sm mint">Going</span></div>`).join('')}</div></div>
       ${room2.meet && room2.meet.on ? meetCard(room2) : ''}
       <div class="card cob rv" style="rotate:1.2deg"><h3 style="font-size:1.8rem">After it happens</h3><p class="sm mt8" style="opacity:.85">Mark the plan complete and it moves to your archive, ready for everyone’s photos.</p><button class="btn y blk mt24" data-act="complete" data-r="${room2.id}">Mark as completed ${icon('check')}</button></div></div></div></div></div>`;
@@ -741,39 +716,6 @@ labels: [
         if (updated && getVotingStatus(updated).complete) confetti(40);
     }
 
-    function simulateRemainingVotes2() {
-        return change((room2) => {
-            requireRoomManager(room2);
-            if (room2.stage !== 'vote') throw Error('Start voting first');
-            const allowed = room2.revote || getRoomRecommendations(room2).map((_,index)=>index);
-            getJoinedMembers(room2).forEach((member, index) => {
-                if (!(member.id in room2.votes))
-                    room2.votes[member.id] =
-                        allowed[index % 3 === 2 ? Math.min(1, allowed.length - 1) : 0];
-            });
-        });
-    }
-
-    function simulateVotingTie2() {
-        return change((room2) => {
-            requireRoomManager(room2);
-            if (room2.stage !== 'vote') throw Error('Start voting first');
-            const allowed = room2.revote || getRoomRecommendations(room2).map((_,index)=>index),
-                members = getJoinedMembers(room2),
-                half = Math.floor(members.length / 2);
-            room2.votes = {};
-            members.forEach(
-                (member, index) =>
-                    (room2.votes[member.id] =
-                        index < half
-                            ? allowed[0]
-                            : index < 2 * half
-                              ? allowed[1]
-                              : (allowed[2] ?? allowed[0]))
-            );
-        });
-    }
-
     function restartTiedVote2() {
         return change((room2) => {
             requireRoomManager(room2);
@@ -797,29 +739,10 @@ labels: [
         else showToast('Only the manager can lock the plan');
     }
 
-    function handlePrototypeAction(button) {
-        if (pageMode === 'recs')
-            return change((room2) => {
-                requireRoomManager(room2);
-                if (
-                    ['vote', 'final', 'done'].includes(room2.stage) ||
-                    Object.keys(room2.votes || {}).length
-                )
-                    throw Error('Shortlist cannot change after voting starts');
-                const items = structuredClone(getRoomRecommendations(room2));
-                items.push(items.shift());
-                room2.recommendations = items;
-                room2.stage = 'recs';
-            });
+    function openDirections() {
         const selected = getRoomRecommendations(currentRoom)[currentRoom.winner ?? 0];
-        if (button.dataset.msg.includes('directions'))
-            window.open(
-                'https://www.google.com/maps/search/?api=1&query=' +
-                    encodeURIComponent(selected.name + ' ' + selected.area),
-                '_blank',
-                'noopener,noreferrer'
-            );
-        else showToast('Prototype — use the venue’s own website for reservations');
+        const query = encodeURIComponent(selected.name + ' ' + selected.area);
+        window.open('https://www.google.com/maps/search/?api=1&query=' + query, '_blank', 'noopener,noreferrer');
     }
 
     function joinOnlineMeeting() {
@@ -1071,10 +994,6 @@ labels: [
 
         actionHandlers.castvote = castMemberVote;
 
-        actionHandlers.simvotes = simulateRemainingVotes;
-
-        actionHandlers.simtie = simulateVotingTie;
-
         actionHandlers.revote = restartTiedVote;
 
         actionHandlers.resetvotes = resetRoomVotes;
@@ -1117,17 +1036,13 @@ labels: [
 
         actionHandlers.castvote = castMemberVote2;
 
-        actionHandlers.simvotes = simulateRemainingVotes2;
-
-        actionHandlers.simtie = simulateVotingTie2;
-
         actionHandlers.revote = restartTiedVote2;
 
         actionHandlers.resetvotes = resetRoomVotes2;
 
         actionHandlers.lockplan = lockFinalPlan2;
 
-        actionHandlers.soon = handlePrototypeAction;
+        actionHandlers.directions = openDirections;
 
         actionHandlers.joinmeet = joinOnlineMeeting;
 
@@ -1277,7 +1192,7 @@ labels: [
             if (!isRoomManager(currentRoom))
                 content
                     .querySelectorAll(
-                        '[data-act=simvotes],[data-act=simtie],[data-act=resetvotes],[data-act=revote],[data-act=lockplan]'
+                        '[data-act=resetvotes],[data-act=revote],[data-act=lockplan]'
                     )
                             .forEach((button) => (button.disabled = true));
         }
