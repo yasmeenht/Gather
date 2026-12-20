@@ -3,6 +3,22 @@
 @{
     var profile = User.Identity?.IsAuthenticated == true ? await Profiles.NavbarAsync(MasterpieceMVC.Services.Accounts.CurrentUserExtensions.UserId(User), Context.RequestAborted) : null;
     var antiforgery = Antiforgery.GetAndStoreTokens(Context);
+
+    // Which bottom tab is active on this page. null = no tab bar (public, partner, admin and account pages).
+    var controller = ViewContext.RouteData.Values["controller"] as string;
+    var action = ViewContext.RouteData.Values["action"] as string;
+    var inArea = ViewContext.RouteData.Values["area"] is not null;
+    string? appTab = controller switch
+    {
+        "Dashboard" => "home",
+        "Rooms" when action == "Create" => "new",
+        "Rooms" or "Preferences" or "Recommendations" or "Voting" or "FinalPlan" => "rooms",
+        "Memories" => "archive",
+        "Profile" or "Messages" => "me",
+        "Pricing" => "",
+        _ => null
+    };
+    if (User.Identity?.IsAuthenticated != true || inArea) appTab = null;
 }
 <!doctype html>
 <html lang="en">
@@ -24,9 +40,17 @@
         <script src="~/assets/page-motion.js" asp-append-version="true" defer></script>
     }
     @await RenderSectionAsync("Head", required: false)
+    @if (appTab is not null)
+    {
+        <link rel="stylesheet" href="~/assets/app-nav.css" asp-append-version="true">
+    }
 </head>
 @* The "!" lets a plain body tag hold page attributes from the view. *@
 <!body @Html.Raw(ViewData["BodyAttributes"])>
 @RenderBody()
+@if (appTab is not null)
+{
+    <partial name="_AppTabBar" model="appTab" />
+}
 </!body>
 </html>
