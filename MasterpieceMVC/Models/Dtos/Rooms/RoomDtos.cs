@@ -8,7 +8,7 @@ public record RoomsPayloadDto(
     IReadOnlyDictionary<string, PersonDto> People,
     JsonElement Types,
     JsonElement Stages,
-    IReadOnlyList<RoomDto> Rooms,
+    IReadOnlyList<RoomListItem> Rooms,
     JsonElement Photos,
     string CurrentUserId);
 
@@ -27,6 +27,32 @@ public record MeetDto(
     // The meeting dialog fills its date and time inputs from these (Amman time).
     [property: JsonPropertyName("dateISO"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DateIso = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Time24 = null);
+
+[JsonDerivedType(typeof(RoomDto))]
+[JsonDerivedType(typeof(PendingRoomDto))]
+public abstract record RoomListItem(string Id, string Name, string Type);
+
+public sealed record InvitationMemberDto(
+    string Id, string Name, int C, bool Host, bool Joined, string? Avatar);
+
+public sealed record PendingRoomDto(
+    string Id, string Name, string Type, DateOnly StartDate, DateOnly EndDate,
+    string Window, string Area, bool GuestInvite, IReadOnlyList<InvitationMemberDto> Members)
+    : RoomListItem(Id, Name, Type)
+{
+    public string MyStatus => "invited";
+    public int MemberCount => Members.Count(m => m.Joined);
+
+    // The Rooms and Dashboard validators need these keys. Neither reflects actual room progress.
+    public string Stage => "setup";
+    public IReadOnlyDictionary<string, string> Votes { get; } = new Dictionary<string, string>();
+}
+
+// A shared code alone never grants access to dates, location or identities.
+public sealed record JoinLinkDto(string Id, string Name, string Type)
+{
+    public IReadOnlyList<InvitationMemberDto> Members => [];
+}
 
 public record RoomDto(
     string Id,
@@ -62,7 +88,7 @@ public record RoomDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? MyRsvp = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] EventRsvpCountsDto? RsvpCounts = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTime? CompletedAt = null,
-    bool RecommendationsNeedRefresh = false);
+    bool RecommendationsNeedRefresh = false) : RoomListItem(Id, Name, Type);
 
 public record EventPlanDto(string Organizer, int PartnerId, DateOnly Date, decimal Total, IReadOnlyList<EventPlanLineDto> Lines);
 public record EventPlanLineDto(string Label, short Quantity, string? Note, decimal Total);

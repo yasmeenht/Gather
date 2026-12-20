@@ -28,8 +28,8 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService,
     /// 204 when the code matches no room (an old link is expected, not an error).
     /// </summary>
     [HttpGet("invitation")]
-    public async Task<ActionResult<InvitationPreviewDto>> Invitation([FromQuery] string? code, CancellationToken cancellationToken) =>
-        await rooms.GetInvitationPreviewAsync(code ?? "", cancellationToken) is { } preview
+    public async Task<ActionResult<JoinLinkDto>> Invitation([FromQuery] string? code, CancellationToken cancellationToken) =>
+        await rooms.GetInvitationPreviewAsync(code ?? "", User.UserId(), cancellationToken) is { } preview
             ? preview
             : NoContent();
 
@@ -41,8 +41,13 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService,
             : NotFoundProblem();
 
     [HttpPost("join")]
-    public async Task<IActionResult> Join(JoinRoomRequest request) =>
-        Answer(await roomService.JoinAsync(request.Code, User.UserId()));
+    public async Task<IActionResult> Join(JoinRoomRequest request, CancellationToken token)
+    {
+        var userId = User.UserId();
+        if (await rooms.GetInvitationPreviewAsync(request.Code, userId, token) is null)
+            return NotFoundProblem();
+        return Answer(await roomService.JoinAsync(request.Code, userId));
+    }
 
     [HttpPost("{id:int}/accept")]
     public async Task<IActionResult> Accept(int id) =>

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Dtos.Rooms;
+using MasterpieceMVC.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Services.Rooms;
@@ -19,9 +20,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
     public async Task<RoomsPayloadDto> GetForUserAsync(int userId, string myName, CancellationToken cancellationToken = default)
     {
         // One SQL statement: rooms + room_members + users + cities, only the columns below.
-        var rooms = await db.Rooms
-            .AsNoTracking()
-            .Where(r => r.RoomMembers.Any(m => m.UserId == userId && VisibleStatuses.Contains(m.Status)))
+        var rooms = await JoinedRooms(db.Rooms.AsNoTracking(), userId)
             .OrderByDescending(r => r.CreatedAt)
             .Select(r => new RoomRow(
                 r.Id, r.Name, r.GatherType,
@@ -84,7 +83,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                 row.OfferDate!.Value, row.OfferTotal!.Value, row.OfferItems.Where(item => item.Version == row.OfferVersion)
                     .OrderBy(item => item.Id).Select(item => new EventPlanLineDto(item.Label, item.Quantity, item.Note, item.LineTotal)).ToList()) })
             .ToDictionaryAsync(row => row.RoomId, row => row.Plan, cancellationToken);
-        var roomDtos = new List<RoomDto>(rooms.Count);
+        var roomDtos = new List<RoomListItem>(rooms.Count);
         foreach (var room in rooms)
         {
             var members = room.Members.Select(m =>
@@ -153,75 +152,116 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                 RecommendationsNeedRefresh: refreshRoomIds.Contains(room.Id)));
         }
 
+        // Only joined rooms contribute to People and to the private queries above.
+        var pending = await PendingInvitations(db.Rooms.AsNoTracking(), userId, myName)
+            .ToListAsync(cancellationToken);
+        roomDtos.AddRange(pending);
+
         var data = Design;
-        return new RoomsPayloadDto(people, data.Types, data.Stages, roomDtos, data.Photos, Me);
+        return new RoomsPayloadDto(JoinedPeople(roomDtos, people), data.Types, data.Stages, roomDtos, data.Photos, Me);
     }
 
-    // Exercise 5 (written by the project owner).
+    // Pending identities stay local to their invitation, even if a later caller adds them to people.
+    public static Dictionary<string, PersonDto> JoinedPeople(IEnumerable<RoomListItem> rooms,
+        IReadOnlyDictionary<string, PersonDto> people)
+    {
+        var ids = rooms.OfType<RoomDto>().SelectMany(r => r.Members).Select(m => m.Id).ToHashSet();
+        ids.Add(Me);
+        return people.Where(p => ids.Contains(p.Key)).ToDictionary();
+    }
+
+    public static IQueryable<Room> JoinedRooms(IQueryable<Room> rooms, int userId) =>
+        rooms.Where(r => r.RoomMembers.Any(m => m.UserId == userId && m.Status == "joined"));
+
+    private static IQueryable<Room> PendingRooms(IQueryable<Room> rooms, int userId) =>
+        rooms.Where(r => r.Moderation == "active" &&
+            (r.Stage == "setup" || r.Stage == "prefs" || r.Stage == "recs" ||
+                (r.GatherType == "other" && r.Stage == "final")) &&
+            r.RoomMembers.Any(m => m.UserId == userId && m.Status == "invited" &&
+                (m.Email == null || (m.User != null && m.User.EmailConfirmed &&
+                    m.User.Email != null && m.User.Email.ToLower() == m.Email.ToLower()))));
+
+    public static IQueryable<PendingRoomDto> PendingInvitations(IQueryable<Room> rooms, int userId, string myName) =>
+        PendingRooms(rooms, userId).OrderByDescending(r => r.CreatedAt)
+            .Select(r => new PendingRoomDto(
+                r.Id.ToString(), r.Name, r.GatherType, r.StartDate, r.EndDate,
+                r.StartDate == r.EndDate ? Day(r.StartDate) : Day(r.StartDate) + " – " + Day(r.EndDate),
+                r.Area ?? (r.City != null ? r.City.Name : ""),
+                r.GatherType == "other" && r.Stage == "final",
+                InvitationRoster(r.RoomMembers
+                    .Where(m => m.Status == "joined" && m.UserId != null && m.User != null)
+                    .OrderBy(m => m.Id)
+                    .Select(m => new InvitationProfile(m.UserId!.Value, m.User!.FullName,
+                        m.User.AvatarUrl, m.Role == "manager")).ToList(), userId, myName)));
+
+    private sealed record InvitationProfile(int UserId, string Name, string? Avatar, bool Host);
+
+    private static List<InvitationMemberDto> InvitationRoster(List<InvitationProfile> profiles, int userId, string myName)
+    {
+        var members = new List<InvitationMemberDto>();
+        foreach (var profile in profiles)
+        {
+            // Never forward an arbitrary URL from a legacy profile.
+            var avatar = profile.Avatar;
+            var prefix = $"/media/avatars/{profile.UserId}?v=";
+            if (avatar is null || !avatar.StartsWith(prefix, StringComparison.Ordinal) ||
+                !long.TryParse(avatar.AsSpan(prefix.Length), NumberStyles.None, En, out var version) || version <= 0)
+                avatar = null;
+
+            var index = members.Count;
+            members.Add(new InvitationMemberDto("p" + index, profile.Name, index % 6, profile.Host, true, avatar));
+        }
+        // The existing invitation UI identifies the viewer by this unjoined row.
+        members.Add(new InvitationMemberDto(Me, myName, userId % 6, false, false, null));
+        return members;
+    }
 
     public async Task<RoomAccessDto?> FindForMemberAsync(int roomId, int userId)
     {
-        return await db.Rooms
-            .AsNoTracking()
-            // This room AND I have a joined/invited row in it — one check, one query.
-            .Where(r => r.Id == roomId
-                     && r.RoomMembers.Any(m => m.UserId == userId
-                                            && VisibleStatuses.Contains(m.Status)))
-            .Select(r => new RoomAccessDto(
-                r.Id,
-                r.Name,
-                r.Stage,
-                // IsManager: is my row the manager row?
-                r.RoomMembers.Any(m => m.UserId == userId && m.Role == "manager"),
-                // MyStatus: the status of my row ("joined" or "invited")
-                r.RoomMembers.Where(m => m.UserId == userId)
-                             .Select(m => m.Status)
-                             .First(),
+        var room = db.Rooms.AsNoTracking().Where(r => r.Id == roomId);
+        var joined = await JoinedRooms(room, userId)
+            .Select(r => new RoomAccessDto(r.Id, r.Name, r.Stage,
+                r.RoomMembers.Any(m => m.UserId == userId && m.Role == "manager"), "joined",
                 r.RoomMembers.Any(m => m.UserId == userId && m.Role == "guest")))
+            .FirstOrDefaultAsync();
+        if (joined is not null) return joined;
+
+        return await PendingRooms(room, userId)
+            .Select(r => new RoomAccessDto(r.Id, r.Name, "setup", false, "invited",
+                r.GatherType == "other" && r.Stage == "final"))
             .FirstOrDefaultAsync();
     }
 
-    /// <summary>The join-link preview. Null when no room has this code.</summary>
-    public async Task<InvitationPreviewDto?> GetInvitationPreviewAsync(string code, CancellationToken cancellationToken = default)
+    // Existing invites can still be accepted in recs. A shared code alone cannot join then.
+    public static IQueryable<JoinLinkDto> LinkPreviews(IQueryable<Room> rooms, int userId, string? email)
     {
-        code = (code ?? "").Trim().ToUpperInvariant();
-        if (code.Length == 0) return null;
-
-        var room = await db.Rooms
-            .AsNoTracking()
-            .Where(r => r.JoinCode == code)
+        var links = rooms.Where(r => r.Moderation == "active")
             .Select(r => new
             {
-                r.Id, r.Name, r.GatherType, r.StartDate, r.EndDate, r.Area, r.Moderation, r.Stage,
-                City = r.City != null ? r.City.Name : null,
-                Manager = r.RoomMembers.Where(m => m.Role == "manager").Select(m => m.User!.FullName).FirstOrDefault(),
-                Members = r.RoomMembers
-                    .Where(m => m.Status == "joined" && m.UserId != null)
-                    .OrderBy(m => m.Id)
-                    .Select(m => new { UserId = m.UserId!.Value, m.User!.FullName, Host = m.Role == "manager" })
-                    .ToList()
-            })
-            .FirstOrDefaultAsync(cancellationToken);
-        if (room is null) return null;
+                r.Id, r.Name, r.GatherType, r.Stage,
+                Status = r.RoomMembers.Where(m => m.UserId == userId ||
+                        (email != null && m.UserId == null && m.Email == email))
+                    .OrderByDescending(m => m.UserId == userId)
+                    .Select(m => m.Status == "invited" && m.Email != null &&
+                        (email == null || m.Email.ToLower() != email) ? "invalid" : m.Status)
+                    .FirstOrDefault()
+            });
 
-        // First names only; the colour comes from the id, but the id itself never leaves the server.
-        var members = room.Members
-            .Select(m => new PreviewMemberDto(FirstName(m.FullName), m.UserId % 6, m.Host))
-            .ToList();
+        return links.Where(r => (r.Status == null || r.Status == "invited" || r.Status == "joined") &&
+                (r.Stage == "setup" || r.Stage == "prefs" || (r.Stage == "recs" && r.Status == "invited") ||
+                    (r.GatherType == "other" && r.Stage == "final")))
+            .Select(r => new JoinLinkDto(r.Id.ToString(), r.Name, r.GatherType));
+    }
 
-        return new InvitationPreviewDto(
-            Id: room.Id.ToString(En),
-            Name: room.Name,
-            Type: room.GatherType,
-            StartDate: room.StartDate,
-            EndDate: room.EndDate,
-            Window: room.StartDate == room.EndDate ? Day(room.StartDate) : $"{Day(room.StartDate)} – {Day(room.EndDate)}",
-            Area: room.Area ?? room.City ?? "",
-            ManagerName: room.Manager ?? "",
-            MemberCount: members.Count,
-            Members: members,
-            AdminStatus: room.Moderation == "suspended" ? "Suspended" : null,
-            GuestInvite: room.GatherType == "other" && room.Stage == "final");
+    public async Task<JoinLinkDto?> GetInvitationPreviewAsync(string code, int userId, CancellationToken token)
+    {
+        code = code.Trim().ToUpperInvariant();
+        if (code.Length == 0) return null;
+
+        var email = await db.Users.Where(u => u.Id == userId && u.EmailConfirmed)
+            .Select(u => u.Email).SingleOrDefaultAsync(token);
+        var matches = db.Rooms.AsNoTracking().Where(r => r.JoinCode == code);
+        return await LinkPreviews(matches, userId, email?.Trim().ToLowerInvariant()).SingleOrDefaultAsync(token);
     }
 
     /// <summary>
@@ -230,7 +270,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
     /// </summary>
     public async Task<IReadOnlyList<PersonDto>?> GetContactsAsync(int roomId, int userId, CancellationToken cancellationToken = default)
     {
-        if (await FindForMemberAsync(roomId, userId) is null) return null;
+        if (!await JoinedRooms(db.Rooms, userId).AnyAsync(r => r.Id == roomId, cancellationToken)) return null;
 
         var contacts = await db.RoomMembers
             .AsNoTracking()
@@ -246,9 +286,6 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
 
         return contacts.Select(c => new PersonDto("u" + c.Id.ToString(En), c.FullName, c.Id % 6)).ToList();
     }
-
-    private static string FirstName(string? fullName) =>
-        (fullName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
 
     private static DateTime ToAmman(DateTime utc) =>
         TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Amman);
