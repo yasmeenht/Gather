@@ -54,7 +54,6 @@ builder.Services.AddScoped<MasterpieceMVC.Services.Admin.AdminPlaceService>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Admin.ReportService>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Admin.AdminDashboardService>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Admin.SiteSettingsService>();
-builder.Services.AddMemoryCache();
 builder.Services.AddScoped<RoomQueryService>();
 builder.Services.AddScoped<RoomService>();
 builder.Services.AddScoped<PreferenceService>();
