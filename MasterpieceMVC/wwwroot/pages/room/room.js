@@ -201,68 +201,6 @@
    ${local ? '' : `<img src="${unsplashUrl(id, width)}" alt="${escapeHtml(options.alt || '')}" loading="lazy" onload="this.classList.add('ok')" onerror="this.remove()">`}${options.inner || ''}</div>`;
     }
 
-    function getRoomStatus(room2) {
-        if (room2.type === 'other' && !['final', 'done'].includes(room2.stage))
-            return { text: 'Share your event and compare offers', cta: 'Event offers', to: 'recs/' + room2.id, cls: 'a' };
-        const joined = room2.members.filter((member) => member.joined).length,
-            total = room2.members.length,
-            submittedPreferenceCount = room2.members.filter((member) => member.prefs).length,
-            voteCount = Object.keys(room2.votes).length,
-            me = room2.members.find((member) => member.id === 'me');
-        if (room2.stage === 'setup')
-            return {
-                text: `${joined} of ${total} joined`,
-                cta: 'Invite members',
-                to: `invite/${room2.id}`,
-                cls: 'a'
-            };
-        if (room2.stage === 'prefs') {
-            if (me && !me.prefs)
-                return {
-                    text: `Waiting for your preferences · ${submittedPreferenceCount}/${total}`,
-                    cta: 'Add preferences',
-                    to: `prefs/${room2.id}/1`,
-                    cls: 'a'
-                };
-            return {
-                text: `${submittedPreferenceCount}/${total} submitted`,
-                cta: submittedPreferenceCount === total ? 'Find the top 3' : 'Open room',
-                to: submittedPreferenceCount === total ? `combine/${room2.id}` : `room/${room2.id}`,
-                cls: 'a'
-            };
-        }
-        if (room2.stage === 'recs')
-            return {
-                text: 'Recommendations ready',
-                cta: 'See top 3',
-                to: `recs/${room2.id}`,
-                cls: 'c'
-            };
-        if (room2.stage === 'vote') {
-            if (!('me' in room2.votes))
-                return {
-                    text: `Your vote is needed · ${voteCount}/${total} voted`,
-                    cta: 'Vote now',
-                    to: `vote/${room2.id}`,
-                    cls: 'b'
-                };
-            return {
-                text: `${voteCount}/${total} voted`,
-                cta: 'See voting',
-                to: `vote/${room2.id}`,
-                cls: 'b'
-            };
-        }
-        if (room2.stage === 'final')
-            return {
-                text: 'Final plan ready',
-                cta: 'View plan',
-                to: `final/${room2.id}`,
-                cls: 'c'
-            };
-        return { text: 'Completed', cta: 'View memories', to: 'archive', cls: 'c' };
-    }
-
     function constraintsFor(room2) {
         const preferences = Object.values(room2.preferences || {});
         const choices = key => [...new Set(preferences.flatMap(pref => pref.selections?.[key] || []))].join(', ');
@@ -367,19 +305,23 @@
         if (invitedRoom.members.some(member => member.id === 'me' && !member.joined)) return renderRoomInvitation(invitedRoom);
         const room2 = findRoom(id),
             target = getRoomType(room2),
-            value = getRoomStatus(room2),
+            value = window.GatherRoomActions.status(room2),
             si = stageIndex(room2.stage),
             roomMembers = getRoomMembers(room2),
             host = getRoomHost(room2);
         const submittedPreferenceCount = room2.members.filter((member) => member.prefs).length,
             count = room2.members.length,
-            percentage = Math.round((submittedPreferenceCount / count) * 100);
+            percentage = Math.round((submittedPreferenceCount / Math.max(1, roomMembers.filter(member => member.joined).length)) * 100);
         const me = room2.members.find((member) => member.id === 'me');
-        const nowRoute = `#/${value.to}`;
+        const nowRoute = window.GatherRoomActions.destination(value.to);
+        const showNextLink = value.to !== 'room/' + room2.id;
+        const canRemind = me?.host && ['setup', 'prefs', 'recs'].includes(room2.stage);
+        const joinedCount = roomMembers.filter(member => member.joined).length;
+        const pendingCount = count - joinedCount;
         return `<div class="page flush">
    <section class="rhead">${photo(target.ph, { w: 1600 })}<div class="wrap"><div class="row g16 w rv"><a class="chip" href="#/rooms" style="background:#ffffff26;color:#fff">${icon('back')}Rooms</a><span class="chip sm" style="background:${target.color};color:#fff">${icon(target.ic)}${target.short}</span><span class="chip sm" style="background:#ffffff26;color:#fff">${icon('pin')}${escapeHtml(room2.area)}</span></div>
      <h1 class="rv mt24" style="--i:1">${escapeHtml(room2.name)}</h1>${room2.note ? `<p class="hand rv mt16" style="--i:2;font-size:2rem;color:var(--but)">“${escapeHtml(room2.note)}”</p>` : ''}
-     <div class="row sp w g24 mt32 rv" style="--i:3"><div class="row g16">${renderAvatarStack(roomMembers, '', 7)}<div><b class="d" style="font-size:1.1rem;display:block">${count} members</b><span class="sm" style="opacity:.8">Hosted by ${host.id === 'me' ? 'you' : escapeHtml(host.name)} · ${escapeHtml(room2.window)}</span></div></div><a class="btn y l" href="${nowRoute}">${escapeHtml(value.cta)} ${icon('arrow')}</a></div></div></section>
+     <div class="row sp w g24 mt32 rv" style="--i:3"><div class="row g16">${renderAvatarStack(roomMembers, '', 7)}<div><b class="d" style="font-size:1.1rem;display:block">${count} members</b><span class="sm" style="opacity:.8">Hosted by ${host.id === 'me' ? 'you' : escapeHtml(host.name)} · ${escapeHtml(room2.window)}</span></div></div>${showNextLink ? `<a class="btn y l" href="${nowRoute}">${escapeHtml(value.cta)} ${icon('arrow')}</a>` : ''}</div></div></section>
 
    <div class="wrap" style="padding:50px 0 100px"><div class="split">
     <div class="col" style="gap:28px">
@@ -387,12 +329,12 @@
      ${room2.type === 'other' ? '' : `<div class="card rv"><div class="row sp"><h3 style="font-size:1.9rem">Where we are</h3><span class="chip but">${escapeHtml(gatherStages[si].label)}</span></div>
       <ol class="rail mt24" style="padding:0">${gatherStages.map((st, index) => `<li class="${index < si ? 'done' : index === si ? 'now' : ''}"><span class="mk">${index < si ? icon('check') : index + 1}</span><div><b>${st.label}</b><small>${st.sub}</small></div></li>`).join('')}</ol></div>`}
 
-     ${room2.type === 'other' ? '' : `<div class="card rv" style="padding:28px"><div class="row sp w"><div><h3 style="font-size:1.9rem">Who’s added their preferences</h3><p class="sm mut mt8">${submittedPreferenceCount} of ${count} submitted${submittedPreferenceCount < count ? ' · waiting on ' + (count - submittedPreferenceCount) : ' · everyone’s in'}</p></div><div class="ring" data-p="${percentage}" style="--p:0">${renderAvatar(people.me)}</div></div>
+     ${room2.type === 'other' ? '' : `<div class="card rv roomPreferenceCard"><div class="row sp w"><div><h3 style="font-size:1.9rem">Who’s added their preferences</h3><p class="sm mut mt8">${submittedPreferenceCount} of ${joinedCount} submitted${pendingCount ? ' · ' + pendingCount + ' awaiting invitation response' : ''}</p></div><div class="ring" data-p="${percentage}" style="--p:0">${renderAvatar(people.me)}</div></div>
       ${prog(percentage, 'cob mt16')}
-      <div class="grid g2 mt24" style="gap:6px 24px">${roomMembers.map((member) => `<div class="mem"><span class="av c${member.c} ${member.prefs ? '' : 'pend'}">${memberAvatarImage(member)}${member.prefs ? `<span class="atk">${icon('check')}</span>` : ''}</span><div style="flex:1"><b>${escapeHtml(member.name.split(' ')[0])}</b>${member.host ? ' <span class="chip sm but">host</span>' : ''}<div class="xs mut">${member.prefs ? 'Submitted' : 'Pending'}</div></div>${!member.prefs && member.id !== 'me' ? `<button class="chip sm line" data-act="nudge" data-n="${escapeHtml(member.name.split(' ')[0])}" title="Save a reminder to submit preferences">Remind</button>` : ''}${member.id === 'me' && !member.prefs ? `<a class="btn s y" href="#/prefs/${room2.id}/1">Add yours</a>` : ''}</div>`).join('')}</div>
+      <div class="roomPreferenceMembers">${roomMembers.map((member) => `<div class="mem"><span class="av c${member.c} ${member.prefs ? '' : 'pend'}">${memberAvatarImage(member)}${member.prefs ? `<span class="atk">${icon('check')}</span>` : ''}</span><div class="roomPreferenceName"><b>${escapeHtml(member.name.split(' ')[0])}</b>${member.host ? ' <span class="chip sm but">host</span>' : ''}<div class="xs mut">${member.prefs ? 'Submitted' : member.joined ? 'Preferences pending' : 'Invitation pending'}</div></div>${canRemind && !member.prefs && member.id.startsWith('u') && member.membershipId ? `<button class="chip sm line" data-act="nudge" data-member="${member.membershipId}" aria-label="Remind ${escapeHtml(member.name)}">Remind</button>` : ''}${member.id === 'me' && !member.prefs ? `<a class="btn s y" href="#/prefs/${room2.id}/1">Add yours</a>` : ''}</div>`).join('')}</div>
      </div>
 
-     <div class="constraint rv"><div class="row sp"><h3 style="font-size:1.6rem">What the group has so far</h3><span class="chip sm ink">${submittedPreferenceCount} of ${count} counted</span></div><p class="sm mut mt8">Gather combines these into hard limits and soft wishes.</p><div class="mt16">${constraintsFor(
+     <div class="constraint rv"><div class="row sp"><h3 style="font-size:1.6rem">What the group has so far</h3><span class="chip sm ink">${submittedPreferenceCount} of ${joinedCount} counted</span></div><p class="sm mut mt8">Gather combines these into hard limits and soft wishes.</p><div class="mt16">${constraintsFor(
  room2
 )
      .map(
@@ -406,7 +348,7 @@
      ${meetCard(room2)}
      ${!me?.guest ? window.GatherMessages.card(room2) : ''}
      ${window.GatherEventRsvp.card(room2)}
-     <div class="card cob rv" style="rotate:1.2deg"><span class="cap" style="opacity:.8">Next action</span><h3 style="font-size:2rem;margin:10px 0 8px">${escapeHtml(value.text)}</h3><a class="btn y blk mt16" href="${nowRoute}">${escapeHtml(value.cta)} ${icon('arrow')}</a></div>
+     <div class="card cob rv" style="rotate:1.2deg"><span class="cap" style="opacity:.8">Next action</span><h3 style="font-size:2rem;margin:10px 0 8px">${escapeHtml(value.text)}</h3>${showNextLink ? `<a class="btn y blk mt16" href="${nowRoute}">${escapeHtml(value.cta)} ${icon('arrow')}</a>` : ''}</div>
      <div class="card rv"><div class="row sp"><h3>Invitations</h3>${!me?.guest ? `<a class="link sm" href="#/invite/${room2.id}">${room2.eventPlan ? 'Invite guests' : 'Invite more'}</a>` : ''}</div><div class="mt16 col" style="gap:4px">${roomMembers
              .filter((member) => member.id !== 'me')
              .slice(0, 4)
@@ -497,9 +439,16 @@
         }
     }
 
-    // Reminders arrive on Day 3; nothing is saved yet.
-    function nudgeMember() {
-        showToast('Coming soon');
+    async function nudgeMember(button) {
+        button.disabled = true;
+        try {
+            await repository.post(currentRoom.id, 'members/' + encodeURIComponent(button.dataset.member) + '/remind');
+            button.textContent = 'Sent';
+            showToast('Reminder sent');
+        } catch (error) {
+            button.disabled = false;
+            showToast(error.message || 'Couldn’t send the reminder. Try again.');
+        }
     }
 
     function handlePrototypeAction() {
@@ -764,7 +713,9 @@
     content.addEventListener('click', (event) => {
         if (event.target.closest('[data-retry]')) return initializePage();
         const button = event.target.closest('[data-act]');
-        if (button) actions[button.dataset.act]?.(button);
+        if (button && !button.disabled) actions[button.dataset.act]?.(button);
     });
-    initializePage();
+    // A running development server may still have the previous view markup.
+    if (window.GatherRoomActions) initializePage();
+    else import('/assets/room-actions.js').then(initializePage);
 })();

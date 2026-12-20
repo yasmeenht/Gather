@@ -93,44 +93,9 @@
             }
             serverPreferences = await repository.preferences(currentRoom.id);
 
-            if (currentRoom.startDate) {
-                date = new Date(currentRoom.startDate + 'T12:00:00');
-            } else {
-                date = new Date(2026, 9, 1);
-            }
-            year = date.getFullYear();
-            month = date.getMonth();
-            today = new Date();
-
-            if (currentRoom.startDate) {
-                start = date.getDate();
-            } else {
-                start = 8;
-            }
-
-            if (currentRoom.endDate) {
-                ending = new Date(currentRoom.endDate + 'T12:00:00').getDate();
-            } else {
-                ending = 11;
-            }
-            calendar = {
-                year,
-                month,
-                firstDay: start,
-                days: new Date(year, month + 1, 0).getDate(),
-                blanks: (new Date(year, month, 1).getDay() + 6) % 7,
-                label: new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(
-                    date
-                ),
-                today:
-                    today.getFullYear() === year && today.getMonth() === month
-                        ? today.getDate()
-                        : -1,
-                windowDays: Array.from(
-                    { length: Math.max(1, ending - start + 1) },
-                    (unusedValue, index) => start + index
-                )
-            };
+            roomStart = currentRoom.startDate;
+            roomEnd = currentRoom.endDate;
+            setCalendarMonth(new Date(roomStart + 'T12:00:00'));
 
             configurePageHelpers();
             configureIconPaths();
@@ -141,7 +106,6 @@
             configure2Budget();
             configure3WhatDoYouWant();
             configure4Location();
-            configure5DetailsAi();
             configure6Review();
             configureBrowserPersistence();
             configurePageRendering();
@@ -177,7 +141,7 @@
         const mine = serverPreferences?.mine;
         if (!mine) return;
         const preference = getCurrentPreferences();
-        preference.av = Object.fromEntries(Object.entries(mine.av).map(([day, hours]) => [Number(day), [...hours]]));
+        preference.av = readAvailability(mine.av);
         preference.budget = Number(mine.budget);
         for (const group of (PCFG[currentRoom.type] || PCFG.other).groups) preference.sel[group.g] = [...(mine.sel[group.g] || [])];
         if (mine.area) preference.area = mine.area;
@@ -186,19 +150,17 @@
         preference.cons = [...(mine.cons || [])];
         preference.guide = mine.guide;
         preference.wish = mine.wish || '';
-        preference.wishFocus = mine.wishFocus;
     }
 
     // The page's values in PreferencesViewModel's shape: days of the room's month → dates, labels → option ids.
     function preferencesPayload(submit) {
         const preference = getCurrentPreferences();
-        const pad = (value) => String(value).padStart(2, '0');
         const trip = currentRoom.type === 'tourism';
         return {
             budget: Number(preference.budget),
             submit,
             slots: Object.entries(preference.av)
-                .map(([day, hours]) => ({ date: calendar.year + '-' + pad(calendar.month + 1) + '-' + pad(day), fromHour: hours[0], toHour: hours[1] }))
+                .map(([date, hours]) => ({ date, fromHour: hours[0], toHour: hours[1] }))
                 .sort((a, b) => a.date.localeCompare(b.date)),
             optionIds: (PCFG[currentRoom.type] || PCFG.other).groups
                 .flatMap((group) => (preference.sel[group.g] || []).map((label) => optionIds[group.g]?.[label]))
@@ -231,7 +193,7 @@
         try { saved = JSON.parse(sessionStorage.getItem(unsentKey())); } catch { saved = null; }
         if (!saved || typeof saved !== 'object') return;
         const preference = getCurrentPreferences();
-        if (saved.av) preference.av = Object.fromEntries(Object.entries(saved.av).map(([day, hours]) => [Number(day), [...hours]]));
+        if (saved.av) preference.av = readAvailability(saved.av);
         for (const key of ['budget', 'area', 'radius', 'text', 'guide', 'wish']) if (key in saved) preference[key] = saved[key];
         if (Array.isArray(saved.cons)) preference.cons = [...saved.cons];
         if (saved.sel && typeof saved.sel === 'object') Object.assign(preference.sel, saved.sel);
@@ -241,29 +203,62 @@
     async function saveServerDraft() {
         const payload = preferencesPayload(false);
         const key = JSON.stringify(payload);
-        if (key === lastSavedDraft) { clearUnsent(); return; }
+        if (key === lastSavedDraft) { clearUnsent(); return true; }
         try {
             await repository.save(currentRoom.id, payload);
             lastSavedDraft = key;
-            clearUnsent();
+            bufferUnsent();
+            return true;
         } catch (error) {
             showToast(error.message || 'Your draft could not be saved.');
+            return false;
         }
     }
 
     // Page-local values are assigned by startup sections in their original order.
-    let me, date, year, month;
-    let today, start, ending, queryElement;
+    let me, roomStart, roomEnd, queryElement;
+    let navigating = false;
+
+    function setCalendarMonth(date) {
+        const year = date.getFullYear();
+        const month = date.getMonth();
+        calendar = {
+            year,
+            month,
+            days: new Date(year, month + 1, 0).getDate(),
+            blanks: (new Date(year, month, 1).getDay() + 6) % 7,
+            label: new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(date)
+        };
+    }
+
+    function dateKey(day) {
+        const month = String(calendar.month + 1).padStart(2, '0');
+        return calendar.year + '-' + month + '-' + String(day).padStart(2, '0');
+    }
+
+    function inRoomDates(date) {
+        return date >= roomStart && date <= roomEnd;
+    }
+
+    function readAvailability(availability) {
+        // Older tab drafts and servers used day numbers in the room's starting month.
+        const startMonth = roomStart.slice(0, 7);
+        return Object.fromEntries(Object.entries(availability).map(([day, hours]) => [
+            /^\d{1,2}$/.test(day) ? startMonth + '-' + day.padStart(2, '0') : day,
+            [...hours]
+        ]));
+    }
+
     let queryElements, escapeHtml, initials, clamp;
     let getPageContent, iconPaths, icon, photoCatalog;
     let fallbackArtwork, unsplashUrl, person, renderAvatar;
     let renderAvatarStack, createMemberRecord, sticker, getRoomType;
-    let findRoom, pageViews, PF_STEPS, DOWN;
-    let dname, hfmt, hshort, minimumHour;
+    let findRoom, pageViews, PF_STEPS;
+    let dateLabel, hfmt, hshort, minimumHour;
     let maximumHour, PFBG, PCFG;
     // The budget slider runs from 5 to 60 JD (pfBudget); a new answer starts in the middle.
     const BUDGET_MIN = 5, BUDGET_MAX = 60, BUDGET_MIDDLE = Math.round((BUDGET_MIN + BUDGET_MAX) / 2);
-    let AREAS_AMMAN, AREAS_TRIP, EXAMPLE, CCLS;
+    let AREAS_AMMAN, AREAS_TRIP;
     let submitted, validAreas, next;
 
     function artSvg(kind) {
@@ -307,12 +302,8 @@
         renderPage();
     }
 
-    function navigateToPage(route) {
-        if (getCurrentPreferences().parsePending) {
-            clearTimeout(window._ait);
-            getCurrentPreferences().cons = parseText(getCurrentPreferences().text);
-            getCurrentPreferences().parsePending = false;
-        }
+    async function navigateToPage(route) {
+        if (navigating) return;
         const parts = route.split('/');
         if (parts[0] === 'room') {
             saveServerDraft().finally(() =>
@@ -320,8 +311,19 @@
             return;
         }
         if (parts[0] === 'prefs') {
-            step = Math.max(1, Math.min(6, +parts[2] || 1));
-            saveServerDraft();
+            const nextStep = Math.max(1, Math.min(6, +parts[2] || 1));
+            if (nextStep > step && !valid()) return;
+            const previousView = content.firstElementChild;
+            if (nextStep > step) {
+                navigating = true;
+                const controls = content.querySelectorAll('.pffoot button');
+                controls.forEach(button => { button.disabled = true; });
+                const saved = await saveServerDraft();
+                navigating = false;
+                controls.forEach(button => { button.disabled = false; });
+                if (!saved || content.firstElementChild !== previousView) return;
+            }
+            step = nextStep;
             const url = new URL(location.href);
             url.searchParams.set('room', currentRoom.id);
             url.searchParams.set('step', step);
@@ -389,7 +391,7 @@
             (value, index) =>
                 `${index ? `<span class="ln ${index < count ? 'done' : ''}"><i></i></span>` : ''}<span class="nd ${index + 1 < count ? 'done' : index + 1 === count ? 'now' : ''}"><b>${index + 1 < count ? icon('check') : index + 1}</b><span>${value}</span></span>`
         ).join('');
-        let inner = [pfAvail, pfBudget, pfWant, pfWhere, pfDetails, pfReview][count - 1](
+        let inner = [pfAvail, pfBudget, pfWant, pfWhere, pfWishes, pfReview][count - 1](
             room2,
             preference
         );
@@ -435,24 +437,27 @@
 
             /* ---------- 1 · availability ---------- */
     function pfAvail(room2, preference) {
-        const selected = Object.keys(preference.av)
-            .map(Number)
-            .sort((firstItem, secondItem) => firstItem - secondItem);
-        const blanks = calendar.blanks;
+        const selected = Object.keys(preference.av).sort();
         const days = [];
-        for (let index = 0; index < blanks; index++)
+        const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Amman' }).format(new Date());
+        for (let index = 0; index < calendar.blanks; index++)
             days.push('<button class="off" disabled></button>');
         for (let day = 1; day <= calendar.days; day++) {
-            const offset = day < calendar.firstDay,
-                on = selected.includes(day),
-                winningOption = calendar.windowDays.includes(day);
+            const key = dateKey(day);
+            const on = selected.includes(key);
+            const allowed = inRoomDates(key);
             days.push(
-                `<button aria-pressed="${on}" aria-label="${calendar.label} ${day}" class="${offset ? 'off' : ''} ${on ? 'on' : ''} ${winningOption && !on ? 'win' : ''} ${day === calendar.today ? 'today' : ''}" data-act="pday" data-d="${day}">${day}</button>`
+                `<button aria-pressed="${on}" aria-label="${calendar.label} ${day}" class="${!allowed ? 'off' : on ? 'on' : 'win'} " data-act="pday" data-d="${key}" ${allowed ? '' : 'disabled'}>${day}</button>`
             );
         }
+        const previousMonth = dateKey(1) > roomStart.slice(0, 7) + '-01';
+        const nextMonth = dateKey(calendar.days) < roomEnd;
+        const monthControls = previousMonth || nextMonth
+            ? `<div class="row g8"><button class="chip sm" data-act="pmonth" data-offset="-1" aria-label="Previous month" ${previousMonth ? '' : 'disabled'}>${icon('back')}</button><button class="chip sm" data-act="pmonth" data-offset="1" aria-label="Next month" ${nextMonth ? '' : 'disabled'}>${icon('arrow')}</button></div>`
+            : '';
         return `<div class="cap" style="opacity:.7">Step 1 of 6</div><h1 class="pfq" style="--i:0">When are you free?</h1><p class="pfsub" style="--i:1">Tap every day that could work, then set your hours. Gather looks for the overlap with everyone else.</p>
    <div class="grid mt32" style="grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start;--i:2">
-    <div class="cal"><div class="head"><div><b class="d" style="font-size:2rem">${calendar.label}</b><div class="sm mut">Lilac days are when the group is looking</div></div><span class="chip but">${selected.length} selected</span></div><div class="dow">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((item) => `<span>${item}</span>`).join('')}</div><div class="days mt8">${days.join('')}</div></div>
+    <div class="cal"><div class="head"><div><b class="d" style="font-size:2rem">${calendar.label}</b><div class="sm mut">Lilac days are when the group is looking</div></div><div class="row g8 w">${monthControls}<span class="chip but">${selected.length} selected</span></div></div><div class="dow">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((item) => `<span>${item}</span>`).join('')}</div><div class="days mt8">${days.join('')}</div></div>
     <div class="col" style="gap:14px">${selected.length ? `<label class="row g8 sm b" style="background:#ffffffcc;border-radius:99px;padding:10px 16px;width:max-content;color:var(--ink)"><button class="sw ${preference.apply ? 'on' : ''}" data-act="papply" aria-label="Apply to all"></button>Apply these hours to all selected days</label>` : ''}
      ${selected.map((day) => hoursCard(day, preference)).join('') || `<div class="hours center" style="padding:44px 20px;color:var(--ink)"><div style="font-size:42px">📅</div><h3 class="mt8">Pick a day to start</h3><p class="mut sm mt8">Choose one or more dates on the calendar, then drag the handles to set your hours.</p></div>`}</div></div>`;
     }
@@ -460,16 +465,16 @@
     function hoursCard(day, preference) {
         const [firstItem, secondItem] = preference.av[day];
         const labels = maximumHour - minimumHour;
-        return `<div class="hours" style="color:var(--ink)" data-hc="${day}"><div class="row sp"><div><b class="d" style="font-size:1.6rem">${{ Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday' }[dname(day)]} ${day}</b><div class="d" style="font-size:1.1rem;margin-top:4px" data-lab="${day}">${hfmt(firstItem)} → ${hfmt(secondItem)}</div></div><button class="chip sm" data-act="pday" data-d="${day}" aria-label="remove">${icon('x')}</button></div>
+        return `<div class="hours" style="color:var(--ink)" data-hc="${day}"><div class="row sp"><div><b class="d" style="font-size:1.6rem">${dateLabel(day, 'long')}</b><div class="d" style="font-size:1.1rem;margin-top:4px" data-lab="${day}">${hfmt(firstItem)} → ${hfmt(secondItem)}</div></div><button class="chip sm" data-act="pday" data-d="${day}" aria-label="remove">${icon('x')}</button></div>
    <div class="track" data-d="${day}"><div class="rail2"></div><div class="fill" style="left:${((firstItem - minimumHour) / labels) * 100}%;width:${((secondItem - firstItem) / labels) * 100}%"></div><div class="th" data-t="0" style="left:${((firstItem - minimumHour) / labels) * 100}%"></div><div class="th" data-t="1" style="left:${((secondItem - minimumHour) / labels) * 100}%"></div></div>
    <div class="ticks"><span>9 AM</span><span>1 PM</span><span>5 PM</span><span>9 PM</span><span>12 AM</span></div></div>`;
     }
 
     function toggleAvailableDay(button) {
-        const day = Number(button.dataset.d),
+        const day = button.dataset.d,
             preference = getCurrentPreferences();
         if (preference.av[day]) delete preference.av[day];
-        else {
+        else if (inRoomDates(day)) {
             const ref = Object.values(preference.av)[0];
             preference.av[day] = ref ? [...ref] : [18, 22];
         }
@@ -508,7 +513,7 @@
             const sliderHandle = event.target.closest('.th');
             if (!sliderHandle) return;
             const track = sliderHandle.closest('.track');
-            drag = { d: Number(track.dataset.d), t: Number(sliderHandle.dataset.t), tr: track };
+            drag = { d: track.dataset.d, t: Number(sliderHandle.dataset.t), tr: track };
             sliderHandle.setPointerCapture && sliderHandle.setPointerCapture(event.pointerId);
             event.preventDefault();
         };
@@ -611,144 +616,33 @@
     }
 
             // This is the existing local keyword parser; it does not call an AI service.
-    function parseText(target) {
-        const value = target.toLowerCase(),
-            options = [];
-        for (const [key, l] of [
-            ['fri', 'FRIDAY'],
-            ['sat', 'SATURDAY'],
-            ['sun', 'SUNDAY'],
-            ['thu', 'THURSDAY']
-        ])
-            if (new RegExp('\\b' + key).test(value)) {
-                const member = value.match(/(after|before)\s*(\d{1,2})/);
-                options.push(l + (member ? ` ${member[1].toUpperCase()} ${member[2]}` : ''));
-                break;
-            }
-        const secondItem =
-            value.match(/(?:max|under|up to|below|less than)\D{0,6}(\d{1,3})/) ||
-            value.match(/(\d{1,3})\s*(?:jd|dinar)/);
-        if (secondItem) options.push('MAX ' + secondItem[1] + ' JD');
-        if (/quiet|calm|peaceful/.test(value)) options.push('QUIET');
-        if (/outdoors?|outside|terrace|garden/.test(value)) options.push('OUTDOOR');
-        else if (/indoors?/.test(value)) options.push('INDOOR');
-        if (/not (too )?far|nearby|close|short drive|don'?t want to drive|near/.test(value))
-            options.push('NEARBY');
-        if (/vegan/.test(value)) options.push('VEGAN');
-        else if (/vegetarian/.test(value)) options.push('VEGETARIAN');
-        if (/cheap|affordable/.test(value)) options.push('BUDGET FRIENDLY');
-        if (/view|sunset/.test(value)) options.push('GOOD VIEWS');
-        if (/hike|hiking|walk/.test(value)) options.push('WALKING');
-        if (/group|big table|lots of us/.test(value)) options.push('GOOD FOR GROUPS');
-        if (/beginner/.test(value)) options.push('BEGINNER FRIENDLY');
-        if (/history|heritage/.test(value)) options.push('HISTORY');
-        if (/nature|forest/.test(value)) options.push('NATURE');
-        if (/full day/.test(value)) options.push('FULL DAY');
-        if (/easy walking/.test(value)) options.push('EASY WALKING');
-        if (/guide/.test(value)) options.push('LOCAL GUIDE');
-        const after = value.match(/after\s*(\d{1,2})/); if(after) options.push('AFTER '+after[1]);
-        return options;
-    }
-
-    function consHtml(preference, anim) {
-        return (
-            preference.cons
-                .map(
-                    (color, index) =>
-                        `<span class="cchip ${CCLS[index % 5]}" style="${anim ? '' : 'animation:none'};--i:${index}"><i>${icon('check')}</i>${escapeHtml(color)}<button data-act="rmcons" data-i="${index}" aria-label="remove">${icon('x')}</button></span>`
-                )
-                            .join('') ||
-            '<span class="sm" style="opacity:.85">Your constraints will pop up here as you type…</span>'
-        );
-    }
-
-    function paintCons(anim) {
-        const button = queryElement('#aichips');
-        if (button) button.innerHTML = consHtml(getCurrentPreferences(), anim);
-    }
-
-    function preferenceSentence(room, preference) {
-        const interests = room.type === 'activity' ? preference.sel.act : room.type === 'tourism' ? preference.sel.kind : preference.sel.cuisine;
-        const topic = (interests || []).join(', ').toLowerCase() || 'something everyone enjoys';
-        const timing = Object.entries(preference.av).map(([day,hours])=>`${dname(Number(day))} ${day}, ${hshort(hours[0])}–${hshort(hours[1])}`).join('; ');
-        if (room.type === 'activity') return `We’d like ${topic}, ${(preference.sel.inout || ['Either'])[0].toLowerCase()}, with ${(preference.sel.level || ['Moderate'])[0].toLowerCase()} effort. We are free ${timing}, up to ${preference.budget} JD each. Find a session that fits our whole group.`;
-        if (room.type === 'tourism') return `We’d like to explore ${preference.area}, especially ${topic}, for ${(preference.sel.len || ['Full day'])[0].toLowerCase()} with ${(preference.sel.walk || ['Easy'])[0].toLowerCase()} walking. We are free ${timing}, up to ${preference.budget} JD each.${preference.guide ? ' We would like a local guide.' : ''}`;
-        return `We’d like ${topic} near ${preference.area}. We are free ${timing}, up to ${preference.budget} JD each.`;
-    }
-
-    function applySentenceLimits(preference) {
-        const text = preference.text || '';
-        const budget = text.match(/(?:up to|max|under)\s*(\d+)\s*JD/i);
-        if (budget) preference.budget=Number(budget[1]);
-        if (/\bindoor(?:s)?\b/i.test(text)) preference.sel.inout=['Indoor'];
-        else if (/\boutdoor(?:s)?\b/i.test(text)) preference.sel.inout=['Outdoor'];
-        const after = text.match(/after\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);
-        if (after) {
-            let hour=Number(after[1]); if(after[3]?.toLowerCase()==='pm' || !after[3] && hour<9) hour=hour%12+12;
-            for(const hours of Object.values(preference.av)) if(hour<hours[1]) hours[0]=Math.max(hours[0],hour);
-        }
-    }
-
-    function pfDetails(room2, preference) {
-        if (!preference.text || preference.text === preference.generatedText) {
-            preference.text=preferenceSentence(room2,preference); preference.generatedText=preference.text;
-            preference.cons=parseText(preference.text);
-        }
-        return `<div class="cap" style="opacity:.8">Step 5 of 6 · optional</div><h1 class="pfq" style="color:#fff">Anything else?</h1><p class="pfsub">Say it the way you’d say it to a friend. Gather turns it into limits the group can compare.</p>
-   <div class="ai-wrap mt32"><div class="aibox" style="color:var(--ink)"><div class="row sp"><span class="chip sm lil">${icon('spark')}Gather AI</span><button class="chip sm line" data-act="aiexample">Try an example</button></div><textarea id="aitext" placeholder="${escapeHtml(EXAMPLE)}">${escapeHtml(preference.text)}</textarea><div class="row sp"><span class="xs mut">${icon('mic')} Voice input coming soon</span><span class="xs mut">Edit or remove anything on the right</span></div></div>
-    <div><div class="row g8" style="margin-bottom:16px">${icon('arrow')}<span class="hand" style="font-size:2rem;rotate:-3deg">what Gather understood</span></div><div class="row g16 w" id="aichips" style="align-items:flex-start;gap:14px">${consHtml(preference, false)}</div></div></div>`;
-    }
-
-    function handleAiexample() {
-        const preference = getCurrentPreferences();
-        preference.text = EXAMPLE;
-        queryElement('#aitext').value = EXAMPLE;
-        preference.cons = parseText(EXAMPLE);
-        paintCons(true);
-    }
-
-    function handleRmcons(button) {
-        const preference = getCurrentPreferences();
-        preference.cons.splice(Number(button.dataset.i), 1);
-        paintCons(false);
+    function pfWishes(room, preference) {
+        const wish = preference.wish || '';
+        return `<div class="cap">Step 5 of 6</div><h1 class="pfq">What matters most this time?</h1>
+   <p class="pfsub">Gather gives this more weight when it picks the top 3.</p>
+   <div class="aibox mt24" style="color:var(--ink)">
+     <label class="chip sm lil" for="wishtext">${icon('spark')}Your priority <span class="xs mut">· Optional</span></label>
+     <textarea id="wishtext" maxlength="300" aria-describedby="wishcount" placeholder="For example: I just want to be outdoors, food doesn't matter much.">${escapeHtml(wish)}</textarea>
+     <div class="row" style="justify-content:flex-end"><span class="xs mut" id="wishcount">${wish.length}/300</span></div>
+   </div>`;
     }
 
             /* ---------- 6 · review ---------- */
     function pfReview(room2, preference) {
-        const renderAvatar2 = Object.keys(preference.av)
-            .map(Number)
-            .sort((firstItem, secondItem) => firstItem - secondItem)
-            .map((day) => `${dname(day)} ${day} · ${hshort(preference.av[day][0])} – ${hshort(preference.av[day][1])}`);
-        const all = Object.entries(preference.sel)
-            .filter(([gallery]) => !['diet'].includes(gallery))
-            .flatMap(([, value]) => value);
+        const renderAvatar2 = Object.keys(preference.av).sort()
+            .map((day) => `${dateLabel(day)} · ${hshort(preference.av[day][0])} – ${hshort(preference.av[day][1])}`);
         const cfgg = (PCFG[room2.type] || PCFG.other).groups.map((gallery) => gallery.g);
         const mine = cfgg.filter((gallery) => gallery !== 'diet').flatMap((gallery) => preference.sel[gallery] || []);
-        const diet = (preference.sel.diet || []).filter(() => room2.type === 'restaurant');
-        const other = [
-            ...diet,
-            ...preference.cons
-            .filter((color) => !/^(FRIDAY|SATURDAY|SUNDAY|THURSDAY|MAX)/.test(color))
-            .map((color) => color[0] + color.slice(1).toLowerCase())
-        ];
         const row = (key, value, count, iconName) =>
             `<div class="sec2"><span class="cap">${key}</span><div class="v">${value}</div><button class="ed" data-act="pjump" data-n="${count}">Edit</button></div>`;
         return `<div class="cap" style="opacity:.7">Step 6 of 6</div><h1 class="pfq">Looks right?</h1><p class="pfsub">One last look before you send it to the room.</p>
-   <div class="aibox mt24" style="color:var(--ink)"><div class="row sp"><span class="chip sm lil">${icon('spark')}What matters most this time?</span><span class="xs mut">Optional</span></div><textarea id="wishtext" maxlength="300" placeholder="For example: I just want to be outdoors, food doesn't matter much.">${escapeHtml(preference.wish || '')}</textarea><div class="row sp"><span class="xs mut">Gather gives this more weight when it picks the top 3.</span><span class="xs mut" id="wishcount">${(preference.wish || '').length}/300</span></div>${preference.wishFocus && Object.keys(preference.wishFocus).length ? `<p class="xs mut mt8" id="wishfocus">We understood: ${escapeHtml(Object.entries(preference.wishFocus).map(([part, label]) => { const name = part === "interests" && currentRoom.type === "restaurant" ? "food" : part; return label === "dont_care" ? name + " does not matter" : name + (label === "high" ? " matters a lot" : " matters a bit more"); }).join(", "))}.</p>` : ""}</div>
    <div class="grid mt32" style="grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:30px;align-items:start"><div class="pcn" style="color:var(--ink)"><span class="stamp" style="position:absolute;right:26px;top:22px;color:var(--cob);font-size:1rem;rotate:6deg">your plan</span><div class="cap mut" style="margin-bottom:6px">Your plan preferences</div>
-     ${row('Available', renderAvatar2.join('<br>') || '—', 1)}${row('Budget', 'Up to ' + preference.budget + ' JD', 2)}${row('Interests', mine.join(' · ') || '—', 3)}${row('Area', escapeHtml(preference.area) + ' · within ' + preference.radius + (room2.type === 'tourism' ? ' min' : ' km'), 4)}${row('Other', other.join(' · ') || 'Nothing extra', 5)}</div>
+     ${row('Available', renderAvatar2.join('<br>') || '—', 1)}${row('Budget', 'Up to ' + preference.budget + ' JD', 2)}${row('Interests', mine.join(' · ') || '—', 3)}${row('Area', escapeHtml(preference.area) + ' · within ' + preference.radius + (room2.type === 'tourism' ? ' min' : ' km'), 4)}${row('Priority', escapeHtml(preference.wish?.trim() || 'No priority added'), 5)}</div>
     <div class="col" style="gap:16px"><div class="card ink" style="rotate:-2deg"><span class="cap" style="opacity:.7">What happens next</span><ol class="rail mt16" style="padding:0">${['Your answers join the room', 'Gather combines the group', 'Top 3 places appear', 'Everyone votes'].map((target, index) => `<li class="${index === 0 ? 'now' : ''}"><span class="mk">${index + 1}</span><b style="color:#fff;font-size:14px">${target}</b></li>`).join('')}</ol></div><div class="row g8 sm b" style="color:var(--ink)">${icon('lock')}You can edit until everyone has submitted.</div></div></div>`;
     }
 
     function initializePreferenceControls2(id, step) {
         if (+step === 1) bindTracks();
-        if (+step === 5) {
-            const preference2 = getCurrentPreferences();
-            if (preference2.text && preference2.parsePending) {
-                preference2.cons = parseText(preference2.text);
-                preference2.parsePending = false;
-            }
-        }
         const preference = getCurrentPreferences();
         preference.pfDir = 'f';
     }
@@ -764,25 +658,27 @@
                     hours[1] <= maximumHour &&
                     hours[1] > hours[0]
             );
-        if (!okay) {
+        const outside = Object.keys(preference.av).some(day => !inRoomDates(day));
+        if (!okay || outside) {
             const error = document.querySelector('#prefError');
             if (error)
-                error.textContent = 'Choose at least one day and a valid time range.';
+                error.textContent = outside
+                    ? 'Choose availability within the room’s dates. Go back to Availability to remove any other days.'
+                    : step === 1
+                        ? 'Choose at least one day and a valid time range.'
+                        : 'Go back to Availability and choose at least one day and a valid time range.';
             return false;
         }
         return true;
     }
 
     function goToNextPreferenceStep2(button) {
-        if (step === 1 && !valid()) return;
-        if(step === 5) applySentenceLimits(getCurrentPreferences());
         next(button);
     }
 
     async function submitMemberPreferences2(button) {
         if (!valid()) return;
         button.disabled = true;
-        applySentenceLimits(getCurrentPreferences());
         try {
             // Only my own answers go to the server; it saves them for the signed-in member.
             await repository.save(currentRoom.id, preferencesPayload(true));
@@ -791,7 +687,7 @@
             me.prefs = true;
             const progress = (await repository.preferences(currentRoom.id).catch(() => null))?.progress;
             confetti(90);
-            const all = Boolean(progress) && progress.submitted >= progress.joined;
+            const all = Boolean(progress) && progress.pendingInvites === 0 && progress.submitted >= progress.joined;
             const dialog = openModal(
                 `<div class="center"><div style="font-size:64px">✦</div><h2 style="font-size:2.8rem;margin:10px 0">You’re in.</h2><p class="mut">${all ? 'Everyone has submitted. Time to find your top 3.' : 'Your preferences are with the group. We’ll let you know when everyone’s done.'}</p><div class="row g16 mt24" style="justify-content:center"><a class="btn w" href="../room/room.html?room=${encodeURIComponent(currentRoom.id)}">Back to room</a>${all ? `<a class="btn" href="../combine/combine.html?room=${encodeURIComponent(currentRoom.id)}">Find the top 3 ${icon('arrow')}</a>` : ''}</div></div>`
             );
@@ -960,16 +856,13 @@
             'Budget',
             'Preferences',
             'Location',
-            'Details',
+            'Priority',
             'Review'
         ];
 
-        DOWN = ['Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Wed'];
-
-        dname = (day) =>
-            new Intl.DateTimeFormat('en-GB', { weekday: 'short' }).format(
-                new Date(calendar.year, calendar.month, day)
-            );
+        dateLabel = (day, weekday = 'short') =>
+            new Intl.DateTimeFormat('en-GB', { weekday, day: 'numeric', month: 'short' })
+                .format(new Date(day + 'T12:00:00'));
 
         hfmt = (host) => {
             host = Math.round(host);
@@ -993,7 +886,7 @@
             ['var(--but)', 'var(--ink)', '#FFE17A'],
             ['var(--mint)', 'var(--ink)', '#8CE7C0'],
             ['var(--cob)', '#fff', '#3347FF'],
-            ['var(--coral)', '#fff', '#FF6A4D'],
+            ['var(--coral)', 'var(--ink)', '#FF6A4D'],
             ['var(--but)', 'var(--ink)', '#FFE17A']
         ];
 
@@ -1159,6 +1052,11 @@
     function configure1Availability() {
 
         actionHandlers.pday = toggleAvailableDay;
+        actionHandlers.pmonth = (button) => {
+            setCalendarMonth(new Date(calendar.year, calendar.month + Number(button.dataset.offset), 1));
+            renderPage();
+            content.querySelector('.days button:not(:disabled)')?.focus();
+        };
 
         actionHandlers.papply = handlePapply;
     }
@@ -1191,18 +1089,6 @@
                 const l = queryElement('#rlab');
                 l && (l.textContent = preference.radius);
             }
-            if (event.target.id === 'aitext') {
-                const preference = getCurrentPreferences();
-                preference.text = event.target.value;
-                preference.parsePending = true;
-                clearTimeout(window._ait);
-                window._ait = setTimeout(() => {
-                    preference.cons = parseText(preference.text);
-                    preference.parsePending = false;
-                    paintCons(true);
-                    saveDraft();
-                }, 380);
-            }
         });
     }
 
@@ -1232,22 +1118,6 @@
 
         AREAS_TRIP = [['North Jordan',30,22],['Central Jordan',48,50],['South Jordan',60,82],['Anywhere in Jordan',45,48]];
         actionHandlers.parea = handleParea;
-    }
-
-    function configure5DetailsAi() {
-
-            /* ---------- 5 · details / AI ---------- */
-        EXAMPLE = currentRoom.type === 'other'
-            ? 'We need a private space for our group, up to 20 JD each, with comfortable seating and room to set up together.'
-            : currentRoom.type === 'tourism' ? 'A full day exploring history and nature, easy walking, up to 25 JD each.'
-            : currentRoom.type === 'activity' ? 'Something fun indoors after 6, up to 15 JD each, suitable for beginners.'
-            : 'I’m free Friday after 6, max 15 JD, somewhere quiet with outdoor seating, and I don’t want to drive too far.';
-
-        CCLS = ['', 'cob', 'coral', 'mint', 'but'];
-
-        actionHandlers.aiexample = handleAiexample;
-
-        actionHandlers.rmcons = handleRmcons;
     }
 
     function configure6Review() {
@@ -1282,11 +1152,6 @@
 
         if (!validAreas.some((area) => area[0] === getCurrentPreferences().area)) getCurrentPreferences().area = validAreas[0][0];
 
-        if (getCurrentPreferences().parsePending) {
-            getCurrentPreferences().cons = parseText(getCurrentPreferences().text);
-            getCurrentPreferences().parsePending = false;
-        }
-
         // What the server already has: moving between steps without changes saves nothing.
         if (serverPreferences?.mine) lastSavedDraft = JSON.stringify(preferencesPayload(false));
         // Then changes made in this tab that never reached the server.
@@ -1318,7 +1183,6 @@
             }
             cleanupCallbacks.forEach((clean) => clean());
             cleanupCallbacks = [];
-            clearTimeout(window._ait);
             window.GatherPlanContext.set(currentRoom);
             currentRoute.args = [currentRoom.id, String(step)];
             content.innerHTML = pageViews.prefs(currentRoom.id, String(step));
@@ -1362,9 +1226,7 @@
                     'aria-label',
                     (Number(handle.dataset.t) === 0 ? 'Start' : 'End') +
                         ' time for ' +
-                        calendar.label +
-                        ' ' +
-                        day
+                        dateLabel(day, 'long')
                 );
                 handle.setAttribute('aria-valuemin', minimumHour);
                 handle.setAttribute('aria-valuemax', maximumHour);
@@ -1383,9 +1245,8 @@
 
         document.addEventListener('input', (event) => {
             if (event.target.id === 'wishtext') {
-                preference.wishFocus = null;
-                document.querySelector('#wishfocus')?.remove();
-                getCurrentPreferences().wish = event.target.value;
+                const preference = getCurrentPreferences();
+                preference.wish = event.target.value;
                 const count = queryElement('#wishcount');
                 count && (count.textContent = event.target.value.length + '/300');
             }
@@ -1395,7 +1256,6 @@
             }
             if (content.contains(event.target)) {
                 saveDraft();
-                if (event.target.id === 'aitext') setTimeout(saveDraft, 450);
             }
         });
 

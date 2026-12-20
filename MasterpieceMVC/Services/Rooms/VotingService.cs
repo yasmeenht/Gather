@@ -161,6 +161,16 @@ public class VotingService(GatherDbContext db)
         if (me.Stage == "vote") return RoomResult.Conflict("Voting is already open.");
         if (!RoomStageGuard.CanMove(me.Stage, "vote")) return RoomResult.Invalid("Voting opens once the top 3 are ready.");
 
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var room = (await db.Rooms.FromSql($"SELECT * FROM rooms WITH (UPDLOCK, ROWLOCK) WHERE id = {roomId}")
+            .ToListAsync(cancellationToken)).SingleOrDefault();
+        if (room is null) return RoomResult.NotFound;
+        if (room.Moderation != "active") return RoomResult.Invalid(SuspendedMessage);
+        if (!RoomStageGuard.CanMove(room.Stage, "vote")) return RoomResult.Conflict(ChangedMessage);
+
+        if (await db.RoomMembers.AnyAsync(m => m.RoomId == roomId && m.Status == "invited", cancellationToken))
+            return RoomResult.Invalid("Wait for invited members to accept or decline before opening voting.");
+
         var joined = await JoinedAsync(roomId, cancellationToken);
         var submitted = await db.RoomMembers.CountAsync(m => m.RoomId == roomId && m.Status == "joined" &&
             m.Preference != null && m.Preference.SubmittedAt != null, cancellationToken);
@@ -170,15 +180,12 @@ public class VotingService(GatherDbContext db)
         var recommendationIds = await db.Recommendations
             .Where(r => r.RoomId == roomId).OrderBy(r => r.Rank).Select(r => r.Id)
             .ToListAsync(cancellationToken);
-        if (recommendationIds.Count == 0) return RoomResult.Invalid("Find the top 3 before opening the vote.");
+        if (recommendationIds.Count == 0 ||
+            await RecommendationService.NeedsRefreshAsync(db, roomId, cancellationToken))
+            return RoomResult.Invalid("Find the top 3 before opening the vote.");
 
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
-            // Tracked, so the room's row_version guards against a second open at the same time.
-            var room = await db.Rooms.FirstAsync(r => r.Id == roomId, cancellationToken);
-            if (!RoomStageGuard.CanMove(room.Stage, "vote")) return RoomResult.Conflict(ChangedMessage);
-
             var lastNo = await db.VoteRounds.Where(r => r.RoomId == roomId).MaxAsync(r => (int?)r.RoundNo, cancellationToken) ?? 0;
             db.VoteRounds.Add(NewRound(roomId, lastNo + 1, recommendationIds));
             room.Stage = "vote";

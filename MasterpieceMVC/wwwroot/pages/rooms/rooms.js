@@ -36,9 +36,9 @@
     async function showNotifications(){
         closeModal();lastFocus=document.activeElement;
         const scrim=document.createElement('div');scrim.className='scrim';
-        const dialog=document.createElement('div');dialog.className='modal';dialog.role='dialog';dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','notificationHeading');
+        const dialog=document.createElement('div');dialog.className='modal roomsNotifications';dialog.role='dialog';dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','notificationHeading');
         dialog.innerHTML='<div class="row sp"><h3 id="notificationHeading" style="font-size:2rem">Notifications</h3><button class="chip modalClose" data-close aria-label="Close notifications">×</button></div>';
-        const list=document.createElement('div');list.className='mt16 col';list.style.gap='10px';
+        const list=document.createElement('div');list.className='roomsNotificationList';
         list.textContent='Loading notifications…';
         dialog.append(list);scrim.append(dialog);document.body.append(scrim);document.body.style.overflow='hidden';dialog.querySelector('button').focus();
         scrim.addEventListener('click',event=>{if(event.target===scrim||event.target.closest('[data-close]'))closeModal()});
@@ -47,10 +47,10 @@
             list.replaceChildren();
             if (!notifications.length) list.textContent='All caught up.';
             for(const item of notifications){
-                const row=document.createElement('div');row.className='contact';row.style.background='var(--fog)';
+                const row=document.createElement('div');row.className='roomsNotification';
                 const avatar=document.createElement('span');avatar.className='av c'+item.actorColor;
                 avatar.textContent=(item.actorName||'Gather').trim().split(/\s+/).map(word=>word[0]).join('').slice(0,2);
-                const text=document.createElement('div');const title=document.createElement('b');title.textContent=item.title;
+                const text=document.createElement('div');text.className='roomsNotificationText';const title=document.createElement('b');title.textContent=item.title;
                 const detail=document.createElement('div');detail.className='xs mut';detail.textContent=item.detail;
                 text.append(title,detail);row.append(avatar,text);
                 if(item.href){
@@ -71,7 +71,17 @@
     document.addEventListener('keydown',event=>{
         const dialog=document.querySelector('.modal');if(!dialog)return;
         if(event.key==='Escape')closeModal();
-        if(event.key==='Tab'){event.preventDefault();dialog.querySelector('button').focus()}
+        if (event.key === 'Tab') {
+            const controls = [...dialog.querySelectorAll('button, a[href]')];
+            const first = controls[0], last = controls.at(-1);
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        }
     });
     async function loadNavbar(){
         try {
@@ -111,17 +121,12 @@
    ${local?'':`<img src="${unsplashUrl(id,width)}" alt="${escapeHtml(options.alt||'')}" loading="lazy" onload="this.classList.add('ok')" onerror="this.remove()">`}${options.inner||''}</div>`;
     }
 
-    function getRoomStatus(room){
-        const joined=room.members.filter(member=>member.joined).length,total=room.members.length, submittedPreferenceCount=room.members.filter(member=>member.prefs).length, voteCount=Object.keys(room.votes).length, me=room.members.find(member=>member.id==='me');
-        if(room.stage==='setup')return{text:`${joined} of ${total} joined`,cta:'Invite members',to:`invite/${room.id}`,cls:'a'};
-        if(room.stage==='prefs'){ if(me&&!me.prefs) return{text:`Waiting for your preferences · ${submittedPreferenceCount}/${total}`,cta:'Add preferences',to:`prefs/${room.id}/1`,cls:'a'}; return{text:`${submittedPreferenceCount}/${total} submitted`,cta:submittedPreferenceCount===total?'Find the top 3':'Open room',to:submittedPreferenceCount===total?`combine/${room.id}`:`room/${room.id}`,cls:'a'}; }
-        if(room.stage==='recs')return{text:'Recommendations ready',cta:'See top 3',to:`recs/${room.id}`,cls:'c'};
-        if(room.stage==='vote'){ if(!('me' in room.votes)) return{text:`Your vote is needed · ${voteCount}/${total} voted`,cta:'Vote now',to:`vote/${room.id}`,cls:'b'}; return{text:`${voteCount}/${total} voted`,cta:'See voting',to:`vote/${room.id}`,cls:'b'}; }
-        if(room.stage==='final')return{text:'Final plan ready',cta:'View plan',to:`final/${room.id}`,cls:'c'};
-        return{text:'Completed',cta:'View memories',to:'archive',cls:'c'};
-    }
+    const getRoomStatus = room => window.GatherRoomActions.status(room);
 
-    function roomsNeedingMe(){ return rooms.filter(room=>{const value=getRoomStatus(room);return ['Add preferences','Vote now','See top 3','Invite members'].includes(value.cta)}); }
+    function roomsNeedingMe() {
+        return rooms.filter(room => ['Add preferences', 'Vote now', 'View invitation', 'Find the top 3',
+            'See top 3', 'Invite members', 'Manage invitations', 'Event offers'].includes(getRoomStatus(room).cta));
+    }
 
     function roomsView(){
         const filterName=pageState.rfilter||'all';
@@ -131,11 +136,11 @@
    <div class="row sp w g24" style="align-items:flex-end"><div><div class="cap" style="color:var(--cob)">Your rooms</div><h1 class="mt16" style="font-size:clamp(3rem,7vw,6rem)">Rooms</h1></div><a class="btn l" href="../create/create.html">${icon('plus')}Create a Gather</a></div>
    <div class="filters mt32"${rooms.length?'':' style="display:none"'}>${[['all','All'],['need','Needs you'],['plan','Planning'],['final','Locked in']].map(([key,l])=>`<button class="chip ${filterName===key?'on':''}" data-act="rfilter" data-k="${key}" aria-pressed="${filterName===key}">${l}</button>`).join('')}</div>
    <div class="grid mt24 roomsGrid" style="grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:26px">${list.map((room,index)=>{ const value=getRoomStatus(room),target=getRoomType(room); return `
-    <a class="tilt rv" href="../room/room.html?id=${encodeURIComponent(room.id)}" style="--i:${index};--hr:${[-1.5,1.2][index%2]}deg;background:#fff;border-radius:32px;overflow:hidden;box-shadow:var(--sh);text-decoration:none;display:block">
+    <article class="tilt rv" style="--i:${index};--hr:${[-1.5,1.2][index%2]}deg;background:#fff;border-radius:32px;overflow:hidden;box-shadow:var(--sh);text-decoration:none;display:block">
      ${photo(target.ph,{cls:'zoom',w:700,style:'height:200px',inner:`<span class="chip sm ov" style="left:14px;top:14px;background:${target.color};color:#fff">${icon(target.ic)}${target.short}</span><span class="chip sm ov" style="right:14px;top:14px">${room.window.split(',')[0]}</span>`})}
-     <div style="padding:20px 22px 22px"><h3 style="font-size:1.7rem">${escapeHtml(room.name)}</h3><p class="sm mut mt8">${icon('pin')} ${escapeHtml(room.area)}</p>
+     <div style="padding:20px 22px 22px"><h3 style="font-size:1.7rem"><a href="${window.GatherRoomActions.destination('room/' + room.id)}">${escapeHtml(room.name)}</a></h3><p class="sm mut mt8">${icon('pin')} ${escapeHtml(room.area)}</p>
       <div class="row sp mt16"><span class="sm b roomStatus">${escapeHtml(value.text)}</span></div>${prog(percentage(room),'cob mt8')}
-      <div class="row sp mt16 roomFooter">${renderAvatarStack(getRoomMembers(room),'sm')}<span class="btn s ${value.cls==='a'?'y':value.cls==='b'?'':'m'}">${escapeHtml(value.cta)}</span></div></div></a>`}).join('')||(rooms.length
+      <div class="row sp mt16 roomFooter">${renderAvatarStack(getRoomMembers(room),'sm')}<a class="btn s ${value.cls==='a'?'y':value.cls==='b'?'':'m'}" href="${window.GatherRoomActions.destination(value.to)}">${escapeHtml(value.cta)}</a></div></div></article>`}).join('')||(rooms.length
       ?gatherEmptyState({compact:true,icon:'calendar',tone:'mint',title:'Nothing here right now',text:'No room matches this filter. Try “All”.'})
       :gatherEmptyState({note:'your first plan starts here',title:'No rooms yet',text:'A room is where your group answers a few questions and Gather finds the plan that fits everyone.',action:{label:'Start a Gather →',href:'/pages/create/create.html'}}))}</div>
   </div></div>`; }
@@ -272,5 +277,7 @@
         const filter=event.target.closest('[data-act="rfilter"]');if(!filter||!renderRooms)return;
         pageState.rfilter=filter.dataset.k;const url=new URL(location.href);if(pageState.rfilter==='all')url.searchParams.delete('filter');else url.searchParams.set('filter',pageState.rfilter);history.replaceState(null,'',url);renderRooms();content.querySelector('[data-k="'+pageState.rfilter+'"]').focus();
     });
-    initializePage();
+    // A running development server may still have the previous view markup.
+    if (window.GatherRoomActions) initializePage();
+    else import('/assets/room-actions.js').then(initializePage);
 })();

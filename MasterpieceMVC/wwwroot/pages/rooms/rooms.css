@@ -202,6 +202,28 @@ textarea.in{resize:vertical;min-height:110px;line-height:1.5}
 .roomFooter{gap:12px;flex-wrap:wrap}
 .skipLink{position:fixed;top:-100px;left:16px;z-index:400;background:white;padding:12px 20px;border-radius:16px}
 .skipLink:focus{top:12px}
+/* The mail action has its own column and stays aligned as titles wrap. */
+.roomsNotifications {
+    padding: clamp(16px, 4vw, 32px);
+    max-height: calc(100dvh - 40px);
+}
+.roomsNotificationList {
+    display: grid;
+    gap: 10px;
+    margin-top: 16px;
+}
+.roomsNotification {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: clamp(8px, 2vw, 14px);
+    padding: 12px;
+    background: var(--fog);
+    border-radius: 20px;
+}
+.roomsNotificationText { overflow-wrap: anywhere; }
+.roomsNotification .btn { justify-self: end; margin-inline-end: 2px; }
+.roomsNotifications .modalClose { min-width: 40px; min-height: 40px; }
 .modalClose{margin-left:auto}
 .scrim[hidden]{display:none}
 .dashboardNavLinks a[aria-current=page]{background:var(--ink);color:white}

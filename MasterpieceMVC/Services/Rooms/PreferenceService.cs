@@ -14,7 +14,7 @@ namespace MasterpieceMVC.Services.Rooms;
 /// </summary>
 public class PreferenceService(GatherDbContext db, WishReader wishReader)
 {
-    private static readonly string[] OpenStages = ["setup", "prefs"];
+    private static readonly string[] OpenStages = ["setup", "prefs", "recs"];
     private static readonly string[] Regions = ["north", "central", "south"];
     private static readonly string[] DistanceUnits = ["km", "minutes"];
 
@@ -50,9 +50,10 @@ public class PreferenceService(GatherDbContext db, WishReader wishReader)
         var submitted = await db.RoomMembers.CountAsync(
             m => m.RoomId == roomId && m.Status == "joined" && m.Preference != null && m.Preference.SubmittedAt != null, cancellationToken);
 
+        var pendingInvites = await db.RoomMembers.CountAsync(m => m.RoomId == roomId && m.Status == "invited", cancellationToken);
         var mine = saved is null ? null : new MyPreferencesDto(
-            // The page's calendar shows one month, keyed by the day of the month.
-            Av: saved.Slots.ToDictionary(s => s.AvailableOn.Day.ToString(), s => new[] { (int)s.FromHour, (int)s.ToHour }),
+            // Full dates keep selections in different months distinct.
+            Av: saved.Slots.ToDictionary(s => s.AvailableOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), s => new[] { (int)s.FromHour, (int)s.ToHour }),
             Budget: saved.Budget,
             Sel: saved.Choices.GroupBy(c => c.Question)
                 .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.Select(c => c.Label).ToList()),
@@ -68,7 +69,7 @@ public class PreferenceService(GatherDbContext db, WishReader wishReader)
             options.GroupBy(o => o.Question)
                 .ToDictionary(g => g.Key, g => (IReadOnlyList<PreferenceOptionDto>)g.Select(o => o.Option).ToList()),
             mine,
-            new PreferenceProgressDto(joined, submitted));
+            new PreferenceProgressDto(joined, submitted, pendingInvites));
     }
 
     /// <summary>
@@ -80,7 +81,9 @@ public class PreferenceService(GatherDbContext db, WishReader wishReader)
         var me = await JoinedMemberAsync(roomId, userId, cancellationToken);
         if (me is null || me.GatherType == "other") return RoomResult.NotFound;
         if (me.Moderation != "active") return RoomResult.Invalid(SuspendedMessage);
-        if (!OpenStages.Contains(me.Stage)) return RoomResult.Invalid(ClosedMessage);
+        if (!OpenStages.Contains(me.Stage) || (me.Stage == "recs" &&
+            await db.Preferences.AnyAsync(p => p.MemberId == me.MemberId && p.SubmittedAt != null, cancellationToken)))
+            return RoomResult.Invalid(ClosedMessage);
 
         if (model.ValidateRoomDates(me.StartDate, me.EndDate).FirstOrDefault() is { } dateError)
             return RoomResult.Invalid(dateError.ErrorMessage ?? "Those days are outside the room’s dates.");

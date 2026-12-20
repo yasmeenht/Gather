@@ -168,6 +168,13 @@
                     member.joined ? 'Joined' : 'Pending'
                 )
             );
+            if (isManager() && !member.joined && member.membershipId) {
+                const cancel = element('button', 'chip sm line', 'Cancel invite');
+                cancel.type = 'button';
+                cancel.dataset.cancelInvite = member.membershipId;
+                cancel.setAttribute('aria-label', 'Cancel invite for ' + person.name);
+                row.append(cancel);
+            }
             members.append(row);
         }
 
@@ -246,6 +253,20 @@
         if (exact.length === 1) return runInvitation(() => inviteUser(exact[0]));
         if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return runInvitation(() => addEmail(value));
         announce('Choose a matching contact below, or enter a valid email address.', true);
+    });
+
+    members.addEventListener('click', event => {
+        const button = event.target.closest('[data-cancel-invite]');
+        if (!button || button.disabled || busy || !isManager()) return;
+        button.disabled = true;
+        runInvitation(async () => {
+            await gatherPost('/api/rooms/' + encodeURIComponent(room.id) +
+                '/members/' + encodeURIComponent(button.dataset.cancelInvite) + '/revoke');
+            await reloadRoom();
+            announce('Invitation cancelled.');
+        }).finally(() => {
+            if (button.isConnected) button.disabled = false;
+        });
     });
 
     contacts.addEventListener('click', (event) => {

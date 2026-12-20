@@ -17,6 +17,7 @@ namespace MasterpieceMVC.Services.Matching;
 public class RecommendationService(
     GatherDbContext db, CandidateService candidates, RoomQueryService rooms, IOptionRanker ranker)
 {
+    public const string InvitationWaitingMessage = "Wait for pending invitations to be accepted or declined before finding matches.";
     public const string WaitingMessage = "Waiting for everyone's preferences.";
     public const string EventMessage = "Event offers come from partners. This opens on Day 7.";
     private const int Keep = 3;
@@ -43,6 +44,13 @@ public class RecommendationService(
     {
         var access = await rooms.FindForMemberAsync(roomId, userId);
         if (access is null || access.MyStatus != "joined" || access.IsGuest) return null;
+        if (access.Stage is ("setup" or "prefs" or "recs") && !access.IsGuest)
+        {
+            var waiting = await WaitingReasonAsync(roomId, cancellationToken);
+            if (waiting is not null) return new RecommendationsPayloadDto([], waiting, 0);
+            if (access.Stage == "recs" && await NeedsRefreshAsync(db, roomId, cancellationToken))
+                return new RecommendationsPayloadDto([], "Open the room to refresh the top 3 with the latest preferences.", 0);
+        }
         return await ReadAsync(roomId, null, null, cancellationToken);
     }
 
@@ -63,16 +71,17 @@ public class RecommendationService(
         // Event rooms: offers come from partners (Day 7). Nothing to save.
         if (room.GatherType == "other") return (new RecommendationsPayloadDto([], EventMessage, 0), null);
 
-        var joined = await db.RoomMembers.CountAsync(m => m.RoomId == roomId && m.Status == "joined", cancellationToken);
+        var waiting = await WaitingReasonAsync(roomId, cancellationToken);
+        if (waiting is not null) return (null, RoomResult.Invalid(waiting));
         var wishFocuses = await db.Preferences.AsNoTracking()
             .Where(p => p.Member.RoomId == roomId && p.Member.Status == "joined" && p.SubmittedAt != null)
             .OrderBy(p => p.MemberId)
             .Select(p => p.WishFocus)
             .ToListAsync(cancellationToken);
-        if (joined == 0 || wishFocuses.Count < joined) return (null, RoomResult.Invalid(WaitingMessage));
-
         var hasRows = await db.Recommendations.AnyAsync(r => r.RoomId == roomId, cancellationToken);
-        if (hasRows && !regenerate) return (await ReadAsync(roomId, null, null, cancellationToken), null);
+        if (hasRows && !regenerate &&
+            (room.Stage != "recs" || !await NeedsRefreshAsync(db, roomId, cancellationToken)))
+            return (await ReadAsync(roomId, null, null, cancellationToken), null);
 
         if (regenerate)
         {
@@ -120,7 +129,10 @@ public class RecommendationService(
             if (regenerate && !currentAccess.IsManager)
                 return (null, RoomResult.Forbidden("Only the room manager can find new matches."));
             if (writableRoom.Moderation != "active") return (null, RoomResult.Invalid("This room is suspended."));
-            if (!regenerate && await db.Recommendations.AnyAsync(r => r.RoomId == roomId, cancellationToken))
+            var currentWaiting = await WaitingReasonAsync(roomId, cancellationToken);
+            if (currentWaiting is not null) return (null, RoomResult.Invalid(currentWaiting));
+            if (!regenerate && await db.Recommendations.AnyAsync(r => r.RoomId == roomId, cancellationToken) &&
+                !await NeedsRefreshAsync(db, roomId, cancellationToken))
             {
                 await transaction.RollbackAsync(cancellationToken);
                 return (await ReadAsync(roomId, null, null, cancellationToken), null);
@@ -170,6 +182,20 @@ public class RecommendationService(
 
         return (await ReadAsync(roomId, set, set.Candidates.Count, cancellationToken), null);
     }
+
+    private async Task<string?> WaitingReasonAsync(int roomId, CancellationToken token)
+    {
+        if (await db.RoomMembers.AnyAsync(m => m.RoomId == roomId && m.Status == "invited" && m.Room.GatherType != "other", token))
+            return InvitationWaitingMessage;
+        if (await db.RoomMembers.AnyAsync(m => m.RoomId == roomId && m.Status == "joined" && m.Room.GatherType != "other" &&
+            (m.Preference == null || m.Preference.SubmittedAt == null), token))
+            return WaitingMessage;
+        return null;
+    }
+
+    internal static Task<bool> NeedsRefreshAsync(GatherDbContext db, int roomId, CancellationToken token) =>
+        db.Recommendations.AnyAsync(r => r.RoomId == roomId && r.Room.RoomMembers.Any(m =>
+            m.Status == "joined" && m.Preference != null && m.Preference.SubmittedAt > r.CreatedAt), token);
 
     // ---------- reading the saved rows ----------
 

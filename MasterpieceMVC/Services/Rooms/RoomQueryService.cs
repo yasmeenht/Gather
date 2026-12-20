@@ -53,6 +53,11 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                 Choices = p.PreferenceChoices.Select(c => new { c.Option.Question, c.Option.Label, c.Option.SortOrder }).ToList()
             })
             .ToListAsync(cancellationToken);
+        var refreshRoomIds = (await db.Recommendations.AsNoTracking()
+            .Where(r => roomIds.Contains(r.RoomId) && r.Room.Stage == "recs" &&
+                r.Room.RoomMembers.Any(m => m.Status == "joined" && m.Preference != null &&
+                    m.Preference.SubmittedAt > r.CreatedAt))
+            .Select(r => r.RoomId).Distinct().ToListAsync(cancellationToken)).ToHashSet();
         var groupByRoom = submitted
             .GroupBy(p => p.RoomId)
             .ToDictionary(g => g.Key, g => new GroupPreferenceDto(
@@ -91,7 +96,10 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                 if (person.Id == Me) people[Me] = person;
                 else people.TryAdd(person.Id, person);
                 return new MemberDto(person.Id, person.Name, person.C,
-                    Host: m.Role == "manager", Joined: m.Status == "joined", Prefs: m.Status == "joined" && m.Submitted, Voted: m.Status == "joined" && m.Voted, Guest: m.Role == "guest", Avatar: person.Avatar);
+                    Host: m.Role == "manager", Joined: m.Status == "joined", Prefs: m.Status == "joined" && m.Submitted, Voted: m.Status == "joined" && m.Voted, Guest: m.Role == "guest", Avatar: person.Avatar,
+                    MembershipId: m.UserId != userId &&
+                        room.Members.Any(manager => manager.UserId == userId && manager.Role == "manager")
+                        ? m.MemberId : null);
             }).ToList();
 
             var meet = room.MeetingAt is DateTime at && !string.IsNullOrEmpty(room.MeetingLink)
@@ -141,7 +149,8 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                 EventPlan: eventPlan,
                 MyRsvp: me.Role == "guest" ? me.Rsvp : null,
                 RsvpCounts: rsvp,
-                CompletedAt: me.Status == "joined" && room.CompletedAt is { } completed ? DateTime.SpecifyKind(completed, DateTimeKind.Utc) : null));
+                CompletedAt: me.Status == "joined" && room.CompletedAt is { } completed ? DateTime.SpecifyKind(completed, DateTimeKind.Utc) : null,
+                RecommendationsNeedRefresh: refreshRoomIds.Contains(room.Id)));
         }
 
         var data = Design;

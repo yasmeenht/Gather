@@ -15,7 +15,8 @@ public record RoomsPayloadDto(
 /// <summary>Someone shown with an avatar. Id is "me", "u" + user id, or "e" + member id for an email invite.</summary>
 public record PersonDto(string Id, string Name, int C, string? Avatar = null);
 
-public record MemberDto(string Id, string Name, int C, bool Host, bool Joined, bool Prefs, bool Voted, bool Guest = false, string? Avatar = null);
+public record MemberDto(string Id, string Name, int C, bool Host, bool Joined, bool Prefs, bool Voted, bool Guest = false, string? Avatar = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? MembershipId = null);
 
 /// <summary>The optional online call. Only "on" is sent when there is none.</summary>
 public record MeetDto(
@@ -60,7 +61,8 @@ public record RoomDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] EventPlanDto? EventPlan = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? MyRsvp = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] EventRsvpCountsDto? RsvpCounts = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTime? CompletedAt = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTime? CompletedAt = null,
+    bool RecommendationsNeedRefresh = false);
 
 public record EventPlanDto(string Organizer, int PartnerId, DateOnly Date, decimal Total, IReadOnlyList<EventPlanLineDto> Lines);
 public record EventPlanLineDto(string Label, short Quantity, string? Note, decimal Total);

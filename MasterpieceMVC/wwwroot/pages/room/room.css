@@ -1480,6 +1480,19 @@ textarea.in {
 .roomError:empty {
     display: none;
 }
+.roomPreferenceCard { padding: clamp(16px, 3vw, 28px); }
+.roomPreferenceMembers {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(16px, 2vw, 24px);
+    margin-top: 16px;
+}
+.roomPreferenceMembers .mem { padding-inline: 0; gap: 12px; }
+.roomPreferenceName { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.roomPreferenceMembers .chip { flex-shrink: 0; }
+@media (max-width: 640px) {
+    .roomPreferenceMembers { grid-template-columns: minmax(0, 1fr); }
+}
 .roomBody {
     min-width: 0;
 }

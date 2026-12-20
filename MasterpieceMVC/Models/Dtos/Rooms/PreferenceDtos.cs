@@ -13,7 +13,7 @@ public record PreferencesPayloadDto(
 public record PreferenceOptionDto(int Id, string Label, bool AllowsMany, short SortOrder);
 
 /// <summary>
-/// My answers in the page's own shape: av = day of the month → [from hour, to hour],
+/// My answers in the page's own shape: av = ISO calendar date → [from hour, to hour],
 /// sel = question → chosen labels, radius = max distance, text = details, cons = limits, wish = what matters most.
 /// </summary>
 public record MyPreferencesDto(
@@ -28,7 +28,7 @@ public record MyPreferencesDto(
     bool Submitted,
     string? Wish, IReadOnlyDictionary<string, string>? WishFocus);
 
-public record PreferenceProgressDto(int Joined, int Submitted);
+public record PreferenceProgressDto(int Joined, int Submitted, int PendingInvites);
 
 /// <summary>
 /// The only preference data /api/rooms sends: one "group" entry for the combine page's summary chips.

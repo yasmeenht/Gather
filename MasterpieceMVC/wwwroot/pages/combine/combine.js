@@ -1144,7 +1144,7 @@ labels: [
         // Everyone submitted: the server finds and saves the top 3 (or returns the saved ones) before the animation.
         if (
             pageMode === 'combine' &&
-            getJoinedMembers(currentRoom).every((member) => member.prefs) &&
+            currentRoom.members.every((member) => member.joined && member.prefs) &&
             ['setup', 'prefs', 'recs'].includes(currentRoom.stage)
         ) {
             try {
@@ -1196,7 +1196,7 @@ labels: [
             return;
         }
         const matching = getRoomRecommendations(currentRoom);
-        const waiting = pageMode === 'combine' && getJoinedMembers(currentRoom).some((member) => !member.prefs);
+        const waiting = pageMode === 'combine' && currentRoom.members.some(member => !member.joined || !member.prefs);
         if (!waiting && (['recs','vote','combine'].includes(pageMode) && !matching.length || pageMode === 'recs' && matching.length < 3)) {
             content.innerHTML = window.GatherProviderUI.matchingFallback(currentRoom,matching,currentRoom.recommendationMessage);
             initializePlanningMarkup(); return;
@@ -1261,14 +1261,16 @@ labels: [
     function initializeCombinationProgress() {
         if (pageMode === 'combine') {
             const members = getJoinedMembers(currentRoom);
-            if (members.some((member) => !member.prefs)) {
+            const pendingInvites = currentRoom.members.some(member => !member.joined);
+            if (pendingInvites || members.some(member => !member.prefs)) {
                 // Real progress from /api/rooms: who has submitted (prefs comes from submitted_at).
                 const done = members.filter((member) => member.prefs).length;
                 const progress = members
                     .map((member) => escapeHtml(member.name.split(' ')[0]) + (member.prefs ? ' ✓' : ' · waiting'))
                     .join(', ');
                 content.innerHTML =
-                    '<div class="page wrap"><h2>Waiting for everyone’s preferences</h2><p class="mt16 mut">Your group needs to finish their answers first.</p>' +
+                    '<div class="page wrap"><h2>' + (pendingInvites ? 'Waiting for invitation responses' : 'Waiting for everyone’s preferences') +
+                    '</h2><p class="mt16 mut">' + (pendingInvites ? 'Invited members need to accept or decline first.' : 'Your group needs to finish their answers first.') + '</p>' +
                     '<p class="mt16"><b>' + done + ' of ' + members.length + ' submitted</b></p><p class="mut">' + progress + '</p><a class="btn mt24" href="' +
                     destination('#/room/' + currentRoom.id) +
                     '">Back to room</a></div>';

@@ -42,7 +42,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         code = (code ?? "").Trim().ToUpperInvariant();
         var room = code.Length == 0 ? null : await db.Rooms.FirstOrDefaultAsync(r => r.JoinCode == code);
         if (room is null) return RoomResult.NotFound;
-        if (CanEnter(room) is { } closed) return closed;
+        if (room.Moderation != "active") return RoomResult.Invalid(SuspendedMessage);
 
         var myEmail = await ConfirmedEmailAsync(userId);
         var row = await db.RoomMembers
@@ -50,6 +50,9 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
                      && (m.UserId == userId || (myEmail != null && m.UserId == null && m.Email == myEmail)))
             .OrderByDescending(m => m.UserId == userId)
             .FirstOrDefaultAsync();
+
+        var existingInvite = room.Stage == "recs" && row?.Status == "invited";
+        if (!existingInvite && CanEnter(room) is { } closed) return closed;
 
         if (row is null)
         {
@@ -62,6 +65,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
 
         if (IsGuestInvitationOpen(room)) row.Role = "guest";
         MarkJoined(row, userId);
+        db.Entry(room).Property(r => r.Stage).IsModified = true;
         return await SaveAsync();
     }
 
@@ -74,7 +78,8 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         var room = await db.Rooms.FirstAsync(r => r.Id == roomId);
         if (room.Moderation != "active") return RoomResult.Invalid(SuspendedMessage);
         if (access.MyStatus == "joined") return RoomResult.Ok;
-        if (CanEnter(room) is { } closed) return closed;
+        // Existing invitations from rooms that already reached recommendations can still be resolved.
+        if (room.Stage != "recs" && CanEnter(room) is { } closed) return closed;
 
         var row = await db.RoomMembers.FirstAsync(m => m.RoomId == roomId && m.UserId == userId);
         if (row.Email is not null)
@@ -86,6 +91,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
 
         if (IsGuestInvitationOpen(room)) row.Role = "guest";
         MarkJoined(row, userId);
+        db.Entry(room).Property(r => r.Stage).IsModified = true;
         return await SaveAsync();
     }
 
@@ -138,6 +144,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
 
         if (target is not null) Notify(target.Id, userId, actorFirstName, room!);
 
+        db.Entry(room!).Property(r => r.Stage).IsModified = true;
         var saved = await SaveAsync();
         if (saved.Outcome != RoomOutcome.Ok) return saved;
 
@@ -183,13 +190,14 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         row.Role = JoinRole(room!);
         Reinvite(row, userId);
         Notify(targetUserId, userId, actorFirstName, room!);
+        db.Entry(room!).Property(r => r.Stage).IsModified = true;
         return await SaveAsync();
     }
 
     /// <summary>Cancel a pending invitation (revoke) or take out a joined member (remove). Both end as "revoked".</summary>
     public async Task<RoomResult> RevokeMemberAsync(int roomId, int userId, int memberId, bool joinedMember)
     {
-        var (_, fail) = await ManagedRoomAsync(roomId, userId);
+        var (room, fail) = await ManagedRoomAsync(roomId, userId);
         if (fail is not null) return fail;
 
         var row = await db.RoomMembers.FirstOrDefaultAsync(m => m.Id == memberId && m.RoomId == roomId);
@@ -200,6 +208,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         if (!joinedMember && row.Status != "invited") return RoomResult.Invalid("Only a pending invitation can be cancelled.");
 
         row.Status = "revoked";
+        db.Entry(room!).Property(r => r.Stage).IsModified = true;
         return await SaveAsync();
     }
 
@@ -210,6 +219,50 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         if (fail is not null) return fail;
         room!.JoinCode = JoinCode.New();
         return await SaveAsync();
+    }
+
+    /// <summary>Send one bell reminder to a member who still owes an invitation response or preferences.</summary>
+    public async Task<RoomResult> RemindAsync(int roomId, int memberId, int userId, CancellationToken token)
+    {
+        var (_, fail) = await ManagedRoomAsync(roomId, userId);
+        if (fail is not null) return fail;
+
+        // Serialize checks for duplicate reminders so two clicks cannot create two notifications.
+        await using var transaction = await db.Database.BeginTransactionAsync(token);
+        var room = (await db.Rooms.FromSql($"SELECT * FROM rooms WITH (UPDLOCK, ROWLOCK) WHERE id = {roomId}")
+            .AsNoTracking().ToListAsync(token)).SingleOrDefault();
+        if (room is null) return RoomResult.NotFound;
+        if (room.Moderation != "active") return RoomResult.Invalid(SuspendedMessage);
+        if (room.GatherType == "other" || room.Stage is not ("setup" or "prefs" or "recs"))
+            return RoomResult.Invalid("Reminders are available while the room is gathering preferences.");
+
+        var target = await db.RoomMembers.AsNoTracking().Where(m => m.Id == memberId && m.RoomId == roomId &&
+                m.UserId != null && m.UserId != userId && m.User!.Status == "active")
+            .Select(m => new { UserId = m.UserId!.Value, m.Status, Submitted = m.Preference != null && m.Preference.SubmittedAt != null })
+            .SingleOrDefaultAsync(token);
+        if (target is null) return RoomResult.NotFound;
+
+        var invitation = target.Status == "invited";
+        if (!invitation && (target.Status != "joined" || target.Submitted))
+            return RoomResult.Invalid("This member is no longer waiting for a reminder.");
+
+        var title = invitation ? "Respond to your Gather invitation" : "Add your Gather preferences";
+        if (await db.Notifications.AnyAsync(n => n.RoomId == roomId && n.UserId == target.UserId &&
+                n.Kind == "nudge" && n.Title == title && n.ReadAt == null, token))
+            return RoomResult.Conflict("This member already has an unread reminder.");
+
+        db.Notifications.Add(new Notification
+        {
+            UserId = target.UserId,
+            ActorId = userId,
+            Kind = "nudge",
+            RoomId = roomId,
+            Title = title,
+            Detail = room.Name
+        });
+        await db.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return RoomResult.Ok;
     }
 
     // ---------- settings (manager only) ----------

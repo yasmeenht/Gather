@@ -65,6 +65,10 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService,
     public async Task<IActionResult> InviteUser(int id, InviteUserRequest request) =>
         Answer(await roomService.InviteUserAsync(id, User.UserId(), User.FirstName(), request.UserId));
 
+    [HttpPost("{id:int}/members/{memberId:int}/remind")]
+    public async Task<IActionResult> Remind(int id, int memberId, CancellationToken token) =>
+        Answer(await roomService.RemindAsync(id, memberId, User.UserId(), token));
+
     [HttpPost("{id:int}/members/{memberId:int}/revoke")]
     public async Task<IActionResult> Revoke(int id, int memberId) =>
         Answer(await roomService.RevokeMemberAsync(id, User.UserId(), memberId, joinedMember: false));
