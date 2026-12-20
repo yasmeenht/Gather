@@ -1345,14 +1345,22 @@ textarea.in {
     gap: 10px;
     align-items: center;
 }
+/* One grid row per member: avatar · name · status · action. */
 .mem {
-    display: flex;
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-auto-columns: auto;
     align-items: center;
     gap: 12px;
     padding: 8px 0;
 }
 .memberIdentity {
-    display: contents;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    min-width: 0;
 }
 .memberIdentity b {
     overflow-wrap: anywhere;
@@ -1410,7 +1418,10 @@ textarea.in {
         padding: 9px 12px;
     }
     .mem {
-        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .mem > .chip {
+        padding-inline: 9px;
     }
     .invitePage .row.sp {
         flex-wrap: wrap;
@@ -1433,11 +1444,6 @@ textarea.in {
     .nav .bell {
         width: 30px;
     }
-}
-
-/* Preserve reference status alignment and button appearance. */
-.mem > .chip:last-child {
-    margin-left: auto;
 }
 
 .contact .btn:disabled {

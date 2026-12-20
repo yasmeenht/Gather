@@ -172,6 +172,7 @@
                 const cancel = element('button', 'chip sm line', 'Cancel invite');
                 cancel.type = 'button';
                 cancel.dataset.cancelInvite = member.membershipId;
+                cancel.dataset.memberName = person.name;
                 cancel.setAttribute('aria-label', 'Cancel invite for ' + person.name);
                 row.append(cancel);
             }
@@ -258,6 +259,7 @@
     members.addEventListener('click', event => {
         const button = event.target.closest('[data-cancel-invite]');
         if (!button || button.disabled || busy || !isManager()) return;
+        if (!confirm('Cancel the invitation for ' + button.dataset.memberName + '?')) return;
         button.disabled = true;
         runInvitation(async () => {
             await gatherPost('/api/rooms/' + encodeURIComponent(room.id) +
