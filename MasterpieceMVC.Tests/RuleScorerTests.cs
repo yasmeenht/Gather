@@ -45,6 +45,55 @@ public class RuleScorerTests
         Assert.Equal(result.Score, result.Parts.Values.Sum());
     }
 
+    private static Candidate Session(int id, DateOnly day) =>
+        new(1, null, id, "Music", null, Perfect() with { Date = day }, "Activity", null);
+
+    [Fact]
+    public void DatesRequireEveryMemberToBeFreeEvenInsideTheRoomWindow()
+    {
+        Assert.Equal(20, Score(Perfect()).Parts["dates"]);
+        Assert.Equal(0, Score(Perfect() with { Date = Friday.AddDays(1) }).Parts["dates"]);
+        Assert.Equal(0, Score(Perfect() with { Date = Friday.AddDays(-1) }).Parts["dates"]);
+    }
+
+    [Fact]
+    public void MixedSessions_KeepTheSharedDayEvenWhenTheOtherSessionScoresHigher()
+    {
+        var unavailable = Session(1, Friday.AddDays(1));
+        var available = Session(2, Friday) with
+        {
+            Facts = Perfect() with { City = "Aqaba", Tags = [], Outdoor = false, Start = new TimeOnly(8, 0) }
+        };
+        Assert.True(Score(unavailable.Facts).Score > Score(available.Facts).Score);
+
+        var picks = CandidateService.BestActivitySessions(Group(), 2,
+            [(10, unavailable), (10, available), (11, unavailable)]);
+
+        Assert.Same(available, Assert.Single(picks));
+    }
+
+    [Fact]
+    public void NoSharedSessions_ReturnsNoCandidates()
+    {
+        var picks = CandidateService.BestActivitySessions(Group(), 2,
+            [(10, Session(1, Friday.AddDays(-1))), (10, Session(2, Friday.AddDays(1)))]);
+        Assert.Empty(picks);
+    }
+
+    [Fact]
+    public void MissingMemberSubmission_BlocksSessions()
+    {
+        Assert.Empty(CandidateService.BestActivitySessions(Group(), 3, [(10, Session(1, Friday))]));
+    }
+
+    [Fact]
+    public void OneMember_CanChooseTheirOwnFreeDay()
+    {
+        var group = Group() with { MemberSlots = [[new FreeSlot(Friday, 18, 23)]] };
+        var picks = CandidateService.BestActivitySessions(group, 1, [(10, Session(1, Friday))]);
+        Assert.Equal(1, Assert.Single(picks).SessionId);
+    }
+
     // ---------- budget: partial credit ----------
 
     [Fact]

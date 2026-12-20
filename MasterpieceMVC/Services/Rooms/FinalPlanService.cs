@@ -1,4 +1,6 @@
+using System.Globalization;
 using MasterpieceMVC.Data;
+using MasterpieceMVC.Services.Matching;
 using MasterpieceMVC.Models.Dtos.Rooms;
 using MasterpieceMVC.Models.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -9,6 +11,24 @@ namespace MasterpieceMVC.Services.Rooms;
 public class FinalPlanService(GatherDbContext db, RoomQueryService rooms, VotingService voting)
 {
     private static readonly TimeZoneInfo Amman = TimeZoneInfo.FindSystemTimeZoneById("Asia/Amman");
+
+    public static (DateOnly? Date, TimeOnly? Time, string? Error) ResolveSchedule(
+        LockPlanRequest request, ActivitySession? session, IReadOnlyList<IReadOnlyList<FreeSlot>> memberSlots)
+    {
+        if (session is null) return (request.Date, request.Time, null);
+
+        if (request.Date is DateOnly chosen && chosen != session.SessionDate)
+        {
+            var day = session.SessionDate.ToString("ddd d MMM", CultureInfo.InvariantCulture);
+            var time = session.StartTime.ToString("HH:mm", CultureInfo.InvariantCulture);
+            return (null, null, $"This activity runs on {day} at {time}. Choose that date or another option.");
+        }
+
+        if (!RuleScorer.IsOnSharedFreeDay(session.SessionDate, memberSlots))
+            return (null, null, "Not everyone is free on this activity's date. Choose another option.");
+
+        return (session.SessionDate, session.StartTime, null);
+    }
 
     public async Task<RoomResult> LockAsync(
         int roomId, int userId, LockPlanRequest request, CancellationToken cancellationToken = default)
@@ -39,8 +59,27 @@ public class FinalPlanService(GatherDbContext db, RoomQueryService rooms, Voting
                 .FirstOrDefaultAsync(r => r.Id == winnerId && r.RoomId == roomId, cancellationToken);
             if (plan is null) return RoomResult.Conflict("The winning recommendation changed. Reload and try again.");
 
-            var date = plan.Session?.SessionDate ?? request.Date;
-            var time = plan.Session?.StartTime ?? request.Time;
+            if (room.GatherType == "activity" && plan.Session is null)
+                return RoomResult.Invalid("This activity session is no longer available. Choose another option.");
+
+            IReadOnlyList<IReadOnlyList<FreeSlot>> memberSlots = [];
+            if (plan.Session is not null)
+            {
+                // Start with members so missing or unsubmitted preferences yield an empty slot list.
+                var availability = await db.RoomMembers.AsNoTracking()
+                    .Where(m => m.RoomId == roomId && m.Status == "joined")
+                    .Select(m => new
+                    {
+                        Slots = m.Preference!.PreferenceSlots
+                            .Where(s => s.Preference.SubmittedAt != null && s.AvailableOn == plan.Session.SessionDate)
+                            .Select(s => new FreeSlot(s.AvailableOn, s.FromHour, s.ToHour)).ToList()
+                    })
+                    .ToListAsync(cancellationToken);
+                memberSlots = availability.Select(m => m.Slots).ToList();
+            }
+
+            var (date, time, error) = ResolveSchedule(request, plan.Session, memberSlots);
+            if (error is not null) return RoomResult.Invalid(error);
             if (date is null || time is null) return RoomResult.Invalid("Pick a date and a time.");
             if (date < room.StartDate || date > room.EndDate)
                 return RoomResult.Invalid("Pick a day inside the room's dates.");
