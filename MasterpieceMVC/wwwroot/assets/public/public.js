@@ -185,38 +185,12 @@
         setTimeout(function () { toast.remove(); }, 3000);
     }
 
-    function handleScreenDirectoryClick(event) {
-        const directory = document.querySelector('.drawer');
-        if (!directory) return;
-        const panel = directory.querySelector('.dock-panel');
-        const button = directory.querySelector('.dock-btn');
-        if (event.target.closest('.dock-btn')) {
-            panel.hidden = !panel.hidden;
-            button.setAttribute('aria-expanded', String(!panel.hidden));
-        } else if (!directory.contains(event.target)) {
-            panel.hidden = true;
-            button.setAttribute('aria-expanded', 'false');
-        }
-    }
-
-    function handleDirectoryKeyboard(event) {
-        if (event.key !== 'Escape') return;
-        const panel = document.querySelector('.drawer .dock-panel');
-        if (!panel || panel.hidden) return;
-        panel.hidden = true;
-        const button = document.querySelector('.dock-btn');
-        button.setAttribute('aria-expanded', 'false');
-        button.focus();
-    }
-
     // A small shared API avoids duplicating navigation and motion across public pages.
     window.GatherPublic = { connectPageLinks, observeReveals, scrollToSection, showConfetti, showToast };
     connectPageLinks();
     observeReveals();
     initializeParallax();
     document.addEventListener('click', handlePublicNavigation);
-    document.addEventListener('click', handleScreenDirectoryClick);
-    document.addEventListener('keydown', handleDirectoryKeyboard);
     window.addEventListener('pagehide', function () { if (revealObserver) revealObserver.disconnect(); });
     // A back/forward cache restore reuses this document and needs its observers reconnected.
     window.addEventListener('pageshow', function () {
