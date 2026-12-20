@@ -539,11 +539,23 @@ labels: [
         return room2.members.filter((member) => member.joined);
     }
 
+    // "2026-12-12" → "Sat 12 Dec" (parsed as a local date so the day does not shift).
+    function formatSessionDay(isoDate) {
+        const [year, month, day] = isoDate.split('-').map(Number);
+        return new Date(year, month - 1, day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+    }
+
     function schedule(winner) {
         const matchedSession = winner.session;
         const defaultDate = matchedSession?.date || currentRoom.startDate;
+        // A fixed activity session decides the date and time; other plans stay inside the room's dates.
+        const dateLimits = matchedSession ? 'readonly' :
+            `min="${escapeHtml(currentRoom.startDate || '')}" max="${escapeHtml(currentRoom.endDate || '')}"`;
+        const sessionNote = matchedSession
+            ? `<p class="sm mut">This activity runs at a fixed time: ${escapeHtml(formatSessionDay(matchedSession.date))} at ${escapeHtml(matchedSession.time)}. The plan is locked for that session.</p>`
+            : '';
         const dialog = openModal(
-            `<div class="row sp"><h3>Lock the final plan</h3><button class="chip" data-close aria-label="Close">${icon('x')}</button></div><form id="lockForm" class="mt24"><label class="field"><span>Date</span><input class="in" id="planDate" type="date" value="${escapeHtml(defaultDate)}" ${matchedSession?'readonly':''} required></label><label class="field"><span>Time</span><input class="in" id="planTime" type="time" value="${matchedSession?.time || '20:00'}" ${matchedSession?'readonly':''} required></label><p class="planError" id="lockError" role="alert"></p><button class="btn y blk" type="submit">Lock the final plan ${icon('check')}</button></form>`
+            `<div class="row sp"><h3>Lock the final plan</h3><button class="chip" data-close aria-label="Close">${icon('x')}</button></div><form id="lockForm" class="mt24">${sessionNote}<label class="field"><span>Date</span><input class="in" id="planDate" type="date" value="${escapeHtml(defaultDate)}" ${dateLimits} required></label><label class="field"><span>Time</span><input class="in" id="planTime" type="time" value="${escapeHtml(matchedSession?.time || '20:00')}" ${matchedSession?'readonly':''} required></label><p class="planError" id="lockError" role="alert"></p><button class="btn y blk" type="submit">Lock the final plan ${icon('check')}</button></form>`
         );
         const form = dialog.querySelector('#lockForm');
         const submit = form.querySelector('[type=submit]');
