@@ -32,7 +32,7 @@
             </section>
 
             <!-- YOUR TURN -->
-            <section class="dashboardSection">
+            <section class="dashboardSection" id="dashboardYourTurnSection">
                 <div class="dashboardSectionHeader">
                     <h2>Your turn</h2>
                     <span class="chip but dashboardWaitingBadge">Loading…</span>
@@ -43,7 +43,7 @@
             </section>
 
             <!-- COMING UP -->
-            <section class="dashboardSection">
+            <section class="dashboardSection" id="dashboardComingUpSection">
                 <div class="dashboardSectionHeader">
                     <h2>Coming up</h2>
                     <a asp-controller="Rooms" asp-action="Index" class="link dashboardTextLink">All rooms</a>
@@ -70,7 +70,7 @@
             </section>
 
             <!-- RECENTLY COMPLETED -->
-            <section class="dashboardSection">
+            <section class="dashboardSection" id="dashboardRecentSection">
                 <div class="dashboardSectionHeader">
                     <h2>Recently completed</h2>
                     <a asp-controller="Memories" asp-action="Archive" class="link dashboardTextLink">Open archive</a>
@@ -95,4 +95,5 @@
 
     <script src="~/assets/public/public.js" asp-append-version="true"></script>
     <script src="~/assets/empty-state.js" asp-append-version="true"></script>
+    <script src="~/assets/room-actions.js" asp-append-version="true"></script>
     <script src="~/pages/dashboard/dashboard.js" asp-append-version="true"></script>

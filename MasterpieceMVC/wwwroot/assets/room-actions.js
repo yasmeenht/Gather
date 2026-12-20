@@ -1,4 +1,4 @@
-/* The room and the Rooms list give each member the same next action. */
+/* The Dashboard, the Rooms list and the room page give each member the same next action. */
 (() => {
     'use strict';
 
@@ -28,6 +28,8 @@
 
         if (room.adminStatus === 'Suspended')
             return action('Room suspended', 'Open room', 'room');
+        if (!me?.joined && room.stage === 'done')
+            return action('This Gather already happened', 'Open room', 'room', 'c');
         if (!me?.joined)
             return action('Invitation awaiting your response', 'View invitation', 'room');
         if (room.type === 'other' && !['final', 'done'].includes(room.stage))
@@ -48,12 +50,21 @@
         }
         if (room.stage === 'vote') {
             const voted = joined.filter(member => member.voted).length;
-            return action(me.voted ? `${voted} of ${joined.length} voted` : 'Your vote is needed',
+            const count = `${voted} of ${joined.length} voted`;
+            return action(me.voted ? `You voted · ${count}` : `Your vote is needed · ${count}`,
                 me.voted ? 'See voting' : 'Vote now', 'vote', 'b');
         }
         if (room.stage === 'final') return action('Final plan ready', 'View plan', 'final', 'c');
         return { text: 'Completed', cta: 'View memories', to: 'archive', cls: 'c' };
     }
 
-    window.GatherRoomActions = { destination, status };
+    // The buttons that mean "this room is waiting for you".
+    const actionsForYou = ['View invitation', 'Invite members', 'Add preferences', 'Manage invitations',
+        'Find the top 3', 'See top 3', 'Event offers', 'Vote now'];
+
+    function needsYou(room) {
+        return actionsForYou.includes(status(room).cta);
+    }
+
+    window.GatherRoomActions = { destination, status, needsYou };
 })();

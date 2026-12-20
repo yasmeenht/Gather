@@ -224,6 +224,7 @@
         const type = getRoomType(room);
         const members = getRoomMembers(room);
         const joinedMembers = members.filter(member => member.joined);
+        const alreadyHappened = room.stage === 'done';
         return `<div class="page flush invitationPage">
             <section class="rhead invitationHero">
                 ${photo(type.ph, {w:1600})}
@@ -257,7 +258,10 @@
                         <h3 class="mt24">Better with<br> you there.</h3>
                         <p class="mt16">${guestInvite ? 'Join the room, see the event plan, and let the manager know if you’re going.' : 'Join the room, add your availability and preferences, then help your friends pick the place.'}</p>
                         <div class="invitationSteps mt24"><span>1</span>Join the room${guestInvite ? '<span>2</span>View the plan<span>3</span>RSVP' : '<span>2</span>Share what works for you<span>3</span>Decide together'}</div>
-                        <button class="btn y blk l mt32" data-act="acceptinvite">Accept invitation ${icon('arrow')}</button>
+                        ${alreadyHappened
+                            ? `<p class="chip but mt32" role="status">This Gather already happened</p>
+                        <a class="btn y blk l mt16" href="../rooms/rooms.html">Back to rooms</a>`
+                            : `<button class="btn y blk l mt32" data-act="acceptinvite">Accept invitation ${icon('arrow')}</button>`}
                         <button class="btn o blk mt16" data-act="declineinvite">Decline</button>
                         <p class="xs invitationFootnote mt24">${guestInvite ? 'You can update your RSVP from the room or Final Plan page.' : 'The place is decided together. You’ll add your preferences after joining.'}</p>
                     </aside>
@@ -715,7 +719,5 @@
         const button = event.target.closest('[data-act]');
         if (button && !button.disabled) actions[button.dataset.act]?.(button);
     });
-    // A running development server may still have the previous view markup.
-    if (window.GatherRoomActions) initializePage();
-    else import('/assets/room-actions.js').then(initializePage);
+    initializePage();
 })();

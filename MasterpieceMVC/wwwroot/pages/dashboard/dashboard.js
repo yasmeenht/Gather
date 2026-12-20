@@ -32,29 +32,20 @@
     const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, color => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[color]));
     const roomsURL = '../rooms/rooms.html';
 
-    function getRoomStatus(room) {
-        if (room.members.some(member => member.id === currentUserId() && !member.joined)) {
-            const host = (room.members.find(member => member.host)?.name || '').split(' ')[0] || 'Someone';
-            return { text: `${host} invited you · invitation pending`, action: 'View invitation', page: '../room/room.html', needsYou: true };
-        }
-        const total = room.members.length;
-        const submitted = room.members.filter(member => member.prefs).length;
-        const voted = Object.keys(room.votes).length;
-        const me = room.members.find(member => member.id === currentUserId());
-        if (room.stage === 'setup') return { text: `${room.members.filter(member => member.joined).length} of ${total} joined`, action: 'Invite members', page: '../invite/invite.html', needsYou: true };
-        if (room.stage === 'prefs') {
-            if (me && !me.prefs) return { text: `Waiting for your preferences · ${submitted}/${total}`, action: 'Add preferences', page: '../preferences/preferences.html', needsYou: true };
-            return { text: `${submitted}/${total} submitted`, action: submitted === total ? 'Find the top 3' : 'Open room', page: submitted === total ? '../combine/combine.html' : '../room/room.html', needsYou: false };
-        }
-        if (room.stage === 'recs') return { text: 'Recommendations ready', action: 'See top 3', page: '../recommendations/recommendations.html', needsYou: true };
-        if (room.stage === 'vote') {
-            const mine = Object.hasOwn(room.votes, currentUserId());
-            return { text: mine ? `${voted}/${total} voted` : `Your vote is needed · ${voted}/${total} voted`, action: mine ? 'See voting' : 'Vote now', page: '../vote/vote.html', needsYou: !mine };
-        }
-        if (room.stage === 'final') return { text: 'Final plan ready', action: 'View plan', page: '../final/final.html', needsYou: false };
-        return { text: 'Completed', action: 'View memories', page: '../archive/archive.html', needsYou: false };
+    const roomActions = window.GatherRoomActions;
+    const roomLink = room => roomActions.destination(roomActions.status(room).to);
+    const isMine = room => room.members.some(member => member.id === currentUserId() && member.joined);
+
+    // Each room goes into exactly one section, in this order of priority.
+    function groupRooms() {
+        const yourTurnRooms = data.rooms.filter(room => roomActions.needsYou(room));
+        const upcomingRoom = data.rooms.find(room => room.stage === 'final' && !yourTurnRooms.includes(room));
+        const completedRooms = data.rooms.filter(room => room.stage === 'done' && isMine(room));
+        const inProgressRooms = data.rooms.filter(room =>
+            !yourTurnRooms.includes(room) && room !== upcomingRoom && !completedRooms.includes(room));
+        return { yourTurnRooms, upcomingRoom, completedRooms, inProgressRooms };
     }
-    const roomLink = room => `${getRoomStatus(room).page}?room=${encodeURIComponent(room.id)}`;
+    const showSection = (id, visible) => { document.querySelector(id).hidden = !visible; };
     const colors = ['#FFE17A', '#8CE7C0', '#C9C2FF', '#FFB8A6', '#A9D4FF', '#F7C6E8'];
     function avatars(members) {
         const stack = document.createDocumentFragment();
@@ -79,7 +70,7 @@
         other: '<path d="M12 3l2.1 5.9L20 11l-5.9 2.1L12 19l-2.1-5.9L4 11l5.9-2.1z"/>'
     };
     function roomCard(room, index) {
-        const status = getRoomStatus(room);
+        const status = roomActions.status(room);
         const card = document.createElement('a');
         card.className = 'turn ' + ['a','b','c','d'][index % 4] + ' rv dashboardRoomCard dashboardReveal'; card.href = roomLink(room);
         card.style.setProperty('--animationIndex', index);
@@ -91,7 +82,7 @@
             <div><span class="chip sm ink dashboardRoomStatus"><span class="dashboardStatusDot"></span>${escapeHTML(status.text)}</span>
             <h3 class="dashboardRoomTitle">${escapeHTML(room.name)}</h3>
             <p class="dashboardRoomDescription">${escapeHTML(data.types[room.type]?.short || room.type)} · ${escapeHTML(room.area)} · ${room.members.length} members${hostedByYou ? ' · Hosted by you' : ''}</p></div>
-            <div class="dashboardRoomBottom"><div class="dashboardAvatarStack"></div><span class="btn s k dashboardRoomAction">${escapeHTML(status.action)} →</span></div>`;
+            <div class="dashboardRoomBottom"><div class="dashboardAvatarStack"></div><span class="btn s k dashboardRoomAction">${escapeHTML(status.cta)} →</span></div>`;
         card.querySelector('.dashboardAvatarStack').append(avatars(room.members));
         return card;
     }
@@ -105,31 +96,31 @@
             text: 'Pick what you’re planning, invite your people, and Gather turns everyone’s answers into one plan.',
             action: { label: 'Start a Gather →', href: '/pages/create/create.html' }
         });
-        document.querySelector('#dashboardInProgressSection').hidden = true;
+        showSection('#dashboardYourTurnSection', true);
+        showSection('#dashboardComingUpSection', false);
+        showSection('#dashboardRecentSection', false);
+        showSection('#dashboardInProgressSection', false);
     }
     function renderRooms() {
         if (!data.rooms.length) return renderEmptyState();
-        const needsYou = data.rooms.filter(room => getRoomStatus(room).needsYou);
-        text('.dashboardWelcomeDescription', `${needsYou.length} room${needsYou.length === 1 ? ' needs' : 's need'} something from you.`);
-        text('.dashboardWaitingBadge', `${needsYou.length} waiting`);
-        yourTurn.replaceChildren(...needsYou.map(roomCard));
+        const { yourTurnRooms, inProgressRooms } = groupRooms();
+        const count = yourTurnRooms.length;
+        text('.dashboardWelcomeDescription', count
+            ? `${count} room${count === 1 ? ' needs' : 's need'} something from you.`
+            : 'You’re all caught up.');
+        text('.dashboardWaitingBadge', `${count} waiting`);
         document.querySelector('.dashboardWaitingBadge').style.display = '';
-        if (!needsYou.length) yourTurn.textContent = 'All caught up.';
-        const rest = data.rooms.filter(room => !needsYou.includes(room));
-        const section = document.querySelector('#dashboardInProgressSection');
-        section.hidden = !rest.length;
-        document.querySelector('#dashboardInProgress').replaceChildren(...rest.map((room, index) => roomCard(room, index + 2)));
+        yourTurn.replaceChildren(...yourTurnRooms.map(roomCard));
+        showSection('#dashboardYourTurnSection', count > 0);
+        showSection('#dashboardInProgressSection', inProgressRooms.length > 0);
+        document.querySelector('#dashboardInProgress').replaceChildren(...inProgressRooms.map((room, index) => roomCard(room, index + 2)));
     }
     function renderUpcomingPlan() {
         upcoming.innerHTML = upcomingTemplate;
-        const room = data.rooms.find(room => room.stage === 'final');
+        const room = data.rooms.length ? groupRooms().upcomingRoom : null;
         upcoming.classList.remove('rv', 'z', 'vis', 'dashboardReveal', 'dashboardRevealZoom');
-        upcoming.classList.toggle('ticketcard', !!room);
-        if (!room) {
-            upcoming.innerHTML = gatherEmptyState({ compact: true, icon: 'calendar', tone: 'mint',
-                title: 'Nothing locked in yet', text: 'When a room picks its final plan, it shows up here.' });
-            return;
-        }
+        showSection('#dashboardComingUpSection', !!room);
+        if (!room) return;
         const plan = room.finalPlan || {};
         text('#upcomingDate', room.date || 'Date to be confirmed');
         text('#upcomingTitle', plan.name || room.destination || room.name);
@@ -151,7 +142,8 @@
     // Only the user's own completed rooms; there are no sample Gathers any more.
     const archiveImages = {bowl1:'1545056453-f0359c3df6db',castle:'1689423685716-89f5e25eaed6',mezze:'1542528180-0c79567c66de',desert1:'1558985040-ed4d5029dd50',ruins2:'1680423139832-49a9b706fb00'};
     function completedArchiveItems() {
-        return (data?.rooms || []).filter(room => room.stage === 'done').map(room => {
+        if (!data) return [];
+        return groupRooms().completedRooms.map(room => {
             const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(room.completedAt || Date.now()));
             return {
                 id: room.archive?.id || 'a-' + room.id,
@@ -171,11 +163,11 @@
         recent.sort((firstItem,secondItem) => dateOf(secondItem) - dateOf(firstItem));
         const gallery = document.querySelector('#dashboardRecentArchive');
         if (!recent.length) {
-            if (!data) { gallery.textContent = 'Loading…'; return; }
-            gallery.innerHTML = gatherEmptyState({ compact: true, icon: 'camera', tone: 'but',
-                title: 'No memories yet', text: 'Finished Gathers and their photos land here.' });
+            gallery.textContent = 'Loading…';
+            showSection('#dashboardRecentSection', !data);
             return;
         }
+        showSection('#dashboardRecentSection', true);
         gallery.replaceChildren(...recent.map((item,index) => {
             const card = document.createElement('a'); card.className = 'pol-card rv dashboardArchiveCard dashboardReveal';
             card.href = `../gallery/gallery.html?archive=${encodeURIComponent(item.id)}`;
@@ -198,7 +190,8 @@
         text('.dashboardWelcomeDescription', 'Loading your rooms…');
         text('.dashboardWaitingBadge', 'Loading…');
         upcoming.textContent = 'Loading upcoming plans…';
-        document.querySelector('#dashboardInProgressSection').hidden = true;
+        showSection('#dashboardYourTurnSection', true);
+        showSection('#dashboardInProgressSection', false);
         try {
             data = await repository.load();
             renderRooms(); renderUpcomingPlan(); renderArchive(); initializeAnimations();
