@@ -1178,6 +1178,40 @@ labels: [
         renderPage();
     }
 
+    /* ---------- Waiting states: why there is no top 3 yet, and the one button that helps ---------- */
+    function waitingState(room) {
+        if (!['setup', 'prefs', 'recs'].includes(room.stage)) return null;
+        const me = room.members.find(member => member.id === 'me');
+        const joined = room.members.filter(member => member.joined);
+        const pending = room.members.length - joined.length;
+        const submitted = joined.filter(member => member.prefs).length;
+        const roomQuery = '?room=' + encodeURIComponent(room.id);
+        const backToRoom = { cta: 'Back to room', href: '/pages/room/room.html' + roomQuery };
+        if (pending) {
+            const invitations = pending + (pending === 1 ? ' invitation' : ' invitations');
+            const text = 'Gather finds the top 3 once everyone invited has accepted or declined.';
+            if (me?.host)
+                return { heading: 'Waiting for invitation responses', text: invitations + ' still pending. ' + text,
+                    cta: 'Manage invitations', href: '/pages/invite/invite.html' + roomQuery };
+            return { heading: 'Waiting for ' + invitations, text, ...backToRoom };
+        }
+        if (submitted < joined.length) {
+            const text = submitted + ' of ' + joined.length + ' submitted. Gather finds the top 3 when everyone is done.';
+            if (!me?.prefs)
+                return { heading: 'Waiting for everyone’s preferences', text,
+                    cta: 'Add your preferences', href: '/pages/preferences/preferences.html' + roomQuery };
+            return { heading: 'Waiting for everyone’s preferences', text, ...backToRoom };
+        }
+        return null;
+    }
+
+    function waitingView(room, state) {
+        return '<div class="page wrap"><a class="chip" href="/pages/room/room.html?room=' + encodeURIComponent(room.id) + '">← ' +
+            escapeHtml(room.name) + '</a><h1 class="mt24" style="font-size:clamp(2.6rem,6vw,5rem)">' + escapeHtml(state.heading) +
+            '</h1><p class="mut mt16">' + escapeHtml(state.text) + '</p><a class="btn mt32" href="' + state.href + '">' +
+            escapeHtml(state.cta) + '</a></div>';
+    }
+
     /* ---------- Render the page, then attach its presentation and controls ---------- */
     // Separate page markup, permission controls, and animation setup for easier maintenance.
     function renderCurrentPlanningPage() {
@@ -1196,8 +1230,9 @@ labels: [
             return;
         }
         const matching = getRoomRecommendations(currentRoom);
-        const waiting = pageMode === 'combine' && currentRoom.members.some(member => !member.joined || !member.prefs);
-        if (!waiting && (['recs','vote','combine'].includes(pageMode) && !matching.length || pageMode === 'recs' && matching.length < 3)) {
+        const waiting = waitingState(currentRoom);
+        if (waiting) { content.innerHTML = waitingView(currentRoom, waiting); return; }
+        if ((['recs','vote','combine'].includes(pageMode) && !matching.length || pageMode === 'recs' && matching.length < 3)) {
             content.innerHTML = window.GatherProviderUI.matchingFallback(currentRoom,matching,currentRoom.recommendationMessage);
             initializePlanningMarkup(); return;
         }
@@ -1260,22 +1295,6 @@ labels: [
 
     function initializeCombinationProgress() {
         if (pageMode === 'combine') {
-            const members = getJoinedMembers(currentRoom);
-            const pendingInvites = currentRoom.members.some(member => !member.joined);
-            if (pendingInvites || members.some(member => !member.prefs)) {
-                // Real progress from /api/rooms: who has submitted (prefs comes from submitted_at).
-                const done = members.filter((member) => member.prefs).length;
-                const progress = members
-                    .map((member) => escapeHtml(member.name.split(' ')[0]) + (member.prefs ? ' ✓' : ' · waiting'))
-                    .join(', ');
-                content.innerHTML =
-                    '<div class="page wrap"><h2>' + (pendingInvites ? 'Waiting for invitation responses' : 'Waiting for everyone’s preferences') +
-                    '</h2><p class="mt16 mut">' + (pendingInvites ? 'Invited members need to accept or decline first.' : 'Your group needs to finish their answers first.') + '</p>' +
-                    '<p class="mt16"><b>' + done + ' of ' + members.length + ' submitted</b></p><p class="mut">' + progress + '</p><a class="btn mt24" href="' +
-                    destination('#/room/' + currentRoom.id) +
-                    '">Back to room</a></div>';
-                return;
-            }
             pageInitializers.combine(currentRoom.id);
             if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
                 cleanupCallbacks.forEach((clean) => clean());
