@@ -86,9 +86,13 @@ public static class RuleScorer
     private static (string, int, double, bool, string, string) Check(string name, int points, double fit, string yes, string no) =>
         (name, points, fit, fit >= 1, yes, no);
 
-    // Dates: the candidate's date is between the room's start and end. No date at all fails.
+    // A shared day requires an actual slot from every member. Hours are scored separately.
+    public static bool IsOnSharedFreeDay(DateOnly day, IReadOnlyList<IReadOnlyList<FreeSlot>> memberSlots) =>
+        memberSlots.Count > 0 && memberSlots.All(slots => slots.Any(slot => slot.Date == day));
+
     private static bool InDates(GroupFacts group, CandidateFacts candidate) =>
-        candidate.Date is DateOnly day && day >= group.StartDate && day <= group.EndDate;
+        candidate.Date is DateOnly day && day >= group.StartDate && day <= group.EndDate &&
+        IsOnSharedFreeDay(day, group.MemberSlots);
 
     // Hours: the share of members with a slot on that day covering the whole visit (start to start + duration).
     private static double HoursFit(GroupFacts group, CandidateFacts candidate)

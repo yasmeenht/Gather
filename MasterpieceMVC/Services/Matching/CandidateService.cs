@@ -215,21 +215,32 @@ public class CandidateService(GatherDbContext db)
                 .ToListAsync(cancellationToken))
             .ToLookup(t => t.ListingId, t => t.Name);
 
-        // One candidate per session; the best session of each activity is kept (by score, then earliest).
-        return sessions
+        var options = sessions
             .Select(s =>
             {
                 var tags = partnerTags[s.PartnerId].Concat(listingTags[s.ListingId]).Append(s.Category)
                     .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                 var facts = new CandidateFacts(s.City, s.Price, s.SessionDate, s.StartTime, s.DurationMinutes,
                     tags.Contains("Outdoor", StringComparer.OrdinalIgnoreCase), tags);
-                return (s.ListingId, s.SessionDate, s.StartTime,
+                return (s.ListingId,
                     Candidate: new Candidate(s.PartnerId, null, s.SessionId, s.Name, s.Area, facts, s.Category, s.Description));
-            })
+            });
+        return BestActivitySessions(group.Facts, group.GroupSize, options);
+    }
+
+    public static List<Candidate> BestActivitySessions(GroupFacts group, int joinedCount,
+        IEnumerable<(int ListingId, Candidate Candidate)> options)
+    {
+        // A missing submission cannot count as availability.
+        if (group.MemberSlots.Count != joinedCount) return [];
+
+        return options
+            .Where(x => x.Candidate.Facts.Date is DateOnly day &&
+                RuleScorer.IsOnSharedFreeDay(day, group.MemberSlots))
             .GroupBy(x => x.ListingId)
             .Select(g => g
-                .OrderByDescending(x => RuleScorer.Score(group.Facts, x.Candidate.Facts).Score)
-                .ThenBy(x => x.SessionDate).ThenBy(x => x.StartTime)
+                .OrderByDescending(x => RuleScorer.Score(group, x.Candidate.Facts).Score)
+                .ThenBy(x => x.Candidate.Facts.Date).ThenBy(x => x.Candidate.Facts.Start)
                 .First().Candidate)
             .ToList();
     }

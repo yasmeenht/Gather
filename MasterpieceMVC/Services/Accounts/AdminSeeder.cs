@@ -31,21 +31,23 @@ public static class AdminSeeder
             return;
         }
 
-        var admin = await users.FindByEmailAsync(email);
-        if (admin is null)
+        if (await users.FindByEmailAsync(email) is not null)
         {
-            admin = new ApplicationUser
-            {
-                FullName = config["AdminSeed:FullName"]?.Trim() is { Length: > 0 } name ? name : "Gather Admin",
-                Email = email,
-                UserName = email,
-                EmailConfirmed = true,
-                Status = UserStatuses.Active
-            };
-            var created = await users.CreateAsync(admin, password);
-            if (!created.Succeeded)
-                throw new InvalidOperationException("Admin seed failed: " + string.Join(" ", created.Errors.Select(e => e.Description)));
+            logger.LogWarning("Admin bootstrap skipped: the email belongs to an existing account");
+            return;
         }
+
+        var admin = new ApplicationUser
+        {
+            FullName = config["AdminSeed:FullName"]?.Trim() is { Length: > 0 } name ? name : "Gather Admin",
+            Email = email,
+            UserName = email,
+            EmailConfirmed = true,
+            Status = UserStatuses.Active
+        };
+        var created = await users.CreateAsync(admin, password);
+        if (!created.Succeeded)
+            throw new InvalidOperationException("Admin seed failed: " + string.Join(" ", created.Errors.Select(e => e.Description)));
 
         var added = await users.AddToRoleAsync(admin, AppRoles.Admin);
         if (!added.Succeeded)
