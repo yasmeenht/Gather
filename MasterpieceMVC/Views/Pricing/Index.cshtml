@@ -10,7 +10,7 @@
 }
 
 <main id="app">
-@await Html.PartialAsync("_PublicNavbar")
+@await Html.PartialAsync(User.Identity?.IsAuthenticated == true ? "_SignedInNavbar" : "_PublicNavbar")
 <div class="page flush">
     <section class="sec" style="padding:150px 0 70px;background:linear-gradient(180deg,var(--lil) 0,var(--fog) 100%)">
         <div class="wide">
@@ -42,21 +42,4 @@
     @await Html.PartialAsync("_PublicFooter")
 </div>
 </main>
-<div class="drawer">
-    <button class="dock-btn" type="button" aria-expanded="false" aria-controls="publicPageDirectory"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>All screens</button>
-    <nav class="dock-panel" id="publicPageDirectory" hidden aria-label="Gather public pages">
-        <div class="row sp"><b class="d" style="font-size:1.3rem">Every screen</b><span class="xs mut">tap to jump</span></div>
-        <h5>Public</h5>
-        <a href="#/home"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b>Homepage</a>
-        <a href="#/how"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b>How Gather works</a>
-        <a href="#/features"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b>Features</a>
-        <a href="#/town"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b>New to Town</a>
-        <a href="#/pricing"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b>Pricing</a>
-        <a href="#/404"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b>404</a>
-        <h5>Account</h5>
-        <a href="#/verify">Verify email</a>
-        <a href="#/forgot">Forgot password</a>
-        <a href="#/reset">Reset password</a>
-    </nav>
-</div>
 <noscript>Enable JavaScript to use Gather's interactive features.</noscript>
