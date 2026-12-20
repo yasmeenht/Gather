@@ -152,11 +152,12 @@
     }
     async function loadNavbar() {
         const nav = document.querySelector('#dashboardNavbarTemplate').content.querySelector('.dashboardNavbar').cloneNode(true);
-        nav.querySelectorAll('.dashboardNavLinks a').forEach(firstItem => {
-            const name = firstItem.textContent.trim();
-            firstItem.classList.toggle('active', name === 'Rooms');
-            if (name === 'Rooms') firstItem.href = '../rooms/rooms.html';
+        // Creating a room is not one of the four sections: no link is active, the "+ New Gather" button is.
+        nav.querySelectorAll('.dashboardNavLinks a').forEach(link => {
+            link.classList.remove('active');
+            link.removeAttribute('aria-current');
         });
+        nav.querySelector('.dashboardCreateButton')?.setAttribute('aria-current', 'page');
         document.querySelector('#dashboardNavbar').replaceChildren(nav);
     }
     async function initializePage() {
