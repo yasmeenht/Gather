@@ -19,6 +19,12 @@
         return '/pages/' + pages[page] + query + (step ? '&step=' + encodeURIComponent(step) : '');
     }
 
+    // A pending invitation: the server marks it with myStatus, older payloads with an unjoined "me" row.
+    function isInvitation(room) {
+        const me = room.members.find(member => member.id === 'me');
+        return room.myStatus === 'invited' || !me?.joined;
+    }
+
     function status(room) {
         const me = room.members.find(member => member.id === 'me');
         const joined = room.members.filter(member => member.joined);
@@ -28,9 +34,9 @@
 
         if (room.adminStatus === 'Suspended')
             return action('Room suspended', 'Open room', 'room');
-        if (!me?.joined && room.stage === 'done')
+        if (isInvitation(room) && room.stage === 'done')
             return action('This Gather already happened', 'Open room', 'room', 'c');
-        if (!me?.joined)
+        if (isInvitation(room))
             return action('Invitation awaiting your response', 'View invitation', 'room');
         if (room.type === 'other' && !['final', 'done'].includes(room.stage))
             return action('Share your event and compare offers', 'Event offers', 'recs');
@@ -66,5 +72,5 @@
         return actionsForYou.includes(status(room).cta);
     }
 
-    window.GatherRoomActions = { destination, status, needsYou };
+    window.GatherRoomActions = { destination, status, needsYou, isInvitation };
 })();

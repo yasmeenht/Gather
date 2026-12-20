@@ -112,17 +112,18 @@
             id: preview.id,
             name: preview.name,
             type: preview.type,
-            area: preview.area,
-            window: preview.window,
+            // A join link only names the room: no dates, area or people.
+            area: preview.area || '',
+            window: preview.window || '',
             note: '',
             stage: 'setup',
             votes: {},
             adminStatus: preview.adminStatus,
             guestInvite: preview.guestInvite,
             members: [
-                ...preview.members.map((member, index) => ({
+                ...(preview.members || []).map((member, index) => ({
                     id: 'p' + index, name: member.name, c: member.c, host: member.host,
-                    joined: true, prefs: false, voted: false
+                    joined: true, prefs: false, voted: false, avatar: member.avatar
                 })),
                 { id: 'me', name: people.me.name, c: people.me.c, host: false, joined: false, prefs: false, voted: false }
             ]
@@ -220,11 +221,13 @@
 
     function renderRoomInvitation(room) {
         const guestInvite = room.guestInvite || room.members.find(member => member.id === 'me')?.guest;
-        const host = getRoomHost(room);
+        // Only a real host row counts; never fall back to the viewer.
+        const host = room.members.find(member => member.host && member.id !== 'me');
         const type = getRoomType(room);
         const members = getRoomMembers(room);
         const joinedMembers = members.filter(member => member.joined);
         const alreadyHappened = room.stage === 'done';
+        const facts = [['pin', 'Where', room.area], ['cal', 'When', room.window]].filter(([, , value]) => value);
         return `<div class="page flush invitationPage">
             <section class="rhead invitationHero">
                 ${photo(type.ph, {w:1600})}
@@ -236,22 +239,21 @@
                     </div>
                     <p class="hand invitationGreeting rv mt24">a good plan, with your people.</p>
                     <h1 class="rv mt16">You’re invited.</h1>
-                    <p class="invitationHost rv mt24">${renderAvatar(host, 'lg')}<span><b>${escapeHtml(host.name)}</b> saved you a spot.</span></p>
+                    ${host ? `<p class="invitationHost rv mt24">${renderAvatar(host, 'lg')}<span><b>${escapeHtml(host.name)}</b> saved you a spot.</span></p>` : ''}
                 </div>
                 <div class="invitationSpark" aria-hidden="true">✦</div>
             </section>
             <div class="wrap invitationContent">
                 <div class="invitationGrid">
                     <article class="card invitationTicket rv">
-                        <div class="row sp w g16"><span class="cap">Your next Gather</span><span class="chip mint sm">${icon('users')}${joinedMembers.length} already in</span></div>
+                        <div class="row sp w g16"><span class="cap">Your next Gather</span>${joinedMembers.length ? `<span class="chip mint sm">${icon('users')}${joinedMembers.length} already in</span>` : ''}</div>
                         <h2 class="mt24">${escapeHtml(room.name)}</h2>
                         <p class="mut invitationIntro mt16">${guestInvite ? 'The event plan is set. Join the room to see it and send your RSVP.' : 'A table, a few familiar faces, and a plan you get to make together.'}</p>
-                        <div class="invitationFacts mt24">
-                            <div>${icon('pin')}<span><small>Where</small><b>${escapeHtml(room.area)}</b></span></div>
-                            <div>${icon('cal')}<span><small>When</small><b>${escapeHtml(room.window)}</b></span></div>
-                        </div>
+                        ${facts.length ? `<div class="invitationFacts mt24">
+                            ${facts.map(([symbol, label, value]) => `<div>${icon(symbol)}<span><small>${label}</small><b>${escapeHtml(value)}</b></span></div>`).join('')}
+                        </div>` : ''}
                         ${room.note ? `<blockquote class="invitationNote mt24"><span class="hand">a note from the group</span><p>“${escapeHtml(room.note)}”</p></blockquote>` : ''}
-                        <div class="row g16 mt24">${renderAvatarStack(joinedMembers, '', 6)}<span class="sm mut">Good company. One shared plan.</span></div>
+                        ${joinedMembers.length ? `<div class="row g16 mt24">${renderAvatarStack(joinedMembers, '', 6)}<span class="sm mut">Good company. One shared plan.</span></div>` : ''}
                     </article>
                     <aside class="invitationActions card cob rv">
                         <span class="chip but sm">${icon('spark')}You’re on the list</span>
@@ -306,7 +308,7 @@
     };
     function roomView(id) {
         const invitedRoom = findRoom(id);
-        if (invitedRoom.members.some(member => member.id === 'me' && !member.joined)) return renderRoomInvitation(invitedRoom);
+        if (window.GatherRoomActions.isInvitation(invitedRoom)) return renderRoomInvitation(invitedRoom);
         const room2 = findRoom(id),
             target = getRoomType(room2),
             value = window.GatherRoomActions.status(room2),
