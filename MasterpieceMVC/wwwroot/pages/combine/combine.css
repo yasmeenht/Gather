@@ -3112,6 +3112,13 @@ footer.big a:hover {
     background: radial-gradient(circle at 35% 30%, #fff1b0, var(--but) 55%, #ffc94a);
     box-shadow: 0 0 140px #ffe17aaa;
 }
+/* Batch 10: the finished orb is yellow, so its number and label turn ink (white on yellow failed contrast). */
+.comb .stat {
+    transition: color 0.8s var(--ease);
+}
+.comb .orb.done + .stat {
+    color: var(--ink);
+}
 .comb .pc {
     position: absolute;
     left: 50%;

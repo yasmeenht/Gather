@@ -124,7 +124,12 @@ public class RoomsController : Controller
         if (room is null) return RedirectToAction(nameof(Index));
 
         var access = await _roomQueryService.FindForMemberAsync(room.Value, User.UserId());
-        if (access is null) return NotFound();
+        if (access is null)
+        {
+            // SYNC-01: the same friendly 404 whether the room never existed or the invitation no longer works.
+            Response.StatusCode = StatusCodes.Status404NotFound;
+            return View("Unavailable");
+        }
 
         return View();
     }

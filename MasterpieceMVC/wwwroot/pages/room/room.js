@@ -72,7 +72,7 @@
         const navbar = document.createElement('div');
         navbar.className = 'nav';
         navbar.innerHTML =
-            '<div class="bar"><a class="brand" href="/start"><span class="mark"><i></i><i></i><i></i></span>Gather</a><div class="nav-links"><a href="../dashboard/dashboard.html">Dashboard</a><a class="on" aria-current="page" href="../rooms/rooms.html">Rooms</a><a href="../archive/archive.html">Archive</a><a href="../profile/profile.html">Profile</a></div><span style="width:8px"></span><button class="bell" type="button" aria-label="Notifications"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg><s></s></button><a class="btn s" href="../create/create.html"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Gather</a><a href="../profile/profile.html" style="padding:0"><span class="av c0">' + (window.gatherCurrentUser?.initials || '') + '</span></a></div>';
+            '<div class="bar"><a class="brand" href="/"><span class="mark"><i></i><i></i><i></i></span>Gather</a><div class="nav-links"><a href="../dashboard/dashboard.html">Dashboard</a><a class="on" aria-current="page" href="../rooms/rooms.html">Rooms</a><a href="../archive/archive.html">Archive</a><a href="../profile/profile.html">Profile</a></div><span style="width:8px"></span><button class="bell" type="button" aria-label="Notifications"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg><s></s></button><a class="btn s" href="../create/create.html"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Gather</a><a href="../profile/profile.html" style="padding:0"><span class="av c0">' + (window.gatherCurrentUser?.initials || '') + '</span></a></div>';
         document.querySelector('#dashboardNavbar').replaceChildren(navbar);
     }
 
@@ -211,20 +211,27 @@
    ${local ? '' : `<img src="${unsplashUrl(id, width)}" alt="${escapeHtml(options.alt || '')}" loading="lazy" onload="this.classList.add('ok')" onerror="this.remove()">`}${options.inner || ''}</div>`;
     }
 
+    // Only submitted answers reach this page (the server leaves drafts out), so an empty value means
+    // "nobody asked for this", not "unknown". Shared free days are calculated with the top 3, not here.
     function constraintsFor(room2) {
         const preferences = Object.values(room2.preferences || {});
+        const submitted = (room2.members || []).filter(member => member.joined && member.prefs).length;
+        const waiting = 'Waiting for preferences';
         const choices = key => [...new Set(preferences.flatMap(pref => pref.selections?.[key] || []))].join(', ');
         const budgets = preferences.map(pref => Number(pref.budget)).filter(value => value > 0);
+        const place = room2.area || (room2.type === 'tourism' ? room2.region || 'Anywhere in Jordan' : room2.city ? 'Anywhere in ' + room2.city : '');
         const summary = [
             ['Planning window', room2.window, 'cal'],
-            ['Budget cap', budgets.length ? Math.min(...budgets) + ' JD each' : 'Waiting for preferences', 'wallet'],
-            ['Area', room2.area, 'pin']
-        ];
+            ['Days everyone is free', submitted ? 'Worked out when the top 3 is built' : waiting, 'clock'],
+            ['Lowest submitted budget', budgets.length ? Math.min(...budgets) + ' JD each' : waiting, 'wallet'],
+            ['Room area', place, 'pin']
+        ].filter(([, value]) => value);
         const groups = room2.type === 'other' ? [['Occasion','occasion','gift'],['Space','space','home'],['Planning help','support','spark']] :
             room2.type === 'activity' ? [['Activity','act','run'],['Setting','inout','sun'],['Intensity','level','flag']] :
             room2.type === 'tourism' ? [['Interests','kind','star'],['Duration','len','clock'],['Walking','walk','run']] :
             [['Cuisine','cuisine','food'],['Atmosphere','mood','heart'],['Dietary needs','diet','food']];
-        for (const [label, key, symbol] of groups) summary.push([label, choices(key) || 'Waiting for preferences', symbol]);
+        for (const [label, key, symbol] of groups)
+            summary.push([label, choices(key) || (!submitted ? waiting : key === 'diet' ? 'No dietary requirements' : 'No preference given'), symbol]);
         return summary;
     }
 

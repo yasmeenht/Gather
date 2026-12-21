@@ -96,7 +96,7 @@
         const navbar = document.createElement('div');
         navbar.className = 'nav';
         navbar.innerHTML =
-            '<div class="bar"><a class="brand" href="/start"><span class="mark"><i></i><i></i><i></i></span>Gather</a><div class="nav-links"><a href="../dashboard/dashboard.html">Dashboard</a><a class="on" aria-current="page" href="../rooms/rooms.html">Rooms</a><a href="../archive/archive.html">Archive</a><a href="../profile/profile.html">Profile</a></div><span style="width:8px"></span><button class="bell" type="button" aria-label="Notifications"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg><s></s></button><a class="btn s" href="../create/create.html"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Gather</a><a href="../profile/profile.html" style="padding:0"><span class="av c0">' + (window.gatherCurrentUser?.initials || 'LH') + '</span></a></div>';
+            '<div class="bar"><a class="brand" href="/"><span class="mark"><i></i><i></i><i></i></span>Gather</a><div class="nav-links"><a href="../dashboard/dashboard.html">Dashboard</a><a class="on" aria-current="page" href="../rooms/rooms.html">Rooms</a><a href="../archive/archive.html">Archive</a><a href="../profile/profile.html">Profile</a></div><span style="width:8px"></span><button class="bell" type="button" aria-label="Notifications"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg><s></s></button><a class="btn s" href="../create/create.html"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Gather</a><a href="../profile/profile.html" style="padding:0"><span class="av c0">' + (window.gatherCurrentUser?.initials || 'LH') + '</span></a></div>';
         document.querySelector('#dashboardNavbar').replaceChildren(navbar);
     }
 
@@ -250,7 +250,9 @@
         const wish = Object.values(group?.selections || {}).flat()[0];
         return {
             people: String(getJoinedMembers(room2).length),
-            budget: group ? '≤' + Number(group.budget) : '≤20',
+            budget: group ? '≤' + Number(group.budget) : '—',
+            // Each saved option carries its own day ("Fri 12 Dec · 19:00 · everyone is free" or a session day).
+            days: String(new Set(getRoomRecommendations(room2).map((item) => String(item.hours || '').split(' · ')[0]).filter(Boolean)).size || '—'),
             wish: wish || '—',
             // 1 or 2 options can be a valid result too.
             ready: readyText(getRoomRecommendations(room2).length)
@@ -275,7 +277,7 @@
         ];
         const rows = [
             [facts.people, 'people in the room'],
-            ['✓', 'days everyone is free'],
+            [facts.days, facts.days === '1' ? 'suggested day' : 'suggested days'],
             [facts.budget, 'JD common budget'],
             [facts.wish, 'a group wish'],
             [String(room2.candidateCount ?? getRoomRecommendations(room2).length), 'places still possible'],
@@ -296,10 +298,10 @@
         const scheduleAnimationStep = (durationMs, onAnimationStep) => animationTimers.push(setTimeout(onAnimationStep, durationMs));
         registerCleanup(() => animationTimers.forEach(clearTimeout));
         const facts = combineFacts(room2);
-        const progressValues = [facts.people, '✓', facts.budget, facts.wish, String(room2.candidateCount ?? getRoomRecommendations(room2).length), String(getRoomRecommendations(room2).length)],
+        const progressValues = [facts.people, facts.days, facts.budget, facts.wish, String(room2.candidateCount ?? getRoomRecommendations(room2).length), String(getRoomRecommendations(room2).length)],
             progressLabels = [
                 'Combining ' + facts.people + ' people',
-                'Shared free days',
+                'Suggested days',
                 'Common budget (JD)',
                 'Group wish',
                 'Places still possible',
@@ -361,11 +363,11 @@
             .join('')}</div></div>
 
    <article class="rec1 mt32 rv z"><span class="chip ov" style="left:26px;top:26px;z-index:6;background:var(--but)">★ Best match for your group</span>${photo(firstItem.ph, { w: 1600 })}${matchBadge(firstItem.match)}
-    <div class="rin"><div><span class="cap" style="opacity:.8">${escapeHtml(firstItem.cat)}</span><h2 style="font-size:clamp(2.6rem,5.6vw,5rem);margin:12px 0 16px">${escapeHtml(firstItem.name)}</h2><div class="statrow">${[
+    <div class="rin"><div><span class="cap" style="opacity:.8">${escapeHtml(window.GatherOptionText.cat(firstItem))}</span><h2 style="font-size:clamp(2.6rem,5.6vw,5rem);margin:12px 0 16px">${escapeHtml(firstItem.name)}</h2><div class="statrow">${[
 ['pin', firstItem.area],
 ['clock', firstItem.hours],
 ['wallet', firstItem.price],
-['compass', room2.type === 'tourism' || !/\d/.test(firstItem.dist) ? firstItem.dist : firstItem.dist + ' away'],
+['compass', window.GatherOptionText.city(firstItem) || null],
 ['star', firstItem.rating == null ? null : firstItem.rating + ' (' + firstItem.reviews + ')']
 ].filter((value) => value[1])
     .map((value) => `<span class="st">${icon(value[0])}${escapeHtml(value[1])}</span>`)
@@ -377,7 +379,7 @@
    <div class="grid mt32" style="grid-template-columns:1fr 1fr;gap:30px;align-items:start">${[secondItem, color]
         .map(
    (item, index) =>
-       `<article class="rec2 rv ${index ? 'r' : 'l'}" style="--i:${index};--hr:${index ? 1 : -1}deg;margin-top:${index ? 44 : 0}px"><div style="position:relative;min-height:300px">${photo(item.ph, { cls: 'zoom', w: 700, style: 'position:absolute;inset:0', inner: `<div class="ov" style="left:14px;top:14px;z-index:5">${sticker('#' + (index + 2), '', 'background:#fff;color:var(--ink);--r:-6deg')}</div>` })}</div><div class="tx"><div class="row sp"><span class="cap mut" style="font-size:10px">${escapeHtml(item.cat)}</span>${matchBadge(item.match, 'sm')}</div><h3 style="font-size:1.8rem;margin:8px 0">${escapeHtml(item.name)}</h3><div class="sm mut">${icon('pin')} ${escapeHtml(item.area)} · ${escapeHtml(item.dist)}</div><div class="sm b mt8">${escapeHtml(item.price)}</div><ul class="why mt16" style="padding:0;font-size:14px">${item.why
+       `<article class="rec2 rv ${index ? 'r' : 'l'}" style="--i:${index};--hr:${index ? 1 : -1}deg;margin-top:${index ? 44 : 0}px"><div style="position:relative;min-height:300px">${photo(item.ph, { cls: 'zoom', w: 700, style: 'position:absolute;inset:0', inner: `<div class="ov" style="left:14px;top:14px;z-index:5">${sticker('#' + (index + 2), '', 'background:#fff;color:var(--ink);--r:-6deg')}</div>` })}</div><div class="tx"><div class="row sp"><span class="cap mut" style="font-size:10px">${escapeHtml(window.GatherOptionText.cat(item))}</span>${matchBadge(item.match, 'sm')}</div><h3 style="font-size:1.8rem;margin:8px 0">${escapeHtml(item.name)}</h3><div class="sm mut">${icon('pin')} ${escapeHtml(window.GatherOptionText.place(item))}</div>${item.hours ? `<div class="sm mut mt8 optionWhen">${icon('clock')} ${escapeHtml(item.hours)}</div>` : ''}<div class="sm b mt8">${escapeHtml(item.price)}</div><ul class="why mt16" style="padding:0;font-size:14px">${item.why
            .slice(0, 3)
            .map(
                (width) =>
@@ -393,13 +395,10 @@
 w: 700,
 h: 520,
 pins: mapPins(recommendations),
-route: 'M170 300C260 260 330 250 420 200S510 280 540 340',
-labels: [
-    ['JABAL AMMAN', 60, 90],
-    ['DOWNTOWN', 420, 460],
-    ['RAINBOW ST', 300, 150]
-]
-})}<div class="hud" style="left:16px;top:16px">${sticker(icon('pin') + ' Where they are', '', 'background:#fff;color:var(--ink)')}</div></div></div>
+// Batch 10: a schematic, not a map. Each pin is labelled with that option's own area; no invented streets or route.
+labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], index) =>
+    [escapeHtml(String(recommendations[index].area || recommendations[index].dist || '').split(',')[0].toUpperCase().slice(0, 24)), Math.max(12, x - 70), y + 40])
+})}<div class="hud" style="left:16px;top:16px">${sticker(icon('pin') + ' Where they are · not to scale', '', 'background:#fff;color:var(--ink)')}</div></div></div>
 
    <div class="card ink mt48 rv" style="padding:36px"><div class="row sp w g24"><div><h2 style="font-size:2.4rem">${room2.recommendations?.[0]?.offer ? 'Which offer feels right?' : 'Happy with these three?'}</h2><p class="mt8" style="opacity:.8">${isRoomManager(room2) ? 'Send them to the group. Everyone gets one vote, results stay sealed until the last one lands.' : 'The host will open voting once they’re happy with the shortlist.'}</p></div><div class="row g16 w"><button class="btn y l" data-act="openvote" data-r="${room2.id}">Start voting ${icon('arrow')}</button></div></div></div>
   </div></div>`;
@@ -955,13 +954,7 @@ labels: [
             const members = room2.members.filter((member) => member.joined),
                 prefs = Object.values(room2.preferences || {});
             if (!prefs.length)
-                return [
-                    members.length + ' people',
-                    'Up to 20 JD',
-                    'Outdoor',
-                    'Quiet',
-                    'Nearby'
-                ];
+                return [members.length + ' people', 'Waiting for preferences'];
             const caption = Math.min(...prefs.map((preference) => preference.budget));
             const wishes = [
                 ...new Set(prefs.flatMap((preference) => Object.values(preference.selections || {}).flat()))

@@ -33,7 +33,7 @@
         type: 'restaurant',
         cover: '#3347FF',
         city: 'Amman',
-        area: 'Rainbow Street, Jabal Amman',
+        area: '',
         startDate: today,
         endDate: suggestedEndDate(today),
         customEndDate: false,
@@ -241,7 +241,7 @@
             target = gatherTypes[creationForm.type];
         return `<div class="tick" style="background:${creationForm.cover}${['#FFE17A', '#8CE7C0', '#C9C2FF'].includes(creationForm.cover) ? ';color:var(--ink)' : ''}" id="tkt"><div class="row sp"><span class="cap" style="opacity:.8">Gather · new plan</span>${icon(target.ic)}</div>
    <h3 style="font-size:2.1rem;margin:18px 0 6px;min-height:2.2em" id="tk-name">${escapeHtml(creationForm.name || 'Untitled Gather')}</h3><p class="sm" style="opacity:.85">${target.short} · ${escapeHtml(creationForm.city)}</p>
-   <div class="perf"></div><div class="row sp"><div><div class="cap" style="opacity:.7;font-size:10px">When</div><b class="d" style="font-size:1.3rem">${escapeHtml(creationForm.from)} – ${escapeHtml(creationForm.to)}</b></div><div><div class="cap" style="opacity:.7;font-size:10px">Where</div><b class="d" style="font-size:1.3rem">${escapeHtml(creationForm.area.split(',')[0])}</b></div></div><div class="bars"></div></div>`;
+   <div class="perf"></div><div class="row sp"><div><div class="cap" style="opacity:.7;font-size:10px">When</div><b class="d" style="font-size:1.3rem">${escapeHtml(creationForm.from)} – ${escapeHtml(creationForm.to)}</b></div><div><div class="cap" style="opacity:.7;font-size:10px">Where</div><b class="d" style="font-size:1.3rem">${escapeHtml(placeLabel(creationForm, true))}</b></div></div><div class="bars"></div></div>`;
     }
 
     function createEventView() {
@@ -283,7 +283,7 @@
         if (read.name) { form.name = read.name; filled.push('name'); }
         if (read.notes) { form.note = read.notes; filled.push('note'); }
         if (read.gatherType && read.gatherType !== 'other') { form.type = read.gatherType; filled.push('type'); }
-        if (read.city && form.type !== 'tourism' && ['Amman', 'Irbid', 'Ajloun', 'Jerash', 'Aqaba', 'Madaba'].includes(read.city)) { form.city = read.city; filled.push('city'); }
+        if (read.city && form.type !== 'tourism' && CITIES.includes(read.city)) { form.city = read.city; filled.push('city'); }
         if (read.startDate) { form.startDate = read.startDate; form.endDate = read.endDate || read.startDate; form.customEndDate = true; filled.push('dates'); }
         const extra = [read.gatherType === 'other' ? 'It sounds like an event: choose Event in step 2.' : '',
             read.budgetHint ? `Budget about ${read.budgetHint} JD: each member sets their own in preferences.` : ''].filter(Boolean).join(' ');
@@ -291,6 +291,16 @@
             (extra ? ' ' + extra : '') + (read.source === 'keywords' ? ' (simple reading, no AI)' : ' (read by AI)');
         saveChanges();
         renderPage();
+    }
+
+    // The eight cities the server knows (cities table). Trips use regions instead.
+    const CITIES = ['Amman', 'Irbid', 'Ajloun', 'Jerash', 'Aqaba', 'Madaba', 'Salt', 'Wadi Musa (Petra)'];
+
+    // "Amman · Rainbow Street", or just "Amman" when no area was typed (no stray separator).
+    function placeLabel(form, short = false) {
+        const area = String(form.area || '').trim();
+        if (short) return area.split(',')[0].trim() || form.city || '';
+        return [form.city, area].filter(Boolean).join(' · ');
     }
 
     function createView(step = '1') {
@@ -322,7 +332,7 @@
     <p class="mt24 sm" style="max-width:56ch">You won’t pick the place here. Gather works that out after everyone submits their preferences.</p>`;
         if (count === 3)
             body = `<div class="cap">New Gather · 3 of 4</div><h1 class="pfq" style="font-size:clamp(2.6rem,6vw,5.6rem);margin:16px 0 28px">Where & when could this happen?</h1>
-    <div class="grid g2" style="gap:24px;align-items:start"><div><label class="field"><span>City</span><select class="in" id="ccity">${['Amman', 'Irbid', 'Ajloun', 'Jerash', 'Aqaba', 'Madaba'].map(item => `<option ${item === creationForm.city ? 'selected' : ''}>${item}</option>`).join('')}</select></label>
+    <div class="grid g2" style="gap:24px;align-items:start"><div><label class="field"><span>City</span><select class="in" id="ccity">${CITIES.map(item => `<option ${item === creationForm.city ? 'selected' : ''}>${item}</option>`).join('')}</select></label>
      <label class="field"><span>Area or neighbourhood <small class="mut">(optional)</small></span><input class="in" id="carea" autocomplete="off" maxlength="140" value="${escapeHtml(creationForm.area)}" placeholder="Rainbow Street, Jabal Amman…"></label>
      <div class="field"><span>Possible dates</span><div class="dateInputs"><label class="field"><span>From</span><input class="in" type="date" id="cfrom" min="${today}" value="${escapeHtml(creationForm.startDate)}" required></label><label class="field"><span>To</span><input class="in" type="date" id="cto" value="${escapeHtml(creationForm.endDate)}" required></label></div></div></div>
      <div class="mapbox rv z" style="height:400px">${mapSvg({
@@ -333,19 +343,19 @@
      [470, 210, '#3347FF']
     ],
     rad: 0,
-    labels: [
+    labels: creationForm.city === 'Amman' ? [
      ['JABAL AMMAN', 130, 90],
      ['RAINBOW ST', 360, 160],
      ['DOWNTOWN', 90, 430],
      ['ABDOUN', 440, 440]
-    ]
+    ] : [[String(creationForm.city || '').toUpperCase(), 260, 250]]
     })}<div class="hud" style="left:16px;top:16px">${sticker(icon('pin') + ' ' + escapeHtml(creationForm.area.split(',')[0] || creationForm.city), '', 'background:#fff;color:var(--ink)')}</div></div></div>`;
         if (count === 4) {
             const target = gatherTypes[creationForm.type];
             body = `<div class="cap">New Gather · 4 of 4</div><h1 class="pfq" style="font-size:clamp(2.6rem,6vw,5.6rem);margin:16px 0 28px">Ready to invite?</h1><div class="card" style="max-width:760px;padding:34px"><div class="grid g2" style="gap:26px">${[
                 ['Gather', creationForm.name || 'Untitled Gather'],
                 ['Type', target.short],
-                ['Where', creationForm.city + ' · ' + creationForm.area],
+                ['Where', placeLabel(creationForm)],
                 ['When', creationForm.from + ' – ' + creationForm.to]
             ]
                     .map(
@@ -368,7 +378,7 @@
             body += `<div class="row g8 w mt24"><span class="chip but">${escapeHtml(creationForm.occasion)}</span><span class="chip mint">${escapeHtml(creationForm.planningStage)}</span><span class="chip lil">${creationForm.totalBudget} JD total · ${creationForm.groupSize} people</span></div>`;
         }
         if (creationForm.type === 'tourism' && count === 3) {
-            body = body.replace('City</span>', 'Region to explore</span>').replace("${['Amman', 'Irbid', 'Ajloun', 'Jerash', 'Aqaba', 'Madaba'].map", "${['North Jordan','Central Jordan','South Jordan','Anywhere in Jordan'].map");
+            body = body.replace('City</span>', 'Region to explore</span>');
             const start = body.indexOf('<select class="in" id="ccity">');
             const end = body.indexOf('</select>', start);
             body = body.slice(0,start) + `<select class="in" id="ccity">${['North Jordan','Central Jordan','South Jordan','Anywhere in Jordan'].map(value=>`<option ${creationForm.city===value?'selected':''}>${value}</option>`).join('')}` + body.slice(end);

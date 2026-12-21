@@ -252,16 +252,17 @@
             ['Days I’m free', days.join('<br>') || '—', true],
             ['Budget', 'Up to ' + Number(preference.budget) + ' JD per person'],
             ...choices,
-            ['Area', preference.area || '—'],
-            ['My wish', preference.wish || '—']
+            [currentRoom.type === 'tourism' ? 'Region and travel' : 'Area and distance', areaSummary(preference, currentRoom.type === 'tourism')],
+            ['My wish', preference.wish || 'No priority added']
         ];
         const heading = submitted ? 'Your preferences are locked.' : 'Preferences are closed.';
         const lead = submitted
             ? 'You submitted your answers, so they can’t be changed. The group’s top 3 is built from everyone’s submitted answers.'
             : 'This room has moved past preferences, so answers can no longer be added or changed.';
         return `<div class="page wrap"><a class="chip" href="${roomUrl}">← ${escapeHtml(currentRoom.name)}</a>
-            <h1 class="mt24" style="font-size:clamp(2.6rem,6vw,5rem)" tabindex="-1">${heading}</h1><p class="mut mt16">${lead}</p>
-            ${submitted ? `<div class="card mt32"><dl class="prefSummary">${rows.map(([label, value, html]) =>
+            <div class="prefLockedStatus mt24" role="status">${icon('lock')}<span>${submitted ? 'Submitted · locked' : 'Closed'}</span></div>
+            <h1 class="mt16 prefLockedTitle" tabindex="-1">${heading}</h1><p class="mut mt16 prefLockedLead">${lead}</p>
+            ${submitted ? `<div class="card mt32 prefSummaryCard"><div class="cap mut">Your answers</div><dl class="prefSummary mt16">${rows.map(([label, value, html]) =>
                 `<dt>${escapeHtml(label)}</dt><dd>${html ? value.split('<br>').map(escapeHtml).join('<br>') : escapeHtml(value)}</dd>`).join('')}</dl></div>` : ''}
             <a class="btn mt32" href="${roomUrl}">Back to room</a></div>`;
     }
@@ -644,7 +645,7 @@
 
     function pfWhere(room2, preference) {
         const trip = room2.type === 'tourism',
-            areas = trip ? AREAS_TRIP : AREAS_AMMAN;
+            areas = trip ? AREAS_TRIP : areasFor(room2);
         const currentValue = areas.find((firstItem) => firstItem[0] === preference.area) || areas[0];
         const canvasWidth = 700,
             canvasHeight = 480;
@@ -658,11 +659,29 @@
     <div class="col" style="gap:18px"><div class="card" style="color:var(--ink)"><div class="cap mut">${trip ? 'Leaving from' : 'Preferred area'}</div><b class="d" style="font-size:2.4rem;display:block;margin:8px 0 18px">${currentValue[0]}</b>
       <div class="cap mut">${trip ? 'Max travel time' : 'How far will you go?'}</div><div class="bignum" style="font-size:5rem;margin:6px 0 10px"><span id="rlab">${preference.radius}</span><small style="font-size:.28em">${trip ? 'min' : 'km'}</small></div>
       <input class="rangebig" id="rrange" type="range" min="2" max="40" value="${preference.radius}" style="--v:${((preference.radius - 2) / 38) * 100}%"><div class="ticks"><span>close</span><span>${trip ? '1 h' : '20 km'}</span><span>far</span></div></div>
-     <div class="row g8" style="background:#ffffff26;border-radius:20px;padding:14px 18px">${icon('compass')}<span class="sm b">Gather weighs travel time for the whole group, not just you.</span></div></div></div>`;
+     <div class="row g8" style="background:#ffffff26;border-radius:20px;padding:14px 18px">${icon('compass')}<span class="sm b">Your area and distance appear in the group summary. Gather doesn’t calculate travel times.</span></div></div></div>`;
+    }
+
+    // Neighbourhood chips exist only for Amman; every other city gets "Anywhere in <city>" plus the room's own area.
+    function areasFor(room) {
+        const city = room.city || 'the city';
+        const anywhere = [['Anywhere in ' + city, 50, 50]];
+        if (city === 'Amman') return [...anywhere.map(([name]) => [name, 44, 86]), ...AREAS_AMMAN];
+        const roomArea = (room.area || '').trim();
+        return roomArea && roomArea !== city ? [...anywhere, [roomArea, 50, 28]] : anywhere;
+    }
+
+    function areaSummary(preference, trip) {
+        const unit = trip ? ' min' : ' km';
+        const area = (preference.area || '').trim();
+        const distance = preference.radius ? 'within ' + preference.radius + unit : '';
+        return [area || 'No area preference', distance].filter(Boolean).join(' · ');
     }
 
     function handleParea(button) {
-        getCurrentPreferences().area = button.dataset.a;
+        // "Anywhere in <city>" means no area preference (trips keep their regions, which the server maps).
+        const anywhere = currentRoom.type !== 'tourism' && button.dataset.a.startsWith('Anywhere in ');
+        getCurrentPreferences().area = anywhere ? '' : button.dataset.a;
         refreshPage();
     }
 
@@ -688,7 +707,7 @@
             `<div class="sec2"><span class="cap">${key}</span><div class="v">${value}</div><button class="ed" data-act="pjump" data-n="${count}">Edit</button></div>`;
         return `<div class="cap" style="opacity:.7">Step 6 of 6</div><h1 class="pfq">Looks right?</h1><p class="pfsub">One last look before you send it to the room.</p>
    <div class="grid mt32" style="grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:30px;align-items:start"><div class="pcn" style="color:var(--ink)"><span class="stamp" style="position:absolute;right:26px;top:22px;color:var(--cob);font-size:1rem;rotate:6deg">your plan</span><div class="cap mut" style="margin-bottom:6px">Your plan preferences</div>
-     ${row('Available', renderAvatar2.join('<br>') || '—', 1)}${row('Budget', 'Up to ' + preference.budget + ' JD', 2)}${row('Interests', mine.join(' · ') || '—', 3)}${row('Area', escapeHtml(preference.area) + ' · within ' + preference.radius + (room2.type === 'tourism' ? ' min' : ' km'), 4)}${row('Priority', escapeHtml(preference.wish?.trim() || 'No priority added'), 5)}${preference.wish?.trim() ? '<div class="sec2 wishPreview" id="wishPreview" hidden></div>' : ''}</div>
+     ${row('Available', renderAvatar2.join('<br>') || '—', 1)}${row('Budget', 'Up to ' + preference.budget + ' JD', 2)}${row('Interests', mine.join(' · ') || '—', 3)}${row('Area', escapeHtml(areaSummary(preference, room2.type === 'tourism')), 4)}${row('Priority', escapeHtml(preference.wish?.trim() || 'No priority added'), 5)}${preference.wish?.trim() ? '<div class="sec2 wishPreview" id="wishPreview" hidden></div>' : ''}</div>
     <div class="col" style="gap:16px"><div class="card ink" style="rotate:-2deg"><span class="cap" style="opacity:.7">What happens next</span><ol class="rail mt16" style="padding:0">${['Your answers join the room', 'Gather combines the group', 'Top 3 places appear', 'Everyone votes'].map((target, index) => `<li class="${index === 0 ? 'now' : ''}"><span class="mk">${index + 1}</span><b style="color:#fff;font-size:14px">${target}</b></li>`).join('')}</ol></div><div class="row g8 sm b" style="color:var(--ink)">${icon('lock')}You can edit until you submit. Then your answers are locked.</div></div></div>`;
     }
 
@@ -1226,13 +1245,12 @@
             // A skipped "pick one" question: "Either" where it exists (indoor/outdoor), so it costs no points; else the first option.
             if (!group.multi && !preference.sel[group.g].length) preference.sel[group.g] = [valid.includes('Either') ? 'Either' : valid[0]];
         }
-        if (currentRoom.type === 'tourism') {
-            validAreas = AREAS_TRIP;
-        } else {
-            validAreas = AREAS_AMMAN;
-        }
-
-        if (!validAreas.some((area) => area[0] === getCurrentPreferences().area)) getCurrentPreferences().area = validAreas[0][0];
+        validAreas = currentRoom.type === 'tourism' ? AREAS_TRIP : areasFor(currentRoom);
+        // Submitted answers are shown exactly as saved. A draft area this city doesn't offer (for example an Amman
+        // neighbourhood in an Irbid room) becomes "no area preference", never a silently chosen neighbourhood.
+        const draftArea = getCurrentPreferences().area;
+        if (!isLocked() && draftArea && !validAreas.some((area) => area[0] === draftArea)) getCurrentPreferences().area = '';
+        if (currentRoom.type === 'tourism' && !getCurrentPreferences().area) getCurrentPreferences().area = validAreas[0][0];
 
         // What the server already has: moving between steps without changes saves nothing.
         if (serverPreferences?.mine) lastSavedDraft = JSON.stringify(preferencesPayload(false));

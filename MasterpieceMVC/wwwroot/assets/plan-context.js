@@ -156,3 +156,25 @@
 
     window.GatherPlanContext = { set, snapshot, recommendations, matchingSession, options:()=>currentOptions, get: () => currentRoom, occasion };
 })();
+
+/* Batch 10: option labels without repeats. "Levantine · Restaurant · restaurant" → "Levantine · Restaurant";
+   "Rainbow Street, Amman" + city "Amman" → "Rainbow Street, Amman"; an empty area never leaves a stray "·". */
+window.GatherOptionText = {
+    cat(item) {
+        const seen = new Set();
+        return String(item?.cat || '').split('·').map((part) => part.trim()).filter((part) => {
+            const key = part.toLowerCase();
+            if (!part || seen.has(key)) return false;
+            seen.add(key);
+            return true;
+        }).join(' · ');
+    },
+    // The city, unless the area already names it.
+    city(item) {
+        const area = String(item?.area || '').toLowerCase(), city = String(item?.dist || '').trim();
+        return city && !area.includes(city.toLowerCase()) ? city : '';
+    },
+    place(item) {
+        return [String(item?.area || '').trim(), this.city(item)].filter(Boolean).join(' · ');
+    }
+};

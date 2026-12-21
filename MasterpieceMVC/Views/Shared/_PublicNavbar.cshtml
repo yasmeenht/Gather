@@ -3,8 +3,15 @@
    <div class="nav-links"><a href="#/" data-scroll="how">How it works</a><a href="#/" data-scroll="features">Features</a><a href="#/" data-scroll="discover">Discover</a><a href="#/town" class="">New to town</a><a href="#/pricing" class="">Pricing</a></div>
    <span style="width:12px"></span>@if (User.Identity?.IsAuthenticated == true)
    {
-       @* Signed in: never offer Log in again, so the page does not look signed out. *@
-       <a class="btn s" href="/start">Open dashboard</a>
+       @* Signed in: the story stays, with the app links instead of Log in / Start. /start sends admins to their own dashboard. *@
+       if (User.IsInRole(AppRoles.Admin))
+       {
+           <a class="btn s" href="/start">Admin dashboard</a>
+       }
+       else
+       {
+           <a href="/start" class="lnk">Dashboard</a><a class="btn s" href="/pages/create/create.html">+ New Gather</a><a href="/pages/profile/profile.html" style="padding:0;margin-left:10px" aria-label="My profile"><span class="av c0">@User.Initials()</span></a>
+       }
    }
    else
    {

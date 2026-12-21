@@ -24,7 +24,7 @@ public class HomeController : Controller
     public IActionResult Index() => View();
 
     /// <summary>
-    /// Where the Gather logo goes: admins to the admin dashboard, signed-in people to their dashboard,
+    /// The "Dashboard" link and button: admins to the admin dashboard, signed-in people to their dashboard,
     /// everyone else to the homepage. Only redirects; it never signs anyone in or out.
     /// </summary>
     [HttpGet("/start")]
