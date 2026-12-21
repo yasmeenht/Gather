@@ -83,7 +83,7 @@
             <svg aria-hidden="true" class="ic big-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${icons[room.type] || icons.other}</svg>
             <div><span class="chip sm ink dashboardRoomStatus"><span class="dashboardStatusDot"></span>${escapeHTML(status.text)}</span>
             <h3 class="dashboardRoomTitle">${escapeHTML(room.name)}</h3>
-            <p class="dashboardRoomDescription">${escapeHTML(data.types[room.type]?.short || room.type)} · ${escapeHTML(room.area)} · ${joinedMembers.length} ${joinedMembers.length === 1 ? 'member' : 'members'}${hostedByYou ? ' · Hosted by you' : ''}</p></div>
+            <p class="dashboardRoomDescription">${[data.types[room.type]?.short || room.type, room.area].filter(Boolean).map(escapeHTML).join(' · ')} · ${joinedMembers.length} ${joinedMembers.length === 1 ? 'member' : 'members'}${hostedByYou ? ' · Hosted by you' : ''}</p></div>
             <div class="dashboardRoomBottom"><div class="dashboardAvatarStack"></div><span class="btn s k dashboardRoomAction">${escapeHTML(status.cta)} →</span></div>`;
         card.querySelector('.dashboardAvatarStack').append(avatars(joinedMembers));
         return card;
@@ -92,6 +92,9 @@
     function renderEmptyState() {
         text('.dashboardWelcomeDescription', 'Your first plan starts with one room.');
         document.querySelector('.dashboardWaitingBadge').style.display = 'none';
+        // One "start" button on an empty dashboard: the card's own (the navbar keeps its small one).
+        const welcomeActions = document.querySelector('.dashboardWelcomeActions');
+        if (welcomeActions) welcomeActions.hidden = true;
         yourTurn.innerHTML = gatherEmptyState({
             note: 'your first plan starts here',
             title: 'No Gathers yet',
@@ -105,6 +108,8 @@
     }
     function renderRooms() {
         if (!data.rooms.length) return renderEmptyState();
+        const welcomeActions = document.querySelector('.dashboardWelcomeActions');
+        if (welcomeActions) welcomeActions.hidden = false;
         const { yourTurnRooms, inProgressRooms } = groupRooms();
         const count = yourTurnRooms.length;
         text('.dashboardWelcomeDescription', count
@@ -113,6 +118,15 @@
         text('.dashboardWaitingBadge', `${count} waiting`);
         document.querySelector('.dashboardWaitingBadge').style.display = '';
         yourTurn.replaceChildren(...yourTurnRooms.map(roomCard));
+        // C12: the most urgent room (first in priority order) becomes one large "do this now" card.
+        const hero = yourTurn.querySelector('.dashboardRoomCard');
+        if (hero) {
+            hero.classList.add('dashboardHeroCard');
+            const note = document.createElement('span');
+            note.className = 'dashboardHeroNote';
+            note.textContent = 'do this now';
+            hero.querySelector('.dashboardRoomStatus')?.before(note);
+        }
         showSection('#dashboardYourTurnSection', count > 0);
         showSection('#dashboardInProgressSection', inProgressRooms.length > 0);
         document.querySelector('#dashboardInProgress').replaceChildren(...inProgressRooms.map((room, index) => roomCard(room, index + 2)));
@@ -188,8 +202,17 @@
         observer = new IntersectionObserver(entries => entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add('visible', 'vis'); observer.unobserve(entry.target); } }), {threshold:.1});
         elements.forEach(element => observer.observe(element));
     }
+    // Copy pass: the greeting and the handwritten day follow the clock instead of always saying "Thursday evening".
+    const partOfDay = () => { const hour = new Date().getHours(); return hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'; };
+    const greeting = () => 'Good ' + partOfDay();
+    text('.dashboardHandwriting', new Date().toLocaleDateString('en-US', { weekday: 'long' }) + ' ' + partOfDay());
+    const greetingElement = document.querySelector('.dashboardGreeting');
+    if (greetingElement) greetingElement.textContent = greetingElement.textContent.replace(/^Good evening/, greeting());
+
     async function loadRooms() {
-        yourTurn.textContent = 'Loading your rooms…';
+        yourTurn.innerHTML = window.gatherEmptyState
+            ? gatherEmptyState({ compact: true, icon: 'clock', tone: 'but', title: 'Loading your rooms…' })
+            : 'Loading your rooms…';
         text('.dashboardWelcomeDescription', 'Loading your rooms…');
         text('.dashboardWaitingBadge', 'Loading…');
         upcoming.textContent = 'Loading upcoming plans…';
@@ -199,13 +222,15 @@
             data = await repository.load();
             renderRooms(); renderUpcomingPlan(); renderArchive(); initializeAnimations();
             const user = window.gatherCurrentUser;
-            if (user?.firstName) text('.dashboardGreeting', 'Good evening, ' + user.firstName + '.');
+            if (user?.firstName) text('.dashboardGreeting', greeting() + ', ' + user.firstName + '.');
             if (user?.initials) text('#dashboardProfileAvatar', user.initials);
         } catch (error) {
             console.error('Dashboard rooms loading failed:', error);
             text('.dashboardWelcomeDescription', 'Your rooms couldn’t be loaded.');
             text('.dashboardWaitingBadge', 'Unavailable');
-            yourTurn.innerHTML = '<div role="alert"><p>We couldn’t load your rooms.</p><button type="button" class="dashboardOpenPlanButton" data-retry-rooms>Try again</button></div>';
+            yourTurn.innerHTML = window.gatherEmptyState
+                ? gatherEmptyState({ compact: true, role: 'alert', icon: 'alert', tone: 'coral', title: 'We couldn’t load your rooms', text: 'Check your connection, then try again.', action: { label: 'Try again', data: { 'retry-rooms': '' } } })
+                : '<div role="alert"><p>We couldn’t load your rooms.</p><button type="button" class="dashboardOpenPlanButton" data-retry-rooms>Try again</button></div>';
             upcoming.textContent = 'Upcoming plans are unavailable.';
         }
     }

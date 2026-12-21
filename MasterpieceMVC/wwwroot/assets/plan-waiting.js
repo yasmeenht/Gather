@@ -79,8 +79,23 @@
                 ? `<button type="button" class="${style}" data-act="plan" data-plan="${action.plan}">${escapeHtml(action.label)}</button>`
                 : `<a class="${style}" href="${escapeHtml(action.href)}">${escapeHtml(action.label)}</a>`;
         }).join('');
-        return '<div class="page wrap"><a class="chip" href="/pages/room/room.html' + roomQuery(room) + '">← ' +
-            escapeHtml(room.name) + '</a><h1 class="mt24" style="font-size:clamp(2.6rem,6vw,5rem)">' + escapeHtml(current.heading) +
+        const back = '<a class="chip" href="/pages/room/room.html' + roomQuery(room) + '">← ' + escapeHtml(room.name) + '</a>';
+        // C12: the shared state card when the page loaded empty-state.js; the plain layout otherwise.
+        if (window.gatherEmptyState) {
+            const problem = !!room.planError || /couldn’t|isn’t available|weren’t/.test(current.heading);
+            const ready = /ready/i.test(current.heading);
+            return '<div class="page wrap">' + back + '<div class="mt24">' + window.gatherEmptyState({
+                heading: 'h1',
+                role: problem ? 'alert' : 'status',
+                stickers: [[problem ? 'coral' : ready ? 'mint' : 'but', problem ? 'alert' : ready ? 'other' : 'clock']],
+                title: current.heading,
+                text: current.text,
+                actions: current.actions.map((action) => action.plan
+                    ? { label: action.label, data: { act: 'plan', plan: action.plan } }
+                    : { label: action.label, href: action.href })
+            }) + '</div></div>';
+        }
+        return '<div class="page wrap">' + back + '<h1 class="mt24" style="font-size:clamp(2.6rem,6vw,5rem)">' + escapeHtml(current.heading) +
             '</h1><p class="mut mt16" role="status">' + escapeHtml(current.text) + '</p><div class="row g16 w mt32">' + buttons + '</div></div>';
     }
 

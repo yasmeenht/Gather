@@ -26,3 +26,10 @@
 .dashboardArchiveCard h3{font-size:1.1rem;display:block;margin:12px 4px 2px}
 .dashboardArchiveCard p{font-size:14px;color:var(--mut);margin:0 4px}
 @media(max-width:560px){.dashboardSectionHeader{flex-wrap:wrap}.dashboardUpcomingBottom{gap:24px}.dashboardRoomBottom{flex-wrap:wrap}}
+/* C12: one large card for the most urgent room; the rest stay compact. */
+.dashboardRoomGrid .dashboardHeroCard{grid-column:1/-1;padding:clamp(28px,4vw,44px)}
+.dashboardHeroCard .dashboardRoomTitle{font-size:clamp(2rem,4.4vw,3.2rem);margin:12px 0 8px}
+.dashboardHeroCard .dashboardRoomDescription{font-size:1.05rem}
+.dashboardHeroCard .dashboardRoomAction{font-size:1rem;padding:14px 22px}
+.dashboardHeroNote{display:block;font:600 1.7rem/1 var(--hand);rotate:-2deg;transform-origin:left;margin-bottom:10px}
+.dashboardWelcomeActions[hidden]{display:none}

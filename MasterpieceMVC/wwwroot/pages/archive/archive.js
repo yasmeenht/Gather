@@ -241,7 +241,16 @@
        `<button class="chip ${filterName === key ? 'on' : ''}" data-act="afilter" data-k="${key}">${l}</button>`
 )
            .join('')}</div>
-   <div class="tline mt24">${items || '<p class="center mut">Nothing here yet.</p>'}</div></div></div>`;
+   ${items ? `<div class="tline mt24">${items}</div>` : `<div class="mt24">${!window.gatherEmptyState ? '<p class="center mut">Nothing here yet.</p>' : albums.length ? window.gatherEmptyState({
+        compact: true, icon: 'camera', tone: 'but',
+        title: 'Nothing in this filter yet',
+        text: 'Pick another type above to see your other Gathers.'
+    }) : window.gatherEmptyState({
+        note: 'nothing here yet',
+        title: 'Your first Gather will land here',
+        text: 'When a plan is done, its photos and notes are kept here for everyone who went.',
+        action: { label: 'Start a Gather →', href: '/pages/create/create.html' }
+    })}</div>`}</div></div>`;
     }
 
     function filterArchive(button) {

@@ -64,6 +64,10 @@
 }
 
 .emptyStateAction { margin-top: 22px; }
+.emptyStateActions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.emptyStateActions .emptyStateAction { margin-top: 0; }
+/* A page-level state (waiting for the group) uses a larger title. */
+h1.emptyStateTitle { font-size: clamp(2rem, 4.6vw, 3.4rem); }
 
 /* The small version: one icon and one line, for sections that fill in later. */
 .emptyState.compact {
