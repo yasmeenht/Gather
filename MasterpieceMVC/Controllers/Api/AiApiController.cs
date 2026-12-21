@@ -68,11 +68,14 @@ public class AiApiController(PlanBriefService briefs, CompromiseService compromi
         };
     }
 
-    /// <summary>Q10: describe-it search. Signed-in participants; AI picks only real tags; 20/hour, then keywords.</summary>
+    /// <summary>Q10 describe-it search is deferred from release (product decision, checkpoint 8): the endpoint answers 404.
+    /// The service and its tests are kept; set this to true to bring it back together with the Town box.</summary>
+    public const bool DescribeSearchEnabled = false;
+
     [HttpPost("describe-search")]
     public async Task<ActionResult<DescribeSearchDto>> DescribeSearch(DescribeSearchInput input,
         [FromServices] MasterpieceMVC.Services.Partners.DescribeSearch search, CancellationToken token) =>
-        await search.SearchAsync(input.Text ?? "", User.UserId(), token);
+        DescribeSearchEnabled ? await search.SearchAsync(input.Text ?? "", User.UserId(), token) : NotFound();
 }
 
 /// <summary>Q1 answer: part → high, medium or dont_care, already checked by WishLabels.Parse.</summary>
