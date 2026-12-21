@@ -1,6 +1,7 @@
 # SYNC-08 API contract: room voting status in `GET /api/rooms`
 
-Owner of the backend change: Codex. Owner of the frontend: Claude (already done, waits for this field).
+Status: implemented. Backend by Codex (c966a96, 013859e), frontend by Claude (9b1bf75), integrated in d2fb86f.
+The backend also adds a `voting` summary (round, status, total, voted, hasVoted, nextAction); the frontend reads `voteOutcome` and `members[].voted`.
 
 ## The bug
 
@@ -68,4 +69,4 @@ JSON example for Room 21 after all three votes:
 | revote | "It’s a tie · Start the revote" | "It’s a tie · See results" |
 | managerPicks | "Still tied · Choose the winner" | "Still tied · the manager is choosing · See results" |
 
-All buttons open the vote page. Until the backend ships the field, the list keeps today's behaviour (Room 21 still shows 0/3).
+All buttons open the vote page.

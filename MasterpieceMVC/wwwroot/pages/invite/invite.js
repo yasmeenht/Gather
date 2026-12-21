@@ -360,8 +360,9 @@
             }
             // A real room loaded, so the create form's draft is no longer needed.
             window.GatherPreviewState?.removeItem('gather.create.draft.v1');
-            users = await repository.loadContacts(room.id);
             currentUserId = roomsData.currentUserId || 'me';
+            // Contacts are the manager's to invite; the server answers 404 to everyone else.
+            users = isManager() ? await repository.loadContacts(room.id) : [];
             // Only the manager receives joinCode; the link is /pages/room/room.html?join=CODE.
             actualInviteURL = '';
             if (room.joinCode) {
