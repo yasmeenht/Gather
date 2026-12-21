@@ -1,0 +1,60 @@
+/* The shared confirmation box (confirm-dialog.js): the same white card and blurred backdrop as Gather's other modals. */
+.confirmScrim {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: #0e163080;
+    backdrop-filter: blur(6px);
+    animation: confirmFade 0.25s;
+}
+.confirmBox {
+    width: min(440px, 100%);
+    max-height: 92vh;
+    overflow: auto;
+    padding: 32px;
+    border-radius: 32px;
+    background: #fff;
+    color: var(--ink, #0e1630);
+    box-shadow: var(--sh2, 0 30px 70px #0e163033);
+    animation: confirmIn 0.4s var(--spring, ease-out);
+}
+.confirmBox h2 {
+    font: 800 1.6rem/1.15 var(--disp, system-ui);
+    margin: 0;
+}
+.confirmBox p {
+    margin: 8px 0 0;
+    line-height: 1.5;
+}
+.confirmButtons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 24px;
+}
+@keyframes confirmFade {
+    from { opacity: 0; }
+}
+@keyframes confirmIn {
+    from { scale: 0.88; opacity: 0; translate: 0 30px; }
+}
+@media (max-width: 480px) {
+    .confirmBox {
+        padding: 24px;
+        border-radius: 24px;
+    }
+    .confirmButtons .btn {
+        flex: 1 1 100%;
+        justify-content: center;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .confirmScrim,
+    .confirmBox {
+        animation: none;
+    }
+}

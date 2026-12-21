@@ -5,6 +5,8 @@
         <link rel="stylesheet" href="~/assets/colours.css" asp-append-version="true" />
         <link rel="stylesheet" href="~/layout/dashboardNavbar/dashboardNavbar.css" asp-append-version="true" />
         <link rel="stylesheet" href="~/pages/invite/invite.css" asp-append-version="true" />
+        <link rel="stylesheet" href="~/assets/confirm-dialog.css" asp-append-version="true" />
+        <script src="~/assets/confirm-dialog.js" asp-append-version="true" defer></script>
         <script src="~/pages/invite/invite.js" asp-append-version="true" defer></script>
 <script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
 }
@@ -88,6 +90,15 @@
                             <span class="sm mut" id="inviteMemberCount"></span>
                         </div>
                         <div class="col mt16" id="inviteMembers"></div>
+                        <div class="inviteContinueWithout mt24" id="inviteContinueWithout" hidden>
+                            <p class="sm mut">
+                                Matching waits until every invitation is answered. You can stop waiting and plan
+                                with the people who have joined.
+                            </p>
+                            <button class="btn w s mt8" id="inviteSkipPending" type="button">
+                                Continue without pending invitees
+                            </button>
+                        </div>
                     </section>
 
                     <div class="row sp w mt32">

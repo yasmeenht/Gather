@@ -89,55 +89,6 @@
         node.classList.toggle('error', failed);
     }
 
-    // A Gather-styled "are you sure?" box. Resolves true only when the person confirms.
-    // Escape, the backdrop and "Keep invite" all close it without changes; focus returns to the button that opened it.
-    function confirmDialog(title, message, confirmText) {
-        return new Promise((resolve) => {
-            const opener = document.activeElement;
-            const scrim = element('div', 'scrim');
-            const dialog = element('div', 'modal inviteConfirm');
-            dialog.setAttribute('role', 'alertdialog');
-            dialog.setAttribute('aria-modal', 'true');
-            dialog.setAttribute('aria-labelledby', 'inviteConfirmTitle');
-            dialog.setAttribute('aria-describedby', 'inviteConfirmText');
-            const heading = element('h2', '', title);
-            heading.id = 'inviteConfirmTitle';
-            const text = element('p', 'mt8', message);
-            text.id = 'inviteConfirmText';
-            const keep = element('button', 'btn w', 'Keep invite');
-            const confirm = element('button', 'btn k', confirmText);
-            keep.type = confirm.type = 'button';
-            const buttons = element('div', 'inviteConfirmButtons mt24');
-            buttons.append(keep, confirm);
-            dialog.append(heading, text, buttons);
-            scrim.append(dialog);
-
-            function close(result) {
-                scrim.remove();
-                document.body.style.overflow = '';
-                document.removeEventListener('keydown', onKey);
-                opener?.focus();
-                resolve(result);
-            }
-            function onKey(event) {
-                if (event.key === 'Escape') close(false);
-                // Keep Tab inside the two buttons.
-                if (event.key === 'Tab') {
-                    event.preventDefault();
-                    (document.activeElement === keep ? confirm : keep).focus();
-                }
-            }
-
-            keep.addEventListener('click', () => close(false));
-            confirm.addEventListener('click', () => close(true));
-            scrim.addEventListener('click', (event) => { if (event.target === scrim) close(false); });
-            document.addEventListener('keydown', onKey);
-            document.body.append(scrim);
-            document.body.style.overflow = 'hidden';
-            keep.focus();
-        });
-    }
-
     function isManager() {
         return room.members.some((member) => member.id === currentUserId && member.host);
     }
@@ -200,6 +151,9 @@
         const pending = room.members.length - joined + (room.invitations?.length || 0);
         document.querySelector('#inviteMemberCount').textContent =
             `${joined} joined · ${pending} pending`;
+        // D1: before matching starts, the manager may stop waiting for unanswered invitations.
+        document.querySelector('#inviteContinueWithout').hidden =
+            !(isManager() && pending > 0 && room.type !== 'other' && ['setup', 'prefs', 'recs'].includes(room.stage));
 
         for (const member of room.members) {
             const person = displayPerson(member);
@@ -308,9 +262,12 @@
     members.addEventListener('click', async event => {
         const button = event.target.closest('[data-cancel-invite]');
         if (!button || button.disabled || busy || !isManager()) return;
-        const sure = await confirmDialog('Cancel this invite?',
-            button.dataset.memberName + ' will no longer be able to join with this invitation. You can invite them again later.',
-            'Cancel invite');
+        const sure = await window.gatherConfirm({
+            title: 'Cancel this invite?',
+            text: button.dataset.memberName + ' will no longer be able to join with this invitation. You can invite them again later.',
+            confirm: 'Cancel invite',
+            keep: 'Keep invite'
+        });
         if (!sure || !button.isConnected) return;
         button.disabled = true;
         runInvitation(async () => {
@@ -320,6 +277,23 @@
             announce('Invitation cancelled.');
         }).finally(() => {
             if (button.isConnected) button.disabled = false;
+        });
+    });
+
+    document.querySelector('#inviteSkipPending').addEventListener('click', async () => {
+        if (busy || !isManager()) return;
+        const sure = await window.gatherConfirm({
+            title: 'Continue without them?',
+            text: 'Every invitation that is still pending will be cancelled. Those people can no longer join with it, ' +
+                'and the group plans with the members who have joined.',
+            confirm: 'Cancel pending invitations',
+            keep: 'Keep waiting'
+        });
+        if (!sure) return;
+        runInvitation(async () => {
+            await gatherPost('/api/rooms/' + encodeURIComponent(room.id) + '/continue-without-pending');
+            await reloadRoom();
+            announce('Pending invitations cancelled. The group can plan with everyone who joined.');
         });
     });
 

@@ -1382,27 +1382,3 @@ textarea.in {
 .contact .btn:disabled {
     opacity: 1;
 }
-
-/* Cancel-invite confirmation: same card as the other Gather modals. */
-.inviteConfirm {
-    width: min(440px, 100%);
-}
-.inviteConfirm h2 {
-    font-size: 1.6rem;
-}
-.inviteConfirmButtons {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 10px;
-}
-@media (max-width: 480px) {
-    .inviteConfirm {
-        padding: 24px;
-        border-radius: 24px;
-    }
-    .inviteConfirmButtons .btn {
-        flex: 1 1 100%;
-        justify-content: center;
-    }
-}
