@@ -1876,7 +1876,7 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
     function stepBody(s, type) {
         const d = s.draft, e = s.errors;
         if (s.step === 0) return `<div class="hand">hi there</div><h2>First, who are you?</h2>${textField('Your full name', 'owner', d, e, 'Layla Haddad')}${textField('Email', 'email', d, e, 'you@@business.com')}${textField('Phone', 'phone', d, e, '07 9000 0000')}`;
-        if (s.step === 1 && type.id === 'guide') return `<h2>Where are you based?</h2>${cityField(d, e)}${textField('WhatsApp number','whatsapp',d,e,'e.g. +962 7 9000 0000')}`;
+        if (s.step === 1 && type.id === 'guide') return `<h2>Where are you based?</h2>${textField('Public or business name (optional)', 'business', d, e, 'Leave empty to use your own name')}${cityField(d, e)}${textField('WhatsApp number','whatsapp',d,e,'e.g. +962 7 9000 0000')}`;
         if (s.step === 1) return `<div class="hand">nice to meet you</div><h2>Tell us about the place.</h2>${textField('Business name', 'business', d, e, 'What do groups call it?')}
             ${cityField(d, e)}
             ${textField('District or neighbourhood', 'area', d, e, 'e.g. Jabal Amman')}${textField('Street and building number', 'streetAddress', d, e, 'e.g. Rainbow Street, building 13')}${GatherPartnerLocation.field(d, e)}`;
@@ -1905,7 +1905,7 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
                     <button type="button" class="btn ${last ? 'y' : ''}" data-nav="next">${last ? 'Send my application' : 'Continue'}</button></div></form>
                 <aside class="h-live-col"><div class="hand">this is how groups will see you</div><div id="liveCard" class="h-tilt">${HubLanding.listingCard(liveData(s), type, '★ New on Gather')}</div></aside></div></section>`;
     }
-    const liveData = s => ({ business: s.typeId === 'guide' ? s.draft.owner : s.draft.business, city: s.draft.city, details: Object.fromEntries(HubData.types[s.typeId].specifics.map(field => [field.key, s.draft[field.key]])) });
+    const liveData = s => ({ business: s.typeId === 'guide' ? (s.draft.business || s.draft.owner) : s.draft.business, city: s.draft.city, details: Object.fromEntries(HubData.types[s.typeId].specifics.map(field => [field.key, s.draft[field.key]])) });
 
     const hub = document.querySelector('#hub');
     hub.addEventListener('input', event => {

@@ -84,7 +84,8 @@ public sealed class PartnerApplicationService(GatherDbContext db, IWebHostEnviro
     public async Task<RoomResult> SubmitAsync(int userId, PartnerApplicationForm form, IFormFileCollection files, CancellationToken token)
     {
         var owner = form.Owner.Trim();
-        var business = form.TypeId == "guide" ? owner : form.Business?.Trim();
+        // A guide may give a public or business name; without one, the guide is listed under their own name.
+        var business = form.TypeId == "guide" ? Clean(form.Business) ?? owner : form.Business?.Trim();
         var area = Clean(form.Area);
         var whatsapp = Clean(form.Whatsapp);
         var map = Clean(form.MapLocation);

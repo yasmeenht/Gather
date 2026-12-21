@@ -123,8 +123,8 @@
         if (creationForm.type === 'other') {
             creationForm.endDate = creationForm.startDate;
             if (currentRoom === 3 && (!creationForm.startDate || creationForm.startDate < today || !Number.isFinite(creationForm.totalBudget) || creationForm.totalBudget <= 0
-                || !Number.isInteger(creationForm.groupSize) || creationForm.groupSize < 1 || creationForm.groupSize > 100)) {
-                error('Choose an upcoming date, a budget greater than zero and 1–100 guests.');
+                || !Number.isInteger(creationForm.groupSize) || creationForm.groupSize < 1 || creationForm.groupSize > 100 || !CITIES.includes(creationForm.city))) {
+                error('Choose a city, an upcoming date, a budget greater than zero and 1–100 guests.');
                 return false;
             }
         }
@@ -262,12 +262,13 @@
             <label class="field event-name-field"><span>Event name</span><input class="in" id="cname" autocomplete="off" required maxlength="100" value="${escapeHtml(form.name)}" placeholder="Something worth celebrating"></label>
             <div class="event-type-grid" role="group" aria-label="Event type">${types.map((type,index)=>`<button type="button" class="event-type-card ${form.occasion===type?'on':''}" data-act="eventtype" data-value="${type}" aria-pressed="${form.occasion===type}"><img src="../../assets/img/providers/${photos[index]}.jpg" alt=""><span class="event-type-check" aria-hidden="true">${icon('check')}</span><span>${type}</span></button>`).join('')}</div>`;
         if (eventStep === 2) body = `<div class="cap">Step 2 of 3</div><h1 class="pfq">When, and how much?</h1><p class="pfsub">A date to save and a total budget for the event managers to work with.</p>
-            <div class="event-practical-grid"><section><label class="field event-date-field"><span>Event date</span><input class="in" id="cfrom" type="date" min="${today}" required value="${escapeHtml(form.startDate)}"></label>
+            <div class="event-practical-grid"><section><label class="field"><span>City</span><select class="in" id="ccity" required><option value="" disabled ${form.city ? '' : 'selected'}>Choose a city</option>${CITIES.map(item => `<option ${item === form.city ? 'selected' : ''}>${item}</option>`).join('')}</select></label>
+            <label class="field event-date-field mt16"><span>Event date</span><input class="in" id="cfrom" type="date" min="${today}" required value="${escapeHtml(form.startDate)}"></label>
             <label class="event-budget-field" for="ctotal"><span class="cap">Your total budget</span><span class="event-budget-number"><input id="ctotal" type="number" min="1" step="1" required value="${form.totalBudget ?? ''}" placeholder="0" aria-label="Total event budget in JD"><small>JD<br>total</small></span></label>
             <label class="field mt16" for="csize"><span>How many guests?</span><input class="in" id="csize" type="number" min="1" max="100" step="1" required value="${form.groupSize ?? ''}" placeholder="e.g. 12"></label></section>
             <aside class="card event-budget-note"><span class="chip lil">Made for your group</span><h2>A few good possibilities.</h2><p>Every published event manager gets the same brief. They send their prices and what's included.</p><div class="row g8">${icon('wallet')}<span>Offers within your budget come first.</span></div></aside></div>`;
         if (eventStep === 3) body = `<div class="cap">Step 3 of 3</div><h1 class="pfq">Looks right?</h1><p class="pfsub">One last look. Then let the event managers bring you a few good offers.</p>
-            <section class="card event-review-card"><div class="row sp w"><span class="chip but">${escapeHtml(form.occasion)}</span><span class="cap">Your event brief</span></div><h2>${escapeHtml(form.name)}</h2><div class="event-review-details"><div><span>When</span><b>${escapeHtml(formatDate(form.startDate))}</b></div><div><span>Total budget</span><b>${Number(form.totalBudget).toLocaleString('en-GB')} JD</b></div><div><span>Guests</span><b>${Number(form.groupSize)}</b></div></div><p>One request goes to every published event manager. Compare the offers they send; as the organiser, you accept one.</p><button type="button" class="provider-open" data-act="eventedit">Edit details ${icon('edit')}</button></section>`;
+            <section class="card event-review-card"><div class="row sp w"><span class="chip but">${escapeHtml(form.occasion)}</span><span class="cap">Your event brief</span></div><h2>${escapeHtml(form.name)}</h2><div class="event-review-details"><div><span>Where</span><b>${escapeHtml(form.city)}</b></div><div><span>When</span><b>${escapeHtml(formatDate(form.startDate))}</b></div><div><span>Total budget</span><b>${Number(form.totalBudget).toLocaleString('en-GB')} JD</b></div><div><span>Guests</span><b>${Number(form.groupSize)}</b></div></div><p>One request goes to every published event manager. Compare the offers they send; as the organiser, you accept one.</p><button type="button" class="provider-open" data-act="eventedit">Edit details ${icon('edit')}</button></section>`;
         return `<div class="event-request-page event-preferences" style="background:${backgrounds[eventStep-1]};--bgf:${backgrounds[eventStep-1]}"><div class="pftop"><a class="chip" href="create.html?type=restaurant#step-2">${icon('x')}Exit</a><nav class="pfpath" aria-label="Event request progress">${labels.map((label,index)=>`${index?'<span class="ln '+(index<eventStep?'done':'')+'"><i></i></span>':''}<span class="nd ${index+1===eventStep?'now':index+1<eventStep?'done':''}" ${index+1===eventStep?'aria-current="step"':''}><b>${index+1<eventStep?icon('check'):index+1}</b><span>${label}</span></span>`).join('')}</nav><span class="chip sm event-progress-name">New event</span></div>
             <div class="pfbody">${body}<p id="createError" class="createError" role="alert"></p></div><div class="pffoot"><button class="btn w" data-act="eventback">${icon('back')}${eventStep===1?'Other plans':'Back'}</button>${eventStep===3?'<button class="btn k l" data-act="ccreate">Send event request '+icon('check')+'</button>':'<button class="btn k l" data-act="eventnext">Continue '+icon('arrow')+'</button>'}</div></div>`;
     }
@@ -639,10 +640,9 @@
                 try {
                     await window.GatherMotion.transition(() => {
                         pageState.create.type = 'other';
-                        if (!pageState.create.city || pageState.create.city.includes('Jordan')) {
-                            pageState.create.city = 'Amman';
-                            pageState.create.area = '';
-                        }
+                        // Events choose their own city on step 2; a trip region is not a city.
+                        if (!CITIES.includes(pageState.create.city)) pageState.create.city = '';
+                        pageState.create.area = '';
                         eventStep = 1;
                         saveChanges();
                         renderPage();
