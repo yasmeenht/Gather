@@ -148,9 +148,7 @@ public class CandidateService(GatherDbContext db)
         var budget = group.Facts.LowestBudget * BudgetCap;
         // Filters in SQL: visible partner, restaurant, and the average price of its visible,
         // not sold-out dishes under the cap (over the budget itself only costs points).
-        var rows = await db.Partners
-            .AsNoTracking()
-            .Where(PartnerVisibility.IsVisible(today))
+        var rows = await PartnerVisibility.PublicDirectory(db.Partners.AsNoTracking(), today)
             .Where(p => p.PartnerType == "restaurant")
             .Where(p => p.MenuItems.Any(m => m.Listing.Moderation == "visible" && !m.IsSoldOut))
             .Where(p => p.MenuItems.Where(m => m.Listing.Moderation == "visible" && !m.IsSoldOut).Average(m => m.Price) <= budget)
@@ -183,24 +181,22 @@ public class CandidateService(GatherDbContext db)
 
         // Filters in SQL: visible activity partner -> visible listing -> active activity under the price cap and
         // group size -> open session inside the room's dates with enough free seats.
-        var sessions = await db.Partners
-            .AsNoTracking()
-            .Where(PartnerVisibility.IsVisible(today))
-            .Where(p => p.PartnerType == "activity")
-            .SelectMany(p => p.Listings
-                .Where(l => l.Kind == "activity" && l.Moderation == "visible" && l.Activity != null
-                         && l.Activity.Status == "active" && l.Activity.Price <= budget
-                         && l.Activity.MinGroup <= size && l.Activity.MaxGroup >= size)
-                .SelectMany(l => l.Activity!.ActivitySessions
-                    .Where(s => s.Status == "open" && s.SessionDate >= start && s.SessionDate <= end
-                             && s.SessionDate >= today && s.Capacity - s.SeatsBooked >= size)
-                    .Select(s => new
-                    {
-                        PartnerId = p.Id, PartnerName = p.Name, p.Area, City = p.City.Name,
-                        ListingId = l.Id, l.Activity!.Name, l.Activity.Category, l.Activity.Description, l.Activity.Price, l.Activity.DurationMinutes,
-                        SessionId = s.Id, s.SessionDate, s.StartTime
-                    })))
-            .ToListAsync(cancellationToken);
+        var partners = PartnerVisibility.PublicDirectory(db.Partners.AsNoTracking(), today);
+        var available = from session in db.ActivitySessions
+                        join partner in partners on session.Activity.Listing.PartnerId equals partner.Id
+                        let activity = session.Activity
+                        where partner.PartnerType == "activity" && activity.Listing.Kind == "activity"
+                            && activity.Listing.Moderation == "visible" && activity.Status == "active"
+                            && activity.Price <= budget && activity.MinGroup <= size && activity.MaxGroup >= size
+                            && session.Status == "open" && session.SessionDate >= start && session.SessionDate <= end
+                            && session.SessionDate >= today && session.Capacity - session.SeatsBooked >= size
+                        select new
+                        {
+                            PartnerId = partner.Id, PartnerName = partner.Name, partner.Area, City = partner.City.Name,
+                            activity.ListingId, activity.Name, activity.Category, activity.Description, activity.Price,
+                            activity.DurationMinutes, SessionId = session.Id, session.SessionDate, session.StartTime
+                        };
+        var sessions = await available.ToListAsync(cancellationToken);
         if (sessions.Count == 0) return [];
 
         // Tags in one more query for all those partners and listings (no query per session).

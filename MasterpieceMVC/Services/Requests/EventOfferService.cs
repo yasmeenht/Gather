@@ -28,7 +28,7 @@ public sealed class EventOfferService(GatherDbContext db)
         if (await db.PartnerRequests.AnyAsync(row => row.RoomId == roomId, token))
             return RoomResult.Conflict("You already sent this event brief.");
 
-        var partners = await db.Partners.Where(PartnerVisibility.IsVisible(PartnerVisibility.AmmanToday()))
+        var partners = await PartnerVisibility.PublicDirectory(db.Partners, PartnerVisibility.AmmanToday())
             .Where(row => row.PartnerType == "events" && row.AcceptGroups).Select(row => new { row.Id, row.OwnerId }).ToListAsync(token);
         if (partners.Count == 0) return RoomResult.Invalid("No event managers are currently available.");
 

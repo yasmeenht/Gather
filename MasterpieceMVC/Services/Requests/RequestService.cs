@@ -33,7 +33,7 @@ public sealed class RequestService(GatherDbContext db)
 
         var now = PartnerVisibility.AmmanNow();
         var today = DateOnly.FromDateTime(now);
-        var partner = await db.Partners.AsNoTracking().Where(PartnerVisibility.IsVisible(today))
+        var partner = await PartnerVisibility.PublicDirectory(db.Partners.AsNoTracking(), today)
             .Where(row => row.Id == input.PartnerId && row.AcceptGroups && row.PartnerType != "events")
             .Select(row => new { row.Id, row.OwnerId, row.PartnerType, row.Name, row.MinGroup, row.MaxGroup, row.TotalSeats })
             .SingleOrDefaultAsync(token);

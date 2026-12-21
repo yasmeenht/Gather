@@ -1,5 +1,6 @@
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Models.ViewModels.Requests;
+using MasterpieceMVC.Services.Matching;
 using MasterpieceMVC.Services.Partners;
 using MasterpieceMVC.Services.Requests;
 using MasterpieceMVC.Services.Rooms;
@@ -97,12 +98,20 @@ public class PartnerLifecycleTests
             Activity = new Activity
             {
                 Listing = new Listing { PartnerId = id, Kind = "activity" },
-                Name = "Pottery", MinGroup = 2, MaxGroup = 4
+                Name = "Pottery", DurationMinutes = 60, MinGroup = 2, MaxGroup = 4
             }
         };
         s.Db.ActivitySessions.Add(session);
         await s.Db.SaveChangesAsync();
         s.Db.ChangeTracker.Clear();
+        s.Db.Cities.Add(new City { Id = 100, Name = "Amman", Region = "central" });
+        await s.Db.SaveChangesAsync();
+        await s.Db.Partners.ExecuteUpdateAsync(u => u.SetProperty(p => p.CityId, 100));
+        var candidates = new CandidateService(s.Db);
+        Assert.Single((await candidates.FindAsync(s.Room.Id))!.Candidates);
+        await s.Db.Users.Where(u => u.Id == Member).ExecuteUpdateAsync(u => u.SetProperty(x => x.Email, "audit@gather.test"));
+        Assert.Empty((await candidates.FindAsync(s.Room.Id))!.Candidates);
+        await s.Db.Users.Where(u => u.Id == Member).ExecuteUpdateAsync(u => u.SetProperty(x => x.Email, "studio@example.test"));
         var service = new RequestService(s.Db);
         var input = new ReservationInput(id, Day, session.StartTime, 3, null, session.Id, null, null);
         Task<RoomResult> Send(short size) => service.CreateAsync(s.Room.Id, Manager, input with { GroupSize = size }, default);
@@ -213,5 +222,55 @@ public class PartnerLifecycleTests
         var result = await hub.PublishAsync(partner, default);
         if (type == "activity") Assert.Equal(RoomResult.Ok, result);
         else Assert.Contains("listings", result.Message); // A restaurant still needs its menu.
+    }
+
+    [Fact]
+    public async Task AuditBusinessesCannotReceiveNewReservationsOrPrivateBriefs()
+    {
+        using var s = new PlanningScenario();
+        int restaurant = await PartnerAsync(s, "restaurant");
+        await PartnerAsync(s, "events", Third);
+        await s.Db.Users.Where(u => u.Id != Manager).ExecuteUpdateAsync(u => u.SetProperty(x => x.Email, "audit@GATHER.TEST"));
+        await s.Db.Rooms.ExecuteUpdateAsync(u => u.SetProperty(r => r.Stage, "final"));
+        var input = new ReservationInput(restaurant, Day, new TimeOnly(14, 0), 3, null, null, null, null);
+        Assert.Equal(RoomResult.NotFound, await new RequestService(s.Db).CreateAsync(s.Room.Id, Manager, input, default));
+        await s.Db.Rooms.ExecuteUpdateAsync(u => u.SetProperty(r => r.GatherType, "other").SetProperty(r => r.Stage, "setup")
+            .SetProperty(r => r.EventBudget, 500m).SetProperty(r => r.GuestCount, (short)10));
+        var result = await new EventOfferService(s.Db).SendBriefAsync(s.Room.Id, Manager, default);
+        Assert.Equal(RoomOutcome.Invalid, result.Outcome);
+        Assert.Empty(s.Db.PartnerRequests);
+        Assert.Equal(2, await s.Db.Partners.CountAsync());
+    }
+
+    [Fact]
+    public async Task ApprovalCreatesOneUnpublishedWorkspaceAndTrialRequiresSeparateReview()
+    {
+        using var s = new PlanningScenario();
+        await AdministratorSettingsTests.MakeAdminAsync(s, Third);
+        s.Db.SiteSettings.Add(new SiteSetting { SettingsId = 1 });
+        var application = new PartnerApplication
+        {
+            UserId = Member, BusinessName = "Studio", PartnerType = "activity", Answers = "{}"
+        };
+        s.Db.PartnerApplications.Add(application);
+        await s.Db.SaveChangesAsync();
+        var service = new PartnerApplicationService(s.Db, null!, null!);
+        Task<RoomResult> Approve(int user) => service.DecideAsync(application.Id, user, true, null, default);
+        Assert.Equal(RoomOutcome.Forbidden, (await Approve(Member)).Outcome);
+        Assert.Equal(RoomResult.Ok, await Approve(Third));
+        s.Db.ChangeTracker.Clear();
+        Assert.Equal(RoomResult.Ok, await Approve(Third));
+        var partner = await s.Db.Partners.SingleAsync();
+        Assert.Equal(Member, partner.OwnerId);
+        Assert.False(partner.IsPublished);
+        Assert.Empty(s.Db.PartnerSubscriptions);
+        var subscriptions = new SubscriptionService(s.Db);
+        Assert.Equal(RoomResult.Ok, await subscriptions.RequestAsync(partner.Id, Member, "trial", null, default));
+        var trial = await s.Db.PartnerSubscriptions.SingleAsync();
+        Assert.Equal("pending", trial.Status);
+        Assert.Equal(0m, trial.Price);
+        Assert.Equal(RoomOutcome.Conflict, (await subscriptions.RequestAsync(partner.Id, Member, "trial", null, default)).Outcome);
+        Assert.Equal(RoomResult.Ok, await subscriptions.ActivateAsync(trial.Id, Third, default));
+        Assert.False(await s.Db.Partners.AnyAsync(PartnerVisibility.IsVisible(Today)));
     }
 }
