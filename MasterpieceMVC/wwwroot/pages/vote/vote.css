@@ -6199,3 +6199,15 @@ a.disc * {
         justify-content: center;
     }
 }
+
+/* Q12: voter chips carry a small initials avatar. */
+.chip.vchip {
+    gap: 6px;
+    padding-left: 4px;
+}
+.chip.vchip .av.sm {
+    width: 22px;
+    height: 22px;
+    font-size: 9px;
+    border-width: 1px;
+}

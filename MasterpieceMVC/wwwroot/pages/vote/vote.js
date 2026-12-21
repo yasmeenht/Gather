@@ -456,7 +456,8 @@ labels: [
             .map((member) => {
             // Who has voted is shown; what anyone chose never is (D6).
             const done = value.votedBy.includes(member.id) || !!member.voted;
-            return `<span class="chip sm ${done ? 'mint' : 'line'}" style="${done ? '' : 'opacity:.6'}">${member.name.split(' ')[0]}${done ? icon('check') : ''}</span>`;
+            // Q12: initials avatar + full name, so two people with the same first name can be told apart.
+            return `<span class="chip sm vchip ${done ? 'mint' : 'line'}" style="${done ? '' : 'opacity:.6'}">${renderAvatar(member, 'sm')}${escapeHtml(member.name)}<span class="sr-only">${done ? ' has voted' : ' has not voted yet'}</span>${done ? icon('check') : ''}</span>`;
         })
                 .join('')}</div></div></div>
    ${tieCard}${headToHead}
