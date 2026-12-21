@@ -26,6 +26,17 @@ public class CompromiseTests
     private static IReadOnlyList<FreeSlot> Free(params DateOnly[] days) => days.Select(d => new FreeSlot(d, 10, 22)).ToList();
 
     [Fact]
+    public void RejectsPrivateContentAfterTheFirstHundredAndFortyCharacters()
+    {
+        var text = new string('a', 150) + " contact owner@example.test";
+        var reply = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            options = new[] { new { factId = "time", title = "Friday", text } }
+        });
+        Assert.Null(CompromiseWriter.Accept(reply, [Time]));
+    }
+
+    [Fact]
     public void NoSharedDay_ReportsTheBestDayAsCounts()
     {
         var funnel = Funnel([Free(Fri), Free(Fri), Free(Sat)], [10, 10, 10], [], [Place("A", null), Place("B", null)]);

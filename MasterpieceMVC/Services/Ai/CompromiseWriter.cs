@@ -53,7 +53,7 @@ public sealed partial class CompromiseWriter(AiTextClient ai)
             var text = Read(item, "text");
             if (id is null || title is null || text is null || !byId.TryGetValue(id, out var fact) || !seen.Add(id)) return null;
             if (title.Length > TitleLimit || text.Length > TextLimit) return null;
-            if (!AiResponseValidator.IsSafeText(title) || !AiResponseValidator.IsSafeText(text[..Math.Min(text.Length, AiResponseValidator.MaxReason)]))
+            if (!AiResponseValidator.IsSafeText(title) || AiResponseValidator.HasPrivateDetails(text))
                 return null;
             var allowed = fact.Numbers.Append(fact.Adds ?? -1).Select(n => n.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToHashSet();
             if (Number().Matches(title + " " + text).Any(m => !allowed.Contains(m.Value))) return null;

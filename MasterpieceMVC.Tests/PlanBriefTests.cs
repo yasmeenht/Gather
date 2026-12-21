@@ -16,6 +16,29 @@ public class PlanBriefTests
         "https://gather.example.test/pages/final/final.html?room=21");
 
     [Fact]
+    public void ShareChecksTheWholeMessageForPrivateContent()
+    {
+        var reply = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            lines = new[] { "At {place}", "On {date}", "See you there" },
+            share = "{place} on {date} " + new string('a', 150) + " contact owner@example.test"
+        });
+        Assert.Null(PlanBriefService.Accept(reply, Facts));
+    }
+
+    [Theory]
+    [InlineData("\r")]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public void CalendarKeepsLineBreaksInsideTheField(string separator)
+    {
+        var facts = Facts with { RoomName = "Dinner" + separator + "Second line" };
+        var calendar = PlanBriefService.Calendar(facts, DateTime.UtcNow);
+        Assert.Contains(@"SUMMARY:Dinner\nSecond line: Sufra", calendar);
+        Assert.DoesNotContain('\r', calendar.Replace("\r\n", ""));
+    }
+
+    [Fact]
     public void AiReplyIsFilledWithOurFacts()
     {
         var brief = PlanBriefService.Accept("""
