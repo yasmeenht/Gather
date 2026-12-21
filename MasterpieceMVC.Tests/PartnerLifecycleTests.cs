@@ -177,4 +177,33 @@ public class PartnerLifecycleTests
         Assert.Equal("confirmed", (await s.Db.PartnerRequests.SingleAsync(r => r.Id == request)).Status);
         Assert.Equal("final", (await s.Db.Rooms.SingleAsync()).Stage);
     }
+
+    [Theory]
+    [InlineData("activity")]
+    [InlineData("restaurant")]
+    public async Task FirstPublicationRequiresOneValidOpenDay(string type)
+    {
+        using var s = new PlanningScenario();
+        int id = await PartnerAsync(s, type);
+        var partner = await s.Db.Partners.SingleAsync();
+        partner.IsPublished = false;
+        partner.Description = "Our neighbourhood studio offers small group workshops.";
+        for (int i = 0; i < 3; i++)
+            s.Db.GalleryPhotos.Add(new GalleryPhoto { PartnerId = id, Scene = "studio" });
+        if (type == "activity")
+            s.Db.Activities.Add(new Activity { Listing = new Listing { PartnerId = id, Kind = "activity" } });
+        var hours = new PartnerHour { PartnerId = id, Weekday = 1, IsClosed = true };
+        s.Db.PartnerHours.Add(hours);
+        await s.Db.SaveChangesAsync();
+        var hub = new HubService(s.Db, null!, null!, null!, null!, null!, null!);
+        Assert.Contains("opening", (await hub.PublishAsync(partner, default)).Message);
+        Assert.False(partner.IsPublished);
+        hours.IsClosed = false;
+        hours.OpensAt = new TimeOnly(9, 0);
+        hours.ClosesAt = new TimeOnly(17, 0);
+        await s.Db.SaveChangesAsync();
+        var result = await hub.PublishAsync(partner, default);
+        if (type == "activity") Assert.Equal(RoomResult.Ok, result);
+        else Assert.Contains("listings", result.Message); // A restaurant still needs its menu.
+    }
 }

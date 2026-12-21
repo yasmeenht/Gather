@@ -237,6 +237,12 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
                 await db.GalleryPhotos.CountAsync(row => row.PartnerId == partner.Id, token) < 3)
                 return RoomResult.Invalid("Add a story of at least 40 characters and three gallery photos before publishing.");
 
+            // First publication must meet the same hours requirement as the setup wizard.
+            if (partner.SetupDoneAt is null && partner.PartnerType is ("restaurant" or "activity") &&
+                !await db.PartnerHours.AnyAsync(day => day.PartnerId == partner.Id && !day.IsClosed &&
+                    day.OpensAt != null && day.ClosesAt != null && day.OpensAt != day.ClosesAt, token))
+                return RoomResult.Invalid("Set opening and closing times for at least one day.");
+
             var visible = db.Listings.Where(row => row.PartnerId == partner.Id && row.Moderation == "visible");
             var ready = partner.PartnerType switch
             {
