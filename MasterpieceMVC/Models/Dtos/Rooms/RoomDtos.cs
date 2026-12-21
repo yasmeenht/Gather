@@ -89,7 +89,8 @@ public record RoomDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] EventRsvpCountsDto? RsvpCounts = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTime? CompletedAt = null,
     bool RecommendationsNeedRefresh = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RoomVotingDto? Voting = null) : RoomListItem(Id, Name, Type);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RoomVotingDto? Voting = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? VoteOutcome = null) : RoomListItem(Id, Name, Type);
 
 public record RoomVotingDto(int Round, string Status, bool Complete, bool Revote,
     int Total, int Voted, bool HasVoted, string NextAction);

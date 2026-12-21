@@ -42,7 +42,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
         var roomIds = rooms.Select(r => r.Id).ToList();
         // Read participation for the latest round, even after the last ballot closes it.
         var rounds = await db.VoteRounds.AsNoTracking()
-            .Where(r => roomIds.Contains(r.RoomId) &&
+            .Where(r => roomIds.Contains(r.RoomId) && r.Status != "reset" &&
                 !db.VoteRounds.Any(next => next.RoomId == r.RoomId && next.RoundNo > r.RoundNo))
             .Select(r => new
             {
@@ -120,17 +120,35 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
             eventPlans.TryGetValue(room.Id, out var eventPlan);
             var me = room.Members.Single(row => row.UserId == userId);
             RoomVotingDto? summary = null;
+            string? outcome = null;
             if (round != null)
             {
                 bool manager = me.Role == "manager";
                 bool hasVoted = voters.Contains(me.MemberId);
-                string action = (room.Stage, round.Status) switch
+                if (room.Stage == "vote")
+                {
+                    outcome = round.Status switch
+                    {
+                        "open" => "open",
+                        "decided" => "winner",
+                        "tied" when !round.Revote => "revote",
+                        "tied" => (await voting.GetAsync(room.Id, userId, cancellationToken))?.TieBreak switch
+                        {
+                            "match" => "winner",
+                            "manager" => "managerPicks",
+                            _ => null
+                        },
+                        _ => null
+                    };
+                }
+                string action = (room.Stage, outcome) switch
                 {
                     ("done", _) => "viewMemories",
                     ("final", _) => "viewPlan",
                     ("vote", "open") => hasVoted ? "viewVoting" : "vote",
-                    ("vote", "decided") when manager => "lockPlan",
-                    ("vote", "tied") when manager => round.Revote ? "resolveTie" : "startRevote",
+                    ("vote", "winner") when manager => "lockPlan",
+                    ("vote", "revote") when manager => "startRevote",
+                    ("vote", "managerPicks") when manager => "chooseWinner",
                     _ => "viewResults"
                 };
                 summary = new RoomVotingDto(round.RoundNo, round.Status, round.Status is "tied" or "decided",
@@ -176,7 +194,8 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                 MyRsvp: me.Role == "guest" ? me.Rsvp : null,
                 RsvpCounts: rsvp,
                 CompletedAt: me.Status == "joined" && room.CompletedAt is { } completed ? DateTime.SpecifyKind(completed, DateTimeKind.Utc) : null,
-                Voting: summary));
+                Voting: summary,
+                VoteOutcome: outcome));
         }
 
         // Only joined rooms contribute to People and to the private queries above.
