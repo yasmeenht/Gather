@@ -355,7 +355,7 @@
      ${!me?.guest ? window.GatherMessages.card(room2) : ''}
      ${window.GatherEventRsvp.card(room2)}
      <div class="card cob rv" style="rotate:1.2deg"><span class="cap" style="opacity:.8">Next action</span><h3 style="font-size:2rem;margin:10px 0 8px">${escapeHtml(value.text)}</h3>${showNextLink ? `<a class="btn y blk mt16" href="${nowRoute}">${escapeHtml(value.cta)} ${icon('arrow')}</a>` : ''}</div>
-     <div class="card rv"><div class="row sp"><h3>Invitations</h3>${!me?.guest ? `<a class="link sm" href="#/invite/${room2.id}">${room2.eventPlan ? 'Invite guests' : 'Invite more'}</a>` : ''}</div><div class="mt16 col" style="gap:4px">${roomMembers
+     <div class="card rv"><div class="row sp"><h3>Invitations</h3>${me?.host ? `<a class="link sm" href="#/invite/${room2.id}">${room2.eventPlan ? 'Invite guests' : 'Invite more'}</a>` : ''}</div><div class="mt16 col" style="gap:4px">${roomMembers
              .filter((member) => member.id !== 'me')
              .slice(0, 4)
              .map(
