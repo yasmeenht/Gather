@@ -1,3 +1,4 @@
+using MasterpieceMVC.Services.Accounts;
 using System.Globalization;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Dtos.Requests;
@@ -20,6 +21,7 @@ public sealed class RequestService(GatherDbContext db)
 
     public async Task<RoomResult> CreateAsync(int roomId, int userId, ReservationInput input, CancellationToken token)
     {
+        if (await AccountRoles.IsAdministratorAsync(db, userId, token)) return RoomResult.NotFound;
         var room = await db.RoomMembers.AsNoTracking()
             .Where(member => member.RoomId == roomId && member.UserId == userId && member.Status == "joined")
             .Select(member => new { member.Role, member.Room.Stage, member.Room.Moderation, member.Room.GatherType, member.Room.Name })
@@ -106,6 +108,7 @@ public sealed class RequestService(GatherDbContext db)
 
     public async Task<IReadOnlyList<RoomReservationDto>?> ForRoomAsync(int roomId, int userId, CancellationToken token)
     {
+        if (await AccountRoles.IsAdministratorAsync(db, userId, token)) return null;
         if (!await db.RoomMembers.AnyAsync(row => row.RoomId == roomId && row.UserId == userId &&
                 row.Status == "joined" && row.Room.GatherType != "other", token))
             return null;
