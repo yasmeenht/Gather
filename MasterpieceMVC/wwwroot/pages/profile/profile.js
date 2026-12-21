@@ -435,7 +435,7 @@
     const options = profileState.composer,
       count = options.items.length;
     return `<div class="row sp">
-<h3 style="font-size:2rem">${options.title}</h3><button class="chip" data-act="close">${icon('x')}</button></div>
+<h3 style="font-size:2rem">${options.title}</h3><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div>
 <p class="sm mut mt8">${count} photo${count > 1 ? 's' : ''} ready. Give each a caption — you can change everything later.</p>
  <div class="cmp mt16">${options.items.map((imageItem, index) => `<div class="cmpi" style="--i:${index}">
 <div class="tb" style="--r:${[-3, 2, -1, 3][index % 4]}deg">
@@ -856,7 +856,7 @@
   actionHandlers.editprof = async () => {
     const cities = await repository.json('/api/me/cities');
     openModal(`<div class="row sp">
-<h3 style="font-size:2rem">Edit profile</h3><button class="chip" data-act="close">${icon('x')}</button></div>
+<h3 style="font-size:2rem">Edit profile</h3><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div>
  <div class="row g16 mt16">${renderAvatar(people.me, 'lg')}<button class="btn s w" data-act="pavatar">${icon('camera')}Change photo</button>${profileState.me.avatar?'<button class="btn s ghost" data-act="removeavatar">Remove photo</button>':''}</div>
  <label class="field mt16"><span>Name</span><input class="in" id="epn" value="${escapeHtml(profileState.me.name)}"></label>
 <div class="grid g2" style="gap:12px">

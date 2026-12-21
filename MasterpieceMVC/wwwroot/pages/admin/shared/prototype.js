@@ -932,7 +932,7 @@ V.rooms=()=>{
       <div class="row sp mt16">${avstack(memObjs(r),'sm')}<span class="btn s ${s.cls==='a'?'y':s.cls==='b'?'':'m'}">${esc(s.cta)}</span></div></div></a>`}).join('')||'<p class="mut">Nothing here.</p>'}</div>
   </div></div>`; };
 ACT.rfilter=el=>{ S.rfilter=el.dataset.k; rerender(); };
-ACT.notif=()=>modal(`<div class="row sp"><h3 style="font-size:2rem">Notifications</h3><button data-act="close" class="chip">${icon('x')}</button></div><div class="mt16 col" style="gap:10px">${[['Omar submitted preferences','Friday Dinner Club · 2 min ago','omar'],['Your vote is needed','Ajloun Day Trip · 1 h ago','mariam'],['Recommendations are ready','Saturday Something Active · yesterday','dana'],['Yousef locked the plan','Umm Qais Sunset · 2 days ago','yousef']].map(n=>`<div class="contact" style="background:var(--fog)">${av(person(n[2]))}<div><b>${n[0]}</b><div class="xs mut">${n[1]}</div></div></div>`).join('')}</div>`);
+ACT.notif=()=>modal(`<div class="row sp"><h3 style="font-size:2rem">Notifications</h3><button data-act="close" class="chip" aria-label="Close">${icon('x')}</button></div><div class="mt16 col" style="gap:10px">${[['Omar submitted preferences','Friday Dinner Club · 2 min ago','omar'],['Your vote is needed','Ajloun Day Trip · 1 h ago','mariam'],['Recommendations are ready','Saturday Something Active · yesterday','dana'],['Yousef locked the plan','Umm Qais Sunset · 2 days ago','yousef']].map(n=>`<div class="contact" style="background:var(--fog)">${av(person(n[2]))}<div><b>${n[0]}</b><div class="xs mut">${n[1]}</div></div></div>`).join('')}</div>`);
 
 /* ---------- CREATE (4 steps) ---------- */
 const CREATE_STEPS=['Basics','Type','When & where','Review'];
@@ -1032,7 +1032,7 @@ V.room=(id)=>{
     <div class="col" style="gap:28px;position:sticky;top:90px">
      ${meetCard(r)}
      <div class="card cob rv" style="rotate:1.2deg"><span class="cap" style="opacity:.8">Next action</span><h3 style="font-size:2rem;margin:10px 0 8px">${esc(s.text)}</h3><a class="btn y blk mt16" href="${nowRoute}">${esc(s.cta)} ${icon('arrow')}</a></div>
-     <div class="card rv"><div class="row sp"><h3>Invitations</h3><a class="link sm" href="#/invite/${r.id}">Invite more</a></div><div class="mt16 col" style="gap:4px">${ms.filter(m=>m.id!=='me').slice(0,4).map(m=>`<div class="mem">${av(m,'sm')}<span style="flex:1">${m.name}</span><span class="chip sm mint">Joined</span></div>`).join('')}</div><div class="row g8 mt16" style="background:var(--fog);border-radius:16px;padding:12px 14px">${icon('link')}<span class="sm" style="flex:1">gather.app/join/${r.id}</span><button data-act="copylink" class="chip sm">${icon('copy')}</button></div></div>
+     <div class="card rv"><div class="row sp"><h3>Invitations</h3><a class="link sm" href="#/invite/${r.id}">Invite more</a></div><div class="mt16 col" style="gap:4px">${ms.filter(m=>m.id!=='me').slice(0,4).map(m=>`<div class="mem">${av(m,'sm')}<span style="flex:1">${m.name}</span><span class="chip sm mint">Joined</span></div>`).join('')}</div><div class="row g8 mt16" style="background:var(--fog);border-radius:16px;padding:12px 14px">${icon('link')}<span class="sm" style="flex:1">gather.app/join/${r.id}</span><button data-act="copylink" class="chip sm" aria-label="Copy invite link">${icon('copy')}</button></div></div>
      ${isHost(r)?`<div class="card flat rv"><h4>Room manager</h4><div class="row g8 w mt16"><a class="btn s w" href="#/invite/${r.id}">Edit members</a><button class="btn s ghost" data-act="soon" data-msg="Prototype — room settings">Room settings</button></div></div>`:''}
     </div></div></div></div>`;
 };
@@ -1104,7 +1104,7 @@ ACT.psubmit=el=>{ const r=room(el.dataset.r); const me=r.members.find(m=>m.id===
 /* ---------- 1 · availability ---------- */
 function pfAvail(r,p){
   const sel=Object.keys(p.av).map(Number).sort((a,b)=>a-b); const blanks=3; const days=[];
-  for(let i=0;i<blanks;i++) days.push('<button class="off" disabled></button>');
+  for(let i=0;i<blanks;i++) days.push('<button class="off" disabled aria-hidden="true"></button>');
   for(let d=1;d<=31;d++){ const off=d<8, on=sel.includes(d), win=[9,10,11].includes(d);
     days.push(`<button class="${off?'off':''} ${on?'on':''} ${win&&!on?'win':''} ${d===8?'today':''}" data-act="pday" data-d="${d}">${d}</button>`); }
   return `<div class="cap" style="opacity:.7">Step 1 of 6</div><h1 class="pfq" style="--i:0">When are you free?</h1><p class="pfsub" style="--i:1">Tap every day that could work, then set your hours. Gather looks for the overlap with everyone else.</p>
@@ -1346,7 +1346,7 @@ const isDark=h=>{const n=parseInt(h.slice(1),16);return ((n>>16)*.299+((n>>8)&25
 
 /* composer modal (used by gallery + profile) */
 function composer(o){ S.cmp=o; modal(cmpHtml()); }
-const cmpHtml=()=>{ const o=S.cmp,n=o.items.length; return `<div class="row sp"><h3 style="font-size:2rem">${o.title}</h3><button class="chip" data-act="close">${icon('x')}</button></div><p class="sm mut mt8">${n} photo${n>1?'s':''} ready. Give each a caption — you can change everything later.</p>
+const cmpHtml=()=>{ const o=S.cmp,n=o.items.length; return `<div class="row sp"><h3 style="font-size:2rem">${o.title}</h3><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div><p class="sm mut mt8">${n} photo${n>1?'s':''} ready. Give each a caption — you can change everything later.</p>
  <div class="cmp mt16">${o.items.map((it,i)=>`<div class="cmpi" style="--i:${i}"><div class="tb" style="--r:${[-3,2,-1,3][i%4]}deg"><div class="ph"><img class="ok" src="${it.src}" alt=""></div><button data-act="cmprm" data-i="${i}" aria-label="Remove">${icon('x')}</button></div><input class="in" data-in="cmpcap" data-i="${i}" value="${esc(it.cap)}" placeholder="Caption (optional)"></div>`).join('')}</div>
  ${o.extra?o.extra():''}<div class="row mt16"><button class="chip" data-act="cmpmore">${icon('plus')}Add more</button></div><button class="btn blk l mt16" data-act="cmpdone" ${n?'':'disabled'}>${icon('check')}${o.cta}</button>`; };
 const refreshCmp=()=>{ const m=$('.modal'); if(m) m.innerHTML=cmpHtml(); };
@@ -1511,7 +1511,7 @@ ACT.pavatar=()=>pickFiles(f=>{ S.me.avatar=URL.createObjectURL(f[0]); toast('Pro
 ACT.popen=el=>openLB(S.posts,+el.dataset.i,{actions:p=>`<button class="chip sm" data-act="lbshare">${icon('ticket')}Share to a Gather</button><button class="chip sm coral" data-act="lbdel" aria-label="Delete post">${icon('trash')}</button>`,onClose:()=>rerender()});
 ACT.ptag=el=>openLB(taggedPhotos(),+el.dataset.i,{});
 ACT.lbdel=()=>{ const {items,i,ctx}=LB; items.splice(i,1); if(!items.length){ closeLB(); return; } openLB(items,Math.min(i,items.length-1),ctx); toast('Post deleted','trash'); };
-const shareHtml=()=>{ const s=S.psh, single=!!s.post; return `<div class="row sp"><h3 style="font-size:1.8rem">${single?'Share to a Gather':'Add to '+esc(arch(s.a).name)}</h3><button class="chip" data-act="close">${icon('x')}</button></div>
+const shareHtml=()=>{ const s=S.psh, single=!!s.post; return `<div class="row sp"><h3 style="font-size:1.8rem">${single?'Share to a Gather':'Add to '+esc(arch(s.a).name)}</h3><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div>
  ${single?`<p class="sm mut mt8">Pick the gallery this photo should join.</p><div class="col mt16" style="gap:10px">${ARCHIVE.map(a=>`<button class="contact" data-act="pshto" data-a="${a.id}" style="text-align:left"><div style="width:54px;height:54px;border-radius:14px;overflow:hidden;position:relative;flex:none">${photo(a.ph,{w:120,style:'position:absolute;inset:0'})}</div><div><b>${esc(a.name)}</b><div class="xs mut">${a.date} · ${a.photos.length} photos</div></div></button>`).join('')}</div>`
  :`<p class="sm mut mt8">Pick from your posts — they join the shared gallery with your name on them.</p><div class="thumbs mt16" style="max-height:40vh;overflow:auto;padding:4px">${S.posts.map(p=>`<button class="${s.sel.includes(p.id)?'on':''}" data-act="pshpick" data-id="${p.id}">${pim(p,{w:200})}</button>`).join('')}</div><button class="btn blk l mt16" data-act="pshgo" ${s.sel.length?'':'disabled'}>${icon('check')}Add ${s.sel.length||''} to gallery</button>`}`; };
 const refreshSh=()=>{ const m=$('.modal'); if(m)m.innerHTML=shareHtml(); };
@@ -1520,7 +1520,7 @@ ACT.pshpick=el=>{ const s=S.psh.sel,i=s.indexOf(el.dataset.id); i>=0?s.splice(i,
 ACT.pshgo=()=>{ const a=arch(S.psh.a); let n=0; S.psh.sel.forEach(id=>{ const p=S.posts.find(x=>x.id===id); if(p&&postToGallery(p,a))n++; }); closeModal(); toast(n?`${n} added to “${a.name}”`:'Already in that gallery','camera'); rerender(); };
 ACT.lbshare=()=>{ const p=LB.items[LB.i]; closeLB(true); S.psh={post:p}; modal(shareHtml()); };
 ACT.pshto=el=>{ const a=arch(el.dataset.a), ok=postToGallery(S.psh.post,a); closeModal(); toast(ok?`Shared to “${a.name}”`:'Already in that gallery','ticket'); rerender(); };
-ACT.editprof=()=>modal(`<div class="row sp"><h3 style="font-size:2rem">Edit profile</h3><button class="chip" data-act="close">${icon('x')}</button></div>
+ACT.editprof=()=>modal(`<div class="row sp"><h3 style="font-size:2rem">Edit profile</h3><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div>
  <div class="row g16 mt16">${av(P.me,'lg')}<button class="btn s w" data-act="pavatar">${icon('camera')}Change photo</button></div>
  <label class="field mt16"><span>Name</span><input class="in" id="epn" value="${esc(S.me.name)}"></label><div class="grid g2" style="gap:12px"><label class="field"><span>Username</span><input class="in" id="epu" value="${esc(S.me.user)}"></label><label class="field"><span>City</span><input class="in" id="epc" value="${esc(S.me.city)}"></label></div>
  <label class="field"><span>Bio</span><textarea class="in" id="epb" maxlength="160">${esc(S.me.bio)}</textarea></label><label class="field"><span>Interests <small class="mut">(comma separated)</small></span><input class="in" id="epi" value="${esc(S.me.tags.join(', '))}"></label><button class="btn blk l" data-act="saveprof">${icon('check')}Save changes</button>`);

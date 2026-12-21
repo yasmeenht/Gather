@@ -989,7 +989,7 @@ photoRecord.look || 'none',
     }
 
     function editProfile() {
-        return openModal(`<div class="row sp"><h3 style="font-size:2rem">Edit profile</h3><button class="chip" data-act="close">${icon('x')}</button></div>
+        return openModal(`<div class="row sp"><h3 style="font-size:2rem">Edit profile</h3><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div>
  <div class="row g16 mt16">${renderAvatar(people.me, 'lg')}<button class="btn s w" data-act="pavatar">${icon('camera')}Change photo</button></div>
  <label class="field mt16"><span>Name</span><input class="in" id="epn" value="${escapeHtml(pageState.me.name)}"></label><div class="grid g2" style="gap:12px"><label class="field"><span>Username</span><input class="in" id="epu" value="${escapeHtml(pageState.me.user)}"></label><label class="field"><span>City</span><input class="in" id="epc" value="${escapeHtml(pageState.me.city)}"></label></div>
  <label class="field"><span>Bio</span><textarea class="in" id="epb" maxlength="160">${escapeHtml(pageState.me.bio)}</textarea></label><label class="field"><span>Interests <small class="mut">(comma separated)</small></span><input class="in" id="epi" value="${escapeHtml(pageState.me.tags.join(', '))}"></label><button class="btn blk l" data-act="saveprof">${icon('check')}Save changes</button>`);
@@ -1271,7 +1271,7 @@ photoRecord.look || 'none',
         renderPhotoComposer = () => {
             const options = pageState.cmp,
                 count = options.items.length;
-            return `<div class="row sp"><h3 style="font-size:2rem">${options.title}</h3><button class="chip" data-act="close">${icon('x')}</button></div><p class="sm mut mt8">${count} photo${count > 1 ? 's' : ''} ready. Give each a caption — you can change everything later.</p>
+            return `<div class="row sp"><h3 style="font-size:2rem">${options.title}</h3><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div><p class="sm mut mt8">${count} photo${count > 1 ? 's' : ''} ready. Give each a caption — you can change everything later.</p>
  <div class="cmp mt16">${options.items.map((imageItem, index) => `<div class="cmpi" style="--i:${index}"><div class="tb" style="--r:${[-3, 2, -1, 3][index % 4]}deg"><div class="ph"><img class="ok" src="${imageItem.src}" alt=""></div><button data-act="cmprm" data-i="${index}" aria-label="Remove">${icon('x')}</button></div><input class="in" data-in="cmpcap" data-i="${index}" value="${escapeHtml(imageItem.cap)}" placeholder="Caption (optional)"></div>`).join('')}</div>
  ${renderComposerPeople()}${options.extra ? options.extra() : ''}<div class="row mt16"><button class="chip" data-act="cmpmore">${icon('plus')}Add more</button></div><button class="btn blk l mt16" data-act="cmpdone" ${count ? '' : 'disabled'}>${icon('check')}${options.cta}</button>`;
         };
@@ -1734,7 +1734,7 @@ photoRecord.look || 'none',
         renderSharingDialog = () => {
             const value = pageState.psh,
                 single = !!value.post;
-            return `<div class="row sp"><h3 style="font-size:1.8rem">${single ? 'Share to a Gather' : 'Add to ' + escapeHtml(findAlbum(value.a).name)}</h3><button class="chip" data-act="close">${icon('x')}</button></div>
+            return `<div class="row sp"><h3 style="font-size:1.8rem">${single ? 'Share to a Gather' : 'Add to ' + escapeHtml(findAlbum(value.a).name)}</h3><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div>
  ${
  single
      ? `<p class="sm mut mt8">Pick the gallery this photo should join.</p><div class="col mt16" style="gap:10px">${albums.map((album) => `<button class="contact" data-act="pshto" data-a="${album.id}" style="text-align:left"><div style="width:54px;height:54px;border-radius:14px;overflow:hidden;position:relative;flex:none">${photo(album.ph, { w: 120, style: 'position:absolute;inset:0' })}</div><div><b>${escapeHtml(album.name)}</b><div class="xs mut">${album.date} · ${album.photos.length} photos</div></div></button>`).join('')}</div>`

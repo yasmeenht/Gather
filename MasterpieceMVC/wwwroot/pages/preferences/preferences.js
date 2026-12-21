@@ -492,7 +492,7 @@
         const days = [];
         const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Amman' }).format(new Date());
         for (let index = 0; index < calendar.blanks; index++)
-            days.push('<button class="off" disabled></button>');
+            days.push('<button class="off" disabled aria-hidden="true"></button>');
         for (let day = 1; day <= calendar.days; day++) {
             const key = dateKey(day);
             const on = selected.includes(key);

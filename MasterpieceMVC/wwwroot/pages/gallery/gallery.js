@@ -1061,7 +1061,7 @@ photoRecord.look || 'none',
         renderPhotoComposer = () => {
             const options = pageState.cmp,
                 count = options.items.length;
-            return `<div class="row sp"><h3 style="font-size:2rem">${options.title}</h3><button class="chip" data-act="close">${icon('x')}</button></div><p class="sm mut mt8">${count} photo${count > 1 ? 's' : ''} ready. Give each a caption — you can change everything later.</p>
+            return `<div class="row sp"><h3 style="font-size:2rem">${options.title}</h3><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div><p class="sm mut mt8">${count} photo${count > 1 ? 's' : ''} ready. Give each a caption — you can change everything later.</p>
  <div class="cmp mt16">${options.items.map((imageItem, index) => `<div class="cmpi" style="--i:${index}"><div class="tb" style="--r:${[-3, 2, -1, 3][index % 4]}deg"><div class="ph"><img class="ok" src="${imageItem.src}" alt=""></div><button data-act="cmprm" data-i="${index}" aria-label="Remove">${icon('x')}</button></div><input class="in" data-in="cmpcap" maxlength="60" data-i="${index}" value="${escapeHtml(imageItem.cap)}" placeholder="Caption (optional)"></div>`).join('')}</div>
  ${renderComposerPeople()}${options.extra ? options.extra() : ''}<div class="row mt16"><button class="chip" data-act="cmpmore">${icon('plus')}Add more</button></div><button class="btn blk l mt16" data-act="cmpdone" ${count ? '' : 'disabled'}>${icon('check')}${options.cta}</button>`;
         };

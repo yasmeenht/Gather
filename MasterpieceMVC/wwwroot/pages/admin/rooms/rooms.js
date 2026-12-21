@@ -6,7 +6,7 @@ return admShell('rooms','Rooms',`${window.GatherAdminData.page('rooms')?.total ?
 ACT.aroom=element=>{const room=ROOMS.find(room=>room.id===Number(element.dataset.id));
 if(!room)return;
 const status=room.adminStatus==='Active'?'Suspended':'Active';
-modal(`<div class="row sp"><h3>${esc(room.name)}</h3><button class="chip" data-act="close">${icon('x')}</button></div><p class="mt16">Creator: ${esc(hostOf(room).name)}<br>Created: ${room.createdDate}<br>Participants: ${room.members.length}<br>Status: ${room.adminStatus}</p><p class="sm mut mt16">Only platform metadata is available. Private messages, preferences, and planning details are excluded.</p>${adminButton(status==='Active'?'Restore room':'Suspend room','aroomstatus',room.id,`data-status="${status}"`)}`);
+modal(`<div class="row sp"><h3>${esc(room.name)}</h3><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div><p class="mt16">Creator: ${esc(hostOf(room).name)}<br>Created: ${room.createdDate}<br>Participants: ${room.members.length}<br>Status: ${room.adminStatus}</p><p class="sm mut mt16">Only platform metadata is available. Private messages, preferences, and planning details are excluded.</p>${adminButton(status==='Active'?'Restore room':'Suspend room','aroomstatus',room.id,`data-status="${status}"`)}`);
 };
 ACT.aroomstatus=element=>{
 const room=ROOMS.find(room=>room.id===Number(element.dataset.id)),status=element.dataset.status;
