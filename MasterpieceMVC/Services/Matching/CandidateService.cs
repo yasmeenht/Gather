@@ -29,6 +29,10 @@ public sealed record Candidate(
 /// <summary>The group, every candidate that passed the hard filters, and why there are none when there are none.</summary>
 public sealed record CandidateSet(GroupContext Group, IReadOnlyList<Candidate> Candidates, string? EmptyReason);
 
+/// <summary>C09: the same search with the count after each hard filter, for the compromise assistant.
+/// Priced = right type, seats and under the budget cap; Dated = also a day everyone is free; Set.Candidates = also diet-safe.</summary>
+public sealed record CandidateFunnel(CandidateSet Set, IReadOnlyList<Candidate> Priced, IReadOnlyList<Candidate> Dated);
+
 /// <summary>
 /// Builds GroupFacts from submitted preferences and finds the candidates for a room.
 /// Removed (can't work): not visible, wrong type, no seats or wrong group size, far over budget (the cap),
@@ -45,7 +49,11 @@ public class CandidateService(GatherDbContext db)
     private const string DietQuestion = "diet";
 
     /// <summary>Null when the room does not exist. Only submitted preferences of joined members count.</summary>
-    public async Task<CandidateSet?> FindAsync(int roomId, CancellationToken cancellationToken = default)
+    public async Task<CandidateSet?> FindAsync(int roomId, CancellationToken cancellationToken = default) =>
+        (await FunnelAsync(roomId, cancellationToken))?.Set;
+
+    /// <summary>Same filters as FindAsync, keeping what each step removed. Read-only.</summary>
+    public async Task<CandidateFunnel?> FunnelAsync(int roomId, CancellationToken cancellationToken = default)
     {
         var group = await GroupAsync(roomId, cancellationToken);
         if (group is null) return null;
@@ -62,19 +70,19 @@ public class CandidateService(GatherDbContext db)
                 $"No destination {(group.Region is null ? "" : "in your region ")}costs under {cap} JD."),
             _ => (new List<Candidate>(), "", "Event offers come from partners. This opens on Day 7.")
         };
-        if (found.Count == 0) return new CandidateSet(group, [], empty);
+        if (found.Count == 0) return new CandidateFunnel(new CandidateSet(group, [], empty), found, []);
 
         // No day where everyone is free (and the place is open): it can't happen, so it goes.
         var dated = found.Where(c => c.Facts.Date is not null).ToList();
         if (dated.Count == 0)
-            return new CandidateSet(group, [], $"No day in your dates works for everyone{(kind == "restaurant" ? " while a restaurant is open" : "")}.");
+            return new CandidateFunnel(new CandidateSet(group, [], $"No day in your dates works for everyone{(kind == "restaurant" ? " while a restaurant is open" : "")}."), found, dated);
 
         // Diet is a must: the place needs every dietary tag any member chose.
         var safe = dated.Where(c => group.DietNeeds.All(need => c.Facts.Tags.Contains(need, StringComparer.OrdinalIgnoreCase))).ToList();
         if (safe.Count == 0)
-            return new CandidateSet(group, [], $"No {kind} covers everyone's diet: {string.Join(", ", group.DietNeeds)}.");
+            return new CandidateFunnel(new CandidateSet(group, [], $"No {kind} covers everyone's diet: {string.Join(", ", group.DietNeeds)}."), found, dated);
 
-        return new CandidateSet(group, safe, null);
+        return new CandidateFunnel(new CandidateSet(group, safe, null), found, dated);
     }
 
     private async Task<GroupContext?> GroupAsync(int roomId, CancellationToken cancellationToken)

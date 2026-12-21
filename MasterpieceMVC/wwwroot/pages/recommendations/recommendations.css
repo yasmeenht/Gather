@@ -6194,3 +6194,7 @@ a.disc * {
 .whyTable th, .whyTable td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--fog2, #eee); }
 .whyTable td { font-variant-numeric: tabular-nums; }
 .whyTable .whyTotal th, .whyTable .whyTotal td { font-weight: 800; border-bottom: 0; }
+
+/* C09 compromise panel (combine uses the shared card styles). */
+.compromise .compromiseList { padding-left: 1.2em; display: grid; gap: 14px; }
+.compromise .compromiseList .btn { margin-top: 8px; min-height: 44px; }

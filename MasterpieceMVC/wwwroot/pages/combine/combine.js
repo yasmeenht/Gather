@@ -1123,7 +1123,7 @@ labels: [
         const waiting = window.GatherPlanWaiting.state(currentRoom);
         if (waiting) { content.innerHTML = window.GatherPlanWaiting.view(currentRoom, waiting); return; }
         if ((['recs','vote','combine'].includes(pageMode) && !matching.length || pageMode === 'recs' && matching.length < 3)) {
-            content.innerHTML = window.GatherProviderUI.matchingFallback(currentRoom,matching,currentRoom.recommendationMessage);
+            content.innerHTML = window.GatherProviderUI.matchingFallback(currentRoom,matching,currentRoom.recommendationMessage); window.GatherCompromise?.mount(content, currentRoom.id);
             initializePlanningMarkup(); return;
         }
         window.GatherPlanContext.set(currentRoom, matching[currentRoom.winner ?? 0], matching);
