@@ -333,13 +333,25 @@
         });
     }
 
+    // Honest source label (C05/F3): only a live model ranking says "AI ranked".
+    function rankingBadge(rankedBy) {
+        if (rankedBy === 'groq') return 'AI ranked';
+        if (rankedBy === 'fake') return 'Demo ranking (offline)';
+        return 'Rule ranked';
+    }
+
+    // The heading uses the real number of saved options (C06).
+    function topHeading(count) {
+        return count === 1 ? 'Your best match.' : `Your top ${count}.`;
+    }
+
     function renderRecommendationsPage(id = 'r1') {
         const room2 = findRoom(id);
         const recommendations = getRoomRecommendations(room2);
         const [firstItem, secondItem, color] = recommendations;
         const target = getRoomType(room2);
         return `<div class="page" style="background:linear-gradient(180deg,var(--cob) 0,var(--cob) 430px,var(--fog) 430px)"><div class="wide recs-wrap">
-   <div class="row sp w g24" style="color:#fff;align-items:flex-end"><div><a class="chip" href="#/room/${room2.id}" style="background:#ffffff26;color:#fff">${icon('back')}${escapeHtml(room2.name)}</a><h1 class="rv mt24" style="font-size:clamp(3rem,7vw,6.4rem)">${room2.type === 'other' && room2.recommendations?.[0]?.offer ? 'Three offers. Your choice.' : 'Your top 3.'}</h1><p class="rv mt16" style="--i:1;font-size:1.2rem;max-width:46ch;opacity:.9">${room2.type === 'other' && room2.recommendations?.[0]?.offer ? 'Your brief is with three event managers. Compare their example offers, then vote together.' : 'Matched against your group’s dates, available places, budget and preferences.'}</p></div>
+   <div class="row sp w g24" style="color:#fff;align-items:flex-end"><div><a class="chip" href="#/room/${room2.id}" style="background:#ffffff26;color:#fff">${icon('back')}${escapeHtml(room2.name)}</a><h1 class="rv mt24" style="font-size:clamp(3rem,7vw,6.4rem)">${room2.type === 'other' && room2.recommendations?.[0]?.offer ? 'Three offers. Your choice.' : topHeading(recommendations.length)}</h1><p class="rv mt16" style="--i:1;font-size:1.2rem;max-width:46ch;opacity:.9">${room2.type === 'other' && room2.recommendations?.[0]?.offer ? 'Your brief is with three event managers. Compare their example offers, then vote together.' : 'Matched against your group’s dates, available places, budget and preferences.'}</p></div>
     <div class="row g8 w rv" style="--i:2">${summaryChips(room2)
             .map((item) => `<span class="chip sm" style="background:#ffffff26;color:#fff">${item}</span>`)
             .join('')}</div></div>
@@ -372,7 +384,7 @@
                        .join('')}</div>
 
    <div class="grid mt48" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:stretch">
-    <div class="card rv l"><div class="row sp"><h3 style="font-size:1.8rem">Side by side</h3><span class="chip sm lil">${["groq", "fake"].includes(recommendations[0]?.rankedBy) ? "AI ranked" : "Rule ranked"}</span></div><div class="cmp mt24">${recommendations.map((item, index) => `<div><div class="row g8 b" style="margin-bottom:8px"><span style="width:12px;height:12px;border-radius:50%;background:${['var(--coral)', 'var(--cob)', 'var(--mint-d)'][index]}"></span>${escapeHtml(item.name)}</div>${item.scores.map((value) => `<div class="cr"><span>${value[0]}</span><div class="meter"><i data-w="${value[1]}" data-delay="${300 + index * 150}" style="background:${['var(--coral)', 'var(--cob)', 'var(--mint-d)'][index]}"></i></div><b>${value[1]}</b></div>`).join('')}</div>`).join('<div style="height:10px"></div>')}</div></div>
+    <div class="card rv l"><div class="row sp"><h3 style="font-size:1.8rem">Side by side</h3><span class="chip sm lil">${rankingBadge(recommendations[0]?.rankedBy)}</span></div><div class="cmp mt24">${recommendations.map((item, index) => `<div><div class="row g8 b" style="margin-bottom:8px"><span style="width:12px;height:12px;border-radius:50%;background:${['var(--coral)', 'var(--cob)', 'var(--mint-d)'][index]}"></span>${escapeHtml(item.name)}</div>${item.scores.map((value) => `<div class="cr"><span>${value[0]}</span><div class="meter"><i data-w="${value[1]}" data-delay="${300 + index * 150}" style="background:${['var(--coral)', 'var(--cob)', 'var(--mint-d)'][index]}"></i></div><b>${value[1]}</b></div>`).join('')}</div>`).join('<div style="height:10px"></div>')}</div></div>
     <div class="mapbox rv r" style="min-height:420px">${mapSvg({
 w: 700,
 h: 520,
