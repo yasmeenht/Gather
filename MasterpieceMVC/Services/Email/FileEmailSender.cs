@@ -1,25 +1,95 @@
 using System.Net;
+using System.Security.AccessControl;
+using System.Security.Principal;
+using System.Text;
 
 namespace MasterpieceMVC.Services.Email;
 
-/// <summary>
-/// Development only: saves each email as an HTML file in App_Data/mail (git-ignored)
-/// instead of sending it. Open the newest file to read a verification code or reset link.
-/// </summary>
+/// <summary>Local test inbox. Never include addresses in file names, headers or logs.</summary>
 public sealed class FileEmailSender(IWebHostEnvironment environment, ILogger<FileEmailSender> logger) : IEmailSender
 {
     public async Task SendAsync(string to, string subject, string htmlBody, CancellationToken cancellationToken = default)
     {
-        var folder = Path.Combine(environment.ContentRootPath, "App_Data", "mail");
-        Directory.CreateDirectory(folder);
+        var folder = PrivateInbox(environment);
+        RemoveExpired(folder, DateTime.UtcNow);
+        var name = $"gather-{Guid.NewGuid():N}.html";
+        var path = Path.Combine(folder.FullName, name);
+        var header = $"<!doctype html><meta charset=\"utf-8\"><title>{WebUtility.HtmlEncode(subject)}</title>";
+        var content = Encoding.UTF8.GetBytes(header + Environment.NewLine + htmlBody);
+        var options = new FileStreamOptions
+        {
+            Mode = FileMode.CreateNew,
+            Access = FileAccess.Write,
+            Share = FileShare.None,
+            Options = FileOptions.Asynchronous
+        };
+        if (!OperatingSystem.IsWindows())
+            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        await using var output = new FileStream(path, options);
+        await output.WriteAsync(content, cancellationToken);
+        logger.LogInformation("Development mail saved as {FileName}", name);
+    }
 
-        var safeRecipient = string.Concat(to.Select(c => char.IsLetterOrDigit(c) || c is '.' or '-' or '_' or '@' ? c : '_'));
-        var path = Path.Combine(folder, $"{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}-{safeRecipient}.html");
-        var header = $"<!doctype html><meta charset=\"utf-8\"><title>{WebUtility.HtmlEncode(subject)}</title>" + Environment.NewLine +
-                     $"<!-- To: {WebUtility.HtmlEncode(to)} | Subject: {WebUtility.HtmlEncode(subject)} | Saved: {DateTime.UtcNow:O} -->";
+    internal static DirectoryInfo PrivateInbox(IWebHostEnvironment environment)
+    {
+        if (!environment.IsDevelopment())
+            throw new InvalidOperationException("File capture is for Development only.");
 
-        await File.WriteAllTextAsync(path, header + Environment.NewLine + htmlBody, cancellationToken);
-        logger.LogInformation("Development email \"{Subject}\" saved to {Path}", subject, path);
+        var data = Directory.CreateDirectory(Path.Combine(environment.ContentRootPath, "App_Data"));
+        RejectLink(data);
+        var folder = new DirectoryInfo(Path.Combine(data.FullName, "mail"));
+        if (folder.Exists) RejectLink(folder);
+        if (OperatingSystem.IsWindows())
+        {
+            using var identity = WindowsIdentity.GetCurrent();
+            var security = new DirectorySecurity();
+            security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+            security.AddAccessRule(new FileSystemAccessRule(identity.User!, FileSystemRights.FullControl,
+                InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+            if (!folder.Exists) folder.Create(security);
+            folder.SetAccessControl(security);
+        }
+        else
+        {
+            const UnixFileMode owner = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
+            Directory.CreateDirectory(folder.FullName, owner);
+            File.SetUnixFileMode(folder.FullName, owner);
+        }
+        return folder;
+    }
+
+    private static void RejectLink(DirectoryInfo directory)
+    {
+        if ((directory.Attributes & FileAttributes.ReparsePoint) != 0)
+            throw new InvalidOperationException("The development inbox cannot use a linked directory.");
+    }
+
+    internal static void RemoveExpired(DirectoryInfo folder, DateTime now)
+    {
+        foreach (var file in folder.EnumerateFiles("gather-*.html"))
+        {
+            if (!Guid.TryParseExact(Path.GetFileNameWithoutExtension(file.Name)[7..], "N", out _) ||
+                (file.Attributes & FileAttributes.ReparsePoint) != 0 || file.LastWriteTimeUtc > now.AddMinutes(-15))
+                continue;
+            file.Delete();
+        }
+    }
+}
+
+public sealed class DevelopmentMailCleanup(IWebHostEnvironment environment, ILogger<DevelopmentMailCleanup> logger)
+    : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(5));
+        do
+        {
+            try { FileEmailSender.RemoveExpired(FileEmailSender.PrivateInbox(environment), DateTime.UtcNow); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                logger.LogWarning("Development mail cleanup failed. Check inbox permissions.");
+            }
+        } while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 }
 
