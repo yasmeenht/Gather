@@ -40,7 +40,7 @@ public class ListingDraftTests
         using var s = new PlanningScenario();
         var partner = new Partner
         {
-            OwnerId = Member, PartnerType = "restaurant", Name = "Sufra", City = new City { Name = "Amman" },
+            OwnerId = Member, PartnerType = "restaurant", Name = "Sufra", Status = "active", City = new City { Name = "Amman" },
             Application = new PartnerApplication { Status = "approved" }
         };
         if (!await s.Db.Tags.AnyAsync(t => t.Name == "Levantine"))
@@ -66,5 +66,6 @@ public class ListingDraftTests
     }
 
     private static ListingDraftWriter Writer(PlanningScenario s, AiOptions config) =>
-        new(s.Db, new AiTextClient(new AiChatClient(new HttpClient()), Options.Create(config)), Options.Create(config));
+        new(s.Db, new AiTextClient(new AiChatClient(new HttpClient()), Options.Create(config)), Options.Create(config),
+            new AiQuota(new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions())));
 }

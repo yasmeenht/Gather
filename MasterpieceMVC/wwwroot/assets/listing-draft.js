@@ -35,7 +35,9 @@
                 ? 'Draft added. Edit it, then save your profile.' + tags
                 : draft.source === 'demo'
                     ? 'Offline demo: no AI was called.' + (tags || ' No matching tags in your notes.')
-                    : 'AI drafting is not available right now. Write your own text above.';
+                    : draft.source === 'limit'
+                        ? 'You’ve used your drafts for this hour. Try again later or write your own text above.'
+                        : 'AI drafting is not available right now. Write your own text above.';
         } catch (error) {
             status.textContent = error.message || 'Couldn’t draft right now.';
         } finally {

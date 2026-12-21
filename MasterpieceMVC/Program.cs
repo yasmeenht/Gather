@@ -75,6 +75,7 @@ builder.Services.AddSingleton<RuleRanker>();
 builder.Services.AddSingleton<FakeAiRanker>();
 builder.Services.AddScoped<IOptionRanker, AiRanker>();
 builder.Services.AddScoped<AiTextClient>();
+builder.Services.AddSingleton<AiQuota>();
 builder.Services.AddScoped<PlanBriefService>();
 builder.Services.AddScoped<CompromiseWriter>();
 builder.Services.AddScoped<CompromiseService>();

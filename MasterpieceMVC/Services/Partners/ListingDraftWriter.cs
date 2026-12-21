@@ -9,14 +9,14 @@ namespace MasterpieceMVC.Services.Partners;
 /// <summary>POST /api/hub/{partnerId}/listing-draft. The partner's own short notes about the place.</summary>
 public sealed record ListingDraftInput(string? Highlights);
 
-/// <summary>A draft the partner edits before saving. Source: "ai", "demo" (offline, no AI) or "none" (empty form).</summary>
+/// <summary>A draft the partner edits before saving. Source: "ai", "demo" (offline, no AI), "limit" (hourly limit reached) or "none" (empty form).</summary>
 public sealed record ListingDraftDto(string Tagline, string Description, IReadOnlyList<string> Tags, string Source);
 
 /// <summary>
 /// Q8 (A4): facts → draft tagline, story and tags. Saves nothing. Tags must already exist in Gather's tag list for
 /// this partner type; any other tag is dropped. No AI, or a bad reply, gives an empty form.
 /// </summary>
-public sealed class ListingDraftWriter(GatherDbContext db, AiTextClient ai, IOptions<AiOptions> options)
+public sealed class ListingDraftWriter(GatherDbContext db, AiTextClient ai, IOptions<AiOptions> options, AiQuota quota)
 {
     public const int HighlightsLimit = 300, TaglineLimit = 80, DescriptionLimit = 600, MaxTags = 8;
 
@@ -40,7 +40,7 @@ public sealed class ListingDraftWriter(GatherDbContext db, AiTextClient ai, IOpt
     public async Task<ListingDraftDto?> DraftAsync(int partnerId, int userId, ListingDraftInput input, CancellationToken token)
     {
         var partner = await db.Partners.AsNoTracking()
-            .Where(p => p.Id == partnerId && p.OwnerId == userId)
+            .Where(p => p.Id == partnerId && p.OwnerId == userId && p.Status == "active")
             .Select(p => new { p.Name, p.PartnerType, p.Category, p.Area, City = p.City.Name, p.PriceRange })
             .FirstOrDefaultAsync(token);
         if (partner is null || !Kinds.TryGetValue(partner.PartnerType, out var kinds)) return null;
@@ -52,6 +52,9 @@ public sealed class ListingDraftWriter(GatherDbContext db, AiTextClient ai, IOpt
 
         if (options.Value.UseFake)
             return new ListingDraftDto("", "", MatchTags(notes, allowed), "demo");
+        if (!ai.Live) return new ListingDraftDto("", "", [], "none");
+        // Abuse guard: each draft is a paid model call, so one owner gets a few per hour.
+        if (!quota.TryTake(userId, "listing", AiQuota.ListingDraftPerHour)) return new ListingDraftDto("", "", [], "limit");
 
         // The business name and notes are the partner's own public listing text; contact details are stripped.
         var prompt = JsonSerializer.Serialize(new
