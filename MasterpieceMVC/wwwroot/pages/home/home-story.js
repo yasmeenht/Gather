@@ -501,6 +501,8 @@
     headlineElement.style.visibility = headlineProgress >= .999 ? 'hidden' : 'visible';
     headlineElement.style.pointerEvents = headlineProgress > .4 ? 'none' : '';
     scrollHint.style.opacity = (1 - getSegmentProgress(progress, 0, .035)).toFixed(3);
+    // Q5: on phones the Skip button appears once the hero text has moved away (it would cover the note).
+    storySection.classList.toggle('story-on', headlineProgress > .5);
     scrollProgress.style.setProperty('--pp', progress.toFixed(4));
     ambientPolaroids.forEach((element, index) => {
       const opacity = isMobile ? 0 : 1 - easeSmoothly(getSegmentProgress(progress, .0, .07));

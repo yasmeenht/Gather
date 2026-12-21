@@ -843,6 +843,12 @@ mark.hl{position:relative;color:inherit;background:linear-gradient(var(--but),va
 /* sticky storytelling needs the page itself (not <body>) to be the scroller */
 html,body{overflow-x:clip!important}
 @media(max-width:980px){.shint{display:none}}
+/* Q5: the hint sits centred so it never covers the note under the buttons; Skip jumps past the long story (most useful on phones). */
+.shint{left:50%;translate:-50% 0}
+.skipstory{position:absolute;right:clamp(16px,3vw,44px);bottom:clamp(18px,4vh,34px);z-index:21;display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:99px;background:#ffffff26;border:2px solid #ffffff55;color:#fff;font-weight:700;font-size:14px;text-decoration:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.skipstory:hover{background:#ffffff40}
+.skipstory:focus-visible{outline:3px solid var(--but);outline-offset:3px}
+@media(max-width:980px){.skipstory{opacity:0;pointer-events:none;transition:opacity .3s}.story-on .skipstory{opacity:1;pointer-events:auto}}
 
 /* ---- gallery studio ---- */
 .page.flush.gpage{padding:118px 0 270px}

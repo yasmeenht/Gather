@@ -119,16 +119,20 @@
         let sectionName = location.hash.slice(1);
         if (!sectionName) sectionName = document.body.dataset.initialSection;
         if (!sectionName) return;
+        // Never wait forever: background tabs pause animations, which left #how / #features on the hero (Q5).
+        const atMost = (promise, ms) => Promise.race([promise, new Promise(function (resolve) { setTimeout(resolve, ms); })]);
         // Font metrics affect section positions and the measured scroll-story layout.
-        if (document.fonts) await document.fonts.ready;
+        if (document.fonts) await atMost(document.fonts.ready, 1500);
         const page = document.querySelector('#app .page');
         if (page) {
             // The page entrance moves its content. Wait for it before measuring the anchor.
-            for (const animation of page.getAnimations()) {
-                try { await animation.finished; } catch { /* A cancelled entrance needs no wait. */ }
-            }
+            const entrances = page.getAnimations().map(function (animation) { return animation.finished.catch(function () { }); });
+            await atMost(Promise.all(entrances), 1200);
         }
-        requestAnimationFrame(function () { window.GatherPublic.scrollToSection(sectionName, 'instant'); });
+        const jump = function () { window.GatherPublic.scrollToSection(sectionName, 'instant'); };
+        jump();
+        // The story re-measures its height 400 ms after load (home-story.js); jump again once it has.
+        setTimeout(jump, 500);
     }
 
     function connectDiscovery() {
