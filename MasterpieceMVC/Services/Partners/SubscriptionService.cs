@@ -62,7 +62,7 @@ public sealed class SubscriptionService(GatherDbContext db)
     public async Task<PartnerSubscriptionsDto?> MineAsync(int partnerId, int userId, CancellationToken token = default)
     {
         var partner = await db.Partners.Where(row => row.Id == partnerId && row.OwnerId == userId)
-            .Select(row => new { row.Name, row.Status }).SingleOrDefaultAsync(token);
+            .Select(row => new { row.Name, row.Status, Approval = row.Application.Status }).SingleOrDefaultAsync(token);
         if (partner is null) return null;
 
         var today = PartnerVisibility.AmmanToday();
@@ -77,7 +77,8 @@ public sealed class SubscriptionService(GatherDbContext db)
             : last?.Status == "rejected" ? "rejected"
             : end < today ? "expired" : "none";
         var daysLeft = current is not null && end is { } endDate ? endDate.DayNumber - today.DayNumber + 1 : 0;
-        var canTry = current is null && !history.Any(row => row.Plan == "trial" && row.Status != "rejected");
+        var canTry = partner.Status == "active" && partner.Approval == "approved" &&
+            pending is null && current is null && !history.Any(row => row.Plan == "trial" && row.Status != "rejected");
         return new(partner.Name, partner.Status, new(status, current, pending, last, end, daysLeft, canTry, history),
             await PlansAsync(token));
     }
@@ -189,13 +190,16 @@ public sealed class SubscriptionService(GatherDbContext db)
         var end = SubscriptionDates.LastDay(start, request.PlanCode == "yearly" ? 12 : 1);
         var now = DateTime.UtcNow;
 
-        var changed = await target.Where(row => row.Status == "pending").ExecuteUpdateAsync(update => update
+        // A partner may have been suspended since submitting the request.
+        var eligible = target.Where(row => row.Status == "pending" &&
+            row.Partner.Status == "active" && row.Partner.Application.Status == "approved");
+        var changed = await eligible.ExecuteUpdateAsync(update => update
             .SetProperty(row => row.Status, "active")
             .SetProperty(row => row.StartsOn, start)
             .SetProperty(row => row.EndsOn, end)
             .SetProperty(row => row.ReviewedBy, adminId)
             .SetProperty(row => row.ReviewedAt, now), token);
-        if (changed == 0) return RoomResult.Conflict("This request was already handled.");
+        if (changed == 0) return RoomResult.Conflict("This request was already handled or the partner is no longer eligible.");
 
         db.Notifications.Add(new Notification
         {

@@ -28,8 +28,8 @@ public sealed class EventOfferService(GatherDbContext db)
         if (await db.PartnerRequests.AnyAsync(row => row.RoomId == roomId, token))
             return RoomResult.Conflict("You already sent this event brief.");
 
-        var partners = await db.Partners.Where(PartnerVisibility.IsVisible(PartnerVisibility.AmmanToday()))
-            .Where(row => row.PartnerType == "events").Select(row => new { row.Id, row.OwnerId }).ToListAsync(token);
+        var partners = await PartnerVisibility.PublicDirectory(db.Partners, PartnerVisibility.AmmanToday())
+            .Where(row => row.PartnerType == "events" && row.AcceptGroups).Select(row => new { row.Id, row.OwnerId }).ToListAsync(token);
         if (partners.Count == 0) return RoomResult.Invalid("No event managers are currently available.");
 
         foreach (var partner in partners)
@@ -57,7 +57,7 @@ public sealed class EventOfferService(GatherDbContext db)
         var request = await LockedRequest(requestId).Include(row => row.Room).Include(row => row.Partner)
             .SingleOrDefaultAsync(row => row.PartnerId == partnerId && row.Partner.OwnerId == userId, token);
         if (request is null) return RoomResult.NotFound;
-        if (request.Partner.Status != "active" || !CanOffer(request))
+        if (!CanOffer(request))
             return RoomResult.Invalid("This brief can no longer receive offers.");
         if (input.Lines.Any(line => line is null || line.Kind is not ("package" or "feature")))
             return RoomResult.Invalid("Choose a package or feature for every line.");
@@ -126,8 +126,10 @@ public sealed class EventOfferService(GatherDbContext db)
         var requests = await db.PartnerRequests.AsNoTracking()
             .Where(row => row.RoomId == roomId && row.Partner.PartnerType == "events")
             .OrderBy(row => row.OfferTotal).ThenBy(row => row.Id)
-            .Select(row => new { row.Id, row.PartnerId, row.Partner.Name, row.OfferTotal, row.OfferVersion, row.OfferDate, row.Status })
+            .Include(row => row.Room).Include(row => row.Partner)
             .ToListAsync(token);
+        var canEdit = role == "manager" && room.Moderation == "active" && room.Stage is not ("final" or "done") &&
+            room.StartDate >= PartnerVisibility.AmmanToday();
         var offers = new List<EventOfferDto>();
         foreach (var request in requests.Where(row => row.OfferVersion.HasValue && row.OfferTotal.HasValue && row.OfferDate.HasValue))
         {
@@ -139,13 +141,19 @@ public sealed class EventOfferService(GatherDbContext db)
                 .Select(photo => new EventPhotoDto(photo.Id, photo.Url, photo.Scene, photo.Palette, photo.Caption)).ToListAsync(token);
             var features = await db.EventFeatures.AsNoTracking().Where(row => row.PartnerId == request.PartnerId && !row.IsHidden)
                 .OrderBy(row => row.Name).Select(row => new EventFeatureDto(row.Id, row.Name, row.Price, row.Unit, row.IsHidden)).ToListAsync(token);
-            offers.Add(new(request.Id, request.Name, request.OfferVersion!.Value, request.OfferTotal!.Value,
-                request.OfferDate!.Value, lines, photos, features));
+            bool canChange = canEdit && CanOffer(request);
+            offers.Add(new(request.Id, request.Partner.Name, request.OfferVersion!.Value, request.OfferTotal!.Value,
+                request.OfferDate!.Value, lines, photos, features)
+            {
+                CanRequestChanges = canChange,
+                CanAccept = canChange && request.Status == "in_progress" && request.OfferDate == room.StartDate &&
+                    RoomStageGuard.CanMove(room.Stage, "final")
+            });
         }
 
-        var canEdit = role == "manager" && room.Moderation == "active" && room.Stage is not ("final" or "done");
         return new(room.Occasion, room.StartDate, room.EventBudget ?? 0, room.GuestCount ?? 0, requests.Count,
-            canEdit && requests.Count == 0, canEdit, offers);
+            canEdit && requests.Count == 0 && room.EventBudget.HasValue && room.GuestCount.HasValue,
+            offers.Any(offer => offer.CanRequestChanges), offers);
     }
 
     public async Task<RoomResult> AcceptAsync(int roomId, int requestId, int userId, CancellationToken token)
@@ -165,7 +173,7 @@ public sealed class EventOfferService(GatherDbContext db)
             .Include(row => row.Partner).ToListAsync(token);
         var chosen = offers.SingleOrDefault(row => row.Id == requestId);
         if (chosen is null) return RoomResult.NotFound;
-        if (chosen.Intent != "brief" || chosen.Status != "in_progress" || chosen.OfferVersion is null ||
+        if (!CanOffer(chosen) || chosen.OfferDate != room.StartDate || chosen.Status != "in_progress" || chosen.OfferVersion is null ||
             chosen.OfferTotal is null || chosen.OfferDate is null)
             return RoomResult.Invalid("Choose a submitted event offer.");
 
@@ -241,7 +249,9 @@ public sealed class EventOfferService(GatherDbContext db)
         db.PartnerRequests.FromSql($"SELECT * FROM partner_requests WITH (UPDLOCK,HOLDLOCK) WHERE id = {id}");
 
     private static bool CanOffer(PartnerRequest request) => request.Intent == "brief" && request.Status is "new" or "in_progress" &&
-        request.Room.GatherType == "other" && request.Room.GuestCount >= 1 &&
+        request.Partner.Status == "active" && request.Room.GatherType == "other" &&
+        request.GroupSize > 0 && request.Room.GuestCount == request.GroupSize && request.Room.StartDate == request.RequestedDate &&
+        request.Room.StartDate >= PartnerVisibility.AmmanToday() &&
         request.Room.Moderation == "active" && request.Room.Stage is not ("final" or "done");
 
     private static Notification Notice(PartnerRequest request, int sender, int recipient, string kind, string title, int? partnerId = null) =>

@@ -33,11 +33,14 @@ public sealed class RequestService(GatherDbContext db)
 
         var now = PartnerVisibility.AmmanNow();
         var today = DateOnly.FromDateTime(now);
-        var partner = await db.Partners.AsNoTracking().Where(PartnerVisibility.IsVisible(today))
-            .Where(row => row.Id == input.PartnerId && row.PartnerType != "events")
-            .Select(row => new { row.Id, row.OwnerId, row.PartnerType, row.Name })
+        var partner = await PartnerVisibility.PublicDirectory(db.Partners.AsNoTracking(), today)
+            .Where(row => row.Id == input.PartnerId && row.AcceptGroups && row.PartnerType != "events")
+            .Select(row => new { row.Id, row.OwnerId, row.PartnerType, row.Name, row.MinGroup, row.MaxGroup, row.TotalSeats })
             .SingleOrDefaultAsync(token);
         if (partner is null) return RoomResult.NotFound;
+        if (input.GroupSize < 1 || input.GroupSize < partner.MinGroup || input.GroupSize > partner.MaxGroup ||
+            input.GroupSize > partner.TotalSeats)
+            return RoomResult.Invalid("Choose a group size this partner can accommodate.");
         if (await db.PartnerRequests.AnyAsync(row => row.RoomId == roomId && row.PartnerId == partner.Id &&
                 row.Status != "declined", token))
             return RoomResult.Conflict(AlreadySent);
@@ -51,9 +54,11 @@ public sealed class RequestService(GatherDbContext db)
             var available = input.SessionId.HasValue && await db.ActivitySessions.AnyAsync(row =>
                 row.Id == input.SessionId && row.Activity.Listing.PartnerId == partner.Id &&
                 row.Activity.Listing.Moderation == "visible" && row.Activity.Status == "active" &&
+                input.GroupSize >= row.Activity.MinGroup && input.GroupSize <= row.Activity.MaxGroup &&
+                input.GroupSize <= row.Capacity - row.SeatsBooked &&
                 row.Status == "open" && row.SessionDate == date && row.StartTime == time &&
                 (row.SessionDate > today || row.SessionDate == today && row.StartTime > currentTime), token);
-            if (!available) return RoomResult.Invalid("Choose an open future session from this partner.");
+            if (!available) return RoomResult.Invalid("Choose an open future session with room for your group.");
         }
         else if (input.SessionId.HasValue)
             return RoomResult.Invalid("A session can only be requested from an activity partner.");
@@ -211,7 +216,9 @@ public sealed class RequestService(GatherDbContext db)
     {
         var session = await db.ActivitySessions.SingleOrDefaultAsync(row => row.Id == request.SessionId &&
             row.Activity.Listing.PartnerId == request.PartnerId && row.Activity.Listing.Moderation == "visible" &&
-            row.Activity.Status == "active", token);
+            row.Activity.Status == "active" && row.SessionDate == request.RequestedDate &&
+            row.StartTime == request.RequestedTime && request.GroupSize >= row.Activity.MinGroup &&
+            request.GroupSize <= row.Activity.MaxGroup, token);
         var now = PartnerVisibility.AmmanNow();
         if (session is null || session.Status != "open" || session.SessionDate.ToDateTime(session.StartTime) <= now)
             return RoomResult.Invalid("This session is no longer available.");
