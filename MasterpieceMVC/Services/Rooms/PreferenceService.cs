@@ -168,10 +168,19 @@ public class PreferenceService(GatherDbContext db, WishReader wishReader)
         if (model.Submit && wishes is not null && preference.WishFocus is null &&
             await wishReader.ReadAsync(wishes, cancellationToken) is { Count: > 0 } labels)
         {
+            // Classification finished outside the submission transaction. Never change a saved ranking.
+            await using var updateTransaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            var current = await RoomLock.TakeAsync(db, roomId, cancellationToken);
+            if (current != null) await db.Entry(current).ReloadAsync(cancellationToken);
+            if (current is null || current.Stage is not ("setup" or "prefs") || current.Moderation != "active" ||
+                await JoinedMemberAsync(roomId, userId, cancellationToken) is null ||
+                await db.Recommendations.AnyAsync(r => r.RoomId == roomId, cancellationToken))
+                return RoomResult.Ok;
             var json = JsonSerializer.Serialize(labels);
             await db.Preferences.Where(p => p.Id == preference.Id && p.SubmittedAt != null && p.WishFocus == null &&
                     EF.Functions.Collate(p.Wishes!, "Latin1_General_100_BIN2") == wishes)
                 .ExecuteUpdateAsync(update => update.SetProperty(p => p.WishFocus, json), cancellationToken);
+            await updateTransaction.CommitAsync(cancellationToken);
         }
         return RoomResult.Ok;
     }

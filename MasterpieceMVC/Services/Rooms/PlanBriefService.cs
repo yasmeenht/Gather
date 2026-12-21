@@ -12,7 +12,7 @@ namespace MasterpieceMVC.Services.Rooms;
 
 /// <summary>The facts of a locked plan. Built only by C#; the AI never supplies a number.</summary>
 public sealed record PlanFacts(int RoomId, string RoomName, string Place, string? Area, DateOnly Date, TimeOnly? Time,
-    int DurationMinutes, decimal? PricePerPerson, IReadOnlyList<(string Diet, int People)> Diets, string MapLink, string PlanLink);
+    int? DurationMinutes, decimal? PricePerPerson, IReadOnlyList<(string Diet, int People)> Diets, string MapLink, string PlanLink);
 
 /// <summary>GET /api/ai/rooms/{id}/plan-brief. Source is "ai" or "template".</summary>
 public sealed record PlanBriefDto(IReadOnlyList<string> Lines, string Share, string Source);
@@ -46,7 +46,7 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
             .Where(r => r.RoomId == roomId && r.IsFinal && r.PlannedDate != null)
             .Select(r => new
             {
-                RoomName = r.Room.Name, r.Title, r.Area, r.PlannedDate, r.PlannedTime, r.EstimatedSpend,
+                RoomName = r.Room.Name, r.Title, r.Area, r.RuleScores, r.Room.GatherType, r.PlannedDate, r.PlannedTime, r.EstimatedSpend,
                 City = r.Partner != null ? r.Partner.City.Name : r.Place != null && r.Place.City != null ? r.Place.City.Name : null,
                 Duration = r.Session != null ? r.Session.Activity.DurationMinutes : (short?)null,
                 Joined = r.Room.RoomMembers.Count(m => m.Status == "joined")
@@ -64,10 +64,12 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
             .GroupBy(d => d.Tag).OrderBy(g => g.Key).Select(g => (g.Key, g.Count())).ToList();
 
         var area = string.IsNullOrWhiteSpace(plan.Area) ? plan.City : plan.Area;
-        var perPerson = plan.EstimatedSpend is { } spend && spend > 0 ? Math.Round(spend / Math.Max(1, plan.Joined), 2) : (decimal?)null;
+        var perPerson = Matching.RecommendationService.SavedPrice(plan.RuleScores) ??
+            (plan.EstimatedSpend is { } spend ? Math.Round(spend / Math.Max(1, plan.Joined), 2) : (decimal?)null);
         var map = "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString(plan.Title + (area is null ? "" : " " + area));
         return new PlanFacts(roomId, plan.RoomName, plan.Title, area, plan.PlannedDate!.Value, plan.PlannedTime,
-            plan.Duration ?? 120, perPerson, dietCounts, map, new Uri(links.Origin, $"/pages/final/final.html?room={roomId}").AbsoluteUri);
+            Matching.RecommendationService.SavedDuration(plan.RuleScores) ?? plan.Duration ??
+                (plan.GatherType == "restaurant" ? 120 : null), perPerson, dietCounts, map, new Uri(links.Origin, $"/pages/final/final.html?room={roomId}").AbsoluteUri);
     }
 
     /// <summary>The brief. Cached per room for 30 minutes so reloading does not call the AI again.</summary>
@@ -150,7 +152,8 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
         {
             var start = facts.Date.ToDateTime(time);
             Line("DTSTART;TZID=Asia/Amman:" + start.ToString("yyyyMMdd'T'HHmmss", CultureInfo.InvariantCulture));
-            Line("DTEND;TZID=Asia/Amman:" + start.AddMinutes(facts.DurationMinutes).ToString("yyyyMMdd'T'HHmmss", CultureInfo.InvariantCulture));
+            if (facts.DurationMinutes is > 0)
+                Line("DTEND;TZID=Asia/Amman:" + start.AddMinutes(facts.DurationMinutes.Value).ToString("yyyyMMdd'T'HHmmss", CultureInfo.InvariantCulture));
         }
         else
         {

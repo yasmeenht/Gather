@@ -26,14 +26,19 @@ public static class ConflictFinder
         if (total > 1 && !SharedDays(group.Facts).Any())
         {
             var best = BestDay(group.Facts);
-            var adds = funnel.Priced.Count - funnel.Dated.Count;
+            // A changed date still needs suitable opening hours, capacity and dietary coverage.
             facts.Add(best is { } day
                 ? new ConflictFact("time", "noSharedTime", "No day works for everyone",
                     $"The most people free on one day is {day.Count} of {total}, on {day.Date.ToString("dddd, MMMM d", En)}.",
-                    [day.Count, total], adds > 0 ? adds : null)
+                    [day.Count, total], null)
                 : new ConflictFact("time", "noSharedTime", "No day works for everyone",
-                    $"None of the {total} people share a free day in the room’s dates.", [total], adds > 0 ? adds : null));
+                    $"None of the {total} people share a free day in the room’s dates.", [total], null));
         }
+
+        if (total > 1 && SharedDays(group.Facts).Any() &&
+            !SharedAvailability.Intersect(members).Any(w => w.Date >= group.Facts.StartDate && w.Date <= group.Facts.EndDate))
+            facts.Add(new ConflictFact("time", "noSharedTime", "No overlapping hours",
+                "Members share a day but their available hours do not overlap.", [], null));
 
         // 2. A diet rules out most of the places that otherwise fit.
         if (group.DietNeeds.Count > 0 && funnel.Dated.Count > 0 && safe * 2 < funnel.Dated.Count)
@@ -46,10 +51,11 @@ public static class ConflictFinder
                 var adds = withoutThis - safe;
                 if (adds <= 0) continue;
                 // "safe" counts places meeting every diet. It is not the count for this tag alone.
+                // A missing required tag never becomes a guaranteed extra option.
                 var matching = funnel.Dated.Count(c => c.Facts.Tags.Contains(diet, StringComparer.OrdinalIgnoreCase));
                 facts.Add(new ConflictFact($"diet-{diet.ToLowerInvariant()}", "diet", $"{diet} availability",
                     $"{matching} of {funnel.Dated.Count} places that fit your dates list {diet}.",
-                    [matching, funnel.Dated.Count], adds));
+                    [matching, funnel.Dated.Count], null));
             }
         }
 
@@ -57,9 +63,9 @@ public static class ConflictFinder
         var budgets = group.Facts.Members.Select(m => m.Budget).Where(b => b > 0).ToList();
         if (budgets.Count > 1 && budgets.Min() is var low && budgets.Max() is var high && high > low * SpreadLimit)
         {
-            var cap = Math.Floor(low * CandidateService.BudgetCap);
+            var cap = low * CandidateService.BudgetCap;
             facts.Add(new ConflictFact("budget", "budgetSpread", "Budgets are far apart",
-                $"Budgets go from {Whole(low)} to {Whole(high)} JD per person, so places must cost under {Whole(cap)} JD.",
+                $"Budgets go from {low.ToString("0.##", En)} to {high.ToString("0.##", En)} JD per person. The price limit is {cap.ToString("0.###", En)} JD.",
                 [Whole(low), Whole(high), Whole(cap)], null));
         }
 

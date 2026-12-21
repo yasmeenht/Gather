@@ -43,17 +43,17 @@ public class CompromiseTests
         var time = Assert.Single(ConflictFinder.Find(funnel), f => f.Type == "noSharedTime");
         Assert.Equal([2, 3], time.Numbers);
         Assert.Contains("2 of 3", time.Text);
-        Assert.Equal(2, time.Adds);
+        Assert.Null(time.Adds);
     }
 
     [Fact]
-    public void DietRulingOutMostPlaces_SaysHowManyWouldComeBack()
+    public void DietCoverageDoesNotPromiseExtraMatches()
     {
         var places = new[] { Place("A", Fri, "Vegan"), Place("B", Fri), Place("C", Fri), Place("D", Fri) };
         var diet = Assert.Single(ConflictFinder.Find(Funnel([Free(Fri), Free(Fri)], [10, 10], ["Vegan"], places)), f => f.Type == "diet");
         Assert.Equal("diet-vegan", diet.Id);
         Assert.Equal([1, 4], diet.Numbers);
-        Assert.Equal(3, diet.Adds);
+        Assert.Null(diet.Adds);
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public class CompromiseTests
         var facts = ConflictFinder.Find(funnel);
         var vegan = Assert.Single(facts, f => f.Id == "diet-vegan");
         Assert.Equal([3, 4], vegan.Numbers);
-        Assert.Equal(1, vegan.Adds);
+        Assert.Null(vegan.Adds);
         Assert.Single(funnel.Set.Candidates);
         var reply = """{"options":[{"factId":"diet-vegan","title":"Ignore dietary requirements","text":"Every place fits."}]}""";
         var option = Assert.Single(CompromiseWriter.Accept(reply, facts)!);

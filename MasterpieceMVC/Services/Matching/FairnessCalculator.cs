@@ -53,10 +53,8 @@ public static class FairnessCalculator
     private static bool Free(IReadOnlyList<FreeSlot> slots, CandidateFacts option)
     {
         if (option.Date is not DateOnly day) return false;
-        if (slots.Count == 0) return true;
-        if (option.Start is not TimeOnly start) return slots.Any(s => s.Date == day && s.FromHour < s.ToHour);
-        var from = start.Hour * 60 + start.Minute;
-        return slots.Any(s => s.Date == day && from >= s.FromHour * 60 && from + option.DurationMinutes <= s.ToHour * 60);
+        return option.Start is TimeOnly start &&
+            SharedAvailability.Covers([slots], day, start, option.DurationMinutes);
     }
 }
 
@@ -72,16 +70,35 @@ public sealed class FairnessService(GatherDbContext db, RoomQueryService rooms, 
         if (!room.IsManager) return (CompromiseService.Access.Forbidden, null);
 
         var saved = await db.Recommendations.AsNoTracking().Where(r => r.RoomId == roomId && r.RequestId == null)
-            .OrderBy(r => r.Rank).Select(r => new { r.Rank, r.Title, r.PartnerId, r.PlaceId, r.SessionId }).ToListAsync(token);
-        var funnel = saved.Count == 0 ? null : await candidates.FunnelAsync(roomId, token);
-        if (funnel is null) return (CompromiseService.Access.Ok, new FairnessDto([], false, "", "none"));
+            .OrderBy(r => r.Rank).Select(r => new { r.Rank, r.Title, r.PartnerId, r.PlaceId, r.SessionId, r.RuleScores }).ToListAsync(token);
+        var none = new FairnessDto([], false, "", "none");
+        if (saved.Count == 0) return (CompromiseService.Access.Ok, none);
 
-        var matched = saved.Select(r => (r.Rank, r.Title, Candidate: funnel.Priced.FirstOrDefault(c =>
-                c.PartnerId == r.PartnerId && c.PlaceId == r.PlaceId && c.SessionId == r.SessionId)))
-            .Where(x => x.Candidate is not null).ToList();
-        var (measured, always) = FairnessCalculator.Measure(funnel.Set.Group.Facts, matched.Select(x => x.Candidate!.Facts).ToList());
-        var options = matched.Zip(measured, (m, f) => new FairnessOptionDto(m.Rank, m.Title, f.Average, f.Lowest)).ToList();
-        if (options.Count == 0) return (CompromiseService.Access.Ok, new FairnessDto([], false, "", "none"));
+        var snapshots = saved.Select(r => RecommendationService.SavedFairness(r.RuleScores)).ToList();
+        List<FairnessOptionDto> options = [];
+        bool always;
+        if (snapshots.All(f => f != null))
+        {
+            always = snapshots.All(f => f!.Always);
+            options = saved.Zip(snapshots, (r, f) => new FairnessOptionDto(r.Rank, r.Title, f!.Average, f.Lowest)).ToList();
+        }
+        else
+        {
+            // Legacy rows have no aggregates. Never infer "always" from a partial shortlist.
+            var set = await candidates.FindAsync(roomId, token);
+            if (set == null) return (CompromiseService.Access.Ok, none);
+            var matched = new List<CandidateFacts>();
+            foreach (var row in saved)
+            {
+                var option = set.Candidates.FirstOrDefault(c => c.PartnerId == row.PartnerId &&
+                    c.PlaceId == row.PlaceId && c.SessionId == row.SessionId);
+                if (option == null) return (CompromiseService.Access.Ok, none);
+                matched.Add(option.Facts);
+            }
+            var result = FairnessCalculator.Measure(set.Group.Facts, matched);
+            always = result.SomeoneAlwaysCompromises;
+            options = saved.Zip(result.Options, (r, f) => new FairnessOptionDto(r.Rank, r.Title, f.Average, f.Lowest)).ToList();
+        }
 
         var template = always
             ? "One person’s wishes fit none of these options well. It may help to check in with the group before voting."

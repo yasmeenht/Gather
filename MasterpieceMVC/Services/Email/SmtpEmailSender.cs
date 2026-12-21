@@ -2,12 +2,26 @@ using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("MasterpieceMVC.Tests")]
+
 namespace MasterpieceMVC.Services.Email;
 
 public sealed class SmtpEmailSender : IEmailSender
 {
+    private readonly Func<SmtpClient> createClient = () => new SmtpClient();
+
+    // A loopback test server uses an ephemeral port and its own pinned certificate.
+    internal SmtpEmailSender(IConfiguration configuration, Func<SmtpClient> factory, int loopbackPort)
+        : this(configuration)
+    {
+        if (host != "localhost" || port != 465) throw new InvalidOperationException();
+        createClient = factory;
+        port = loopbackPort;
+    }
+
     private readonly string host;
     private readonly int port;
+    private readonly SecureSocketOptions security;
     private readonly string username;
     private readonly string password;
     private readonly string from;
@@ -25,6 +39,7 @@ public sealed class SmtpEmailSender : IEmailSender
         port = smtp.GetValue<int>("Port");
         if (port is not (465 or 587))
             throw new InvalidOperationException("Smtp:Port must be 465 (TLS) or 587 (required STARTTLS).");
+        security = port == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
         username = Required("Username");
         password = Required("Password");
         from = Required("From");
@@ -52,8 +67,7 @@ public sealed class SmtpEmailSender : IEmailSender
             message.Subject = subject;
             message.Body = new TextPart("html") { Text = htmlBody };
 
-            using var client = new SmtpClient();
-            var security = port == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
+            using var client = createClient();
             await client.ConnectAsync(host, port, security, token);
             await client.AuthenticateAsync(username, password, token);
             await client.SendAsync(new SmtpSendRequest(message), token);

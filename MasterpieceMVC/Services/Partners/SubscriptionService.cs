@@ -199,7 +199,11 @@ public sealed class SubscriptionService(GatherDbContext db)
             .SetProperty(row => row.EndsOn, end)
             .SetProperty(row => row.ReviewedBy, adminId)
             .SetProperty(row => row.ReviewedAt, now), token);
-        if (changed == 0) return RoomResult.Conflict("This request was already handled or the partner is no longer eligible.");
+        if (changed == 0)
+        {
+            bool pending = await target.AnyAsync(row => row.Status == "pending", token);
+            return RoomResult.Conflict(pending ? "The partner is no longer eligible." : "This request was already handled.");
+        }
 
         db.Notifications.Add(new Notification
         {

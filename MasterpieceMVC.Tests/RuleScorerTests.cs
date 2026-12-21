@@ -62,7 +62,7 @@ public class RuleScorerTests
         var unavailable = Session(1, Friday.AddDays(1));
         var available = Session(2, Friday) with
         {
-            Facts = Perfect() with { City = "Aqaba", Tags = [], Outdoor = false, Start = new TimeOnly(8, 0) }
+            Facts = Perfect() with { City = "Aqaba", Tags = [], Outdoor = false, Start = new TimeOnly(18, 0), PricePerPerson = 29 }
         };
         Assert.True(Score(unavailable.Facts).Score > Score(available.Facts).Score);
 

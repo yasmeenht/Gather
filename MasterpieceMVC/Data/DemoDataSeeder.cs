@@ -28,7 +28,7 @@ public static class DemoDataSeeder
         var provider = scope.ServiceProvider;
         var db = provider.GetRequiredService<GatherDbContext>();
         if (!await db.Places.AnyAsync(p => p.Kind == "destination" && p.Status == "live" &&
-            (p.PriceFrom ?? 0) <= Budget * CandidateService.BudgetCap))
+            p.PriceFrom != null && p.PriceFrom <= Budget * CandidateService.BudgetCap))
             throw new InvalidOperationException("Add an eligible live destination before preparing demo rooms.");
 
         var users = provider.GetRequiredService<UserManager<ApplicationUser>>();
@@ -95,7 +95,7 @@ public static class DemoDataSeeder
                 Check(await voting.CastAsync(id, user, choice));
             }
             db.ChangeTracker.Clear();
-            Check(await final.LockAsync(id, manager, new(choice, date, new TimeOnly(12, 0))));
+            Check(await final.LockAsync(id, manager, new(choice, date, new TimeOnly(10, 0))));
             if (stage == "done")
             {
                 db.ChangeTracker.Clear();

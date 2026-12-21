@@ -1,3 +1,4 @@
+using MasterpieceMVC.Services.Matching;
 namespace MasterpieceMVC.Models.Dtos.Rooms;
 
 /// <summary>
@@ -34,4 +35,5 @@ public record PreferenceProgressDto(int Joined, int Submitted, int PendingInvite
 /// The only preference data /api/rooms sends: one "group" entry for the combine page's summary chips.
 /// No member's own budget, days or text.
 /// </summary>
-public record GroupPreferenceDto(decimal Budget, IReadOnlyDictionary<string, IReadOnlyList<string>> Selections);
+public record GroupPreferenceDto(decimal Budget, IReadOnlyDictionary<string, IReadOnlyList<string>> Selections,
+    int Submitted, int Joined, string DietStatus, string? Area, string AreaStatus, IReadOnlyList<SharedWindow> SharedAvailability);

@@ -2,6 +2,7 @@ using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 
 namespace MasterpieceMVC.Tests;
 
@@ -14,23 +15,38 @@ public class VotingLocalDbCollection : ICollectionFixture<VotingLocalDbFixture>
 public class VotingLocalDbFixture : IAsyncLifetime
 {
     // Intentionally independent of appsettings and environment overrides.
-    private const string ConnectionString =
-        @"Server=(localdb)\MSSQLLocalDB;Database=Gather_Tests;Integrated Security=True;TrustServerCertificate=True";
+    private readonly string connectionString = TestConnection();
+    private static string TestConnection()
+    {
+        var instance = Environment.GetEnvironmentVariable("GATHER_TEST_LOCALDB_INSTANCE") ?? "MSSQLLocalDB";
+        if (instance.Length is 0 or > 64 || !instance.All(c => char.IsAsciiLetterOrDigit(c) || c == '_'))
+            throw new InvalidOperationException("Expected a LocalDB instance name.");
+        return $@"Server=(localdb)\{instance};Database=Gather_Tests_{Guid.NewGuid():N};Integrated Security=True;TrustServerCertificate=True";
+    }
+    private bool created;
 
     public GatherDbContext CreateContext(params IInterceptor[] interceptors) =>
         new(new DbContextOptionsBuilder<GatherDbContext>()
-            .UseSqlServer(ConnectionString)
+            .UseSqlServer(connectionString)
             .AddInterceptors(interceptors)
             .Options);
 
     public async Task InitializeAsync()
     {
         await using var db = CreateContext();
-        await db.Database.EnsureDeletedAsync();
+        // CREATE fails on any collision. Only dispose a database this fixture actually created.
+        var creator = db.GetService<Microsoft.EntityFrameworkCore.Storage.IRelationalDatabaseCreator>();
+        await creator.CreateAsync();
+        created = true;
         await db.Database.MigrateAsync();
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public async Task DisposeAsync()
+    {
+        if (!created) return;
+        await using var db = CreateContext();
+        await db.Database.EnsureDeletedAsync();
+    }
 
     internal static async Task<VotingRoom> SeedRoomAsync(GatherDbContext db, int optionCount = 2)
     {
