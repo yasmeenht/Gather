@@ -251,8 +251,8 @@
         return {
             people: String(getJoinedMembers(room2).length),
             budget: group ? '≤' + Number(group.budget) : '—',
-            // Each saved option carries its own day ("Fri 12 Dec · 19:00 · everyone is free" or a session day).
-            days: String(new Set(getRoomRecommendations(room2).map((item) => String(item.hours || '').split(' · ')[0]).filter(Boolean)).size || '—'),
+            // Batch 11: days on which every member is free, computed by the server once everyone has answered.
+            days: String(window.GatherGroupText.freeDayCount(room2) ?? '—'),
             wish: wish || '—',
             // 1 or 2 options can be a valid result too.
             ready: readyText(getRoomRecommendations(room2).length)
@@ -277,7 +277,7 @@
         ];
         const rows = [
             [facts.people, 'people in the room'],
-            [facts.days, facts.days === '1' ? 'suggested day' : 'suggested days'],
+            [facts.days, facts.days === '1' ? 'day everyone is free' : 'days everyone is free'],
             [facts.budget, 'JD common budget'],
             [facts.wish, 'a group wish'],
             [String(room2.candidateCount ?? getRoomRecommendations(room2).length), 'places still possible'],
@@ -301,7 +301,7 @@
         const progressValues = [facts.people, facts.days, facts.budget, facts.wish, String(room2.candidateCount ?? getRoomRecommendations(room2).length), String(getRoomRecommendations(room2).length)],
             progressLabels = [
                 'Combining ' + facts.people + ' people',
-                'Suggested days',
+                'Days everyone is free',
                 'Common budget (JD)',
                 'Group wish',
                 'Places still possible',

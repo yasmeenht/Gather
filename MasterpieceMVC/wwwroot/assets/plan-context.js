@@ -171,10 +171,11 @@ window.GatherOptionText = {
     },
     // The city, unless the area already names it.
     city(item) {
-        const area = String(item?.area || '').toLowerCase(), city = String(item?.dist || '').trim();
+        const area = String(item?.area || '').toLowerCase(), city = String(item?.city || item?.dist || '').trim();
         return city && !area.includes(city.toLowerCase()) ? city : '';
     },
     place(item) {
         return [String(item?.area || '').trim(), this.city(item)].filter(Boolean).join(' · ');
     }
 };
+

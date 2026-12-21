@@ -218,20 +218,21 @@
         const submitted = (room2.members || []).filter(member => member.joined && member.prefs).length;
         const waiting = 'Waiting for preferences';
         const choices = key => [...new Set(preferences.flatMap(pref => pref.selections?.[key] || []))].join(', ');
-        const budgets = preferences.map(pref => Number(pref.budget)).filter(value => value > 0);
-        const place = room2.area || (room2.type === 'tourism' ? room2.region || 'Anywhere in Jordan' : room2.city ? 'Anywhere in ' + room2.city : '');
+        // Batch 11: shared free times, budget, area and diet come from the server's group summary.
+        const text = window.GatherGroupText;
         const summary = [
             ['Planning window', room2.window, 'cal'],
-            ['Days everyone is free', submitted ? 'Worked out when the top 3 is built' : waiting, 'clock'],
-            ['Lowest submitted budget', budgets.length ? Math.min(...budgets) + ' JD each' : waiting, 'wallet'],
-            ['Room area', place, 'pin']
+            ['Times everyone is free', text.freeDays(room2), 'clock'],
+            ['Lowest submitted budget', text.budget(room2), 'wallet'],
+            ['Area', text.area(room2), 'pin']
         ].filter(([, value]) => value);
         const groups = room2.type === 'other' ? [['Occasion','occasion','gift'],['Space','space','home'],['Planning help','support','spark']] :
             room2.type === 'activity' ? [['Activity','act','run'],['Setting','inout','sun'],['Intensity','level','flag']] :
             room2.type === 'tourism' ? [['Interests','kind','star'],['Duration','len','clock'],['Walking','walk','run']] :
             [['Cuisine','cuisine','food'],['Atmosphere','mood','heart'],['Dietary needs','diet','food']];
         for (const [label, key, symbol] of groups)
-            summary.push([label, choices(key) || (!submitted ? waiting : key === 'diet' ? 'No dietary requirements' : 'No preference given'), symbol]);
+            summary.push([label, key === 'diet' && room2.type === 'restaurant' ? text.diet(room2, choices(key))
+                : choices(key) || (!submitted ? waiting : 'No preference given'), symbol]);
         return summary;
     }
 
