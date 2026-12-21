@@ -1,3 +1,4 @@
+using MasterpieceMVC.Services.Partners;
 using MasterpieceMVC.Services.Accounts;
 using MasterpieceMVC.Services.Ai;
 using MasterpieceMVC.Services.Matching;
@@ -66,6 +67,12 @@ public class AiApiController(PlanBriefService briefs, CompromiseService compromi
             _ => result!
         };
     }
+
+    /// <summary>Q10: describe-it search. Signed-in participants; AI picks only real tags; 20/hour, then keywords.</summary>
+    [HttpPost("describe-search")]
+    public async Task<ActionResult<DescribeSearchDto>> DescribeSearch(DescribeSearchInput input,
+        [FromServices] MasterpieceMVC.Services.Partners.DescribeSearch search, CancellationToken token) =>
+        await search.SearchAsync(input.Text ?? "", User.UserId(), token);
 }
 
 /// <summary>Q1 answer: part → high, medium or dont_care, already checked by WishLabels.Parse.</summary>
