@@ -99,7 +99,11 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
         if (ModelState.IsValid)
         {
             var result = await accounts.RegisterAsync(model);
-            if (result.Succeeded) return Redirect(VerifyUrl(model.Email.Trim(), returnUrl));
+            if (result.Succeeded)
+            {
+                if (result.Notice != null) TempData[NoticeKey] = result.Notice;
+                return Redirect(VerifyUrl(model.Email.Trim(), returnUrl));
+            }
             AddErrors(result);
         }
 

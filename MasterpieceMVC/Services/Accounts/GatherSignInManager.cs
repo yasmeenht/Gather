@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 namespace MasterpieceMVC.Services.Accounts;
 
 /// <summary>
-/// Identity's sign-in rules plus one of Gather's: only users whose Status is "active" may sign in.
+/// Identity's sign-in rules plus a check for an active account and confirmed email on session revalidation.
 /// The same check runs when the security stamp is revalidated, so an open session of a user
 /// who is made inactive or suspended ends at the next check (see SecurityStampValidatorOptions in Program.cs).
 /// </summary>
@@ -22,10 +22,11 @@ public sealed class GatherSignInManager(
     : SignInManager<ApplicationUser>(userManager, contextAccessor, claimsFactory, optionsAccessor, logger, schemes, confirmation)
 {
     public override async Task<bool> CanSignInAsync(ApplicationUser user) =>
-        IsActive(user) && await base.CanSignInAsync(user);
+        CanUseAccount(user) && await base.CanSignInAsync(user);
 
     public override async Task<bool> ValidateSecurityStampAsync(ApplicationUser? user, string? securityStamp) =>
-        user is not null && IsActive(user) && await base.ValidateSecurityStampAsync(user, securityStamp);
+        user is not null && CanUseAccount(user) && await base.ValidateSecurityStampAsync(user, securityStamp);
 
-    private static bool IsActive(ApplicationUser user) => user.Status == UserStatuses.Active;
+    private static bool CanUseAccount(ApplicationUser user) =>
+        user.EmailConfirmed && user.Status == UserStatuses.Active;
 }
