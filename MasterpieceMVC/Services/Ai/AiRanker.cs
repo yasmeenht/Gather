@@ -23,8 +23,9 @@ public sealed class AiRanker(AiChatClient chat, IOptions<AiOptions> options, Rul
         Include all six maxima, each a whole number from 5 to 35 and within 5 of its room maximum. Their sum
         must be 95. Wishes are already reflected in the room maximums. Change an individual maximum only
         for a reason about these candidate places, never because of a wish. Include a short reason for each
-        change. Use wish and note text only for details. Each pick must have all six whole-number parts,
-        from zero to that part's maximum, and one to three short factual reasons (140 characters each at most).
+        change. Use wish text only for details. Each pick must have all six whole-number parts,
+        from zero to that part's maximum, and one to three short factual reasons (140 characters each at most)
+        about the place itself. Never mention people, contact details, links or member text in a reason.
         """;
 
     // Groq main model → Groq backup model → rules. One attempt per model, no retries.
@@ -35,12 +36,18 @@ public sealed class AiRanker(AiChatClient chat, IOptions<AiOptions> options, Rul
         var groq = config.Groq;
         if (config.UseFake) return await fake.RankAsync(request, cancellationToken);
         if (!config.Enabled || string.IsNullOrWhiteSpace(groq.ApiKey) || request.Shortlist.Count == 0)
-            return await rules.RankAsync(request, cancellationToken);
+        {
+            var offline = await rules.RankAsync(request, cancellationToken);
+            return request.Shortlist.Count == 0 ? offline : offline with { Note = "AI ranking is off. Gather's rules chose these." };
+        }
 
         using var total = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         total.CancelAfter(TimeSpan.FromSeconds(config.TotalSeconds));
         var failures = new List<string>();
         var sentIds = Enumerable.Range(1, request.Shortlist.Count).ToArray();
+        // Unsafe AI reasons for one pick fall back to that candidate's rule reasons, not the whole ranking (G-08).
+        var ruleReasons = request.Shortlist.Select((entry, index) => (Id: index + 1, entry.RuleScore.Reasons))
+            .ToDictionary(item => item.Id, item => item.Reasons);
         var prompt = BuildPrompt(request);
 
         for (var i = 0; i < groq.Models.Length; i++)
@@ -57,9 +64,14 @@ public sealed class AiRanker(AiChatClient chat, IOptions<AiOptions> options, Rul
                 reason = reply.Error;
                 if (reason is null)
                 {
-                    var check = AiResponseValidator.Validate(reply.Text, sentIds, request.Maxima);
+                    var check = AiResponseValidator.Validate(reply.Text, sentIds, request.Maxima, ruleReasons);
                     if (check.Ranking is { } ranking)
-                        return new OptionRankingResult(ranking, "groq", i == 0 ? null : "backup model");
+                    {
+                        var notes = new List<string>();
+                        if (i > 0) notes.Add("backup model");
+                        if (check.ReplacedReasons > 0) notes.Add($"rule reasons shown for {check.ReplacedReasons} option(s)");
+                        return new OptionRankingResult(ranking, "groq", notes.Count == 0 ? null : string.Join(" · ", notes));
+                    }
                     reason = check.Error ?? "validation failed";
                 }
             }
@@ -87,11 +99,11 @@ public sealed class AiRanker(AiChatClient chat, IOptions<AiOptions> options, Rul
     {
         var group = request.Group;
         var members = group.Facts.Members;
-        var memberText = JsonSerializer.Serialize(members.Select(member => new
-        {
-            note = Redact(member.Notes, group.MemberNames),
-            wish = Redact(member.Wish, group.MemberNames)
-        }), Json);
+        // G-04: only the wishes leave the server, redacted and without who wrote them. Private notes never do.
+        var memberText = JsonSerializer.Serialize(members
+            .Select(member => Redact(member.Wish, group.MemberNames))
+            .Where(wish => wish.Length > 0)
+            .Select(wish => Short(wish, 240)), Json);
 
         var slots = group.Facts.MemberSlots;
         var sharedSlots = slots.Count == 0 ? [] : slots[0].Select(slot =>

@@ -180,4 +180,26 @@ public class AiResponseValidatorTests
 
         Assert.Contains("1–3 short reasons", result.Error);
     }
+
+    [Fact]
+    public void PrivateTextInAMaximumReason_Fails()
+    {
+        var reply = """
+            {"maxima":{"dates":25,"hours":15,"budget":15,"city":15,"interests":15,"setting":10},
+             "maximaReasons":{"dates":"Lina said email her at lina@example.test","hours":"Fewer evening slots"},
+             "picks":[{"candidateId":1,"parts":{"dates":1,"hours":1,"budget":1,"city":1,"interests":1,"setting":1},"reasons":["Fine."]}]}
+            """;
+        var check = AiResponseValidator.Validate(reply, [1], new Dictionary<string, int>
+            { ["dates"] = 20, ["hours"] = 20, ["budget"] = 15, ["city"] = 15, ["interests"] = 15, ["setting"] = 10 });
+        Assert.False(check.Ok);
+        Assert.Equal("No reason for changing dates.", check.Error);
+    }
+
+    [Theory]
+    [InlineData("Close to the city centre", true)]
+    [InlineData("Email lina@example.test", false)]
+    [InlineData("member id 42 liked it", false)]
+    [InlineData("", false)]
+    public void IsSafeText_ChecksPrivateDetails(string text, bool safe) =>
+        Assert.Equal(safe, AiResponseValidator.IsSafeText(text));
 }
