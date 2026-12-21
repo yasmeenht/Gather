@@ -35,7 +35,7 @@ function safeLink(value){try{const url=new URL(value);return ['https:','http:'].
 ACT.adminlogout=async()=>{
     try {
         await gatherPost('/account/logout', new FormData());
-        go('login');
+        location.assign('/pages/login/login.html');
     } catch (error) {
         toast(error.message);
     }
