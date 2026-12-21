@@ -104,7 +104,7 @@ public class PreferenceService(GatherDbContext db, WishReader wishReader)
         if (validIds.Count != optionIds.Count)
             return RoomResult.Invalid("Some of your choices don’t belong to this kind of Gather. Reload the page and try again.");
 
-        var limits = model.Limits.Select(l => l.Trim()).Where(l => l.Length > 0).Distinct().ToList();
+        var limits = (model.Limits ?? []).Select(l => l.Trim()).Where(l => l.Length > 0).Distinct().ToList();
         var limitsJson = limits.Count == 0 ? null : JsonSerializer.Serialize(limits);
         if (limitsJson?.Length > 1000) return RoomResult.Invalid("Keep your limits shorter.");
 
@@ -127,8 +127,9 @@ public class PreferenceService(GatherDbContext db, WishReader wishReader)
         preference.Region = Regions.Contains(model.Region) ? model.Region : null;
         preference.MaxDistance = model.MaxDistance > 0 ? model.MaxDistance : null;
         preference.DistanceUnit = DistanceUnits.Contains(model.DistanceUnit) ? model.DistanceUnit! : "km";
-        preference.Details = string.IsNullOrWhiteSpace(model.Details) ? null : model.Details.Trim();
-        preference.Limits = limitsJson;
+        // Q6: the page stopped sending details and limits; left out means keep what is saved.
+        if (model.Details is not null) preference.Details = string.IsNullOrWhiteSpace(model.Details) ? null : model.Details.Trim();
+        if (model.Limits is not null) preference.Limits = limitsJson;
         preference.WantsGuide = model.WantsGuide;
         var wishes = string.IsNullOrWhiteSpace(model.Wishes) ? null : model.Wishes.Trim();
         if (preference.Wishes != wishes) preference.WishFocus = null;

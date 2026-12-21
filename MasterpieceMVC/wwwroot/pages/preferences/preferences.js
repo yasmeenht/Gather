@@ -169,8 +169,6 @@
             region: trip ? TRIP_REGIONS[preference.area] || null : null,
             maxDistance: preference.radius || null,
             distanceUnit: trip ? 'minutes' : 'km',
-            details: preference.text || null,
-            limits: preference.cons || [],
             wantsGuide: Boolean(preference.guide),
             wishes: (preference.wish || '').trim() || null
         };

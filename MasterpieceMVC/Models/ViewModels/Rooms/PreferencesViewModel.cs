@@ -29,10 +29,12 @@ public class PreferencesViewModel : IValidatableObject
 
     public string? DistanceUnit { get; set; }
 
+    /// <summary>Old free-text details. The page no longer edits them: null (left out) keeps the saved value.</summary>
     [StringLength(1500)]
     public string? Details { get; set; }
 
-    public List<string> Limits { get; set; } = [];
+    /// <summary>Old limits. The page no longer edits them: null (left out) keeps the saved value.</summary>
+    public List<string>? Limits { get; set; }
 
     public bool WantsGuide { get; set; }
 
