@@ -89,6 +89,55 @@
         node.classList.toggle('error', failed);
     }
 
+    // A Gather-styled "are you sure?" box. Resolves true only when the person confirms.
+    // Escape, the backdrop and "Keep invite" all close it without changes; focus returns to the button that opened it.
+    function confirmDialog(title, message, confirmText) {
+        return new Promise((resolve) => {
+            const opener = document.activeElement;
+            const scrim = element('div', 'scrim');
+            const dialog = element('div', 'modal inviteConfirm');
+            dialog.setAttribute('role', 'alertdialog');
+            dialog.setAttribute('aria-modal', 'true');
+            dialog.setAttribute('aria-labelledby', 'inviteConfirmTitle');
+            dialog.setAttribute('aria-describedby', 'inviteConfirmText');
+            const heading = element('h2', '', title);
+            heading.id = 'inviteConfirmTitle';
+            const text = element('p', 'mt8', message);
+            text.id = 'inviteConfirmText';
+            const keep = element('button', 'btn w', 'Keep invite');
+            const confirm = element('button', 'btn k', confirmText);
+            keep.type = confirm.type = 'button';
+            const buttons = element('div', 'inviteConfirmButtons mt24');
+            buttons.append(keep, confirm);
+            dialog.append(heading, text, buttons);
+            scrim.append(dialog);
+
+            function close(result) {
+                scrim.remove();
+                document.body.style.overflow = '';
+                document.removeEventListener('keydown', onKey);
+                opener?.focus();
+                resolve(result);
+            }
+            function onKey(event) {
+                if (event.key === 'Escape') close(false);
+                // Keep Tab inside the two buttons.
+                if (event.key === 'Tab') {
+                    event.preventDefault();
+                    (document.activeElement === keep ? confirm : keep).focus();
+                }
+            }
+
+            keep.addEventListener('click', () => close(false));
+            confirm.addEventListener('click', () => close(true));
+            scrim.addEventListener('click', (event) => { if (event.target === scrim) close(false); });
+            document.addEventListener('keydown', onKey);
+            document.body.append(scrim);
+            document.body.style.overflow = 'hidden';
+            keep.focus();
+        });
+    }
+
     function isManager() {
         return room.members.some((member) => member.id === currentUserId && member.host);
     }
@@ -256,10 +305,13 @@
         announce('Choose a matching contact below, or enter a valid email address.', true);
     });
 
-    members.addEventListener('click', event => {
+    members.addEventListener('click', async event => {
         const button = event.target.closest('[data-cancel-invite]');
         if (!button || button.disabled || busy || !isManager()) return;
-        if (!confirm('Cancel the invitation for ' + button.dataset.memberName + '?')) return;
+        const sure = await confirmDialog('Cancel this invite?',
+            button.dataset.memberName + ' will no longer be able to join with this invitation. You can invite them again later.',
+            'Cancel invite');
+        if (!sure || !button.isConnected) return;
         button.disabled = true;
         runInvitation(async () => {
             await gatherPost('/api/rooms/' + encodeURIComponent(room.id) +
@@ -306,6 +358,18 @@
         document.querySelector('#dashboardNavbar').replaceChildren(navbar);
     }
 
+    // Members who are not the manager only see who is in the room; inviting is the manager's job.
+    function showMemberView(readOnly) {
+        document.querySelector('#inviteLinkSection').hidden = readOnly;
+        document.querySelector('#invitePeopleSection').hidden = readOnly;
+        document.querySelector('#inviteCreatedChip').hidden = readOnly;
+        document.querySelector('#inviteSkip').hidden = readOnly;
+        document.querySelector('#inviteHeading').textContent = readOnly ? 'Who’s coming' : 'Invite your group';
+        document.querySelector('#inviteLead').textContent = readOnly
+            ? 'Only the room manager can invite people. Here is everyone in this room so far.'
+            : 'Share a link, or add people directly. Everyone will be asked for their own availability and preferences.';
+    }
+
     async function start() {
         page.hidden = true;
         loadState.hidden = false;
@@ -339,7 +403,7 @@
             document.querySelector('#inviteContinue').href = roomURL;
             document.querySelector('#inviteAdd').disabled = !isManager();
             query.disabled = !isManager();
-            if (!isManager()) announce('Only the room manager can add invitations.');
+            showMemberView(!isManager());
             renderContacts();
             renderMembers();
             loadState.hidden = true;
