@@ -15,7 +15,7 @@ public class AiHealthTests
         {
             RoomId = s.Room.Id, Rank = (byte)rank, Title = "x", RankedBy = by, RankNote = note, CreatedAt = now.AddDays(-daysAgo)
         });
-        Add(1, "groq", null, 1);
+        Add(1, "groq", "backup model · rule reasons shown for 1 option(s)", 1);
         Add(2, "groq", null, 1);                                       // same ranking, not counted twice
         Add(1, "rules", "main: timeout · backup: validation failed", 2);
         Add(1, "rules", "main: timeout", 3);
@@ -23,11 +23,18 @@ public class AiHealthTests
         Add(1, "groq", null, 9);                                       // older than 7 days
         await s.Db.SaveChangesAsync();
 
-        var health = await new AiHealthService(s.Db).SummaryAsync(now);
+        var options = Microsoft.Extensions.Options.Options.Create(new MasterpieceMVC.Services.Ai.AiOptions
+        {
+            Enabled = true, Groq = { ApiKey = "secret", Models = ["main-model", "backup-model", "main-model"] }
+        });
+        var health = await new AiHealthService(s.Db, options).SummaryAsync(now);
         Assert.Equal(4, health.Rankings);
         Assert.Equal((25, 50, 25), (health.AiPercent, health.RulePercent, health.DemoPercent));
         Assert.Equal(new AiHealthReasonDto("timeout", 2), health.TopFallbackReasons[0]);
         Assert.Equal(new AiHealthReasonDto("validation failed", 1), health.TopFallbackReasons[1]);
         Assert.Equal("groq", health.Latest[0].Source);
+        Assert.Equal((1, 1), (health.BackupRankings, health.RuleReasonRankings));
+        Assert.Equal(new MasterpieceMVC.Services.Admin.AiSetupDto(true, false, true, 2, 8, 15), health.Setup);
+        Assert.DoesNotContain("secret", System.Text.Json.JsonSerializer.Serialize(health));
     }
 }
