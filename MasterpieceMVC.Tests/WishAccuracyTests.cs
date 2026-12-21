@@ -49,7 +49,7 @@ public class WishAccuracyTests(ITestOutputHelper output)
 
     /// <summary>
     /// Live: skipped unless GATHER_LIVE_AI=1. Needs GATHER_GROQ_KEY and GATHER_GROQ_MODELS (comma separated).
-    /// Prints accuracy per part: a part counts as right when the model gives the expected label, or omits it when none is expected.
+    /// Reports coverage, exact matches, micro scores and per-category recall independently.
     /// </summary>
     [LiveAiFact]
     public async Task LiveAccuracyPerPart()
@@ -63,26 +63,49 @@ public class WishAccuracyTests(ITestOutputHelper output)
                 Models = (Environment.GetEnvironmentVariable("GATHER_GROQ_MODELS") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             }
         });
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
         var reader = new WishReader(new AiChatClient(http), options);
-        var right = AiResponseValidator.Parts.ToDictionary(p => p, _ => 0);
+        var metrics = new WishMetrics();
+        var expected = AiResponseValidator.Parts.ToDictionary(p => p, _ => 0);
+        var correct = AiResponseValidator.Parts.ToDictionary(p => p, _ => 0);
         var wishes = Load();
-        var failed = 0;
+        var byKind = wishes.Select(w => w.Kind).Distinct().ToDictionary(k => k, _ => new WishMetrics());
+        var latencies = new List<long>();
+        int recovered = 0, backupAttempts = 0;
         foreach (var wish in wishes)
         {
-            var labels = await reader.ReadAsync(wish.Wish, default);
-            if (labels is null) failed++;
-            foreach (var part in AiResponseValidator.Parts)
+            // Space synthetic requests instead of bursting through the provider quota.
+            if (metrics.Total > 0) await Task.Delay(TimeSpan.FromSeconds(6));
+            var result = await reader.ReadDetailedAsync(wish.Wish, default);
+            metrics.Add(wish.Expected, result.Labels);
+            byKind[wish.Kind].Add(wish.Expected, result.Labels);
+            if (result.Labels != null && !wish.Expected.OrderBy(p => p.Key).SequenceEqual(result.Labels.OrderBy(p => p.Key)))
+                output.WriteLine($"case={wish.Id} classification mismatch");
+            foreach (var pair in wish.Expected)
             {
-                var expected = wish.Expected.GetValueOrDefault(part);
-                var actual = labels?.GetValueOrDefault(part);
-                if (expected == actual) right[part]++;
+                expected[pair.Key]++;
+                if (result.Labels?.GetValueOrDefault(pair.Key) == pair.Value) correct[pair.Key]++;
             }
+            foreach (var attempt in result.Attempts)
+            {
+                output.WriteLine($"case={wish.Id} {attempt}");
+                if (!attempt.Backup) continue;
+                backupAttempts++;
+                if (result.Labels != null) recovered++;
+            }
+            latencies.Add(result.Attempts.Sum(a => a.Milliseconds));
+            // Do not hammer the provider when the configured account cannot serve this run.
+            if (result.Labels == null && result.Attempts.Any(a => a.HttpStatus is 401 or 403 or 429)) break;
         }
+        latencies.Sort();
+        output.WriteLine(metrics.ToString());
+        foreach (var pair in byKind) output.WriteLine($"{pair.Key} {pair.Value}");
+        output.WriteLine($"backup recoveries={recovered}/{backupAttempts} latency ms p50={latencies[(latencies.Count - 1) / 2]} max={latencies.Last()}");
         foreach (var part in AiResponseValidator.Parts)
-            output.WriteLine($"{part,-10} {100.0 * right[part] / wishes.Count,5:0.0}%");
-        output.WriteLine($"no usable reply: {failed} of {wishes.Count}");
-        Assert.True(failed < wishes.Count, "The model never answered. Check the key and model names.");
+            output.WriteLine($"{part} recall={correct[part]}/{expected[part]}");
+        Assert.Equal(wishes.Count, metrics.Total);
+        Assert.Equal(metrics.Total, metrics.Valid);
+        Assert.True(metrics.Correct > 0, "No expected label was recognised.");
     }
 }
 
