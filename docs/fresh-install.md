@@ -46,3 +46,28 @@ Everything else (admin seed, Groq key) still comes from your user secrets.
 - Zoom and the weekly digest: still required, waiting for their guides.
 - Batch 10 used a different, throw-away database (`GatherBatch10Test`) for automated browser tests; that run
   does not count as this fresh-install check.
+
+## Result: 22 Dec 2026 (automated, Batch 13)
+
+Run on a separate SQL Server database, `GatherBatch13FreshEf`, created from nothing by the README
+command. The development database, Rooms 20–22 and their saved recommendations were not touched.
+
+| Step | Result |
+|---|---|
+| `dotnet tool restore`, then `dotnet ef database update --configuration Release --connection ...` | Database created; 8 migrations, 8 cities, no users or rooms |
+| App start (Development, empty `App_Data`) | First admin created from `AdminSeed:*` (one admin role) |
+| `--import-demo-providers` | 40 entries read: 14 places and 26 partners added |
+| Register and verify (code from `App_Data/mail`), wrong password, log out | 14/14 checks passed |
+| Create → invite → preferences → top 3 → secret vote → lock → share and calendar | 66/70 checks passed |
+
+The 4 failed checks are outdated test expectations, not product faults. The same 4 fail on the old test database:
+- The city list now starts with a "Choose a city" placeholder.
+- The rooms page shows member avatars instead of a "4 joined" count.
+- Completing a plan before its day is correctly refused ("You can complete it after the day").
+- The console errors are the 400/403/404/409 answers that the access checks provoke on purpose.
+
+Found on the way: the import command needs the web root. `dotnet run --project MasterpieceMVC` finds it
+by itself; a published copy started from another folder must be given `--webroot`.
+
+This is an automated check. It is not Yasmeen's own manual walk-through, which is still listed in
+step 5 above.

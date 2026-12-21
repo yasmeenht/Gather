@@ -70,3 +70,21 @@ All of them use C# facts, checked JSON or placeholders, an hourly limit and a te
 
 ## What I learned
 > TODO (Yasmeen): your own notes per group above.
+
+## Batch 13 (22 Dec 2026)
+
+| Task | Change | Commit | How tested |
+|---|---|---|---|
+| — | Merged Codex through 85a21f4: SQL-side city, price and visit checks; bounded AI attempts; wish accuracy metrics; timeout and backup recovery | f6320a9 | automated (418 → 419 tests) |
+| Event plans | Share message and all-day calendar file from the accepted organiser offer (no invented time or per-person price) | df61c47 | automated + browser (events journey 34/34) |
+| Event city | Event rooms choose their city (required, no Amman default) | 3f7575f | browser |
+| Guides | Optional public or business name; the approval notice uses it | 3f7575f | browser (guide journey 38/38) |
+| X15 | AI health: backup-model use, replaced reasons, current setup (no key or model names) | fd745f9 | automated |
+| X07 | Admin: labels from 900 px, distinct Partners icon, filters on one row, readable application answers, "Photo unavailable", table scroll hints | 32dbe67 | browser |
+| Q12 | Partner workspace: unread notices share one banner | 89de0ab | browser |
+| Q13 | Profile: "Pin a Gather", "Photos of you", compact empty photo strip | f518d31 | browser |
+| C08 | Phones: signed-in home bar and profile tabs fit 375 px | 94c2c7f | browser sweep, 12 pages × 3 widths, 43/43 |
+| C16 | Fresh install on an empty, separate database | (docs) | automated browser run |
+| X18 | README: SMTP, AI limits, docs index; backend explainer; AI benchmark | (docs) | reviewed |
+
+Browser checks are automated (Playwright) on separate databases, not Yasmeen's manual testing.

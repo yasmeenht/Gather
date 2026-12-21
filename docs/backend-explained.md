@@ -1,0 +1,111 @@
+# Gather's backend, explained simply
+
+A guide for tomorrow's backend follow-up. It assumes you know basic C# and MVC, but not this codebase.
+
+## 1. The big picture in one sentence
+
+The browser asks a **controller**; the controller asks **one service**; the service applies the
+rules and talks to the database through **EF Core**; the controller sends back a small **DTO**
+(a plain object with only what the page needs).
+
+```
+page script (wwwroot/pages/x/x.js)
+   │  fetch('/api/rooms/5/voting/cast', { antiforgery header })
+   ▼
+Controller  (Controllers/Api/...)   who is calling? are they allowed?
+   ▼
+Service     (Services/<Area>/...)   the rules: stage checks, roles, transactions
+   ▼
+GatherDbContext (Data/)             EF Core → SQL Server
+```
+
+Why this split: controllers stay thin and easy to read, and the rules live in one place that the
+tests can call directly, without a browser.
+
+## 2. Where things live
+
+| Folder | What is inside | Example to open first |
+|---|---|---|
+| `Controllers/` | Page controllers (return Razor views) | `RoomsController.cs` |
+| `Controllers/Api/` | JSON endpoints the page scripts call | `RoomsApiController.cs` |
+| `Areas/Admin/` | Admin pages and APIs; every controller inherits `AdminControllerBase` (admins only) | `AdminControllerBase.cs` |
+| `Services/Rooms` | Rooms, preferences, voting, final plan, share brief | `RoomService`, `VotingService`, `PlanBriefService` |
+| `Services/Matching` | Finding and scoring places | `CandidateService`, `RuleScorer`, `RecommendationService` |
+| `Services/Ai` | Everything that talks to the AI, and its fallbacks | `AiRanker`, `RuleRanker`, `AiResponseValidator` |
+| `Services/Partners` | Partner applications, listings, subscriptions, the partner hub | `PartnerApplicationService` |
+| `Services/Requests` | Requests to partners, event offers, messages, notifications | `EventOfferService` |
+| `Services/Admin` | Admin screens, reports, AI health | `AiHealthService` |
+| `Services/Email` | Sending mail (file in development, SMTP in production) | `GatherSecurity` |
+| `Data/` | `GatherDbContext`, table configurations, migrations, seeders | `GatherDbContext.cs` |
+| `Models/` | Entities (tables) and DTOs | `Entities/Rooms/Room.cs` |
+
+## 3. Follow one request: casting a vote
+
+1. `vote.js` sends `POST /api/rooms/{id}/voting/cast` with the option id and the antiforgery token.
+2. The API controller reads the signed-in user id and calls `VotingService`.
+3. `VotingService` checks that:
+   - the caller is a **joined member** of this room (admins and partners never are);
+   - the room is in the **vote** stage (`RoomStageGuard`);
+   - this person has **not voted yet** in this round.
+4. It stores the ballot. The page only ever receives **totals and who has voted**, never who chose
+   what. That is how voting stays anonymous.
+5. When everyone has voted, the totals are revealed and the manager can lock the winner.
+
+The same pattern (member check → stage check → change → small DTO) repeats across the app.
+
+## 4. How the top 3 is chosen ("AI proposes, C# decides")
+
+1. `CandidateService` asks SQL for places that fit the room's **city, budget and opening hours** on
+   days when everyone is free. This filtering is plain C# and SQL, never AI.
+2. `RuleScorer` gives each candidate a score from the group's preferences (interests, setting, budget fit).
+3. An `IOptionRanker` re-orders the best candidates and writes short reasons:
+   - `AiRanker` asks Groq, with a **main** and a **backup** model, 8 s per attempt and 15 s in total;
+   - `AiResponseValidator` throws away any answer with unknown ids, links, contact details or unsafe text;
+   - if anything fails, `RuleRanker` gives the rule-based order and reasons instead.
+4. The result is **saved once** (`RankedBy` = `groq`, `rules` or `fake`). Members always see the saved
+   top 3; it does not change under them.
+
+Private data (names, emails, phone numbers, member notes) is never sent to the AI.
+
+## 5. Security rules you should be able to explain
+
+| Rule | Where it is enforced |
+|---|---|
+| Email must be verified before sign-in | `AccountService`, Identity options |
+| Admins never take part in rooms; partners only see their own data | `RoleFilters`, `AdminControllerBase`, service checks |
+| Votes are anonymous | `VotingService` returns totals only |
+| Preferences are locked after submission | `PreferenceService` |
+| Every change needs the antiforgery token | global filter + `assets/api.js` |
+| Partner photos are private | `HubPhotosController` checks the owner before serving |
+| Admin AI health never shows the API key or model names | `AiHealthService` (`AiSetupDto` has only yes/no and counts) |
+
+## 6. Two flows that were finished this week
+
+- **Event rooms** ("other" type). The group posts a brief; event organisers send offers with a
+  server-calculated total. When the manager accepts one, `EventOfferService.AcceptAsync` confirms that
+  request and moves the room to the final stage. `PlanBriefService` then builds the share message and
+  the calendar file **from the accepted offer**: organiser, date, total. It invents no time or
+  per-person price; the calendar entry is all-day.
+- **Tour guides** can give a public or business name when they apply. If they leave it empty, their
+  own name is used. The approval notification uses that name.
+
+## 7. How it is tested
+
+- `MasterpieceMVC.Tests`: 419 xUnit tests on SQLite in memory. They call the services directly.
+  Run them with:
+  `dotnet test MasterpieceMVC.Tests/MasterpieceMVC.Tests.csproj --filter "FullyQualifiedName!~LocalDb"`
+- Tests named `LocalDb` need a real SQL Server and are left out of the normal run.
+- Browser journeys (Playwright, outside the repo) ran on a separate copy of the database: guide,
+  events, preferences, admin, and every page at 375, 768 and 1440 px.
+- The AI accuracy numbers and their limits are in `docs/ai-benchmark.md`.
+
+## 8. Questions you may be asked, with short answers
+
+- **Why not let the AI choose the place?** It can invent places or ignore the budget. C# filters
+  first, so the AI can only re-order real options that already fit.
+- **What happens when Groq is down?** The rule-based ranker answers. The admin AI health card shows how
+  often this happens and how often the backup model was needed.
+- **Why save the top 3?** So everyone votes on the same list, and the AI is called once per room, not
+  on every page view.
+- **How do you stop one person voting twice?** One ballot per member per round, checked in
+  `VotingService` before saving.

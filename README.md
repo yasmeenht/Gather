@@ -32,8 +32,8 @@ Graduation project · Amman, Jordan · ASP.NET Core MVC on .NET 10.
 
 ## Setup (step by step)
 
-> This checklist will be confirmed on a fresh database before the final demo (master plan C16).
-> To check it without touching your development data, follow [docs/fresh-install.md](docs/fresh-install.md).
+> Checked on a brand-new database on 22 Dec 2026 (C16, automated browser run; see
+> [docs/fresh-install.md](docs/fresh-install.md)). Use that page to repeat it without touching your development data.
 
 1. Install the .NET 10 SDK and Visual Studio 2022+ with the *ASP.NET and web development* workload
    (it includes SQL Server LocalDB).
@@ -45,10 +45,29 @@ Graduation project · Amman, Jordan · ASP.NET Core MVC on .NET 10.
    - `Demo:Password`: only needed for the demo seeder
    - `Smtp:Host`, `Smtp:Port` (465 or 587), `Smtp:Username`, `Smtp:Password`, `Smtp:From`: production only.
      In Development, emails are written to `MasterpieceMVC/App_Data/mail` instead of being sent.
-4. Create the database: `dotnet ef database update --project MasterpieceMVC`
+4. Restore the EF tool once (`dotnet tool restore`), then create the database:
+   `dotnet ef database update --project MasterpieceMVC`.
+   If Visual Studio is running the app, add `--configuration Release` so the build does not hit the locked Debug files.
+   The migrations add the 8 cities and the preference tags.
 5. Run the app from Visual Studio (or `dotnet run --project MasterpieceMVC`) and open `http://localhost:5224`.
-6. Optional demo rooms (Development only): `dotnet run --project MasterpieceMVC -- --seed-demo`.
+6. Optional demo places and partners: `dotnet run --project MasterpieceMVC -- --import-demo-providers` (then it exits).
+7. Optional demo rooms (Development only): `dotnet run --project MasterpieceMVC -- --seed-demo`.
    It prepares rooms at each stage through the real planning services, then exits.
+
+## Email (SMTP)
+
+| Environment | What happens |
+|---|---|
+| Development (default) | Emails are written as files to `MasterpieceMVC/App_Data/mail` (verification codes, invitations). Old files are cleaned up automatically. Nothing is sent. |
+| Development with `Smtp:Enabled = true` | Real delivery through the SMTP settings below, for testing a real mailbox. |
+| Production | Always SMTP. The app refuses to start if a setting is missing, so mail is never silently written to disk. |
+
+Settings, kept in user secrets or the server's environment, never in the repository:
+- `Smtp:Host`: a DNS host name.
+- `Smtp:Port`: 465 (TLS from the start) or 587 (STARTTLS required). Any other port is refused.
+- `Smtp:Username`, `Smtp:Password`, `Smtp:From`.
+
+Real SMTP credentials are tracked separately and have not been configured in this project yet.
 
 ## Running tests
 
@@ -102,8 +121,15 @@ About 50 tables. The main groups are:
   - placeholders that C# fills in
 - Anything that fails the checks is replaced by a template or the rule-based result.
 - Private data is not sent: member notes, names, emails and phone numbers stay on the server.
+- Each AI call has a main and a backup model (`Ai:Groq:Models`), at most 8 s per attempt and 15 s in total
+  (`Ai:AttemptSeconds`, `Ai:TotalSeconds`). After that, the rule-based answer is used.
 - Per-user hourly limits are kept in memory (they reset when the app restarts).
-- With AI off, or no key, every feature still works through its fallback. The admin AI health card shows how often fallbacks happen.
+- With AI off, or no key, every feature still works through its fallback. The admin AI health card shows:
+  - how often fallbacks happen;
+  - how often the backup model was needed;
+  - how often Gather's own reasons replaced the AI's;
+  - the current setup (on/off, key yes/no, number of models, time limits; never the key or the model names).
+- Measured accuracy and its limits: [docs/ai-benchmark.md](docs/ai-benchmark.md).
 - Features:
   - ranking with reasons
   - "Why these options"
@@ -135,6 +161,23 @@ About 50 tables. The main groups are:
 - The mail cooldown works within one server only.
 - Who may see avatars (G-10) and mail quotas (G-11) are open decisions.
 - Describe-it search (Q10) is implemented but switched off for this release.
+- Reading wishes written in Arabic is not reliable yet (see the AI benchmark).
+- Real SMTP delivery and the migration of older photos to private storage are tracked separately.
+- Open product decisions (not invented in code):
+  - budget privacy in two-person rooms
+  - whether event briefs go only to organisers in the room's city
+  - unavailable-recommendation recovery
+
+## More documentation
+
+| Document | What it covers |
+|---|---|
+| [docs/backend-explained.md](docs/backend-explained.md) | The backend in plain words: request flow, folders, matching, security rules |
+| [docs/ai-benchmark.md](docs/ai-benchmark.md) | Live AI accuracy results and their limitations |
+| [docs/fresh-install.md](docs/fresh-install.md) | Proving the setup on an empty, separate database (C16) |
+| [docs/Gather-Security-Audit.md](docs/Gather-Security-Audit.md) | Security review and open items |
+| [docs/demo-scenario.md](docs/demo-scenario.md) | The prepared demonstration rooms and accounts |
+| [docs/CHANGELOG-day-v2.md](docs/CHANGELOG-day-v2.md) | What changed on this branch and how it was tested |
 
 ## Credits and AI-assisted development
 
