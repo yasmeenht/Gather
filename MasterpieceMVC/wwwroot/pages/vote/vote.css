@@ -6184,3 +6184,10 @@ a.disc * {
     --hero: url('../../assets/img/sunset.jpg');
 }
 
+
+/* Q2 tie comparison. */
+.tieCompare summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.tieTableWrap { overflow-x: auto; }
+.tieTable { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: .95rem; }
+.tieTable th, .tieTable td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--fog2, #e6e6e6); }
+.tieTable .tieTotal th, .tieTable .tieTotal td { font-weight: 800; border-bottom: 0; }

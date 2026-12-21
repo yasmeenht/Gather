@@ -409,7 +409,7 @@ labels: [
 
         let sealedNote;
         if (!value.complete) {
-            sealedNote = `<div class="card but row g16" style="box-shadow:none;margin-top:30px;border-radius:22px">${icon('lock')}<b>Results are hidden until everyone has voted — nobody follows the crowd.</b></div>`;
+            sealedNote = `<div class="card but row g16" style="box-shadow:none;margin-top:30px;border-radius:22px">${icon('lock')}<b>Votes are secret and sealed until everyone has voted. Then the group sees the totals, never who chose what.</b></div>`;
         } else {
             sealedNote = '';
         }
@@ -422,6 +422,22 @@ labels: [
                 : `<div class="card but mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div class="row g16"><span style="font-size:44px">⚖️</span><div><h3>It’s a tie!</h3><p class="sm">Still tied, same match score: the manager is choosing between ${leaderNames}.</p></div></div></div>`;
         } else if (value.tie) {
             tieCard = `<div class="card but mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div class="row g16"><span style="font-size:44px">⚖️</span><div><h3>It’s a tie!</h3><p class="sm">${leaderNames} each have ${value.max} votes. ${isRoomManager(room2) ? 'Run a quick revote between them.' : 'The manager will start a quick revote between them.'}</p></div></div><button class="btn k" data-act="revote" data-r="${room2.id}" data-top="${value.top.join(',')}">${icon('shuffle')}Revote between tied options</button></div>`;
+        }
+
+        // Q2: on a tie, compare the tied options part by part from their saved points. C# already decided the rule.
+        let headToHead = '';
+        if ((value.tie || value.tieBreak === 'match') && value.top.length >= 2) {
+            const tied = value.top.map((index) => value.R[index]).filter(Boolean);
+            const parts = tied[0]?.explain?.parts || [];
+            const sentence = value.tieBreak === 'match'
+                ? 'Same votes again, so the better match wins.'
+                : value.managerPicks
+                    ? 'Same votes and the same match score, so the manager picks.'
+                    : 'Same votes. If the revote ties too, the better match wins; if the match scores are equal as well, the manager picks.';
+            headToHead = `<details class="card mt24 rv tieCompare"><summary><b>Compare the tied options</b></summary><p class="sm mt8">${sentence}</p>
+              <div class="tieTableWrap"><table class="tieTable"><thead><tr><th scope="col">Part</th>${tied.map((item) => `<th scope="col">${escapeHtml(item.name)}</th>`).join('')}</tr></thead><tbody>
+              ${parts.map((part) => `<tr><th scope="row">${escapeHtml(part.label)}</th>${tied.map((item) => { const mine = item.explain?.parts?.find((p) => p.part === part.part); return `<td>${mine ? `${mine.final} / ${mine.finalMax}` : '—'}</td>`; }).join('')}</tr>`).join('')}
+              <tr class="tieTotal"><th scope="row">Match score</th>${tied.map((item) => `<td>${Number(item.match) || 0}</td>`).join('')}</tr></tbody></table></div></details>`;
         }
 
         // A tied revote broken by the best match: one line under the winner.
@@ -443,7 +459,7 @@ labels: [
             return `<span class="chip sm ${done ? 'mint' : 'line'}" style="${done ? '' : 'opacity:.6'}">${member.name.split(' ')[0]}${done ? icon('check') : ''}</span>`;
         })
                 .join('')}</div></div></div>
-   ${tieCard}
+   ${tieCard}${headToHead}
    ${value.winner !== null ? `<div class="card cob mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div class="row g16"><span class="stamp" style="color:var(--but);font-size:1rem">winner</span><div><h3>${escapeHtml(value.R[value.winner].name)} won with ${value.counts[value.winner]} of ${value.total} votes</h3>${tieBreakLine}</div></div><button class="btn y l" data-act="lockplan" data-r="${room2.id}" data-w="${value.winner}">Lock the final plan ${icon('check')}</button></div>` : ''}
    <div class="vote-grid mt32">${value.R.map((item, index) => {
             const result = !value.allowed.includes(index);
