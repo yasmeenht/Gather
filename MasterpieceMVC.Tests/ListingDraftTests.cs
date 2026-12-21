@@ -53,8 +53,9 @@ public class ListingDraftTests
         var off = Writer(s, new AiOptions());
         Assert.Null(await off.DraftAsync(partner.Id, Manager, new ListingDraftInput("grill"), default));
         var empty = await off.DraftAsync(partner.Id, Member, new ListingDraftInput("grill"), default);
-        Assert.Equal(new ListingDraftDto("", "", [], "none"), empty with { Tags = [] });
-        Assert.Empty(empty!.Tags);
+        Assert.NotNull(empty);
+        Assert.Equal(("", "", "none"), (empty.Tagline, empty.Description, empty.Source));
+        Assert.Empty(empty.Tags);
 
         var demo = await Writer(s, new AiOptions { UseFake = true }).DraftAsync(partner.Id, Member, new ListingDraftInput("Levantine grill, partner made sauces"), default);
         Assert.Equal("demo", demo!.Source);
