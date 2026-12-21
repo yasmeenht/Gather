@@ -1679,10 +1679,10 @@ input.sw:checked::after { left: 25px; }
 }
 .track .th {
     position: absolute;
-    top: 8px;
-    width: 30px;
-    height: 30px;
-    margin-left: -15px;
+    top: 7px;
+    width: 32px;
+    height: 32px;
+    margin-left: -16px;
     border-radius: 50%;
     background: #fff;
     border: 5px solid var(--ink);
