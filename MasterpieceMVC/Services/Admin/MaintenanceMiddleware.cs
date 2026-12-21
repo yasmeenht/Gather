@@ -31,9 +31,11 @@ public sealed class MaintenanceMiddleware(RequestDelegate next)
         const string message = "Gather is temporarily down for maintenance. Please try again later.";
         context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
         context.Response.Headers.CacheControl = "no-store";
+        context.Response.Headers.RetryAfter = "300";
         if (path.StartsWithSegments("/api") || path.StartsWithSegments("/admin/api"))
             await Results.Problem(statusCode: 503, detail: message).ExecuteAsync(context);
-        else
+        // Pages: no body, so UseStatusCodePagesWithReExecute shows the designed /error/503 maintenance page.
+        else if (context.Features.Get<Microsoft.AspNetCore.Diagnostics.IStatusCodePagesFeature>() is null)
             await context.Response.WriteAsync(message, context.RequestAborted);
     }
 }

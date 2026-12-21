@@ -14,6 +14,8 @@ namespace MasterpieceMVC.Controllers.Api;
 /// <summary>Room data for the page scripts (rooms.json shape) and one small POST per room action.</summary>
 [ApiController]
 [Authorize]
+// Admins manage rooms from the admin area; they never take part in one (D5).
+[TypeFilter<ParticipantFilter>]
 [Route("api/rooms")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class RoomsApiController(RoomQueryService rooms, RoomService roomService, PreferenceService preferences,

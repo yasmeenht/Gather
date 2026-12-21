@@ -114,9 +114,13 @@ if (!app.Environment.IsDevelopment())
 
 // Show the designed error page and keep the real status code.
 app.UseStatusCodePagesWithReExecute("/error/{0}");
-app.UseStaticFiles();
+// Partner photos under /uploads/hub always go through HubPhotosController's checks, old files included (G-06).
+app.UseWhen(context => !context.Request.Path.StartsWithSegments("/uploads/hub"),
+    branch => branch.UseStaticFiles());
 app.UseRouting();
 app.UseAuthentication();
+// After authentication so a current admin can still work while the site is paused (X06).
+app.UseMiddleware<MasterpieceMVC.Services.Admin.MaintenanceMiddleware>();
 app.UseAuthorization();
 
 app.MapControllerRoute("areas", "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");
