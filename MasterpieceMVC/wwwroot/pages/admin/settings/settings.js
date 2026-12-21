@@ -1,5 +1,6 @@
 /* SETTINGS: the site rules the backend really enforces (X06), plus partner prices.
-   Branding, homepage text, Zoom and weekly digest were removed from the form; their stored values stay untouched. */
+   Branding and homepage text were removed from the form; their stored values stay untouched.
+   Zoom and weekly digest are required features still waiting for their guide: shown, disabled, never sent. */
 const storedPartnerPrices = document.getElementById('app').dataset;
 siteSettings.partnerMonthly = Number(storedPartnerPrices.partnerMonthly);
 siteSettings.partnerYearly = Number(storedPartnerPrices.partnerYearly);
@@ -17,6 +18,11 @@ function settingsSwitch(key, label, description) {
 // A rule the platform always applies: shown, never switchable.
 function settingsPolicy(label, description) {
     return `<div class="setrow"><div><b>${label}</b><div class="sm mut">${description}</div></div><span class="chip sm cob">Always on</span></div>`;
+}
+
+// A required feature that is not built yet: the stored value is shown but cannot be changed.
+function settingsPending(key, label, description) {
+    return `<div class="setrow"><div><b id="set-${key}">${label} <span class="chip sm lil">Not active yet</span></b><div class="sm mut">${description}</div></div><input type="checkbox" class="sw" ${siteSettings[key] ? 'checked' : ''} disabled aria-labelledby="set-${key}" style="appearance:none;opacity:.45"></div>`;
 }
 
 function priceInput(key, label) {
@@ -52,6 +58,10 @@ adminSettings = function () {
         <div class="card"><h3>Partner plans</h3>
             ${priceInput('partnerMonthly', 'Partner price per month (JD)')}
             ${priceInput('partnerYearly', 'Partner price per year (JD)')}
+        </div>
+        <div class="card"><h3>Coming next</h3>
+            ${settingsPending('zoom', 'Zoom meetings', 'Planned. Until it arrives, managers can still add a meeting link from any provider.')}
+            ${settingsPending('digest', 'Weekly digest to admins', 'Planned. No digest emails are sent yet.')}
         </div>
     </div><div class="row g8 mt24"><button class="btn blk">Save changes</button><button class="btn w" type="button" data-act="settingscancel">Cancel</button></div></form>`);
 };
