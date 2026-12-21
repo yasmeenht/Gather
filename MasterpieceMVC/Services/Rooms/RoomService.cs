@@ -265,6 +265,9 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         if (row is null) return RoomResult.NotFound;
         if (row.Role == "manager") return RoomResult.Invalid("You can’t remove yourself as the room manager.");
 
+        // Removing a voter mid-round would change the electorate and could strand an open vote.
+        if (joinedMember && room!.Stage == "vote")
+            return RoomResult.Conflict("The voting group is locked until the final plan is set.");
         if (joinedMember && row.Status != "joined") return RoomResult.Invalid("Only a joined member can be removed.");
         if (!joinedMember && row.Status != "invited") return RoomResult.Invalid("Only a pending invitation can be cancelled.");
 

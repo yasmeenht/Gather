@@ -42,6 +42,32 @@ public class VotingProjectionTests
     }
 
     [Fact]
+    public async Task LeavingAfterFinalizationCannotRevealABallotOrChangeTheWinner()
+    {
+        using var s = new PlanningScenario();
+        int id = s.Room.Id;
+        var ids = await OpenAsync(s);
+        int member = await s.Db.RoomMembers.Where(m => m.UserId == Third).Select(m => m.Id).SingleAsync();
+        await Cast(s, Manager, ids[1]);
+        await Cast(s, Member, ids[0]);
+        Assert.Equal(RoomOutcome.Conflict, (await s.Membership.RevokeMemberAsync(id, Manager, member, true)).Outcome);
+        await Cast(s, Third, ids[0]);
+        var before = await s.Voting.GetAsync(id, Manager);
+        Assert.Equal(new[] { 2, 1, 0 }, before!.Counts);
+        Assert.IsType<NoContentResult>(await s.As(Manager).LockPlan(id, new(ids[0], Day, new TimeOnly(13, 0)), default));
+        s.Db.ChangeTracker.Clear();
+        Assert.Equal(RoomResult.Ok, await s.Membership.RevokeMemberAsync(id, Manager, member, true));
+        s.Db.ChangeTracker.Clear();
+        var after = await s.Voting.GetAsync(id, Manager);
+        Assert.Equal(before.Counts, after!.Counts);
+        Assert.Equal(before.Winner, after.Winner);
+        Assert.Equal(ids[0], await s.Voting.FindWinnerAsync(id, null));
+        Assert.DoesNotContain("u" + Third, after.VotedBy);
+        Assert.Empty(after.Votes);
+        Assert.Null(await s.Voting.GetAsync(id, Third));
+    }
+
+    [Fact]
     public async Task CompletedRoundKeepsParticipationAndOnlyExposesTotals()
     {
         using var s = new PlanningScenario();

@@ -49,11 +49,13 @@ public class VotingService(GatherDbContext db)
         var options = await OptionsAsync(round.Id, cancellationToken);
         var allowed = options.Where(indexOf.ContainsKey).Select(id => indexOf[id]).Order().ToList();
 
-        // Only joined members' votes for this round's options count (VoteTally ignores the rest the same way).
+        // Participation follows the current roster. Closed totals must never change when someone leaves:
+        // comparing before and after would reveal their ballot.
         var joinedIds = joined.Select(m => m.MemberId).ToHashSet();
-        var votes = (await VotesAsync(round.Id, cancellationToken))
-            .Where(v => joinedIds.Contains(v.MemberId) && options.Contains(v.RecommendationId) && indexOf.ContainsKey(v.RecommendationId))
+        var ballots = (await VotesAsync(round.Id, cancellationToken))
+            .Where(v => options.Contains(v.RecommendationId) && indexOf.ContainsKey(v.RecommendationId))
             .ToList();
+        var votes = ballots.Where(v => joinedIds.Contains(v.MemberId)).ToList();
 
         string Key(int memberId)
         {
@@ -73,7 +75,7 @@ public class VotingService(GatherDbContext db)
         }
 
         // Closed (decided or tied): aggregate results only.
-        var tally = Tally(votes, options);
+        var tally = Tally(ballots, options);
         var counts = new int[recommendations.Count == 0 ? 0 : recommendations.Max(r => r.Rank)];
         foreach (var (id, count) in tally.Counts)
             if (indexOf.TryGetValue(id, out var index)) counts[index] = count;
@@ -127,8 +129,7 @@ public class VotingService(GatherDbContext db)
         if (round is null || round.Status is not ("decided" or "tied")) return null;
 
         var options = await OptionsAsync(round.Id, cancellationToken);
-        var joinedIds = (await JoinedAsync(roomId, cancellationToken)).Select(m => m.MemberId).ToHashSet();
-        var votes = (await VotesAsync(round.Id, cancellationToken)).Where(v => joinedIds.Contains(v.MemberId)).ToList();
+        var votes = await VotesAsync(round.Id, cancellationToken);
         var tally = Tally(votes, options);
 
         if (round.Status == "decided") return tally.WinnerId;
@@ -292,8 +293,7 @@ public class VotingService(GatherDbContext db)
             if (await IsRevoteAsync(roomId, latest.RoundNo, cancellationToken))
                 return RoomResult.Invalid("This was already a revote. The higher match score breaks this tie.");
 
-            var joinedIds = (await JoinedAsync(roomId, cancellationToken)).Select(m => m.MemberId).ToHashSet();
-            var votes = (await VotesAsync(latest.Id, cancellationToken)).Where(v => joinedIds.Contains(v.MemberId)).ToList();
+            var votes = await VotesAsync(latest.Id, cancellationToken);
             var leaders = Tally(votes, await OptionsAsync(latest.Id, cancellationToken)).Leaders;
             if (leaders.Count < 2) return RoomResult.Invalid("There is no tie to revote.");
 
