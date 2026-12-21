@@ -690,12 +690,31 @@
             `<div class="sec2"><span class="cap">${key}</span><div class="v">${value}</div><button class="ed" data-act="pjump" data-n="${count}">Edit</button></div>`;
         return `<div class="cap" style="opacity:.7">Step 6 of 6</div><h1 class="pfq">Looks right?</h1><p class="pfsub">One last look before you send it to the room.</p>
    <div class="grid mt32" style="grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:30px;align-items:start"><div class="pcn" style="color:var(--ink)"><span class="stamp" style="position:absolute;right:26px;top:22px;color:var(--cob);font-size:1rem;rotate:6deg">your plan</span><div class="cap mut" style="margin-bottom:6px">Your plan preferences</div>
-     ${row('Available', renderAvatar2.join('<br>') || '—', 1)}${row('Budget', 'Up to ' + preference.budget + ' JD', 2)}${row('Interests', mine.join(' · ') || '—', 3)}${row('Area', escapeHtml(preference.area) + ' · within ' + preference.radius + (room2.type === 'tourism' ? ' min' : ' km'), 4)}${row('Priority', escapeHtml(preference.wish?.trim() || 'No priority added'), 5)}</div>
+     ${row('Available', renderAvatar2.join('<br>') || '—', 1)}${row('Budget', 'Up to ' + preference.budget + ' JD', 2)}${row('Interests', mine.join(' · ') || '—', 3)}${row('Area', escapeHtml(preference.area) + ' · within ' + preference.radius + (room2.type === 'tourism' ? ' min' : ' km'), 4)}${row('Priority', escapeHtml(preference.wish?.trim() || 'No priority added'), 5)}${preference.wish?.trim() ? '<div class="sec2 wishPreview" id="wishPreview" hidden></div>' : ''}</div>
     <div class="col" style="gap:16px"><div class="card ink" style="rotate:-2deg"><span class="cap" style="opacity:.7">What happens next</span><ol class="rail mt16" style="padding:0">${['Your answers join the room', 'Gather combines the group', 'Top 3 places appear', 'Everyone votes'].map((target, index) => `<li class="${index === 0 ? 'now' : ''}"><span class="mk">${index + 1}</span><b style="color:#fff;font-size:14px">${target}</b></li>`).join('')}</ol></div><div class="row g8 sm b" style="color:var(--ink)">${icon('lock')}You can edit until you submit. Then your answers are locked.</div></div></div>`;
+    }
+
+    // Q1: "We understood your wish as…". Shown only when the AI read it; hidden when AI is off or fails.
+    const wishPreviews = new Map();
+    const wishParts = { dates: 'Dates', hours: 'Time', budget: 'Budget', city: 'Area', interests: 'Interests', setting: 'Setting' };
+    const wishLevels = { high: 'important', medium: 'a bit important', dont_care: 'doesn’t matter' };
+    async function showWishPreview(text) {
+        const host = queryElement('#wishPreview');
+        if (!host || !text) return;
+        if (!wishPreviews.has(text)) {
+            wishPreviews.set(text, window.gatherPost('/api/ai/wish-preview', { text }).then((answer) => answer?.labels || null).catch(() => null));
+        }
+        const labels = await wishPreviews.get(text);
+        const chips = Object.entries(labels || {}).filter(([part, level]) => wishParts[part] && wishLevels[level])
+            .map(([part, level]) => `<span class="chip sm lil">${wishParts[part]}: ${wishLevels[level]}</span>`);
+        if (!chips.length || !host.isConnected) return;
+        host.innerHTML = `<span class="cap">We understood your priority as</span><div class="row g8 w mt8">${chips.join('')}</div><p class="xs mut mt8">Read by AI. If it looks wrong, edit your priority.</p>`;
+        host.hidden = false;
     }
 
     function initializePreferenceControls2(id, step) {
         if (+step === 1) bindTracks();
+        if (+step === 6) showWishPreview((getCurrentPreferences().wish || '').trim());
         const preference = getCurrentPreferences();
         preference.pfDir = 'f';
     }

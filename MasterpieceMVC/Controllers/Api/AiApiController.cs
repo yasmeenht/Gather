@@ -13,7 +13,8 @@ namespace MasterpieceMVC.Controllers.Api;
 [TypeFilter<ParticipantFilter>]
 [Route("api/ai")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class AiApiController(PlanBriefService briefs, CompromiseService compromise, PlanSentenceReader sentences) : ControllerBase
+public class AiApiController(PlanBriefService briefs, CompromiseService compromise, PlanSentenceReader sentences,
+    WishReader wishes, AiQuota quota) : ControllerBase
 {
     /// <summary>C10: the final-plan brief and share message. Joined members of a locked room only (404 otherwise).</summary>
     [HttpGet("rooms/{id:int}/plan-brief")]
@@ -37,4 +38,17 @@ public class AiApiController(PlanBriefService briefs, CompromiseService compromi
     [HttpPost("plan-sentence")]
     public async Task<ActionResult<PlanSentenceDto>> PlanSentence(PlanSentenceInput input, CancellationToken token) =>
         await sentences.ReadAsync(input.Text ?? "", User.UserId(), token);
+
+    /// <summary>Q1: how the AI reads a wish, before the member submits. Labels are null when AI is off, fails or the hourly limit is reached.</summary>
+    [HttpPost("wish-preview")]
+    public async Task<ActionResult<WishPreviewDto>> WishPreview(PlanSentenceInput input, CancellationToken token)
+    {
+        var text = (input.Text ?? "").Trim();
+        if (text.Length is 0 or > 300 || !quota.TryTake(User.UserId(), "wish-preview", AiQuota.WishPreviewPerHour))
+            return new WishPreviewDto(null);
+        return new WishPreviewDto(await wishes.ReadAsync(text, token));
+    }
 }
+
+/// <summary>Q1 answer: part → high, medium or dont_care, already checked by WishLabels.Parse.</summary>
+public sealed record WishPreviewDto(IReadOnlyDictionary<string, string>? Labels);
