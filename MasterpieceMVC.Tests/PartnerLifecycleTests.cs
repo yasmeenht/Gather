@@ -1,4 +1,5 @@
 using MasterpieceMVC.Models.Entities;
+using MasterpieceMVC.Services.Ai;
 using MasterpieceMVC.Models.ViewModels.Requests;
 using MasterpieceMVC.Services.Matching;
 using MasterpieceMVC.Services.Partners;
@@ -213,6 +214,14 @@ public class PartnerLifecycleTests
         Assert.Equal("confirmed", (await s.Db.PartnerRequests.SingleAsync(r => r.Id == request)).Status);
         Assert.Equal("final", (await s.Db.Rooms.SingleAsync()).Stage);
         Assert.False(Assert.Single((await service.GetAsync(room, Manager, default))!.Offers).CanAccept);
+
+        // The accepted offer becomes the plan's facts: share message and calendar for event rooms too.
+        var briefs = new PlanBriefService(s.Db, s.Rooms, new AiTextClient(new AiChatClient(new HttpClient()),
+            Microsoft.Extensions.Options.Options.Create(new AiOptions { Enabled = false })), Links, new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()));
+        var facts = await briefs.FactsAsync(room, Member);
+        Assert.Equal(revised ? 100m : 140m, facts!.Total);
+        Assert.Null(facts.Time);
+        Assert.Null(facts.PricePerPerson);
     }
 
     [Theory]

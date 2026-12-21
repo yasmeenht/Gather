@@ -93,6 +93,17 @@ public class PlanBriefTests
     }
 
     [Fact]
+    public void EventPlanShowsTheAcceptedTotalAndNoInventedTimeOrPerPersonPrice()
+    {
+        var facts = Facts with { Place = "Bright Day Events", Time = null, DurationMinutes = null, PricePerPerson = null, Diets = [], Total = 280m };
+        var brief = PlanBriefService.Template(facts);
+        Assert.Contains("Accepted offer: 280 JD total", brief.Lines);
+        Assert.DoesNotContain(brief.Lines, line => line.Contains("per person") || line.Contains(" at "));
+        Assert.Contains("280 JD total", brief.Share);
+        Assert.Contains("DTSTART;VALUE=DATE:20300510", PlanBriefService.Calendar(facts, DateTime.UtcNow));
+    }
+
+    [Fact]
     public async Task OnlyJoinedMembersOfALockedRoomGetFacts()
     {
         using var s = new PlanningScenario(pending: true);

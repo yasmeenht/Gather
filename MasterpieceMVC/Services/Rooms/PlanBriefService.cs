@@ -12,7 +12,8 @@ namespace MasterpieceMVC.Services.Rooms;
 
 /// <summary>The facts of a locked plan. Built only by C#; the AI never supplies a number.</summary>
 public sealed record PlanFacts(int RoomId, string RoomName, string Place, string? Area, DateOnly Date, TimeOnly? Time,
-    int? DurationMinutes, decimal? PricePerPerson, IReadOnlyList<(string Diet, int People)> Diets, string MapLink, string PlanLink);
+    int? DurationMinutes, decimal? PricePerPerson, IReadOnlyList<(string Diet, int People)> Diets, string MapLink, string PlanLink,
+    decimal? Total = null);
 
 /// <summary>GET /api/ai/rooms/{id}/plan-brief. Source is "ai" or "template".</summary>
 public sealed record PlanBriefDto(IReadOnlyList<string> Lines, string Share, string Source);
@@ -52,7 +53,7 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
                 Joined = r.Room.RoomMembers.Count(m => m.Status == "joined")
             })
             .FirstOrDefaultAsync(token);
-        if (plan is null) return null;
+        if (plan is null) return await EventFactsAsync(roomId, token);
 
         // Diet needs as counts of people per tag, never who.
         var diets = await db.PreferenceChoices.AsNoTracking()
@@ -70,6 +71,26 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
         return new PlanFacts(roomId, plan.RoomName, plan.Title, area, plan.PlannedDate!.Value, plan.PlannedTime,
             Matching.RecommendationService.SavedDuration(plan.RuleScores) ?? plan.Duration ??
                 (plan.GatherType == "restaurant" ? 120 : null), perPerson, dietCounts, map, new Uri(links.Origin, $"/pages/final/final.html?room={roomId}").AbsoluteUri);
+    }
+
+    /// <summary>
+    /// An event room is locked by accepting an organiser's offer, not by a recommendation. Its facts are the accepted
+    /// offer's: the organiser, the offer date and the offer total. No time or per-person price is invented.
+    /// (Accepting turns the brief into a confirmed reservation, so the intent is not "brief" any more.)
+    /// </summary>
+    private async Task<PlanFacts?> EventFactsAsync(int roomId, CancellationToken token)
+    {
+        var offer = await db.PartnerRequests.AsNoTracking()
+            .Where(r => r.RoomId == roomId && r.Room.GatherType == "other" && r.Status == "confirmed" && r.OfferTotal != null && r.OfferDate != null)
+            .Select(r => new { RoomName = r.Room.Name, r.Partner.Name, r.Partner.Area, r.Partner.CityId, r.OfferDate, r.OfferTotal })
+            .FirstOrDefaultAsync(token);
+        if (offer is null) return null;
+        var area = string.IsNullOrWhiteSpace(offer.Area)
+            ? await db.Cities.Where(c => c.Id == offer.CityId).Select(c => c.Name).FirstOrDefaultAsync(token)
+            : offer.Area;
+        var map = "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString(offer.Name + (area is null ? "" : " " + area));
+        return new PlanFacts(roomId, offer.RoomName, offer.Name, area, offer.OfferDate!.Value, null, null, null, [], map,
+            new Uri(links.Origin, $"/pages/final/final.html?room={roomId}").AbsoluteUri, offer.OfferTotal);
     }
 
     /// <summary>The brief. Cached per room for 30 minutes so reloading does not call the AI again.</summary>
@@ -90,6 +111,7 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
         var lines = new List<string> { values["{place}"] + (facts.Area is null ? "" : " · " + values["{area}"]) };
         lines.Add(facts.Time is null ? values["{date}"] : $"{values["{date}"]} at {values["{time}"]}");
         if (facts.PricePerPerson is not null) lines.Add($"About {values["{price}"]} per person");
+        if (facts.Total is { } total) lines.Add($"Accepted offer: {Money(total)} JD total");
         if (facts.Diets.Count > 0)
             lines.Add("Diet notes: " + string.Join(", ", facts.Diets.Select(d => $"{d.Diet} ({People(d.People)})")));
         lines.Add("Map: " + facts.MapLink);
@@ -99,6 +121,7 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
         share.Append(" · ").Append(values["{date}"]);
         if (facts.Time is not null) share.Append(" at ").Append(values["{time}"]);
         if (facts.PricePerPerson is not null) share.Append(" · about ").Append(values["{price}"]).Append(" each");
+        if (facts.Total is { } offerTotal) share.Append(" · ").Append(Money(offerTotal)).Append(" JD total");
         share.Append(". Map: ").Append(facts.MapLink).Append(" · Details: ").Append(facts.PlanLink);
         return new PlanBriefDto(lines, Cut(share.ToString(), ShareLimit), "template");
     }
@@ -182,6 +205,8 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
         if (facts.PricePerPerson is { } price) values["{price}"] = price.ToString("0.##", CultureInfo.InvariantCulture) + " JD";
         return values;
     }
+
+    private static string Money(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
     private static string People(int n) => n == 1 ? "1 person" : $"{n} people";
     private static string Cut(string value, int max) => value.Length <= max ? value : value[..max];
