@@ -343,31 +343,32 @@ public sealed class ListingService(GatherDbContext db)
             new HubMenuModeration(row.Moderation, row.HiddenReason, row.ReviewRequestedAt.HasValue))).ToArray());
     }
 
-    public async Task<RoomResult> CreateMenuItemAsync(int partnerId, int userId, MenuItemInput input, CancellationToken token)
+    public async Task<RoomResult> CreateMenuItemAsync(int partnerId, int userId, MenuItemInput input, CancellationToken token, string? uploadedUrl = null)
     {
         if (!await Mine(partnerId, userId).AnyAsync(row => row.Status == "active", token)) return RoomResult.NotFound;
         var item = new MenuItem { PartnerId = partnerId };
-        var result = await ApplyMenuInputAsync(item, input, token);
+        var result = await ApplyMenuInputAsync(item, input, token, uploadedUrl);
         if (result.Outcome == RoomOutcome.Ok)
             db.Listings.Add(new Listing { PartnerId = partnerId, Kind = "menu_item", MenuItem = item });
         // HubService saves the listing and detail together in the workspace transaction.
         return result;
     }
 
-    public async Task<RoomResult> UpdateMenuItemAsync(int partnerId, int userId, int itemId, MenuItemInput input, CancellationToken token)
+    public async Task<RoomResult> UpdateMenuItemAsync(int partnerId, int userId, int itemId, MenuItemInput input, CancellationToken token, string? uploadedUrl = null)
     {
         var owned = Mine(partnerId, userId).Where(row => row.Status == "active");
         var item = await db.MenuItems.SingleOrDefaultAsync(row => row.ListingId == itemId &&
             row.PartnerId == partnerId && owned.Any(partner => partner.Id == row.PartnerId), token);
-        return item is null ? RoomResult.NotFound : await ApplyMenuInputAsync(item, input, token);
+        return item is null ? RoomResult.NotFound : await ApplyMenuInputAsync(item, input, token, uploadedUrl);
     }
 
-    private async Task<RoomResult> ApplyMenuInputAsync(MenuItem item, MenuItemInput input, CancellationToken token)
+    private async Task<RoomResult> ApplyMenuInputAsync(MenuItem item, MenuItemInput input, CancellationToken token, string? uploadedUrl = null)
     {
         if (!await db.MenuCategories.AnyAsync(row => row.Id == input.CategoryId && row.PartnerId == item.PartnerId, token))
             return RoomResult.Invalid("Choose one of your menu sections.");
-        var photoUrl = HubService.Clean(input.PhotoUrl);
-        if (photoUrl is not null && photoUrl != item.PhotoUrl && !photoUrl.StartsWith("/uploads/hub/", StringComparison.Ordinal) &&
+        // Only a server-generated upload can introduce a new local hub URL.
+        var photoUrl = uploadedUrl ?? HubService.Clean(input.PhotoUrl);
+        if (photoUrl is not null && photoUrl != item.PhotoUrl && uploadedUrl == null &&
             !photoUrl.StartsWith("/assets/", StringComparison.Ordinal) &&
             !(Uri.TryCreate(photoUrl, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && uri.UserInfo.Length == 0))
             return RoomResult.Invalid("Choose an uploaded photo or enter a valid HTTPS photo URL.");

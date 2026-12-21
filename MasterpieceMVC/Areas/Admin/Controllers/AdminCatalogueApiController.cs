@@ -27,7 +27,7 @@ public class AdminPlacesApiController(AdminPlaceService service) : AdminControll
 
     [HttpPost("{id:int}/status")]
     public async Task<IActionResult> Status(int id, AdminStatusInput input, CancellationToken ct) =>
-        Answer(await service.StatusAsync(id, input.Status, ct));
+        Answer(await service.StatusAsync(id, input.Status, User.UserId(), ct));
 
     private IActionResult Answer(AdminDecision result) => result.Message is { } message
         ? Problem(detail: message, statusCode: result.StatusCode) : StatusCode(result.StatusCode);

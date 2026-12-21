@@ -22,9 +22,7 @@ public class ProviderQueryService(GatherDbContext db)
     {
         var today = PartnerVisibility.AmmanToday();
 
-        var partners = await db.Partners
-            .AsNoTracking()
-            .Where(PartnerVisibility.IsVisible(today))
+        var partners = await PartnerVisibility.PublicDirectory(db.Partners.AsNoTracking(), today)
             .OrderBy(p => p.Id)
             .Select(p => new PartnerRow(
                 p.Id, p.PartnerType, p.Name, p.Tagline, p.Description, p.Category, p.City.Name, p.Area, p.Landmark,

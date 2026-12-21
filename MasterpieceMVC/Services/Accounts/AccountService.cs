@@ -5,6 +5,7 @@ using MasterpieceMVC.Models;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Models.ViewModels.Account;
 using MasterpieceMVC.Services.Email;
+using MasterpieceMVC.Services.Admin;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
@@ -39,6 +40,9 @@ public sealed class AccountService(
     /// <summary>Creates an unconfirmed user and emails a six-digit code.</summary>
     public async Task<AccountResult> RegisterAsync(RegisterViewModel model)
     {
+        if (!await SiteSettingsService.AllowsRegistrationAsync(db))
+            return AccountResult.Fail("New sign-ups are temporarily closed. Please try again later.");
+
         var address = (model.Email ?? "").Trim();
         var reserved = configuration["AdminSeed:Email"]?.Trim();
         if (!string.IsNullOrEmpty(reserved) && users.NormalizeEmail(address) == users.NormalizeEmail(reserved))

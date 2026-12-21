@@ -1,30 +1,53 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using MasterpieceMVC.Data;
+using MasterpieceMVC.Services.Accounts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace MasterpieceMVC.Services.Admin;
 
 public sealed record SiteSettingsData(
-    [Required, StringLength(60)] string Name,
+    [StringLength(60)] string? Name,
     [StringLength(254), EmailAddress] string? Contact,
     [StringLength(500)] string? Logo,
-    bool Maintenance,
-    [Required, RegularExpression("#[0-9a-fA-F]{6}")] string Primary,
-    [Required, RegularExpression("#[0-9a-fA-F]{6}")] string Secondary,
+    [property: JsonRequired] bool Maintenance,
+    string? Primary,
+    string? Secondary,
     [StringLength(140)] string? HeroTitle,
     [StringLength(500)] string? HeroDescription,
     [StringLength(500)] string? HeroImage,
     [StringLength(500)] string? SectionText,
     [StringLength(500)] string? FeatureText,
-    [Range(2, short.MaxValue)] short MaxParticipants,
-    bool Galleries, bool Zoom, bool Signups, bool Verification, bool ReviewPlaces,
-    bool PhotoReporting, bool SealedVoting, bool Digest);
+    [property: JsonRequired] [Range(2, short.MaxValue)] short? MaxParticipants,
+    [property: JsonRequired] bool Galleries,
+    bool Zoom,
+    [property: JsonRequired] bool Signups,
+    bool Verification,
+    [property: JsonRequired] bool ReviewPlaces,
+    [property: JsonRequired] bool PhotoReporting,
+    bool SealedVoting,
+    bool Digest);
 
 public class SiteSettingsService(GatherDbContext db, IMemoryCache cache)
 {
     private const string CacheKey = "Gather.SiteSettings";
     private static readonly SemaphoreSlim CacheGate = new(1);
+
+    // Admission decisions must see the latest commit, even when another server changed the settings.
+    public static Task<bool> AllowsRegistrationAsync(GatherDbContext db) =>
+        db.SiteSettings.AnyAsync(s => s.SettingsId == 1 && s.SignupsOpen && !s.MaintenanceMode);
+
+    public static Task<bool> MaintenanceAsync(GatherDbContext db, CancellationToken ct) =>
+        db.SiteSettings.Where(s => s.SettingsId == 1).Select(s => s.MaintenanceMode).SingleAsync(ct);
+
+    // Call only while holding the room lock. Pending invitations do not take a seat.
+    public static async Task<bool> IsFullAsync(GatherDbContext db, int roomId)
+    {
+        var limit = await db.SiteSettings.Where(s => s.SettingsId == 1).Select(s => s.MaxParticipants).SingleAsync();
+        var joined = await db.RoomMembers.CountAsync(m => m.RoomId == roomId && m.Status == "joined");
+        return joined >= limit;
+    }
 
     public async Task<SiteSettingsData> GetAsync(CancellationToken ct)
     {
@@ -39,8 +62,8 @@ public class SiteSettingsService(GatherDbContext db, IMemoryCache cache)
             var settings = await db.SiteSettings.AsNoTracking().Where(s => s.SettingsId == 1)
                 .Select(s => new SiteSettingsData(s.SiteName, s.ContactEmail, s.LogoUrl, s.MaintenanceMode,
                     s.PrimaryColor, s.SecondaryColor, s.HeroTitle, s.HeroDescription, s.HeroImageUrl, s.SectionText,
-                    s.FeatureText, s.MaxParticipants, s.GalleriesOn, s.MeetingsOn, s.SignupsOpen, s.RequireVerification,
-                    s.ReviewNewPlaces, s.PhotoReportingOn, s.SealedVoting, s.WeeklyDigest)).SingleAsync(ct);
+                    s.FeatureText, s.MaxParticipants == short.MaxValue ? null : s.MaxParticipants, s.GalleriesOn, s.MeetingsOn, s.SignupsOpen, true,
+                    s.ReviewNewPlaces, s.PhotoReportingOn, true, s.WeeklyDigest)).SingleAsync(ct);
             return cache.Set(CacheKey, settings, TimeSpan.FromMinutes(5));
         }
         finally
@@ -51,34 +74,24 @@ public class SiteSettingsService(GatherDbContext db, IMemoryCache cache)
 
     public async Task<AdminDecision> SaveAsync(SiteSettingsData input, int actor, CancellationToken ct)
     {
-        if (!AdminUrls.IsHttp(input.Logo) || !AdminUrls.IsHttp(input.HeroImage))
-            return new(400, "Images need an http or https URL.");
+        if (!await AccountRoles.IsActiveAdministratorAsync(db, actor, ct)) return new(403);
+        if (input.MaxParticipants is < 2) return new(400, "A Gather needs at least two places.");
 
         await CacheGate.WaitAsync(ct);
         try
         {
             var row = await db.SiteSettings.FindAsync([(byte)1], ct);
             if (row is null) return new(404);
-            row.SiteName = input.Name.Trim();
-            row.ContactEmail = AdminUrls.Optional(input.Contact);
-            row.LogoUrl = AdminUrls.Optional(input.Logo);
+            // Keep legacy presentation fields intact when the new form omits them.
             row.MaintenanceMode = input.Maintenance;
-            row.PrimaryColor = input.Primary.ToUpperInvariant();
-            row.SecondaryColor = input.Secondary.ToUpperInvariant();
-            row.HeroTitle = AdminUrls.Optional(input.HeroTitle);
-            row.HeroDescription = AdminUrls.Optional(input.HeroDescription);
-            row.HeroImageUrl = AdminUrls.Optional(input.HeroImage);
-            row.SectionText = AdminUrls.Optional(input.SectionText);
-            row.FeatureText = AdminUrls.Optional(input.FeatureText);
-            row.MaxParticipants = input.MaxParticipants;
+            // The non-null SQL smallint column uses its technical ceiling for no custom limit.
+            row.MaxParticipants = input.MaxParticipants ?? short.MaxValue;
             row.GalleriesOn = input.Galleries;
-            row.MeetingsOn = input.Zoom;
             row.SignupsOpen = input.Signups;
-            row.RequireVerification = input.Verification;
+            row.RequireVerification = true;
             row.ReviewNewPlaces = input.ReviewPlaces;
             row.PhotoReportingOn = input.PhotoReporting;
-            row.SealedVoting = input.SealedVoting;
-            row.WeeklyDigest = input.Digest;
+            row.SealedVoting = true;
             row.UpdatedBy = actor;
             row.UpdatedAt = DateTime.UtcNow;
             await db.SaveChangesAsync(ct);

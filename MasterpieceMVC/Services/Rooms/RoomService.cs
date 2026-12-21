@@ -1,8 +1,10 @@
+using MasterpieceMVC.Services.Accounts;
 using System.Net;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Dtos.Rooms;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Services.Email;
+using MasterpieceMVC.Services.Admin;
 using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Services.Rooms;
@@ -34,6 +36,23 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
     private const string ClosedMessage = "This room has moved past joining. Ask the manager to start a new Gather.";
     private const string ChangedMessage = "Someone else changed this room. Reload and try again.";
 
+    private static readonly RoomResult AdminRestricted =
+        RoomResult.Forbidden("Administrator accounts cannot participate in Gathers.");
+
+    public async Task<RoomResult> CreateAsync(Room room, int userId)
+    {
+        if (await AccountRoles.IsAdministratorAsync(db, userId)) return AdminRestricted;
+
+        room.CreatedBy = userId;
+        room.RoomMembers.Add(new RoomMember
+        {
+            UserId = userId, Role = "manager", Status = "joined", JoinedAt = DateTime.UtcNow
+        });
+        db.Rooms.Add(room);
+        await db.SaveChangesAsync();
+        return RoomResult.Ok;
+    }
+
     // ---------- joining ----------
 
     /// <summary>Join with the room's invite link. Reuses this user's (or this email's) row instead of adding a second one.</summary>
@@ -47,6 +66,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         if (room is null) return RoomResult.NotFound;
         if (room.Moderation != "active") return RoomResult.Invalid(SuspendedMessage);
 
+        if (await AccountRoles.IsAdministratorAsync(db, userId)) return AdminRestricted;
         var myEmail = await ConfirmedEmailAsync(userId);
         var row = await db.RoomMembers
             .Where(m => m.RoomId == room.Id
@@ -59,14 +79,16 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         var existingInvite = room.Stage == "recs" && row?.Status == "invited";
         if (!existingInvite && CanEnter(room) is { } closed) return closed;
 
+        if (row?.Status == "joined") return RoomResult.Ok;
+        if (row?.Status is "revoked" or "declined") return RoomResult.Invalid(InviteAgain);
+        if (await SiteSettingsService.IsFullAsync(db, room.Id)) return RoomResult.Invalid("This Gather is full.");
+
         if (row is null)
         {
             // Opened the link without an invitation: InvitedBy stays null.
             row = new RoomMember { RoomId = room.Id, Role = JoinRole(room) };
             db.RoomMembers.Add(row);
         }
-        else if (row.Status is "revoked" or "declined") return RoomResult.Invalid(InviteAgain);
-        else if (row.Status == "joined") return RoomResult.Ok;
 
         if (IsGuestInvitationOpen(room)) row.Role = "guest";
         MarkJoined(row, userId);
@@ -81,6 +103,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
     {
         await using var transaction = await db.Database.BeginTransactionAsync();
         var room = await RoomLock.TakeAsync(db, roomId);
+        if (await AccountRoles.IsAdministratorAsync(db, userId)) return AdminRestricted;
         if (room is null) return RoomResult.NotFound;
         var access = await query.FindForMemberAsync(roomId, userId);
         if (access is null) return RoomResult.NotFound;
@@ -91,6 +114,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         // Older empty recommendation attempts may have left the room in recs.
         if (room.Stage != "recs" && CanEnter(room) is { } closed) return closed;
 
+        if (await SiteSettingsService.IsFullAsync(db, roomId)) return RoomResult.Invalid("This Gather is full.");
         var row = await db.RoomMembers.FirstAsync(m => m.RoomId == roomId && m.UserId == userId);
         if (row.Status != "invited") return RoomResult.NotFound;
         if (row.Email is not null)
@@ -400,6 +424,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
 
     public async Task<RoomResult> RsvpAsync(int roomId, int userId, string response, CancellationToken token)
     {
+        if (await AccountRoles.IsAdministratorAsync(db, userId, token)) return AdminRestricted;
         if (response is not ("going" or "not_going")) return RoomResult.Invalid("Choose Going or Can’t go.");
         var affected = await db.RoomMembers.Where(row => row.RoomId == roomId && row.UserId == userId &&
                 row.Role == "guest" && row.Status == "joined" && row.Room.GatherType == "other" &&

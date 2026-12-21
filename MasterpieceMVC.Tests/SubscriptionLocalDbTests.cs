@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Services.Partners;
 using MasterpieceMVC.Services.Rooms;
@@ -43,6 +44,11 @@ public class SubscriptionLocalDbTests(VotingLocalDbFixture database)
         db.PartnerSubscriptions.AddRange(current, renewal);
         await db.SaveChangesAsync(token);
 
+        var roleId = await db.Roles.Where(r => r.Name == MasterpieceMVC.Models.AppRoles.Admin).Select(r => r.Id).SingleAsync(token);
+        foreach (var reviewer in reviewers)
+            db.UserRoles.Add(new IdentityUserRole<int> { UserId = reviewer.Id, RoleId = roleId });
+        await db.SaveChangesAsync(token);
+
         await using var first = database.CreateContext();
         await using var second = database.CreateContext();
         var outcomes = await Task.WhenAll(
@@ -73,6 +79,6 @@ public class SubscriptionLocalDbTests(VotingLocalDbFixture database)
     private static ApplicationUser TestUser(string role)
     {
         var email = $"{role}-{Guid.NewGuid():N}@example.test";
-        return new ApplicationUser { FullName = role, UserName = email, Email = email };
+        return new ApplicationUser { FullName = role, UserName = email, Email = email, EmailConfirmed = true };
     }
 }

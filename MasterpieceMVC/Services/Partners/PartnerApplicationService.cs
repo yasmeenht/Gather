@@ -1,3 +1,4 @@
+using MasterpieceMVC.Services.Accounts;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using MasterpieceMVC.Data;
@@ -222,6 +223,7 @@ public sealed class PartnerApplicationService(GatherDbContext db, IWebHostEnviro
 
     public async Task<PartnerProofDownload?> DownloadAsync(int proofId, int userId, bool admin, CancellationToken token)
     {
+        admin = admin && await AccountRoles.IsActiveAdministratorAsync(db, userId, token);
         var proof = await db.ApplicationProofs.AsNoTracking()
             .Where(row => row.Id == proofId && (admin || row.Application.UserId == userId))
             .Select(row => new { row.FilePath, row.FileName, row.ApplicationId }).FirstOrDefaultAsync(token);
@@ -235,6 +237,7 @@ public sealed class PartnerApplicationService(GatherDbContext db, IWebHostEnviro
 
     public async Task<RoomResult> DecideAsync(int id, int adminId, bool approve, string? rejectionReason, CancellationToken token)
     {
+        if (!await AccountRoles.IsActiveAdministratorAsync(db, adminId, token)) return RoomResult.Forbidden("Administrator access is required.");
         await using var transaction = await db.Database.BeginTransactionAsync(token);
         var application = await LockApplicationAsync(id, token);
         if (application is null) return RoomResult.NotFound;

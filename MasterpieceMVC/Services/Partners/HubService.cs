@@ -321,6 +321,10 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
         return RoomResult.Ok;
     }
 
+    internal const string PhotoPrefix = "/uploads/hub/";
+    internal static string PhotoDirectory(IWebHostEnvironment host) =>
+        Path.Combine(host.ContentRootPath, "App_Data", "photos", "hub");
+
     internal async Task<(string? Url, string? Error)> StorePhotoAsync(IFormFile file, CancellationToken token)
     {
         if (file.Length is <= 0 or > PhotoLimit) return (null, "Choose a JPG, PNG or WebP photo up to 5 MB.");
@@ -331,25 +335,24 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
         if (extension is null) return (null, "Choose a valid JPG, PNG or WebP photo.");
 
         var key = Guid.NewGuid().ToString("N") + extension;
-        var directory = Path.Combine(environment.WebRootPath, "uploads", "hub");
+        var directory = PhotoDirectory(environment);
         Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, key);
         newPhotos.Add(path);
         await using var destination = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
         await destination.WriteAsync(header.AsMemory(0, length), token);
         await source.CopyToAsync(destination, token);
-        return ("/uploads/hub/" + key, null);
+        return (PhotoPrefix + key, null);
     }
 
     internal void RetirePhoto(string? url)
     {
-        const string prefix = "/uploads/hub/";
-        if (url?.StartsWith(prefix, StringComparison.Ordinal) != true) return;
-        var file = url[prefix.Length..];
+        if (url?.StartsWith(PhotoPrefix, StringComparison.Ordinal) != true) return;
+        var file = url[PhotoPrefix.Length..];
         if (!Guid.TryParseExact(Path.GetFileNameWithoutExtension(file), "N", out _) ||
             Path.GetExtension(file) is not (".jpg" or ".png" or ".webp") || Path.GetFileName(file) != file)
             return;
-        retiredPhotos.Add(Path.Combine(environment.WebRootPath, "uploads", "hub", file));
+        retiredPhotos.Add(Path.Combine(PhotoDirectory(environment), file));
     }
 
     private static string? PhotoExtension(ReadOnlySpan<byte> header)

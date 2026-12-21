@@ -8,6 +8,7 @@ namespace MasterpieceMVC.Controllers;
 
 /// <summary>Sealed voting for a room. Joined members only (404 otherwise).</summary>
 [Authorize]
+[TypeFilter<ParticipantFilter>]
 public class VotingController(RoomQueryService rooms, MasterpieceMVC.Data.GatherDbContext db) : Controller
 {
     [HttpGet("/pages/vote/vote.html")]

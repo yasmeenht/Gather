@@ -1,3 +1,4 @@
+using MasterpieceMVC.Services.Accounts;
 using System.Globalization;
 using MasterpieceMVC.Data;
 using Microsoft.EntityFrameworkCore;
@@ -36,6 +37,7 @@ public class ReportService(GatherDbContext db)
 
     public async Task<AdminDecision> ResolveAsync(int id, string? action, int reviewer, CancellationToken ct)
     {
+        if (!await AccountRoles.IsActiveAdministratorAsync(db, reviewer, ct)) return new(403);
         if (action is not ("dismiss" or "remove")) return new(400, "Choose dismiss or remove.");
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await db.Database.ExecuteSqlRawAsync("""

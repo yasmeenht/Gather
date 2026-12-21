@@ -61,7 +61,8 @@ public sealed class EventProfileService(GatherDbContext db)
     }
 
     private IQueryable<Partner> VisibleOrganizers() =>
-        db.Partners.AsNoTracking().Where(row => row.PartnerType == "events").Where(PartnerVisibility.IsVisible(PartnerVisibility.AmmanToday()));
+        PartnerVisibility.PublicDirectory(db.Partners.AsNoTracking(), PartnerVisibility.AmmanToday())
+            .Where(row => row.PartnerType == "events");
 
     public async Task<RoomResult> PackageAsync(int partnerId, int? id, EventPackageInput input, CancellationToken token)
     {

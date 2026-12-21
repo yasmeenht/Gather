@@ -1,3 +1,4 @@
+using MasterpieceMVC.Services.Accounts;
 using System.Globalization;
 using System.Text.Json;
 using MasterpieceMVC.Data;
@@ -19,6 +20,13 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
     /// <summary>Rooms where the user is joined or invited, the people in them and the user's latest notifications.</summary>
     public async Task<RoomsPayloadDto> GetForUserAsync(int userId, string myName, CancellationToken cancellationToken = default)
     {
+        if (await AccountRoles.IsAdministratorAsync(db, userId, cancellationToken))
+        {
+            var designData = Design;
+            var self = new Dictionary<string, PersonDto> { [Me] = new(Me, myName, userId % 6) };
+            return new RoomsPayloadDto(self, designData.Types, designData.Stages, [], designData.Photos, Me);
+        }
+
         // One SQL statement: rooms + room_members + users + cities, only the columns below.
         var rooms = await JoinedRooms(db.Rooms.AsNoTracking(), userId)
             .OrderByDescending(r => r.CreatedAt)
@@ -265,6 +273,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
 
     public async Task<RoomAccessDto?> FindForMemberAsync(int roomId, int userId)
     {
+        if (await AccountRoles.IsAdministratorAsync(db, userId)) return null;
         var room = db.Rooms.AsNoTracking().Where(r => r.Id == roomId);
         var joined = await JoinedRooms(room, userId)
             .Select(r => new RoomAccessDto(r.Id, r.Name, r.Stage,
@@ -304,7 +313,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
     public async Task<JoinLinkDto?> GetInvitationPreviewAsync(string code, int userId, CancellationToken token)
     {
         code = code.Trim().ToUpperInvariant();
-        if (code.Length == 0) return null;
+        if (code.Length == 0 || await AccountRoles.IsAdministratorAsync(db, userId, token)) return null;
 
         var email = await db.Users.Where(u => u.Id == userId && u.EmailConfirmed)
             .Select(u => u.Email).SingleOrDefaultAsync(token);

@@ -27,6 +27,21 @@ public class PartnerVisibilityTests
         Assert.Same(visible, Assert.Single(partners.AsQueryable().Where(PartnerVisibility.IsVisible(today))));
     }
 
+    [Fact]
+    public void PublicDirectoryExcludesOnlyTheReservedTestDomainAndStillChecksPublication()
+    {
+        var today = PartnerVisibility.AmmanToday();
+        var real = CreatePartner(today);
+        real.Owner = new ApplicationUser { Email = "person@notgather.test" };
+        var test = CreatePartner(today);
+        test.Owner = new ApplicationUser { Email = "review@GATHER.TEST " };
+        var draft = CreatePartner(today, published: false);
+        var expired = CreatePartner(today, starts: -2, ends: -1);
+        var all = new[] { real, test, draft, expired }.AsQueryable();
+        Assert.Same(real, Assert.Single(PartnerVisibility.PublicDirectory(all, today)));
+        Assert.Equal(4, all.Count());
+    }
+
     private static Partner CreatePartner(DateOnly today, string approval = "approved", string status = "active",
         bool published = true, string? subscription = "active", int? starts = 0, int? ends = 0) => new()
     {

@@ -1,3 +1,4 @@
+using MasterpieceMVC.Services.Accounts;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Dtos.Requests;
 using MasterpieceMVC.Models.Entities;
@@ -229,9 +230,12 @@ public sealed class EventOfferService(GatherDbContext db)
             .OrderBy(row => row.Id).Select(row => new EventOfferLineDto(row.Id, row.Kind, row.SourceId, row.Label,
                 row.UnitPrice, row.Unit, row.Quantity, row.Note, row.LineTotal)).ToListAsync(token);
 
-    private Task<string?> RoleAsync(int roomId, int userId, CancellationToken token) =>
-        db.RoomMembers.Where(row => row.RoomId == roomId && row.UserId == userId && row.Status == "joined")
+    private async Task<string?> RoleAsync(int roomId, int userId, CancellationToken token)
+    {
+        if (await AccountRoles.IsAdministratorAsync(db, userId, token)) return null;
+        return await db.RoomMembers.Where(row => row.RoomId == roomId && row.UserId == userId && row.Status == "joined")
             .Select(row => row.Role).SingleOrDefaultAsync(token);
+    }
 
     private IQueryable<PartnerRequest> LockedRequest(int id) =>
         db.PartnerRequests.FromSql($"SELECT * FROM partner_requests WITH (UPDLOCK,HOLDLOCK) WHERE id = {id}");
