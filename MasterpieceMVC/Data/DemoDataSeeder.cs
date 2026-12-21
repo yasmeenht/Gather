@@ -95,7 +95,7 @@ public static class DemoDataSeeder
                 Check(await voting.CastAsync(id, user, choice));
             }
             db.ChangeTracker.Clear();
-            Check(await final.LockAsync(id, manager, new(choice, date, new TimeOnly(12, 0))));
+            Check(await final.LockAsync(id, manager, new(choice, date, new TimeOnly(10, 0))));
             if (stage == "done")
             {
                 db.ChangeTracker.Clear();

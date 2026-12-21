@@ -25,7 +25,7 @@ public class FinalPlanService(GatherDbContext db, RoomQueryService rooms, Voting
         }
 
         if (!RuleScorer.IsOnSharedFreeDay(session.SessionDate, memberSlots))
-            return (null, null, "Not everyone is free on this activity's date. Choose another option.");
+            return (null, null, "Not everyone is free on this activity's date. The saved plan cannot be locked.");
 
         return (session.SessionDate, session.StartTime, null);
     }
@@ -42,7 +42,7 @@ public class FinalPlanService(GatherDbContext db, RoomQueryService rooms, Voting
         {
             // Share the voting lock so a reset cannot replace the round while its winner is being saved.
             var round = await voting.LockLatestRoundAsync(roomId, cancellationToken);
-            var room = await db.Rooms.FirstOrDefaultAsync(r => r.Id == roomId, cancellationToken);
+            var room = await RoomLock.TakeAsync(db, roomId, cancellationToken);
             if (room is null) return RoomResult.NotFound;
             if (room.Moderation != "active") return RoomResult.Invalid("This room is suspended.");
             if (room.GatherType == "other") return RoomResult.Invalid("Accept an event offer to lock this plan.");
@@ -55,7 +55,7 @@ public class FinalPlanService(GatherDbContext db, RoomQueryService rooms, Voting
             if (winnerId is null)
                 return RoomResult.Invalid("Everyone must vote, and any tie must be settled first.");
 
-            var plan = await db.Recommendations.Include(r => r.Session)
+            var plan = await db.Recommendations.Include(r => r.Session).ThenInclude(s => s!.Activity)
                 .FirstOrDefaultAsync(r => r.Id == winnerId && r.RoomId == roomId, cancellationToken);
             if (plan is null) return RoomResult.Conflict("The winning recommendation changed. Reload and try again.");
 
@@ -65,6 +65,10 @@ public class FinalPlanService(GatherDbContext db, RoomQueryService rooms, Voting
             IReadOnlyList<IReadOnlyList<FreeSlot>> memberSlots = [];
             if (plan.Session is not null)
             {
+                if (!RecommendationService.MatchesSavedSession(plan.RuleScores, plan.Session.SessionDate,
+                    plan.Session.StartTime, plan.Session.Activity.DurationMinutes))
+                    return RoomResult.Conflict("The saved session schedule has changed. The plan cannot be locked.");
+
                 // Start with members so missing or unsubmitted preferences yield an empty slot list.
                 var availability = await db.RoomMembers.AsNoTracking()
                     .Where(m => m.RoomId == roomId && m.Status == "joined")
@@ -83,6 +87,10 @@ public class FinalPlanService(GatherDbContext db, RoomQueryService rooms, Voting
             if (date is null || time is null) return RoomResult.Invalid("Pick a date and a time.");
             if (date < room.StartDate || date > room.EndDate)
                 return RoomResult.Invalid("Pick a day inside the room's dates.");
+
+            if (!await new CandidateService(db).CanLockAsync(roomId, plan.PartnerId, plan.PlaceId,
+                plan.SessionId, date.Value, time.Value, cancellationToken))
+                return RoomResult.Invalid("This option is unavailable or the full visit no longer fits everyone’s hours.");
 
             plan.IsFinal = true;
             plan.PlannedDate = date;

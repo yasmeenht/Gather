@@ -12,7 +12,7 @@ public record RecommendationItemDto(
     string? Ph,                                 // photo key; null = the page uses the room type's photo
     string Cat,
     string Area,
-    string Dist,                                // the city: there is no distance data yet
+    string Dist,                                // empty until a reliable distance is available
     string Price,                               // "15 JD per person"
     int Match,
     IReadOnlyList<string> Why,
@@ -24,7 +24,8 @@ public record RecommendationItemDto(
     decimal? EstimatedSpend,
     int? SessionId,
     RecommendationSessionDto? Session = null, string RankedBy = "rules",
-    RecommendationWhyDto? Explain = null);
+    RecommendationWhyDto? Explain = null, DateOnly? SuggestedDate = null,
+    TimeOnly? SuggestedTime = null, int? DurationMinutes = null, string? City = null);
 
 /// <summary>C06 "Why these 3": the saved rule numbers next to the final numbers, and what the AI moved.</summary>
 public record RecommendationWhyDto(

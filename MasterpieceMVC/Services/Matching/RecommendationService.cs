@@ -36,7 +36,25 @@ public class RecommendationService(
         [property: JsonPropertyName("parts")] IReadOnlyDictionary<string, int>? Parts,
         [property: JsonPropertyName("max")] IReadOnlyDictionary<string, int>? Maxima,
         DateOnly? SuggestedDate = null, TimeOnly? SuggestedTime = null,
-        bool RuleReasons = false);
+        bool RuleReasons = false, int? DurationMinutes = null);
+
+    public static int? SavedDuration(string? scores) => Parse<SavedScores>(scores)?.DurationMinutes;
+
+    internal static bool MatchesSavedSession(string? scores, DateOnly date, TimeOnly start, int duration)
+    {
+        var saved = Parse<SavedScores>(scores);
+        // Older fixed sessions have no snapshot.
+        return saved?.SuggestedDate == null ||
+            (saved.SuggestedDate == date && saved.SuggestedTime == start && saved.DurationMinutes == duration);
+    }
+
+    private static bool SameOption(Candidate before, Candidate current)
+    {
+        // Records compare collections by reference. Compare tags by value regardless of SQL order.
+        var facts = current.Facts with { Tags = before.Facts.Tags };
+        return before == (current with { Facts = facts }) &&
+            before.Facts.Tags.ToHashSet().SetEquals(current.Facts.Tags);
+    }
 
     // C06: rule numbers next to the final numbers for one saved option. Moved maxima only when the AI ranked it.
     private static RecommendationWhyDto Explain(IReadOnlyDictionary<string, int> finalParts, IReadOnlyDictionary<string, int> finalMaxima,
@@ -134,11 +152,11 @@ public class RecommendationService(
             return (await ReadAsync(roomId, null, null, cancellationToken), null);
         var waiting = await WaitingReasonAsync(roomId, cancellationToken);
         if (waiting is not null) return (null, RoomResult.Invalid(waiting));
-        var wishFocuses = await db.Preferences.AsNoTracking()
+        var focuses = db.Preferences.AsNoTracking()
             .Where(p => p.Member.RoomId == roomId && p.Member.Status == "joined" && p.SubmittedAt != null)
             .OrderBy(p => p.MemberId)
-            .Select(p => p.WishFocus)
-            .ToListAsync(cancellationToken);
+            .Select(p => p.WishFocus);
+        var wishFocuses = await focuses.ToListAsync(cancellationToken);
         var set = await candidates.FindAsync(roomId, cancellationToken);
         if (set is null) return (null, RoomResult.NotFound);
 
@@ -186,6 +204,16 @@ public class RecommendationService(
             if (!writableRoom.RowVersion.AsSpan().SequenceEqual(room.RowVersion))
                 return (null, RoomResult.Conflict("The room changed while finding matches. Try again."));
 
+            // Availability, prices and catalogue visibility can change during the provider call.
+            var latest = await candidates.FindAsync(roomId, cancellationToken);
+            var ids = outcome.Ranking.Picks.Select(p => p.CandidateId).ToList();
+            if (!wishFocuses.SequenceEqual(await focuses.ToListAsync(cancellationToken)) ||
+                latest == null || latest.Group.GroupSize != set.Group.GroupSize ||
+                ids.Count > 3 || ids.Distinct().Count() != ids.Count ||
+                ids.Any(id => id < 1 || id > shortlist.Count ||
+                    !latest.Candidates.Any(c => SameOption(shortlist[id - 1].Candidate, c))))
+                return (null, RoomResult.Conflict("Options changed during matching. No results were saved. Try again."));
+
             var rank = (byte)1;
             foreach (var pick in outcome.Ranking.Picks)
             {
@@ -193,8 +221,9 @@ public class RecommendationService(
                 // SQL Server reserves planned_date and planned_time for a locked final plan.
                 // Keep the original suggestion with the rule facts for both ranking paths.
                 var ruleScores = JsonSerializer.Serialize(new SavedScores(ruleScore.Parts, maxima,
-                    SuggestedDate: candidate.SessionId is null ? candidate.Facts.Date : null,
-                    SuggestedTime: candidate.SessionId is null ? candidate.Facts.Start : null, RuleReasons: true), Json);
+                    SuggestedDate: candidate.Facts.Date,
+                    SuggestedTime: candidate.Facts.Start, RuleReasons: true,
+                    DurationMinutes: candidate.Facts.DurationMinutes), Json);
                 var scores = outcome.RankedBy == "rules" ? ruleScores : JsonSerializer.Serialize(
                     new SavedScores(pick.Parts, outcome.Ranking.Maxima), Json);
                 db.Recommendations.Add(new Recommendation
@@ -313,7 +342,7 @@ public class RecommendationService(
                 PhotoKey(r.PartnerPhoto ?? r.PlacePhoto),
                 string.IsNullOrWhiteSpace(cat) ? kind : $"{cat} · {kind}",
                 r.Area ?? r.City ?? "",
-                r.City ?? "",
+                "", // Dist stays empty until a real distance can be measured.
                 (r.PartnerType == "restaurant" ? "About " : r.PlaceId is not null ? "From " : "") + $"{Money(perPerson)} JD per person",
                 r.MatchScore,
                 r.RankedBy == "groq" && rule?.RuleReasons != true
@@ -334,7 +363,9 @@ public class RecommendationService(
                 r.SessionId is int sessionId && r.SessionDate is DateOnly sessionDate && r.StartTime is TimeOnly sessionTime
                     ? new RecommendationSessionDto(sessionId, sessionDate, sessionTime.ToString("HH:mm", CultureInfo.InvariantCulture))
                     : null, r.RankedBy,
-                Explain(parts, maxima, rule, r.RankedBy, r.RankNote?.Contains("Unknown part") == true ? "Invalid ranking response." : r.RankNote));
+                Explain(parts, maxima, rule, r.RankedBy, r.RankNote?.Contains("Unknown part") == true ? "Invalid ranking response." : r.RankNote),
+                rule?.SuggestedDate ?? r.SessionDate, rule?.SuggestedTime ?? r.StartTime,
+                rule?.DurationMinutes ?? r.Duration, r.City);
         }).ToList();
 
         string? message = null;

@@ -1,3 +1,4 @@
+using MasterpieceMVC.Services.Matching;
 using MasterpieceMVC.Services.Accounts;
 using System.Globalization;
 using System.Text.Json;
@@ -67,18 +68,39 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
             .Select(p => new
             {
                 p.Member.RoomId,
-                p.Budget,
+                p.Budget, p.Area,
+                Slots = p.PreferenceSlots.Select(s => new FreeSlot(s.AvailableOn, s.FromHour, s.ToHour)).ToList(),
                 Choices = p.PreferenceChoices.Select(c => new { c.Option.Question, c.Option.Label, c.Option.SortOrder }).ToList()
             })
+            .AsSplitQuery()
             .ToListAsync(cancellationToken);
-        var groupByRoom = submitted
-            .GroupBy(p => p.RoomId)
-            .ToDictionary(g => g.Key, g => new GroupPreferenceDto(
-                g.Min(p => p.Budget),
-                g.SelectMany(p => p.Choices)
-                    .OrderBy(c => c.SortOrder)
-                    .GroupBy(c => c.Question)
-                    .ToDictionary(q => q.Key, q => (IReadOnlyList<string>)q.Select(c => c.Label).Distinct().ToList())));
+        var byId = rooms.ToDictionary(r => r.Id);
+        var groupByRoom = new Dictionary<int, GroupPreferenceDto>();
+        foreach (var group in submitted.GroupBy(p => p.RoomId))
+        {
+            var room = byId[group.Key];
+            var joined = room.Members.Count(m => m.Status == "joined");
+            bool ready = group.Count() == joined;
+            var selections = group.SelectMany(p => p.Choices)
+                .OrderBy(c => c.SortOrder)
+                .GroupBy(c => c.Question)
+                .ToDictionary(q => q.Key, q => (IReadOnlyList<string>)q.Select(c => c.Label).Distinct().ToList());
+            var windows = ready ? SharedAvailability.Intersect(
+                group.Select(p => (IReadOnlyList<FreeSlot>)p.Slots).ToList()) : [];
+            var areas = group.Select(p => p.Area?.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            // Never publish individual answers or a partial consensus.
+            var area = string.IsNullOrWhiteSpace(room.Area) ? null : room.Area;
+            var source = area != null ? "room" : !ready ? "waiting" : "unspecified";
+            if (area == null && ready && areas.All(a => !string.IsNullOrWhiteSpace(a)))
+            {
+                source = areas.Count == 1 ? "shared" : "mixed";
+                if (areas.Count == 1) area = areas[0];
+            }
+            var diet = room.GatherType != "restaurant" ? "notApplicable"
+                : selections.ContainsKey("diet") ? "selected" : ready ? "none" : "waiting";
+            groupByRoom[group.Key] = new GroupPreferenceDto(group.Min(p => p.Budget),
+                selections, group.Count(), joined, diet, area, source, windows);
+        }
 
         var people = new Dictionary<string, PersonDto> { [Me] = new(Me, myName, userId % 6) };
         string PersonKey(int id) => id == userId ? Me : "u" + id;

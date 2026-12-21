@@ -100,13 +100,8 @@ public static class RuleScorer
         if (candidate.Date is not DateOnly day || candidate.Start is not TimeOnly start) return 0;
         if (group.MemberSlots.Count == 0) return 1;
 
-        var startMinutes = start.Hour * 60 + start.Minute;
-        var endMinutes = startMinutes + candidate.DurationMinutes;
-
-        return Share(group.MemberSlots, memberSlots => memberSlots.Any(slot =>
-            slot.Date == day &&
-            startMinutes >= slot.FromHour * 60 &&
-            endMinutes <= slot.ToHour * 60));
+        return Share(group.MemberSlots, slots =>
+            SharedAvailability.Covers([slots], day, start, candidate.DurationMinutes));
     }
 
     // Budget: each member's own fit, and the tightest member decides (the one who can spend least).

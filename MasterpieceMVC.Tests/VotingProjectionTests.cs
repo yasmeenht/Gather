@@ -54,7 +54,7 @@ public class VotingProjectionTests
         await Cast(s, Third, ids[0]);
         var before = await s.Voting.GetAsync(id, Manager);
         Assert.Equal(new[] { 2, 1, 0 }, before!.Counts);
-        Assert.IsType<NoContentResult>(await s.As(Manager).LockPlan(id, new(ids[0], Day, new TimeOnly(13, 0)), default));
+        Assert.IsType<NoContentResult>(await s.As(Manager).LockPlan(id, new(ids[0], Day, new TimeOnly(12, 0)), default));
         s.Db.ChangeTracker.Clear();
         Assert.Equal(RoomResult.Ok, await s.Membership.RevokeMemberAsync(id, Manager, member, true));
         s.Db.ChangeTracker.Clear();
@@ -94,7 +94,7 @@ public class VotingProjectionTests
             Assert.Equal(0, closed.Winner);
         }
         Assert.Equal(ids, (await s.Recommendations.GenerateAsync(id, Manager, new(Generate: true))).Payload!.Items.Select(i => i.Id));
-        Assert.IsType<NoContentResult>(await s.As(Manager).LockPlan(id, new(ids[0], Day, new TimeOnly(13, 0)), default));
+        Assert.IsType<NoContentResult>(await s.As(Manager).LockPlan(id, new(ids[0], Day, new TimeOnly(12, 0)), default));
         Assert.Equal("viewPlan", (await Summary(s, Member, null)).NextAction);
     }
 

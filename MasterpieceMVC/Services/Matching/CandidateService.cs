@@ -53,10 +53,13 @@ public class CandidateService(GatherDbContext db)
         (await FunnelAsync(roomId, cancellationToken))?.Set;
 
     /// <summary>Same filters as FindAsync, keeping what each step removed. Read-only.</summary>
-    public async Task<CandidateFunnel?> FunnelAsync(int roomId, CancellationToken cancellationToken = default)
+    public async Task<CandidateFunnel?> FunnelAsync(int roomId, CancellationToken cancellationToken = default, int? specificSession = null)
     {
         var group = await GroupAsync(roomId, cancellationToken);
         if (group is null) return null;
+
+        if (group.Facts.MemberSlots.Count != group.GroupSize)
+            return new CandidateFunnel(new CandidateSet(group, [], "Waiting for submitted availability."), [], []);
 
         var cap = Money(group.Facts.LowestBudget * BudgetCap);
         var today = PartnerVisibility.AmmanToday();
@@ -64,7 +67,7 @@ public class CandidateService(GatherDbContext db)
         {
             "restaurant" => (await RestaurantsAsync(group, today, cancellationToken), "restaurant",
                 $"No restaurant costs under {cap} JD per person."),
-            "activity" => (await ActivitiesAsync(group, today, cancellationToken), "activity",
+            "activity" => (await ActivitiesAsync(group, today, cancellationToken, specificSession), "activity",
                 $"No open session fits your dates, your group of {group.GroupSize} and a price under {cap} JD."),
             "tourism" => (await DestinationsAsync(group, cancellationToken), "destination",
                 $"No destination {(group.Region is null ? "" : "in your region ")}costs under {cap} JD."),
@@ -157,7 +160,10 @@ public class CandidateService(GatherDbContext db)
         // Filters in SQL: visible partner, restaurant, and the average price of its visible,
         // not sold-out dishes under the cap (over the budget itself only costs points).
         var rows = await PartnerVisibility.PublicDirectory(db.Partners.AsNoTracking(), today)
-            .Where(p => p.PartnerType == "restaurant")
+            .Where(p => p.PartnerType == "restaurant" &&
+                (p.MinGroup == null || p.MinGroup <= group.GroupSize) &&
+                (p.MaxGroup == null || p.MaxGroup >= group.GroupSize) &&
+                (p.TotalSeats == null || p.TotalSeats >= group.GroupSize))
             .Where(p => p.MenuItems.Any(m => m.Listing.Moderation == "visible" && !m.IsSoldOut))
             .Where(p => p.MenuItems.Where(m => m.Listing.Moderation == "visible" && !m.IsSoldOut).Average(m => m.Price) <= budget)
             .Select(p => new
@@ -173,7 +179,7 @@ public class CandidateService(GatherDbContext db)
 
         return rows.Select(p =>
         {
-            var (date, start) = CommonSlot(group.Facts, MealMinutes, (day, start) => IsOpen(p.Hours, day, start, MealMinutes));
+            var (date, start) = CommonSlot(group.Facts, MealMinutes, p.Hours);
             var facts = new CandidateFacts(p.City, Math.Round(p.Price, 2), date, start, MealMinutes,
                 p.Tags.Contains("Outdoor", StringComparer.OrdinalIgnoreCase), p.Tags);
             return new Candidate(p.Id, null, null, p.Name, p.Area, facts, p.Category ?? "Restaurant", p.Description);
@@ -182,7 +188,7 @@ public class CandidateService(GatherDbContext db)
 
     // ---------- activities ----------
 
-    private async Task<List<Candidate>> ActivitiesAsync(GroupContext group, DateOnly today, CancellationToken cancellationToken)
+    private async Task<List<Candidate>> ActivitiesAsync(GroupContext group, DateOnly today, CancellationToken cancellationToken, int? specificSession)
     {
         var (budget, size) = (group.Facts.LowestBudget * BudgetCap, (short)group.GroupSize);
         var (start, end) = (group.Facts.StartDate, group.Facts.EndDate);
@@ -190,6 +196,7 @@ public class CandidateService(GatherDbContext db)
         // Filters in SQL: visible activity partner -> visible listing -> active activity under the price cap and
         // group size -> open session inside the room's dates with enough free seats.
         var partners = PartnerVisibility.PublicDirectory(db.Partners.AsNoTracking(), today);
+        var now = TimeOnly.FromDateTime(PartnerVisibility.AmmanNow());
         var available = from session in db.ActivitySessions
                         join partner in partners on session.Activity.Listing.PartnerId equals partner.Id
                         let activity = session.Activity
@@ -197,7 +204,8 @@ public class CandidateService(GatherDbContext db)
                             && activity.Listing.Moderation == "visible" && activity.Status == "active"
                             && activity.Price <= budget && activity.MinGroup <= size && activity.MaxGroup >= size
                             && session.Status == "open" && session.SessionDate >= start && session.SessionDate <= end
-                            && session.SessionDate >= today && session.Capacity - session.SeatsBooked >= size
+                            && (session.SessionDate > today || (session.SessionDate == today && session.StartTime >= now))
+                            && session.Capacity - session.SeatsBooked >= size
                         select new
                         {
                             PartnerId = partner.Id, PartnerName = partner.Name, partner.Area, City = partner.City.Name,
@@ -229,7 +237,8 @@ public class CandidateService(GatherDbContext db)
                 return (s.ListingId,
                     Candidate: new Candidate(s.PartnerId, null, s.SessionId, s.Name, s.Area, facts, s.Category, s.Description));
             });
-        return BestActivitySessions(group.Facts, group.GroupSize, options);
+        return BestActivitySessions(group.Facts, group.GroupSize,
+            options.Where(x => specificSession == null || x.Candidate.SessionId == specificSession));
     }
 
     public static List<Candidate> BestActivitySessions(GroupFacts group, int joinedCount,
@@ -240,7 +249,8 @@ public class CandidateService(GatherDbContext db)
 
         return options
             .Where(x => x.Candidate.Facts.Date is DateOnly day &&
-                RuleScorer.IsOnSharedFreeDay(day, group.MemberSlots))
+                x.Candidate.Facts.Start is TimeOnly start && day >= group.StartDate && day <= group.EndDate &&
+                SharedAvailability.Covers(group.MemberSlots, day, start, x.Candidate.Facts.DurationMinutes))
             .GroupBy(x => x.ListingId)
             .Select(g => g
                 .OrderByDescending(x => RuleScorer.Score(group, x.Candidate.Facts).Score)
@@ -258,17 +268,17 @@ public class CandidateService(GatherDbContext db)
             .AsNoTracking()
             .Where(p => p.Kind == "destination" && p.Status == "live")
             .Where(p => region == null || (p.City != null && p.City.Region == region))
-            .Where(p => (p.PriceFrom ?? 0) <= budget)
+            .Where(p => p.PriceFrom.HasValue && p.PriceFrom.Value <= budget)
             .Select(p => new
             {
                 p.Id, p.Name, p.Area, p.Category, p.Description,
                 City = p.City != null ? p.City.Name : "",
-                Price = p.PriceFrom ?? 0,
+                Price = p.PriceFrom!.Value,
                 Tags = p.PlaceTags.Select(t => t.Tag.Name).ToList()
             })
             .ToListAsync(cancellationToken);
 
-        var (date, start) = CommonSlot(group.Facts, group.TripMinutes, (_, _) => true);
+        var (date, start) = CommonSlot(group.Facts, group.TripMinutes, []);
         return rows.Select(p =>
         {
             var facts = new CandidateFacts(p.City, p.Price, date, start, group.TripMinutes,
@@ -283,32 +293,37 @@ public class CandidateService(GatherDbContext db)
     private sealed record OpeningHours(byte Weekday, bool IsClosed, TimeOnly? OpensAt, TimeOnly? ClosesAt);
 
     /// <summary>
-    /// The earliest day in the room's window where every member has a slot (and the place is open),
-    /// starting at the latest common from_hour. A day where the whole visit also fits everyone wins over one
-    /// where it only starts in time. (null, null) when no such day exists; the scorer then fails dates and hours.
+    /// Earliest common start that fits the entire visit and known opening hours.
     /// </summary>
-    private static (DateOnly? Date, TimeOnly? Start) CommonSlot(GroupFacts facts, int minutes, Func<DateOnly, TimeOnly, bool> open)
+    private static (DateOnly? Date, TimeOnly? Start) CommonSlot(GroupFacts facts, int minutes, IReadOnlyList<OpeningHours> hours)
     {
-        if (facts.MemberSlots.Count == 0) return (null, null);
-        (DateOnly, TimeOnly)? fallback = null;
-
-        for (var day = facts.StartDate; day <= facts.EndDate; day = day.AddDays(1))
+        foreach (var window in SharedAvailability.Intersect(facts.MemberSlots))
         {
-            var slots = facts.MemberSlots
-                .Select(member => member.Where(s => s.Date == day).OrderBy(s => s.FromHour).FirstOrDefault())
-                .ToList();
-            if (slots.Any(s => s is null)) continue;
-
-            var startHour = slots.Max(s => s!.FromHour);
-            var endHour = slots.Min(s => s!.ToHour);
-            if (startHour >= 24) continue;
-            var start = new TimeOnly(startHour, 0);
-            if (!open(day, start)) continue;
-
-            if (startHour * 60 + minutes <= endHour * 60) return (day, start);
-            fallback ??= (day, start);
+            if (window.Date < facts.StartDate || window.Date > facts.EndDate) continue;
+            var start = new TimeOnly(window.FromHour, 0);
+            var today = hours.FirstOrDefault(h => h.Weekday == (byte)window.Date.DayOfWeek);
+            if (today?.OpensAt is TimeOnly opens && opens > start) start = opens;
+            if (SharedAvailability.Covers(facts.MemberSlots, window.Date, start, minutes) &&
+                IsOpen(hours, window.Date, start, minutes))
+                return (window.Date, start);
         }
-        return fallback is { } f ? (f.Item1, f.Item2) : (null, null);
+        return (null, null);
+    }
+
+    public async Task<bool> CanLockAsync(int roomId, int? partnerId, int? placeId, int? sessionId,
+        DateOnly date, TimeOnly start, CancellationToken token)
+    {
+        // Recheck the exact saved session, even if another session now scores higher.
+        var set = (await FunnelAsync(roomId, token, sessionId))?.Set;
+        var match = set?.Candidates.FirstOrDefault(c => c.PartnerId == partnerId &&
+            c.PlaceId == placeId && c.SessionId == sessionId);
+        if (set is null || match is null ||
+            !SharedAvailability.Covers(set.Group.Facts.MemberSlots, date, start, match.Facts.DurationMinutes)) return false;
+        if (sessionId.HasValue) return match.Facts.Date == date && match.Facts.Start == start;
+        if (partnerId is null) return true;
+        var hours = await db.PartnerHours.Where(h => h.PartnerId == partnerId)
+            .Select(h => new OpeningHours(h.Weekday, h.IsClosed, h.OpensAt, h.ClosesAt)).ToListAsync(token);
+        return IsOpen(hours, date, start, match.Facts.DurationMinutes);
     }
 
     /// <summary>

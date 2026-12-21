@@ -53,10 +53,8 @@ public static class FairnessCalculator
     private static bool Free(IReadOnlyList<FreeSlot> slots, CandidateFacts option)
     {
         if (option.Date is not DateOnly day) return false;
-        if (slots.Count == 0) return true;
-        if (option.Start is not TimeOnly start) return slots.Any(s => s.Date == day && s.FromHour < s.ToHour);
-        var from = start.Hour * 60 + start.Minute;
-        return slots.Any(s => s.Date == day && from >= s.FromHour * 60 && from + option.DurationMinutes <= s.ToHour * 60);
+        return option.Start is TimeOnly start &&
+            SharedAvailability.Covers([slots], day, start, option.DurationMinutes);
     }
 }
 
