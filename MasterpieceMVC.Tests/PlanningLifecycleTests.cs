@@ -121,6 +121,70 @@ public class PlanningLifecycleTests
         Assert.Equal(3, await s.Db.Recommendations.CountAsync());
     }
 
+    [Fact]
+    public async Task OutsidersAndGuestsCannotGenerateAndEventsKeepTheirOwnFlow()
+    {
+        using var s = new PlanningScenario();
+        var id = s.Room.Id;
+        await s.Db.Rooms.ExecuteUpdateAsync(u => u.SetProperty(r => r.GatherType, "other"));
+        await s.Db.RoomMembers.Where(m => m.UserId == Third).ExecuteUpdateAsync(u => u.SetProperty(m => m.Role, "guest"));
+        Assert.Equal(RoomOutcome.NotFound, (await s.Recommendations.GenerateAsync(id, 99, Generate)).Fail!.Outcome);
+        Assert.Equal(RoomOutcome.NotFound, (await s.Recommendations.GenerateAsync(id, Third, Generate)).Fail!.Outcome);
+        Assert.Equal("event", (await s.Recommendations.GenerateAsync(id, Manager, Generate)).Payload!.State);
+        Assert.Equal(RoomOutcome.Invalid, (await s.Membership.ContinueWithoutPendingAsync(id, Manager, default)).Outcome);
+        Assert.False(await s.Db.Recommendations.AnyAsync());
+    }
+
+    [Fact]
+    public async Task SavedRuleFallbackIsFinalEvenAfterVotingAndCompletion()
+    {
+        using var s = new PlanningScenario(ranker: new FallbackRanker());
+        await s.SubmitAsync(Manager, Member, Third);
+        var id = s.Room.Id;
+        var first = (await s.Recommendations.GenerateAsync(id, Manager, Generate)).Payload!;
+        Assert.All(first.Items, item => Assert.Equal("rules", item.RankedBy));
+        foreach (var stage in new[] { "recs", "vote", "final", "done" })
+        {
+            await s.Db.Rooms.ExecuteUpdateAsync(u => u.SetProperty(r => r.Stage, stage));
+            s.Db.ChangeTracker.Clear();
+            var replay = (await s.Recommendations.GenerateAsync(id, Manager, Generate)).Payload!;
+            Assert.Equal(first.Items.Select(i => i.Id), replay.Items.Select(i => i.Id));
+            Assert.Equal(RoomOutcome.Invalid, (await s.Recommendations.GenerateAsync(id, Manager, new(Regenerate: true))).Fail!.Outcome);
+            Assert.Equal(stage, await s.Db.Rooms.Select(r => r.Stage).SingleAsync());
+        }
+    }
+
+    private sealed class FallbackRanker : IOptionRanker
+    {
+        public async Task<OptionRankingResult> RankAsync(OptionRankingRequest request, CancellationToken cancellationToken = default)
+        {
+            var rules = await new RuleRanker().RankAsync(request, cancellationToken);
+            return rules with { Note = "Simulated fallback" };
+        }
+    }
+
+    [Theory]
+    [InlineData("cancelled", 0)]
+    [InlineData("open", 3)]
+    public async Task UnavailableSavedSessionDoesNotAuthorizeReplacement(string status, short booked)
+    {
+        using var s = new PlanningScenario();
+        await s.SubmitAsync(Manager, Member, Third);
+        int id = s.Room.Id;
+        var saved = (await s.Recommendations.GenerateAsync(id, Manager, Generate)).Payload!;
+        // Model a previously saved activity whose session has since become unavailable.
+        await s.Db.Rooms.ExecuteUpdateAsync(u => u.SetProperty(r => r.GatherType, "activity"));
+        var option = await s.Db.Recommendations.SingleAsync(r => r.Id == saved.Items[0].Id);
+        option.PlaceId = null;
+        option.Session = new ActivitySession { SessionDate = Day, Capacity = 3, SeatsBooked = booked, Status = status };
+        await s.Db.SaveChangesAsync();
+        s.Db.ChangeTracker.Clear();
+        Assert.Equal(RoomOutcome.Invalid, (await s.Recommendations.GenerateAsync(id, Manager, new(Regenerate: true))).Fail!.Outcome);
+        var replay = (await s.Recommendations.GenerateAsync(id, Manager, Generate)).Payload!;
+        Assert.Equal(saved.Items.Select(i => i.Id), replay.Items.Select(i => i.Id));
+        Assert.Equal(option.Session.Id, replay.Items[0].SessionId);
+    }
+
     private sealed class PausedRanker : IOptionRanker
     {
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
