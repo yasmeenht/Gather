@@ -113,7 +113,9 @@ internal sealed class PlanningScenario : IDisposable
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command,
             CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken token = default)
         {
-            command.CommandText = command.CommandText.Replace(" WITH (UPDLOCK, ROWLOCK)", "");
+            command.CommandText = command.CommandText.Replace(" WITH (UPDLOCK, ROWLOCK)", "")
+                .Replace(" WITH (UPDLOCK,HOLDLOCK)", "").Replace(" WITH (HOLDLOCK)", "")
+                .Replace(" WITH (UPDLOCK)", "");
             if (command.CommandText.StartsWith("SELECT TOP (1)"))
                 command.CommandText = command.CommandText.Replace("SELECT TOP (1)", "SELECT").TrimEnd() + " LIMIT 1";
             return ValueTask.FromResult(result);

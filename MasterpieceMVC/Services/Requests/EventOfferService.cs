@@ -29,7 +29,7 @@ public sealed class EventOfferService(GatherDbContext db)
             return RoomResult.Conflict("You already sent this event brief.");
 
         var partners = await db.Partners.Where(PartnerVisibility.IsVisible(PartnerVisibility.AmmanToday()))
-            .Where(row => row.PartnerType == "events").Select(row => new { row.Id, row.OwnerId }).ToListAsync(token);
+            .Where(row => row.PartnerType == "events" && row.AcceptGroups).Select(row => new { row.Id, row.OwnerId }).ToListAsync(token);
         if (partners.Count == 0) return RoomResult.Invalid("No event managers are currently available.");
 
         foreach (var partner in partners)
@@ -57,7 +57,7 @@ public sealed class EventOfferService(GatherDbContext db)
         var request = await LockedRequest(requestId).Include(row => row.Room).Include(row => row.Partner)
             .SingleOrDefaultAsync(row => row.PartnerId == partnerId && row.Partner.OwnerId == userId, token);
         if (request is null) return RoomResult.NotFound;
-        if (request.Partner.Status != "active" || !CanOffer(request))
+        if (!CanOffer(request))
             return RoomResult.Invalid("This brief can no longer receive offers.");
         if (input.Lines.Any(line => line is null || line.Kind is not ("package" or "feature")))
             return RoomResult.Invalid("Choose a package or feature for every line.");
@@ -165,7 +165,7 @@ public sealed class EventOfferService(GatherDbContext db)
             .Include(row => row.Partner).ToListAsync(token);
         var chosen = offers.SingleOrDefault(row => row.Id == requestId);
         if (chosen is null) return RoomResult.NotFound;
-        if (chosen.Intent != "brief" || chosen.Status != "in_progress" || chosen.OfferVersion is null ||
+        if (!CanOffer(chosen) || chosen.OfferDate != room.StartDate || chosen.Status != "in_progress" || chosen.OfferVersion is null ||
             chosen.OfferTotal is null || chosen.OfferDate is null)
             return RoomResult.Invalid("Choose a submitted event offer.");
 
@@ -241,7 +241,9 @@ public sealed class EventOfferService(GatherDbContext db)
         db.PartnerRequests.FromSql($"SELECT * FROM partner_requests WITH (UPDLOCK,HOLDLOCK) WHERE id = {id}");
 
     private static bool CanOffer(PartnerRequest request) => request.Intent == "brief" && request.Status is "new" or "in_progress" &&
-        request.Room.GatherType == "other" && request.Room.GuestCount >= 1 &&
+        request.Partner.Status == "active" && request.Room.GatherType == "other" &&
+        request.GroupSize > 0 && request.Room.GuestCount == request.GroupSize && request.Room.StartDate == request.RequestedDate &&
+        request.Room.StartDate >= PartnerVisibility.AmmanToday() &&
         request.Room.Moderation == "active" && request.Room.Stage is not ("final" or "done");
 
     private static Notification Notice(PartnerRequest request, int sender, int recipient, string kind, string title, int? partnerId = null) =>
