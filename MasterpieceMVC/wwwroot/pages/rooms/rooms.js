@@ -139,7 +139,7 @@
      ${photo(target.ph,{cls:'zoom',w:700,style:'height:200px',inner:`<span class="chip sm ov" style="left:14px;top:14px;background:${target.color};color:#fff">${icon(target.ic)}${target.short}</span><span class="chip sm ov" style="right:14px;top:14px">${room.window.split(',')[0]}</span>`})}
      <div style="padding:20px 22px 22px"><h3 style="font-size:1.7rem"><a class="roomTitleLink" href="${window.GatherRoomActions.destination('room/' + room.id)}">${escapeHtml(room.name)}</a></h3><p class="sm mut mt8">${icon('pin')} ${escapeHtml(room.area)}</p>
       <div class="row sp mt16"><span class="sm b roomStatus">${escapeHtml(value.text)}</span></div>${window.GatherRoomActions.isInvitation(room)?'':prog(percentage(room),'cob mt8')}
-      <div class="row sp mt16 roomFooter">${renderAvatarStack(getRoomMembers(room),'sm')}<a class="btn s ${value.cls==='a'?'y':value.cls==='b'?'':'m'}" href="${window.GatherRoomActions.destination(value.to)}">${escapeHtml(value.cta)}</a></div></div></article>`}).join('')||(rooms.length
+      <div class="row sp mt16 roomFooter">${renderAvatarStack(getRoomMembers(room).filter(member=>member.joined),'sm')}<a class="btn s ${value.cls==='a'?'y':value.cls==='b'?'':'m'}" href="${window.GatherRoomActions.destination(value.to)}">${escapeHtml(value.cta)}</a></div></div></article>`}).join('')||(rooms.length
       ?gatherEmptyState({compact:true,icon:'calendar',tone:'mint',title:'Nothing here right now',text:'No room matches this filter. Try “All”.'})
       :gatherEmptyState({note:'your first plan starts here',title:'No rooms yet',text:'A room is where your group answers a few questions and Gather finds the plan that fits everyone.',action:{label:'Start a Gather →',href:'/pages/create/create.html'}}))}</div>
   </div></div>`; }

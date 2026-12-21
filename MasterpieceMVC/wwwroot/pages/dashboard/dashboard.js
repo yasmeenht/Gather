@@ -77,13 +77,15 @@
         card.style.setProperty('--i', index);
         card.style.setProperty('--hr', `${[-1.2, 1, -.8, 1.2][index % 4]}deg`);
         const hostedByYou = room.members.find(member => member.host)?.id === currentUserId();
+        // Only people who joined count; a pending invitee (often the viewer) is not a member yet.
+        const joinedMembers = room.members.filter(member => member.joined);
         card.innerHTML = `
             <svg aria-hidden="true" class="ic big-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${icons[room.type] || icons.other}</svg>
             <div><span class="chip sm ink dashboardRoomStatus"><span class="dashboardStatusDot"></span>${escapeHTML(status.text)}</span>
             <h3 class="dashboardRoomTitle">${escapeHTML(room.name)}</h3>
-            <p class="dashboardRoomDescription">${escapeHTML(data.types[room.type]?.short || room.type)} · ${escapeHTML(room.area)} · ${room.members.length} members${hostedByYou ? ' · Hosted by you' : ''}</p></div>
+            <p class="dashboardRoomDescription">${escapeHTML(data.types[room.type]?.short || room.type)} · ${escapeHTML(room.area)} · ${joinedMembers.length} ${joinedMembers.length === 1 ? 'member' : 'members'}${hostedByYou ? ' · Hosted by you' : ''}</p></div>
             <div class="dashboardRoomBottom"><div class="dashboardAvatarStack"></div><span class="btn s k dashboardRoomAction">${escapeHTML(status.cta)} →</span></div>`;
-        card.querySelector('.dashboardAvatarStack').append(avatars(room.members));
+        card.querySelector('.dashboardAvatarStack').append(avatars(joinedMembers));
         return card;
     }
     // A new account: one sentence and the way to start, in place of the room cards.
@@ -125,8 +127,9 @@
         text('#upcomingDate', room.date || 'Date to be confirmed');
         text('#upcomingTitle', plan.name || room.destination || room.name);
         text('#upcomingLocation', `${plan.category || room.destinationCategory || data.types[room.type]?.short || room.type} · ${plan.area || room.destinationArea || room.area || room.city}`);
-        text('#upcomingMembersText', `${room.members.length} going · ${room.time || 'Time to be confirmed'}`);
-        document.querySelector('#upcomingAvatars').append(avatars(room.members));
+        const going = room.members.filter(member => member.joined);
+        text('#upcomingMembersText', `${going.length} going · ${room.time || 'Time to be confirmed'}`);
+        document.querySelector('#upcomingAvatars').append(avatars(going));
         document.querySelector('#dashboardOpenPlan').href = roomLink(room);
         const image = document.querySelector('#upcomingPlanImage');
         image.src = plan.image || room.destinationImage || '../../assets/img/sunset.jpg';
