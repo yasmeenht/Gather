@@ -180,6 +180,7 @@
     // under a key with the room id, so a reload before the next step change keeps them.
     const unsentKey = () => 'gather.prefs.unsent.' + currentRoom.id;
     function bufferUnsent() {
+        if (isLocked()) return;
         try {
             if (JSON.stringify(preferencesPayload(false)) === lastSavedDraft) sessionStorage.removeItem(unsentKey());
             else sessionStorage.setItem(unsentKey(), JSON.stringify(getCurrentPreferences()));
@@ -189,6 +190,8 @@
         try { sessionStorage.removeItem(unsentKey()); } catch { /* nothing to clear */ }
     }
     function restoreUnsent() {
+        // Submitted answers are final: never mix in old unsent edits from this tab.
+        if (isLocked()) return clearUnsent();
         let saved = null;
         try { saved = JSON.parse(sessionStorage.getItem(unsentKey())); } catch { saved = null; }
         if (!saved || typeof saved !== 'object') return;
@@ -201,6 +204,7 @@
 
     // Moving between steps saves a draft, only when something changed since the last save.
     async function saveServerDraft() {
+        if (isLocked()) return true;
         const payload = preferencesPayload(false);
         const key = JSON.stringify(payload);
         if (key === lastSavedDraft) { clearUnsent(); return true; }
@@ -211,8 +215,57 @@
             return true;
         } catch (error) {
             showToast(error.message || 'Your draft could not be saved.');
+            if (error.status === 409 || error.status === 400) await reloadSavedAnswers();
             return false;
         }
+    }
+
+    // D9: drafts can change until I submit. After that, or once the room has moved past preferences, answers are read-only.
+    function isLocked() {
+        return Boolean(submitted) || !['setup', 'prefs'].includes(currentRoom.stage);
+    }
+
+    // After a 409 (already submitted, maybe in another tab) or 400 (preferences closed): show what the server really has.
+    async function reloadSavedAnswers() {
+        try {
+            const fresh = (await repository.load()).rooms.find((room) => room.id === currentRoom.id);
+            if (fresh) Object.assign(currentRoom, fresh);
+            serverPreferences = await repository.preferences(currentRoom.id);
+            submitted = Boolean(serverPreferences?.mine?.submitted);
+            applySavedAnswers();
+            lastSavedDraft = serverPreferences?.mine ? JSON.stringify(preferencesPayload(false)) : '';
+            clearUnsent();
+        } catch (error) {
+            console.error(error);
+        }
+        renderPage();
+    }
+
+    // The read-only page: my saved answers, nothing to edit.
+    function lockedView() {
+        const preference = getCurrentPreferences();
+        const roomUrl = '../room/room.html?room=' + encodeURIComponent(currentRoom.id);
+        const days = Object.keys(preference.av || {}).sort()
+            .map((day) => dateLabel(day, 'long') + ' · ' + preference.av[day][0] + ':00–' + preference.av[day][1] + ':00');
+        const choices = (PCFG[currentRoom.type] || PCFG.other).groups
+            .map((group) => [group.t, (preference.sel[group.g] || []).join(', ')])
+            .filter(([, value]) => value);
+        const rows = [
+            ['Days I’m free', days.join('<br>') || '—', true],
+            ['Budget', 'Up to ' + Number(preference.budget) + ' JD per person'],
+            ...choices,
+            ['Area', preference.area || '—'],
+            ['My wish', preference.wish || '—']
+        ];
+        const heading = submitted ? 'Your preferences are locked.' : 'Preferences are closed.';
+        const lead = submitted
+            ? 'You submitted your answers, so they can’t be changed. The group’s top 3 is built from everyone’s submitted answers.'
+            : 'This room has moved past preferences, so answers can no longer be added or changed.';
+        return `<div class="page wrap"><a class="chip" href="${roomUrl}">← ${escapeHtml(currentRoom.name)}</a>
+            <h1 class="mt24" style="font-size:clamp(2.6rem,6vw,5rem)" tabindex="-1">${heading}</h1><p class="mut mt16">${lead}</p>
+            ${submitted ? `<div class="card mt32"><dl class="prefSummary">${rows.map(([label, value, html]) =>
+                `<dt>${escapeHtml(label)}</dt><dd>${html ? value.split('<br>').map(escapeHtml).join('<br>') : escapeHtml(value)}</dd>`).join('')}</dl></div>` : ''}
+            <a class="btn mt32" href="${roomUrl}">Back to room</a></div>`;
     }
 
     // Page-local values are assigned by startup sections in their original order.
@@ -638,7 +691,7 @@
         return `<div class="cap" style="opacity:.7">Step 6 of 6</div><h1 class="pfq">Looks right?</h1><p class="pfsub">One last look before you send it to the room.</p>
    <div class="grid mt32" style="grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:30px;align-items:start"><div class="pcn" style="color:var(--ink)"><span class="stamp" style="position:absolute;right:26px;top:22px;color:var(--cob);font-size:1rem;rotate:6deg">your plan</span><div class="cap mut" style="margin-bottom:6px">Your plan preferences</div>
      ${row('Available', renderAvatar2.join('<br>') || '—', 1)}${row('Budget', 'Up to ' + preference.budget + ' JD', 2)}${row('Interests', mine.join(' · ') || '—', 3)}${row('Area', escapeHtml(preference.area) + ' · within ' + preference.radius + (room2.type === 'tourism' ? ' min' : ' km'), 4)}${row('Priority', escapeHtml(preference.wish?.trim() || 'No priority added'), 5)}</div>
-    <div class="col" style="gap:16px"><div class="card ink" style="rotate:-2deg"><span class="cap" style="opacity:.7">What happens next</span><ol class="rail mt16" style="padding:0">${['Your answers join the room', 'Gather combines the group', 'Top 3 places appear', 'Everyone votes'].map((target, index) => `<li class="${index === 0 ? 'now' : ''}"><span class="mk">${index + 1}</span><b style="color:#fff;font-size:14px">${target}</b></li>`).join('')}</ol></div><div class="row g8 sm b" style="color:var(--ink)">${icon('lock')}You can edit until everyone has submitted.</div></div></div>`;
+    <div class="col" style="gap:16px"><div class="card ink" style="rotate:-2deg"><span class="cap" style="opacity:.7">What happens next</span><ol class="rail mt16" style="padding:0">${['Your answers join the room', 'Gather combines the group', 'Top 3 places appear', 'Everyone votes'].map((target, index) => `<li class="${index === 0 ? 'now' : ''}"><span class="mk">${index + 1}</span><b style="color:#fff;font-size:14px">${target}</b></li>`).join('')}</ol></div><div class="row g8 sm b" style="color:var(--ink)">${icon('lock')}You can edit until you submit. Then your answers are locked.</div></div></div>`;
     }
 
     function initializePreferenceControls2(id, step) {
@@ -677,7 +730,14 @@
     }
 
     async function submitMemberPreferences2(button) {
-        if (!valid()) return;
+        if (!valid() || isLocked()) return;
+        const sure = await window.gatherConfirm({
+            title: 'Submit your preferences?',
+            text: 'After you submit, your answers are locked and can’t be changed. The group’s top 3 is built from them.',
+            confirm: 'Submit preferences',
+            keep: 'Keep editing'
+        });
+        if (!sure) return;
         button.disabled = true;
         try {
             // Only my own answers go to the server; it saves them for the signed-in member.
@@ -685,11 +745,15 @@
             lastSavedDraft = JSON.stringify(preferencesPayload(false));
             clearUnsent();
             me.prefs = true;
+            submitted = true;
+            renderPage();
             const progress = (await repository.preferences(currentRoom.id).catch(() => null))?.progress;
             confetti(90);
             const all = Boolean(progress) && progress.pendingInvites === 0 && progress.submitted >= progress.joined;
+            // Only the manager starts matching (D9).
+            const manager = Boolean(me.host);
             const dialog = openModal(
-                `<div class="center"><div style="font-size:64px">✦</div><h2 style="font-size:2.8rem;margin:10px 0">You’re in.</h2><p class="mut">${all ? 'Everyone has submitted. Time to find your top 3.' : 'Your preferences are with the group. We’ll let you know when everyone’s done.'}</p><div class="row g16 mt24" style="justify-content:center"><a class="btn w" href="../room/room.html?room=${encodeURIComponent(currentRoom.id)}">Back to room</a>${all ? `<a class="btn" href="../combine/combine.html?room=${encodeURIComponent(currentRoom.id)}">Find the top 3 ${icon('arrow')}</a>` : ''}</div></div>`
+                `<div class="center"><div style="font-size:64px">✦</div><h2 style="font-size:2.8rem;margin:10px 0">You’re in.</h2><p class="mut">${all ? (manager ? 'Everyone has submitted. Time to find your top 3.' : 'Everyone has submitted. The room manager will find the top 3.') : 'Your preferences are locked in. We’ll let you know when everyone’s done.'}</p><div class="row g16 mt24" style="justify-content:center"><a class="btn w" href="../room/room.html?room=${encodeURIComponent(currentRoom.id)}">Back to room</a>${all && manager ? `<a class="btn" href="../combine/combine.html?room=${encodeURIComponent(currentRoom.id)}">Find the top 3 ${icon('arrow')}</a>` : ''}</div></div>`
             );
             dialog
                 .querySelector('.modal')
@@ -697,9 +761,10 @@
             showToast('Preferences submitted — nice one');
         } catch (error) {
             console.error(error);
-            // A 400 carries the server's reason (for example "Preferences are closed for this room.").
+            // 409: already submitted (another tab). 400: preferences are closed. Either way, show what the server has.
             showToast(error.message || 'Preferences could not be saved. Please try again.');
-            button.disabled = false;
+            if (error.status === 409 || error.status === 400) await reloadSavedAnswers();
+            else button.disabled = false;
         }
     }
 
@@ -1183,6 +1248,10 @@
             }
             cleanupCallbacks.forEach((clean) => clean());
             cleanupCallbacks = [];
+            if (isLocked()) {
+                content.innerHTML = lockedView();
+                return;
+            }
             window.GatherPlanContext.set(currentRoom);
             currentRoute.args = [currentRoom.id, String(step)];
             content.innerHTML = pageViews.prefs(currentRoom.id, String(step));

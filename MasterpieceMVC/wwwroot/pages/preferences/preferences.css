@@ -2164,3 +2164,26 @@ input.sw:checked::after { left: 25px; }
         white-space: normal;
     }
 }
+
+/* D9: the read-only summary after submitting. */
+.prefSummary {
+    display: grid;
+    grid-template-columns: minmax(120px, max-content) 1fr;
+    gap: 12px 24px;
+    margin: 0;
+}
+.prefSummary dt {
+    font-weight: 700;
+}
+.prefSummary dd {
+    margin: 0;
+}
+@media (max-width: 560px) {
+    .prefSummary {
+        grid-template-columns: 1fr;
+        gap: 4px;
+    }
+    .prefSummary dd {
+        margin-bottom: 12px;
+    }
+}
