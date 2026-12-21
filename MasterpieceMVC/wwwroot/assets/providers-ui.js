@@ -423,7 +423,7 @@
                 <div class="provider-gallery mt16">${offer.photos.map(photo => eventOfferPhoto(photo, offer.partnerName)).join('')}</div>
                 <ul class="mt16">${offer.lines.map(line => `<li>${escape(line.label)} × ${line.quantity} · ${line.lineTotal} JD${line.note ? ' · ' + escape(line.note) : ''}
                     ${offer.canRequestChanges && line.kind === 'feature' ? `<button class="provider-open" type="button" data-offer-action="remove" data-request="${offer.requestId}" data-item="${line.id}">Ask to remove</button>` : ''}</li>`).join('')}</ul>
-                ${offer.canAccept ? `<button class="btn s mt16" type="button" data-offer-action="accept" data-request="${offer.requestId}">Accept offer →</button>` : ''}
+                ${offer.canAccept ? `<button class="btn s mt16" type="button" data-offer-action="accept" data-request="${offer.requestId}" data-version="${offer.version}">Accept version ${offer.version} · ${offer.total} JD →</button>` : ''}
                 ${offer.canRequestChanges && offer.features.length ? `<label class="field mt16"><span>Optional extra</span>
                     <select class="in" data-offer-feature>${offer.features.map(feature => `<option value="${feature.id}">${escape(feature.name)} · ${feature.price} JD</option>`).join('')}</select></label>
                     <button class="btn s mt16" type="button" data-offer-action="add" data-request="${offer.requestId}">Ask to add</button>` : ''}
@@ -439,6 +439,17 @@
             if (!response.ok) throw new Error('Could not load event offers. Please try again.');
             content.innerHTML = eventOffersView(room, await response.json(), open);
         }
+        // The offer changed since the manager read it (HTTP 409): show the latest version, open, and ask for a new review.
+        async function reviewAgain(requestId, message) {
+            await render(requestId);
+            const section = document.getElementById('offer-' + requestId);
+            const feedback = section?.querySelector('[data-offer-feedback]') || content.querySelector('[data-offer-error]');
+            if (feedback) {
+                feedback.setAttribute('role', 'alert');
+                feedback.textContent = (message || 'The offer changed.') + ' This is the latest version. Check it before accepting.';
+            }
+            section?.scrollIntoView({ block: 'start' });
+        }
 
         await render();
         content.addEventListener('click', async event => {
@@ -453,7 +464,13 @@
             feedback.textContent = '';
             try {
                 if (action === 'accept') {
-                    await gatherPost(url + '/offers/' + button.dataset.request + '/accept');
+                    // Send the version the manager reviewed; the server refuses (409) if a newer one exists.
+                    try {
+                        await gatherPost(url + '/offers/' + button.dataset.request + '/accept?version=' + encodeURIComponent(button.dataset.version));
+                    } catch (error) {
+                        if (error.status === 409) { await reviewAgain(Number(button.dataset.request), error.message); return; }
+                        throw error;
+                    }
                     location.assign('/pages/final/final.html?room=' + encodeURIComponent(room.id));
                     return;
                 }
