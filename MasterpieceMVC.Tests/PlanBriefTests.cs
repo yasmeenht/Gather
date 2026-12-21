@@ -39,32 +39,30 @@ public class PlanBriefTests
     }
 
     [Fact]
-    public void AiReplyIsFilledWithOurFacts()
+    public void AiShareIsFilledWithOurFacts_LinesAreTheTemplate()
     {
-        var brief = PlanBriefService.Accept("""
-            {"lines":["Dinner at {place}","{date} at {time}","About {price} each"],
-             "share":"We're going to {place} on {date}! Map: {map}"}
-            """, Facts)!;
+        var brief = PlanBriefService.Accept("""{"share":"Our plan is set! See you at {place} on {date}. Map: {map}"}""", Facts)!;
         Assert.Equal("ai", brief.Source);
-        Assert.Equal(["Dinner at Sufra", "Friday, May 10 at 7:30 PM", "About 12.5 JD each"], brief.Lines);
-        Assert.StartsWith("We're going to Sufra on Friday, May 10! Map: https://maps.example.test/?q=Sufra", brief.Share);
+        Assert.Equal(PlanBriefService.Template(Facts).Lines, brief.Lines);
+        Assert.StartsWith("Our plan is set! See you at Sufra on Friday, May 10. Map: https://maps.example.test/?q=Sufra", brief.Share);
         Assert.EndsWith("Details: " + Facts.PlanLink, brief.Share);
     }
 
     [Theory]
-    [InlineData("""{"lines":["At {place}","On {date}","Only 5 JD each"],"share":"{place} on {date}"}""")]     // invented number
-    [InlineData("""{"lines":["At {place}","On {date}","Bring {cash}"],"share":"{place} on {date}"}""")]       // unknown placeholder
-    [InlineData("""{"lines":["At {place}","On {date}"],"share":"{place} on {date}"}""")]                      // too few lines
-    [InlineData("""{"lines":["At {place}","On {date}","See you"],"share":"See you there"}""")]                // share without facts
-    [InlineData("""{"lines":["At {place}","On {date}","Email lina@example.test"],"share":"{place} on {date}"}""")]
-    [InlineData("""{"lines":["At {place}","On {date}","Book: https://x.test"],"share":"{place} on {date}"}""")]
+    [InlineData("""{"share":"{place} on {date}, only 5 JD each"}""")]                    // invented number
+    [InlineData("""{"share":"{place} on {date}, bring {cash}"}""")]                      // unknown placeholder
+    [InlineData("""{"share":"{place} on {date}, about {price} each"}""")]                // price stays in the lines
+    [InlineData("""{"share":"See you there"}""")]                                         // share without facts
+    [InlineData("""{"share":"{place} on {date}. Email lina@example.test"}""")]
+    [InlineData("""{"share":"{place} on {date}. Book: https://x.test"}""")]
+    [InlineData("""{"lines":["{place}","{date}","x"]}""")]                               // no share
     public void BadRepliesAreRejected(string reply) => Assert.Null(PlanBriefService.Accept(reply, Facts));
 
     [Fact]
     public void PriceIsNotAvailableWhenThePlaceHasNone()
     {
         var free = Facts with { PricePerPerson = null };
-        Assert.Null(PlanBriefService.Accept("""{"lines":["{place}","{date}","{price}"],"share":"{place} {date}"}""", free));
+        Assert.Null(PlanBriefService.Accept("""{"share":"{place} {date} {price}"}""", free));
         var template = PlanBriefService.Template(free);
         Assert.DoesNotContain(template.Lines, line => line.Contains("JD"));
         Assert.Equal("template", template.Source);

@@ -44,8 +44,7 @@ public class FairnessTests
         await s.SubmitAsync(Manager, Member);
         await s.As(Manager).ContinueWithoutPending(s.Room.Id, default);
         await s.Recommendations.GenerateAsync(s.Room.Id, Manager, new GenerateRecommendationsRequest(Generate: true));
-        var service = new FairnessService(s.Db, s.Rooms, new CandidateService(s.Db),
-            new AiTextClient(new AiChatClient(new HttpClient()), Options.Create(new AiOptions())));
+        var service = new FairnessService(s.Db, s.Rooms, new CandidateService(s.Db));
 
         Assert.Equal(CompromiseService.Access.Forbidden, (await service.ForManagerAsync(s.Room.Id, Member)).Access);
         Assert.Equal(CompromiseService.Access.NotFound, (await service.ForManagerAsync(s.Room.Id, 999)).Access);
@@ -54,9 +53,4 @@ public class FairnessTests
         Assert.Equal("template", result.Source);
         Assert.DoesNotContain("Member", result.Sentence);
     }
-
-    [Theory]
-    [InlineData("""{"sentence":"2 of you lose out."}""")]
-    [InlineData("""{"sentence":"Ask lina@example.test"}""")]
-    public void BadSentencesAreRejected(string reply) => Assert.Null(FairnessService.Accept(reply));
 }

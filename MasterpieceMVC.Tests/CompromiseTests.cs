@@ -93,10 +93,11 @@ public class CompromiseTests
     private static readonly ConflictFact Time = new("time", "noSharedTime", "No day works", "2 of 3 are free on Friday.", [2, 3], 4);
 
     [Fact]
-    public void AiWordingIsKeptWhenItUsesOnlyRealFactsAndNumbers()
+    public void AiChoosesTheOrderButTheWordsAreOurs()
     {
         var options = CompromiseWriter.Accept("""{"options":[{"factId":"time","title":"Pick Friday","text":"Friday suits 2 of 3 and adds 4 places."}]}""", [Time])!;
-        Assert.Equal("Pick Friday", Assert.Single(options).Title);
+        Assert.Equal("No day works", Assert.Single(options).Title);
+        Assert.Equal(Time.Text, options[0].Text);
         Assert.Equal(4, options[0].Adds);
     }
 

@@ -26,6 +26,7 @@ public class AiApiController(PlanBriefService briefs, CompromiseService compromi
     [HttpGet("rooms/{id:int}/compromise")]
     public async Task<ActionResult<CompromiseDto>> Compromise(int id, CancellationToken token)
     {
+        if (!quota.TryTake(User.UserId(), "compromise", AiQuota.CompromisePerHour)) return TooMany();
         var (access, result) = await compromise.ForManagerAsync(id, User.UserId(), token);
         return access switch
         {
@@ -59,6 +60,7 @@ public class AiApiController(PlanBriefService briefs, CompromiseService compromi
     [HttpGet("rooms/{id:int}/fairness")]
     public async Task<ActionResult<FairnessDto>> Fairness(int id, [FromServices] FairnessService fairness, CancellationToken token)
     {
+        if (!quota.TryTake(User.UserId(), "fairness", AiQuota.FairnessPerHour)) return TooMany();
         var (access, result) = await fairness.ForManagerAsync(id, User.UserId(), token);
         return access switch
         {
@@ -67,6 +69,11 @@ public class AiApiController(PlanBriefService briefs, CompromiseService compromi
             _ => result!
         };
     }
+
+    /// <summary>Over the hourly limit: 429 with a message the panels can show. The pages hide the panel.</summary>
+    private ObjectResult TooMany() =>
+        Problem(statusCode: StatusCodes.Status429TooManyRequests, title: "Too many requests",
+            detail: "This panel was opened many times in the last hour. Try again later.");
 
     /// <summary>Q10 describe-it search is deferred from release (product decision, checkpoint 8): the endpoint answers 404.
     /// The service and its tests are kept; set this to true to bring it back together with the Town box.</summary>

@@ -9,7 +9,7 @@ namespace MasterpieceMVC.Services.Matching;
 /// <summary>One option's fairness: the average and the lowest member fit, in % of four checks.</summary>
 public sealed record FairnessOptionDto(int Rank, string Title, int Average, int Lowest);
 
-/// <summary>GET /api/ai/rooms/{id}/fairness (manager only). Never names anyone. Source "ai" or "template" for the sentence.</summary>
+/// <summary>GET /api/ai/rooms/{id}/fairness (manager only). Never names anyone. The sentence is a template ("template").</summary>
 public sealed record FairnessDto(IReadOnlyList<FairnessOptionDto> Options, bool SomeoneAlwaysCompromises, string Sentence, string Source);
 
 /// <summary>
@@ -61,14 +61,10 @@ public static class FairnessCalculator
 }
 
 /// <summary>Q4 service: the saved top options matched to today's candidates, measured, worded neutrally.</summary>
-public sealed class FairnessService(GatherDbContext db, RoomQueryService rooms, CandidateService candidates, AiTextClient ai)
+/// <remarks>Batch 10: the sentence is always the template chosen from the numbers. The model only knew how many
+/// options there were and one flag, so its sentence could contradict the table (for example "suits everyone").</remarks>
+public sealed class FairnessService(GatherDbContext db, RoomQueryService rooms, CandidateService candidates)
 {
-    private const string Instructions = """
-        Write one short, neutral sentence for a group's organiser about how fairly some options suit the group.
-        Return only a JSON object: {"sentence":"..."}. No digits, no names, no blame, at most 140 characters.
-        If "someoneAlwaysCompromises" is true, gently suggest checking in with the group, without saying who.
-        """;
-
     public async Task<(CompromiseService.Access Access, FairnessDto? Result)> ForManagerAsync(int roomId, int userId, CancellationToken token = default)
     {
         var room = await rooms.FindForMemberAsync(roomId, userId);
@@ -92,17 +88,6 @@ public sealed class FairnessService(GatherDbContext db, RoomQueryService rooms, 
             : options.All(o => o.Lowest >= FairnessCalculator.CompromiseLine)
                 ? "Every option suits each person on at least half of their wishes."
                 : "Some options suit a few people less, but no one is left out every time.";
-        var prompt = JsonSerializer.Serialize(new { options = options.Count, someoneAlwaysCompromises = always });
-        var sentence = await ai.AskAsync(Instructions, prompt, reply => Accept(reply), token);
-        return (CompromiseService.Access.Ok, new FairnessDto(options, always, sentence ?? template, sentence is null ? "template" : "ai"));
-    }
-
-    public static string? Accept(string reply)
-    {
-        using var document = JsonDocument.Parse(reply);
-        if (document.RootElement.ValueKind != JsonValueKind.Object || !document.RootElement.TryGetProperty("sentence", out var s) ||
-            s.ValueKind != JsonValueKind.String) return null;
-        var text = s.GetString()!.Trim();
-        return AiResponseValidator.IsSafeText(text) && !text.Any(char.IsDigit) ? text : null;
+        return (CompromiseService.Access.Ok, new FairnessDto(options, always, template, "template"));
     }
 }

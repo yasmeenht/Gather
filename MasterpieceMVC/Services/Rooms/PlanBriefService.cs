@@ -22,15 +22,18 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
 {
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-US");
     private const int ShareLimit = 600;
-    private static readonly string[] Placeholders = ["{place}", "{area}", "{date}", "{time}", "{price}", "{map}"];
+    // Batch 10: the brief lines are pure facts, so they always come from the template. The AI only words the
+    // group-chat message, with placeholders for every fact and only PlainWording's words around them (a live test
+    // showed it inventing "activities all day" and "we'll cover the cost"). The price stays in the lines only.
+    private static readonly string[] SharePlaceholders = ["{place}", "{area}", "{date}", "{time}", "{map}"];
 
-    private const string Instructions = """
-        Write a short, friendly plan brief for a group outing. Return only a JSON object:
-        {"lines":["..."],"share":"..."}
-        lines: three to five short lines (at most 140 characters each). share: one message for a group chat
-        (at most 500 characters). Use these placeholders instead of facts: {place}, {area}, {date}, {time},
-        {price}, {map}. Never write digits, prices, dates, times, links or names yourself. Use only the
-        placeholders listed in "available". The share message must contain {place} and {date}.
+    private static readonly string Instructions = $$"""
+        Write one short, friendly message for a group chat announcing a plan. Return only a JSON object:
+        {"share":"..."}
+        At most 300 characters. Use these placeholders instead of facts: {place}, {area}, {date}, {time}, {map}.
+        Use only the placeholders listed in "available". It must contain {place} and {date}.
+        Never write digits, prices, links, names, food, activities, weather or times of day yourself.
+        Apart from the placeholders, use only these words: {{PlainWording.ForPrompt}}.
         """;
 
     /// <summary>The locked plan facts, or null when I'm not a joined member or nothing is locked.</summary>
@@ -101,39 +104,34 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
     private async Task<PlanBriefDto?> AiBriefAsync(PlanFacts facts, CancellationToken token)
     {
         var values = Values(facts);
-        var available = Placeholders.Where(values.ContainsKey).ToArray();
+        var available = SharePlaceholders.Where(values.ContainsKey).ToArray();
         // Only which facts exist leaves the server, never the facts or any name.
         var prompt = JsonSerializer.Serialize(new { available, dietNotes = facts.Diets.Count > 0 });
         return await ai.AskAsync(Instructions, prompt, reply => Accept(reply, facts), token);
     }
 
-    /// <summary>Checks an AI reply and fills in the C# facts. Null when any rule is broken.</summary>
+    /// <summary>
+    /// Checks an AI share message and fills in the C# facts. Null when any rule is broken. The lines are always
+    /// the template's; "ai" means only the share message was worded by the model.
+    /// </summary>
     public static PlanBriefDto? Accept(string reply, PlanFacts facts)
     {
         var values = Values(facts);
         using var document = JsonDocument.Parse(reply);
         var root = document.RootElement;
         if (root.ValueKind != JsonValueKind.Object ||
-            !root.TryGetProperty("lines", out var linesJson) || linesJson.ValueKind != JsonValueKind.Array ||
             !root.TryGetProperty("share", out var shareJson) || shareJson.ValueKind != JsonValueKind.String)
             return null;
-        var lines = linesJson.EnumerateArray().Select(l => l.ValueKind == JsonValueKind.String ? l.GetString()!.Trim() : "").ToList();
         var share = shareJson.GetString()!.Trim();
-        if (lines.Count is < 3 or > 5 || share.Length is 0 or > 500 || !share.Contains("{place}") || !share.Contains("{date}"))
-            return null;
-        foreach (var text in lines.Append(share))
-        {
-            if (text.Length == 0 || Digit().IsMatch(text)) return null;           // numbers only come from C#
-            var withoutPlaceholders = Placeholder().Replace(text, "");
-            if (withoutPlaceholders.Contains('{') || withoutPlaceholders.Contains('}')) return null;
-            if (Placeholder().Matches(text).Any(m => !values.ContainsKey(m.Value))) return null;
-            if (AiResponseValidator.HasPrivateDetails(withoutPlaceholders))
-                return null;
-        }
-        string Fill(string text) => Placeholder().Replace(text, m => values[m.Value]);
-        var filled = lines.Select(Fill).ToList();
-        if (filled.Any(l => l.Length > 400)) return null;
-        return new PlanBriefDto(filled, Cut(Fill(share) + " · Details: " + facts.PlanLink, ShareLimit), "ai");
+        if (share.Length is 0 or > 300 || !share.Contains("{place}") || !share.Contains("{date}")) return null;
+        if (Digit().IsMatch(share)) return null;                                     // numbers only come from C#
+        var withoutPlaceholders = Placeholder().Replace(share, "");
+        if (withoutPlaceholders.Contains('{') || withoutPlaceholders.Contains('}')) return null;
+        if (Placeholder().Matches(share).Any(m => !values.ContainsKey(m.Value) || !SharePlaceholders.Contains(m.Value))) return null;
+        if (AiResponseValidator.HasPrivateDetails(withoutPlaceholders) || !PlainWording.UsesOnlyPlainWords(share)) return null;
+        var filled = Placeholder().Replace(share, m => values[m.Value]);
+        filled = char.ToUpperInvariant(filled[0]) + filled[1..];      // "hey friends!" → "Hey friends!"
+        return new PlanBriefDto(Template(facts).Lines, Cut(filled + " · Details: " + facts.PlanLink, ShareLimit), "ai");
     }
 
     /// <summary>An iCalendar file for the locked plan, in Amman local time.</summary>

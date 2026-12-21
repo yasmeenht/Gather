@@ -1,6 +1,8 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using MasterpieceMVC.Services.Matching;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace MasterpieceMVC.Services.Ai;
 
@@ -10,8 +12,12 @@ public sealed record CompromiseOption(string FactId, string Title, string Text, 
 /// <summary>GET /api/ai/rooms/{id}/compromise. Source is "ai", "template" or "none" (the group is not stuck).</summary>
 public sealed record CompromiseDto(IReadOnlyList<CompromiseOption> Options, string Source);
 
-/// <summary>C09: the AI only words and orders the facts ConflictFinder found. Numbers must match C# values.</summary>
-public sealed partial class CompromiseWriter(AiTextClient ai)
+/// <summary>
+/// C09: the AI only orders the facts ConflictFinder found, most helpful first. Titles and texts are always C#'s
+/// own (Batch 10: free AI wording could suggest places, prices or changes no fact supports). The same facts are
+/// answered from a 30-minute cache, so reopening the panel does not call the model again.
+/// </summary>
+public sealed class CompromiseWriter(AiTextClient ai, IMemoryCache? cache = null)
 {
     public const int MaxOptions = 3, TitleLimit = 60, TextLimit = 200;
 
@@ -27,15 +33,21 @@ public sealed partial class CompromiseWriter(AiTextClient ai)
     {
         if (facts.Count == 0) return new CompromiseDto([], "none");
         var prompt = JsonSerializer.Serialize(facts.Select(f => new { factId = f.Id, type = f.Type, numbers = f.Numbers, adds = f.Adds, summary = f.Text }));
-        if (await ai.AskAsync(Instructions, prompt, reply => Accept(reply, facts), token) is { } options)
-            return new CompromiseDto(options, "ai");
-        return new CompromiseDto(Template(facts), "template");
+        var key = "Gather.Compromise." + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(prompt)));
+        if (cache is not null && cache.TryGetValue<CompromiseDto>(key, out var cached) && cached is not null) return cached;
+        var result = await ai.AskAsync(Instructions, prompt, reply => Accept(reply, facts), token) is { } options
+            ? new CompromiseDto(options, "ai")
+            : new CompromiseDto(Template(facts), "template");
+        return cache is null ? result : cache.Set(key, result, TimeSpan.FromMinutes(30));
     }
 
     public static IReadOnlyList<CompromiseOption> Template(IReadOnlyList<ConflictFact> facts) =>
         facts.Take(MaxOptions).Select(f => new CompromiseOption(f.Id, f.Title, f.Text, f.Adds)).ToList();
 
-    /// <summary>Null unless every option names a real fact, once, with safe text and only that fact's numbers.</summary>
+    /// <summary>
+    /// Null unless every option names a real fact, once, with safe text and only that fact's numbers.
+    /// The reply decides the order only; each option shows the fact's own title and text.
+    /// </summary>
     public static IReadOnlyList<CompromiseOption>? Accept(string reply, IReadOnlyList<ConflictFact> facts)
     {
         using var document = JsonDocument.Parse(reply);
@@ -56,11 +68,8 @@ public sealed partial class CompromiseWriter(AiTextClient ai)
             if (!AiResponseValidator.IsSafeText(title) || AiResponseValidator.HasPrivateDetails(text))
                 return null;
             var allowed = fact.Numbers.Append(fact.Adds ?? -1).Select(n => n.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToHashSet();
-            if (Number().Matches(title + " " + text).Any(m => !allowed.Contains(m.Value))) return null;
-            // The model may prioritize a diet fact, but must never recommend ignoring a restriction.
-            options.Add(fact.Type == "diet"
-                ? new CompromiseOption(id, fact.Title, fact.Text, fact.Adds)
-                : new CompromiseOption(id, title, text, fact.Adds));
+            if (System.Text.RegularExpressions.Regex.Matches(title + " " + text, @"\d+").Any(m => !allowed.Contains(m.Value))) return null;
+            options.Add(new CompromiseOption(id, fact.Title, fact.Text, fact.Adds));
         }
         return options.Count is >= 1 and <= MaxOptions ? options : null;
     }
@@ -69,5 +78,4 @@ public sealed partial class CompromiseWriter(AiTextClient ai)
         item.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String && value.GetString()!.Trim() is { Length: > 0 } text
             ? text : null;
 
-    [GeneratedRegex(@"\d+")] private static partial Regex Number();
 }

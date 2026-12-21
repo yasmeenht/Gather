@@ -23,11 +23,14 @@ public sealed partial class MemoryRecapWriter(GatherDbContext db, AiTextClient a
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-US");
     public const int StoryLimit = 400, MaxCaptions = 3;
 
-    private const string Instructions = """
-        Write a warm two or three sentence memory of a group outing. Return only a JSON object: {"story":"..."}
+    // Batch 10: around the placeholders the story may use only PlainWording's words, so it cannot invent
+    // weather, food, activities or feelings the album does not show.
+    private static readonly string Instructions = $$"""
+        Write a friendly two or three sentence memory of a group outing. Return only a JSON object: {"story":"..."}
         Use these placeholders instead of facts: {place}, {date}, {names}, {photos}, {captions}. Never write
         names, digits, dates, places or links yourself. The story must contain {place} and {names}. Use
         {captions} only when "hasCaptions" is true. At most 300 characters before the placeholders are filled.
+        Apart from the placeholders, use only these words: {{PlainWording.ForPrompt}}.
         """;
 
     /// <summary>Null unless the user is a joined member of the album's completed room.</summary>
@@ -88,6 +91,7 @@ public sealed partial class MemoryRecapWriter(GatherDbContext db, AiTextClient a
         var bare = Placeholder().Replace(story, "");
         if (story.Length is 0 or > 300 || !story.Contains("{place}") || !story.Contains("{names}") ||
             Digit().IsMatch(bare) || bare.Contains('{') || bare.Contains('}') || AiResponseValidator.HasPrivateDetails(bare) ||
+            !PlainWording.UsesOnlyPlainWords(story) ||
             Placeholder().Matches(story).Any(m => !values.ContainsKey(m.Value)))
             return null;
         return new MemoryRecapDto(Cut(Placeholder().Replace(story, m => values[m.Value])), "ai");
