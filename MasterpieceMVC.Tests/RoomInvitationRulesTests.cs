@@ -9,6 +9,44 @@ namespace MasterpieceMVC.Tests;
 public class RoomInvitationRulesTests
 {
     [Fact]
+    public async Task DateEditsPreserveSubmittedSlotsAndTheLockedPlan()
+    {
+        using var s = new PlanningScenario();
+        int id = s.Room.Id;
+        await s.SubmitAsync(Member);
+        Task<RoomResult> Edit(DateOnly start, DateOnly end) =>
+            s.Membership.EditAsync(id, Manager, new("Updated", null, start, end));
+        Assert.Equal(RoomOutcome.Conflict, (await Edit(Day.AddDays(1), Day.AddDays(2))).Outcome);
+        Assert.Equal(RoomResult.Ok, await Edit(Day, Day.AddDays(2)));
+        s.Db.Recommendations.Add(new Recommendation
+        {
+            RoomId = id, PlaceId = 1, Rank = 1, IsFinal = true, PlannedDate = Day.AddDays(2),
+            PlannedTime = new TimeOnly(12, 0), LockedAt = DateTime.UtcNow, LockedBy = Manager
+        });
+        await s.Db.SaveChangesAsync();
+        s.Db.ChangeTracker.Clear();
+        Assert.Equal(RoomOutcome.Conflict, (await Edit(Day, Day)).Outcome);
+        Assert.Equal(Day.AddDays(2), (await s.Db.Rooms.AsNoTracking().SingleAsync()).EndDate);
+    }
+
+    [Fact]
+    public async Task ASubmittedEventBriefKeepsItsDateButAllowsRenaming()
+    {
+        using var s = new PlanningScenario();
+        int id = s.Room.Id;
+        await s.Db.Rooms.ExecuteUpdateAsync(u => u.SetProperty(r => r.GatherType, "other"));
+        s.Db.PartnerRequests.Add(new PartnerRequest
+        {
+            RoomId = id, Intent = "brief", RequestedDate = Day, RequestedBy = Manager,
+            PartnerId = 1, GroupSize = 10, TotalBudget = 100
+        });
+        await s.Db.SaveChangesAsync();
+        var tomorrow = Day.AddDays(1);
+        Assert.Equal(RoomOutcome.Conflict, (await s.Membership.EditAsync(id, Manager, new("Trip", null, tomorrow, tomorrow))).Outcome);
+        Assert.Equal(RoomResult.Ok, await s.Membership.EditAsync(id, Manager, new("Trip", null, Day, Day)));
+    }
+
+    [Fact]
     public async Task PendingInvitationBlocksBothRankingAndOpeningAnExistingLegacyShortlist()
     {
         using var s = new PlanningScenario(pending: true);
