@@ -99,7 +99,11 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
         if (ModelState.IsValid)
         {
             var result = await accounts.RegisterAsync(model);
-            if (result.Succeeded) return Redirect(VerifyUrl(model.Email.Trim(), returnUrl));
+            if (result.Succeeded)
+            {
+                if (result.Notice != null) TempData[NoticeKey] = result.Notice;
+                return Redirect(VerifyUrl(model.Email.Trim(), returnUrl));
+            }
             AddErrors(result);
         }
 
@@ -149,26 +153,29 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
     {
         if (!ModelState.IsValid) return View(model);
 
-        await accounts.SendPasswordResetAsync(model.Email, (email, token) =>
-            Url.Action(nameof(Reset), "Account", new { email, token }, Request.Scheme)!);
+        await accounts.SendPasswordResetAsync(model.Email);
 
         // The same answer whether or not the email has an account.
         TempData[NoticeKey] = "If an account uses that email, a reset link is on its way.";
         return RedirectToAction(nameof(Forgot));
     }
 
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [HttpGet("/pages/reset/reset.html")]
     public IActionResult Reset(string? email, string? token)
     {
+        Response.Headers["Referrer-Policy"] = "no-referrer";
         var model = new ResetViewModel { Email = email?.Trim() ?? "", Token = token ?? "" };
         if (string.IsNullOrEmpty(model.Email) || string.IsNullOrEmpty(model.Token))
             ModelState.AddModelError("", "This reset link is incomplete. Request a new one from Forgot password.");
         return View(model);
     }
 
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [HttpPost("/pages/reset/reset.html")]
     public async Task<IActionResult> Reset(ResetViewModel model)
     {
+        Response.Headers["Referrer-Policy"] = "no-referrer";
         if (ModelState.IsValid)
         {
             var result = await accounts.ResetPasswordAsync(model);

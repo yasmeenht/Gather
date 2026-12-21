@@ -15,6 +15,7 @@ namespace MasterpieceMVC.Services.Accounts;
 /// <summary>The outcome of an account action: either success or messages for the form's error element.</summary>
 public sealed record AccountResult(bool Succeeded, IReadOnlyList<string> Errors)
 {
+    public string? Notice { get; init; }
     public static AccountResult Success { get; } = new(true, []);
     public static AccountResult Fail(params string[] errors) => new(false, errors);
 }
@@ -26,8 +27,11 @@ public sealed class AccountService(
     GatherDbContext db,
     IEmailSender email,
     IMemoryCache cache,
-    ILogger<AccountService> logger)
+    ILogger<AccountService> logger,
+    IConfiguration configuration,
+    IHostEnvironment environment)
 {
+    private static readonly object CooldownLock = new();
     private static readonly TimeSpan MailCooldown = TimeSpan.FromSeconds(60);
     private const string WrongCode = "That code isn’t right or has expired. Check the newest email, or resend the code.";
     private const string TooManyAttempts = "Too many attempts. Wait a few minutes, then resend the code and try again.";
@@ -36,6 +40,10 @@ public sealed class AccountService(
     public async Task<AccountResult> RegisterAsync(RegisterViewModel model)
     {
         var address = (model.Email ?? "").Trim();
+        var reserved = configuration["AdminSeed:Email"]?.Trim();
+        if (!string.IsNullOrEmpty(reserved) && users.NormalizeEmail(address) == users.NormalizeEmail(reserved))
+            return AccountResult.Fail("An account with this email already exists. Log in, or reset your password.");
+
         var user = new ApplicationUser
         {
             FullName = (model.FullName ?? "").Trim(),
@@ -59,16 +67,18 @@ public sealed class AccountService(
             return AccountResult.Fail(errors);
         }
 
-        await SendVerificationCodeAsync(user);
+        // Account creation does not sign the user in. Keep the verification page usable if delivery fails.
+        if (!await SendVerificationCodeAsync(user))
+            return AccountResult.Success with { Notice = "Your account is awaiting verification. Delivery failed. Please resend the code." };
         return AccountResult.Success;
     }
 
     /// <summary>Emails a new code. Says nothing about whether the email has an account.</summary>
     public async Task ResendVerificationCodeAsync(string? address)
     {
-        if (string.IsNullOrWhiteSpace(address) || !TryStartCooldown("verify", address)) return;
+        if (string.IsNullOrWhiteSpace(address)) return;
         var user = await users.FindByEmailAsync(address.Trim());
-        if (user is { EmailConfirmed: false }) await SendVerificationCodeAsync(user);
+        if (user is { EmailConfirmed: false, Status: UserStatuses.Active }) await SendVerificationCodeAsync(user);
     }
 
     /// <summary>
@@ -81,7 +91,7 @@ public sealed class AccountService(
         if (code.Length != 6) return AccountResult.Fail("Enter all six digits of the verification code.");
 
         var user = await users.FindByEmailAsync((address ?? "").Trim());
-        if (user is null || user.EmailConfirmed) return AccountResult.Fail(WrongCode);
+        if (user is null || user.EmailConfirmed || user.Status != UserStatuses.Active) return AccountResult.Fail(WrongCode);
         if (await users.IsLockedOutAsync(user)) return AccountResult.Fail(TooManyAttempts);
 
         var confirmed = await users.ConfirmEmailAsync(user, code);
@@ -102,17 +112,22 @@ public sealed class AccountService(
     }
 
     /// <summary>Emails a reset link when the account exists and is confirmed. The caller always shows the same answer.</summary>
-    public async Task SendPasswordResetAsync(string address, Func<string, string, string> buildResetLink)
+    public async Task SendPasswordResetAsync(string address)
     {
-        if (!TryStartCooldown("reset", address)) return;
         var user = await users.FindByEmailAsync(address.Trim());
-        if (user is not { EmailConfirmed: true }) return;
+        if (user is not { EmailConfirmed: true } || !TryStartCooldown("reset", address)) return;
 
         var token = await users.GeneratePasswordResetTokenAsync(user);
         var encoded = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
-        var link = buildResetLink(user.Email!, encoded);
+        string link;
+        try { link = new PublicLinks(configuration, environment).Reset(user.Email!, encoded); }
+        catch (InvalidOperationException)
+        {
+            logger.LogError("Password reset mail requires a valid App:PublicOrigin.");
+            return;
+        }
 
-        await email.SendAsync(user.Email!, "Reset your Gather password",
+        await TrySendAsync(user.Email!, "Reset your Gather password",
             $"""
             <p>Hi {WebUtility.HtmlEncode(user.FullName)},</p>
             <p>Someone asked to reset the password for your Gather account. If it was you, choose a new password here:</p>
@@ -147,17 +162,35 @@ public sealed class AccountService(
         return AccountResult.Success;
     }
 
-    private async Task SendVerificationCodeAsync(ApplicationUser user)
+    private async Task<bool> SendVerificationCodeAsync(ApplicationUser user)
     {
+        if (!TryStartCooldown("verify", user.Email!)) return true;
         // EmailConfirmationTokenProvider is TokenOptions.DefaultEmailProvider, so this is a six-digit code.
         var code = await users.GenerateEmailConfirmationTokenAsync(user);
-        await email.SendAsync(user.Email!, "Your Gather verification code",
+        bool delivered = await TrySendAsync(user.Email!, "Your Gather verification code",
             $"""
             <p>Hi {WebUtility.HtmlEncode(user.FullName)},</p>
             <p>Your Gather verification code is:</p>
             <p style="font-size:28px;letter-spacing:6px"><b>{code}</b></p>
             <p>It works for a few minutes. If you didn’t create a Gather account, you can ignore this email.</p>
             """);
+        if (!delivered) cache.Remove(CooldownKey("verify", user.Email!));
+        return delivered;
+    }
+
+    private async Task<bool> TrySendAsync(string address, string subject, string body)
+    {
+        try
+        {
+            await email.SendAsync(address, subject, body);
+            return true;
+        }
+        catch (Exception error) when (error is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            // Never log addresses, links, provider responses or verification codes.
+            logger.LogWarning("Account email delivery failed.");
+            return false;
+        }
     }
 
     /// <summary>Gives the new user the room invitations that were sent to their email before they had an account.</summary>
@@ -172,9 +205,15 @@ public sealed class AccountService(
     /// <summary>One email of each kind per address per minute, so the forms can't be used to flood an inbox.</summary>
     private bool TryStartCooldown(string purpose, string address)
     {
-        var key = $"mail-cooldown:{purpose}:{address.Trim().ToUpperInvariant()}";
-        if (cache.TryGetValue(key, out _)) return false;
-        cache.Set(key, true, MailCooldown);
-        return true;
+        var key = CooldownKey(purpose, address);
+        lock (CooldownLock)
+        {
+            if (cache.TryGetValue(key, out _)) return false;
+            cache.Set(key, true, MailCooldown);
+            return true;
+        }
     }
+
+    private static string CooldownKey(string purpose, string address) =>
+        $"mail-cooldown:{purpose}:{address.Trim().ToUpperInvariant()}";
 }
