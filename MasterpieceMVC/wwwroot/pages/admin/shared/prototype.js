@@ -147,7 +147,7 @@ const P={
  mariam:{id:'mariam',name:'Mariam Odeh',c:1},sara:{id:'sara',name:'Sara Nimri',c:3},yasmeen:{id:'yasmeen',name:'Yasmeen Tahboub',c:4}
 };
 const person=id=>P[id]||{id,name:id,c:0};
-const av=(m,cls='',extra='')=>`<span class="av c${m.c} ${cls}" title="${esc(m.name)}" ${extra}>${m.id==='me'&&typeof S!=='undefined'&&S.me&&S.me.avatar?`<img src="${S.me.avatar}" alt="">`:initials(m.name)}</span>`;
+const av=(m,cls='',extra='')=>`<span class="av c${m.c} ${cls}" title="${esc(m.name)}" ${extra}>${m.id==='me'&&typeof S!=='undefined'&&S.me&&S.me.avatar?`<img src="${esc(S.me.avatar)}" alt="">`:initials(m.name)}</span>`;
 const avstack=(list,cls='',max=6)=>`<span class="stack ${cls}">${list.slice(0,max).map((m,i)=>av(m,'', `style="--i:${i}"`)).join('')}${list.length>max?`<span class="av sm c2" style="margin-left:-9px">+${list.length-max}</span>`:''}</span>`;
 const mem=(p,o={})=>({id:p.id,name:p.name,c:p.c,prefs:false,voted:false,joined:true,...o});
 
@@ -1363,7 +1363,7 @@ function openLB(items,i,ctx={}){ closeLB(true); LB={items,i,ctx}; const d=docume
  d.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true}); d.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-x0; if(Math.abs(dx)>60) ACT.lbnav({dataset:{d:dx<0?1:-1}})});
  lbShow(0); }
 function lbShow(dir){ const {items,i,ctx}=LB, p=items[i], d=$('#lb'); const g=PH[p.k]||PH.hike1;
- $('.lbbg',d).style.backgroundImage=p.src?`url(${p.src})`:`linear-gradient(135deg,${g[2]},${g[3]})`;
+ $('.lbbg',d).style.backgroundImage=p.src?`url(${JSON.stringify(String(p.src))})`:`linear-gradient(135deg,${g[2]},${g[3]})`;
  $('.lbst',d).innerHTML=`<figure class="lbf ${dir<0?'l':dir>0?'r':''}" style="--ar:${arOf(p)};--r:${[-1.5,1.2,-.8][i%3]}deg"><div class="lbimg">${pim(p,{w:1400})}</div><input class="lbcap" data-in="lbcap" value="${esc(p.cap||'')}" placeholder="Add a caption…" maxlength="60" aria-label="Caption"></figure>
   <div class="lbmeta">${p.loc?`<span class="chip sm lil">${icon('pin')}${esc(p.loc)}</span>`:''}${p.date?`<span class="chip sm">${icon('cal')}${esc(p.date)}</span>`:''}${(p.people||[]).map(n=>`<span class="chip sm but">${esc(n)}</span>`).join('')}<button class="lbheart ${p.liked?'on':''}" data-act="lbheart" aria-label="Like">${icon('heart')}</button>${ctx.actions?ctx.actions(p):''}<span class="chip sm ink">${i+1} / ${items.length}</span></div>`;
  $$('.lbth button',d).forEach((b,k)=>{b.classList.toggle('on',k===i); if(k===i)b.scrollIntoView({inline:'center',block:'nearest'})}); }

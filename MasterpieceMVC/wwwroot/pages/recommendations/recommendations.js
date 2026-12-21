@@ -927,7 +927,7 @@ labels: [
         person = (id) => people[id] || { id, name: id, c: 0 };
 
         renderAvatar = (member, className = '', extra = '') =>
-            `<span class="av c${member.c} ${className}" title="${escapeHtml(member.name)}" ${extra}>${member.id === 'me' && typeof pageState !== 'undefined' && pageState.me && pageState.me.avatar ? `<img src="${pageState.me.avatar}" alt="">` : initials(member.name)}</span>`;
+            `<span class="av c${member.c} ${className}" title="${escapeHtml(member.name)}" ${extra}>${member.id === 'me' && typeof pageState !== 'undefined' && pageState.me && pageState.me.avatar ? `<img src="${escapeHtml(pageState.me.avatar)}" alt="">` : initials(member.name)}</span>`;
 
         renderAvatarStack = (list, className = '', maximumVisible = 6) =>
             `<span class="stack ${className}">${list

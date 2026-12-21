@@ -543,7 +543,7 @@
     else if (direction > 0) animationClass = 'r';
     const fallbackPhoto = photoCatalog[photoRecord.k] || photoCatalog.hike1;
     if (photoRecord.src) {
-      element.querySelector('.lbbg').style.backgroundImage = `url(${photoRecord.src})`;
+      element.querySelector('.lbbg').style.backgroundImage = `url(${JSON.stringify(String(photoRecord.src))})`;
     } else {
       element.querySelector('.lbbg').style.backgroundImage = `linear-gradient(135deg,${fallbackPhoto[2]},${fallbackPhoto[3]})`;
     }

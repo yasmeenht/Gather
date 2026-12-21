@@ -99,7 +99,7 @@
                 .map((word) => word[0])
                 .join('')
                 .slice(0, 2);
-            if (pageState.me.avatar) profile.innerHTML = '<img src="' + pageState.me.avatar + '" alt="">';
+            if (pageState.me.avatar) profile.innerHTML = '<img src="' + escapeHtml(pageState.me.avatar) + '" alt="">';
         }
         document.querySelector('#dashboardNavbar').replaceChildren(navbar);
     }
@@ -363,7 +363,7 @@
             element = queryElement('#lb');
         const photoDetails = photoCatalog[photoRecord.k] || photoCatalog.hike1;
         queryElement('.lbbg', element).style.backgroundImage = photoRecord.src
-            ? `url(${photoRecord.src})`
+            ? `url(${JSON.stringify(String(photoRecord.src))})`
             : `linear-gradient(135deg,${photoDetails[2]},${photoDetails[3]})`;
         queryElement('.lbst', element).innerHTML =
             `<figure class="lbf ${direction < 0 ? 'l' : direction > 0 ? 'r' : ''}" style="--ar:${photoAspectRatio(photoRecord)};--r:${[-1.5, 1.2, -0.8][index % 3]}deg"><div class="lbimg">${renderPhotoImage(photoRecord, { w: 1400 })}</div><input class="lbcap" data-in="lbcap" data-photo-id="${photoRecord.id}" ${photoRecord.mine && !getCurrentAlbum().readOnly?'':'readonly'} value="${escapeHtml(photoRecord.cap || '')}" placeholder="Add a caption…" maxlength="60" aria-label="Caption"></figure>
@@ -970,7 +970,7 @@ photoRecord.look || 'none',
         person = (id) => people[id] || { id, name: id, c: 0 };
 
         renderAvatar = (member, className = '', extra = '') =>
-            `<span class="av c${member.c} ${className}" title="${escapeHtml(member.name)}" ${extra}>${member.id === 'me' && typeof pageState !== 'undefined' && pageState.me && pageState.me.avatar ? `<img src="${pageState.me.avatar}" alt="">` : initials(member.name)}</span>`;
+            `<span class="av c${member.c} ${className}" title="${escapeHtml(member.name)}" ${extra}>${member.id === 'me' && typeof pageState !== 'undefined' && pageState.me && pageState.me.avatar ? `<img src="${escapeHtml(pageState.me.avatar)}" alt="">` : initials(member.name)}</span>`;
 
         renderAvatarStack = (list, className = '', maximumVisible = 6) =>
             `<span class="stack ${className}">${list

@@ -91,7 +91,7 @@
                 .map((word) => word[0])
                 .join('')
                 .slice(0, 2);
-            if (pageState.me.avatar) profile.innerHTML = '<img src="' + pageState.me.avatar + '" alt="">';
+            if (pageState.me.avatar) profile.innerHTML = '<img src="' + escapeHtml(pageState.me.avatar) + '" alt="">';
         }
         document.querySelector('#dashboardNavbar').replaceChildren(navbar);
     }
@@ -222,14 +222,14 @@
 )
            .join(
    ''
-)}</div><span class="btn s">${icon('camera')}${album.photos.length} memories ${icon('arrow')}</span></div></div></a></div>`;
+)}</div><span class="btn s">${icon('camera')}${album.photos.length} ${album.photos.length === 1 ? 'memory' : 'memories'} ${icon('arrow')}</span></div></div></a></div>`;
         })
        .join('');
         return `<div class="page archive-page"><section class="archive-hero"><div class="wide archive-hero-inner">
    <div class="deco px fl hide-s archive-photo archive-photo-front" data-d="16">${polaroid('lanterns', 'golden hour', { w: 300 })}</div>
    <div class="deco px fl hide-s archive-photo archive-photo-back" data-d="-12">${polaroid('castle', 'top tower', { w: 260 })}</div>
    <div class="cap rv" style="color:var(--ink);opacity:.7">Archive</div><h1 class="rv archive-title" style="--i:1">Every plan, kept.</h1><p class="rv mt16" style="--i:2;font-size:1.2rem;max-width:40ch">All the Gathers that actually happened — with the photos to prove it.</p>
-   <div class="row g16 w mt24 rv" style="--i:3"><span class="chip ink">${albums.length} Gathers</span><span class="chip">${photoCount} memories</span><span class="chip">${new Set(albums.flatMap((album) => album.members).filter(id => id !== 'me')).size} friends</span></div>
+   <div class="row g16 w mt24 rv" style="--i:3"><span class="chip ink">${albums.length} ${albums.length === 1 ? 'Gather' : 'Gathers'}</span><span class="chip">${photoCount} ${photoCount === 1 ? 'memory' : 'memories'}</span><span class="chip">${((count) => count + (count === 1 ? ' friend' : ' friends'))(new Set(albums.flatMap((album) => album.members).filter(id => id !== 'me')).size)}</span></div>
    </div></section><div class="wide archive-content"><div class="filters mt48">${[
 ['all', 'All'],
 ['restaurant', 'Food'],
@@ -346,7 +346,7 @@
             element = queryElement('#lb');
         const photoDetails = photoCatalog[photoRecord.k] || photoCatalog.hike1;
         queryElement('.lbbg', element).style.backgroundImage = photoRecord.src
-            ? `url(${photoRecord.src})`
+            ? `url(${JSON.stringify(String(photoRecord.src))})`
             : `linear-gradient(135deg,${photoDetails[2]},${photoDetails[3]})`;
         queryElement('.lbst', element).innerHTML =
             `<figure class="lbf ${direction < 0 ? 'l' : direction > 0 ? 'r' : ''}" style="--ar:${photoAspectRatio(photoRecord)};--r:${[-1.5, 1.2, -0.8][index % 3]}deg"><div class="lbimg">${renderPhotoImage(photoRecord, { w: 1400 })}</div><input class="lbcap" data-in="lbcap" value="${escapeHtml(photoRecord.cap || '')}" placeholder="Add a caption…" maxlength="60" aria-label="Caption"></figure>
@@ -1184,7 +1184,7 @@ photoRecord.look || 'none',
         person = (id) => people[id] || { id, name: id, c: 0 };
 
         renderAvatar = (member, className = '', extra = '') =>
-            `<span class="av c${member.c} ${className}" title="${escapeHtml(member.name)}" ${extra}>${member.id === 'me' && typeof pageState !== 'undefined' && pageState.me && pageState.me.avatar ? `<img src="${pageState.me.avatar}" alt="">` : initials(member.name)}</span>`;
+            `<span class="av c${member.c} ${className}" title="${escapeHtml(member.name)}" ${extra}>${member.id === 'me' && typeof pageState !== 'undefined' && pageState.me && pageState.me.avatar ? `<img src="${escapeHtml(pageState.me.avatar)}" alt="">` : initials(member.name)}</span>`;
 
         renderAvatarStack = (list, className = '', maximumVisible = 6) =>
             `<span class="stack ${className}">${list
