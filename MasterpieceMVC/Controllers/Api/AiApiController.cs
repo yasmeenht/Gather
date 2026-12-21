@@ -13,7 +13,7 @@ namespace MasterpieceMVC.Controllers.Api;
 [TypeFilter<ParticipantFilter>]
 [Route("api/ai")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class AiApiController(PlanBriefService briefs, CompromiseService compromise) : ControllerBase
+public class AiApiController(PlanBriefService briefs, CompromiseService compromise, PlanSentenceReader sentences) : ControllerBase
 {
     /// <summary>C10: the final-plan brief and share message. Joined members of a locked room only (404 otherwise).</summary>
     [HttpGet("rooms/{id:int}/plan-brief")]
@@ -32,4 +32,9 @@ public class AiApiController(PlanBriefService briefs, CompromiseService compromi
             _ => result!
         };
     }
+
+    /// <summary>C07: a plan sentence → Create form fields. Prefill only; it never creates a room.</summary>
+    [HttpPost("plan-sentence")]
+    public async Task<ActionResult<PlanSentenceDto>> PlanSentence(PlanSentenceInput input, CancellationToken token) =>
+        await sentences.ReadAsync(input.Text ?? "", User.UserId(), token);
 }

@@ -264,6 +264,35 @@
             <div class="pfbody">${body}<p id="createError" class="createError" role="alert"></p></div><div class="pffoot"><button class="btn w" data-act="eventback">${icon('back')}${eventStep===1?'Other plans':'Back'}</button>${eventStep===3?'<button class="btn k l" data-act="ccreate">Send event request '+icon('check')+'</button>':'<button class="btn k l" data-act="eventnext">Continue '+icon('arrow')+'</button>'}</div></div>`;
     }
 
+    // C07: "Describe your plan" fills the form for the user to check. Nothing is created until they press Create.
+    let describeMessage = '';
+    function describeBox() {
+        return `<div class="card describePlan" style="padding:18px;margin-bottom:24px"><label class="field"><span>Describe your plan <small class="mut">(optional)</small></span>
+            <textarea class="in" id="cdescribe" rows="2" maxlength="300" placeholder="Dinner for 6 next Friday in Amman under 15 JD, one vegetarian"></textarea></label>
+            <div class="row g8 w mt8"><button class="btn s" type="button" data-act="cdescribe">Fill the form</button><span class="sm" role="status">${escapeHtml(describeMessage)}</span></div></div>`;
+    }
+
+    async function describePlan(button) {
+        const text = content.querySelector('#cdescribe')?.value.trim() || '';
+        if (!text) { describeMessage = 'Write a sentence first.'; return renderPage(); }
+        button.disabled = true;
+        let read;
+        try { read = await window.gatherPost('/api/ai/plan-sentence', { text }); }
+        catch (failure) { describeMessage = failure.message || 'Couldn’t read that. Fill the form yourself.'; return renderPage(); }
+        const form = pageState.create, filled = [];
+        if (read.name) { form.name = read.name; filled.push('name'); }
+        if (read.notes) { form.note = read.notes; filled.push('note'); }
+        if (read.gatherType && read.gatherType !== 'other') { form.type = read.gatherType; filled.push('type'); }
+        if (read.city && form.type !== 'tourism' && ['Amman', 'Irbid', 'Ajloun', 'Jerash', 'Aqaba', 'Madaba'].includes(read.city)) { form.city = read.city; filled.push('city'); }
+        if (read.startDate) { form.startDate = read.startDate; form.endDate = read.endDate || read.startDate; form.customEndDate = true; filled.push('dates'); }
+        const extra = [read.gatherType === 'other' ? 'It sounds like an event: choose Event in step 2.' : '',
+            read.budgetHint ? `Budget about ${read.budgetHint} JD: each member sets their own in preferences.` : ''].filter(Boolean).join(' ');
+        describeMessage = (filled.length ? `Filled: ${filled.join(', ')}. Check each step before you create.` : 'Nothing to fill from that sentence.') +
+            (extra ? ' ' + extra : '') + (read.source === 'keywords' ? ' (simple reading, no AI)' : ' (read by AI)');
+        saveChanges();
+        renderPage();
+    }
+
     function createView(step = '1') {
         if (pageState.create.type === 'other') return createEventView();
         const count = clamp(+step || 1, 1, 4),
@@ -279,7 +308,7 @@
         let body = '';
         if (count === 1)
             body = `<div class="cap">New Gather · 1 of 4</div><h1 class="pfq" style="font-size:clamp(2.6rem,6vw,5.6rem);margin:16px 0 12px">What are we planning?</h1><p class="sm" style="font-size:1.1rem;max-width:44ch">Give it a name your group will recognise in a notification.</p>
-    <div class="mt32" style="max-width:720px"><label class="field"><span>Gather name</span><input class="in big" id="cname" autocomplete="off" required maxlength="100" placeholder="Friday Dinner Club" value="${escapeHtml(creationForm.name)}" style="color:var(--ink);border-color:var(--ink)"></label>
+    <div class="mt32" style="max-width:720px">${describeBox()}<label class="field"><span>Gather name</span><input class="in big" id="cname" autocomplete="off" required maxlength="100" placeholder="Friday Dinner Club" value="${escapeHtml(creationForm.name)}" style="color:var(--ink);border-color:var(--ink)"></label>
     <label class="field mt24"><span>A line about it <small class="mut">(optional)</small></span><input class="in" id="cnote" autocomplete="off" maxlength="240" placeholder="Somewhere we can actually hear each other" value="${escapeHtml(creationForm.note || '')}"></label>
     <div class="field mt24"><span>Pick a cover colour</span><div class="covers">${coverChoices.map(key => `<button style="background:${key}" class="${creationForm.cover === key ? 'on' : ''}" data-act="ccover" data-k="${key}" aria-label="${coverColorNames[key]}" aria-pressed="${creationForm.cover === key}"></button>`).join('')}</div></div></div>`;
         if (count === 2)
@@ -559,6 +588,7 @@
         const button = event.target.closest('[data-act]');
         if (!button || busy) return;
         const action = button.dataset.act;
+        if (action === 'cdescribe') return describePlan(button);
         if (action === 'eventtype') {
             pageState.create.occasion = button.dataset.value;
             saveChanges(); renderPage();
