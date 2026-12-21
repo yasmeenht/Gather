@@ -10,7 +10,11 @@ public static class GatherSecurity
         services.AddSingleton(links);
         if (environment.IsDevelopment())
         {
-            services.AddSingleton<IEmailSender, FileEmailSender>();
+            // Development captures mail unless the developer explicitly opts in to secure delivery.
+            if (configuration.GetValue<bool>("Smtp:Enabled"))
+                services.AddSingleton<IEmailSender>(new SmtpEmailSender(configuration));
+            else
+                services.AddSingleton<IEmailSender, FileEmailSender>();
             services.AddHostedService<DevelopmentMailCleanup>();
             return services;
         }
