@@ -6198,3 +6198,6 @@ a.disc * {
 /* C09 compromise panel (combine uses the shared card styles). */
 .compromise .compromiseList { padding-left: 1.2em; display: grid; gap: 14px; }
 .compromise .compromiseList .btn { margin-top: 8px; min-height: 44px; }
+
+/* Q4 fairness table scrolls on small screens. */
+.whyTableWrap { overflow-x: auto; }

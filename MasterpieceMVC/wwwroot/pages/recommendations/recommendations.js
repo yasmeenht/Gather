@@ -342,6 +342,24 @@
     }
 
     // C06 "Why these 3": the saved rule numbers next to the final numbers. Collapsed by default (details/summary).
+    // Q4: manager-only fairness meter. Numbers from Gather's checks; nobody is named.
+    const fairness = new Map();
+    async function loadFairness(roomId) {
+        if (!fairness.has(roomId)) {
+            fairness.set(roomId, fetch('/api/ai/rooms/' + encodeURIComponent(roomId) + '/fairness', { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+                .then((response) => response.ok ? response.json() : null).catch(() => null));
+        }
+        const data = await fairness.get(roomId);
+        const host = content.querySelector('#fairPanel');
+        if (!host || !data?.options?.length) return;
+        host.innerHTML = `<div class="row sp w g8"><h2 style="font-size:1.6rem">How fair are these?</h2><span class="chip sm">Only you see this</span></div>
+            <p class="sm mt8">${escapeHtml(data.sentence)}</p>
+            <div class="whyTableWrap"><table class="whyTable mt16"><thead><tr><th scope="col">Option</th><th scope="col">Average fit</th><th scope="col">Lowest fit</th></tr></thead><tbody>
+            ${data.options.map((o) => `<tr><th scope="row">${escapeHtml(o.title)}</th><td>${Number(o.average)}%</td><td>${Number(o.lowest)}%</td></tr>`).join('')}</tbody></table></div>
+            <p class="xs mut mt8">Fit = how many of four checks pass for each person: free then, within their budget, one of their interests, their setting.</p>`;
+        host.hidden = false;
+    }
+
     function whyPanel(room2, recommendations, sameScore) {
         if (!recommendations.some((item) => item.explain)) return '';
         const count = recommendations.length;
@@ -429,7 +447,7 @@ labels: [
 ]
 })}<div class="hud" style="left:16px;top:16px">${sticker(icon('pin') + ' Where they are', '', 'background:#fff;color:var(--ink)')}</div></div></div>
 
-   ${whyPanel(room2, recommendations, sameScore)}
+   ${whyPanel(room2, recommendations, sameScore)}${isRoomManager(room2) ? '<section class="card mt24 fairPanel" id="fairPanel" hidden aria-live="polite"></section>' : ''}
 
    <div class="card ink mt48 rv" style="padding:36px"><div class="row sp w g24"><div><h2 style="font-size:2.4rem">${room2.recommendations?.[0]?.offer ? 'Which offer feels right?' : 'Happy with these three?'}</h2><p class="mt8" style="opacity:.8">${isRoomManager(room2) ? 'Send them to the group. Everyone gets one vote, results stay sealed until the last one lands.' : 'The host will open voting once they’re happy with the shortlist.'}</p></div><div class="row g16 w"><button class="btn y l" data-act="openvote" data-r="${room2.id}">Start voting ${icon('arrow')}</button></div></div></div>
   </div></div>`;
@@ -1205,6 +1223,7 @@ labels: [
                             .forEach((button) => (button.disabled = true));
         }
         if (pageMode === 'recs') {
+            if (isRoomManager(currentRoom)) loadFairness(currentRoom.id);
             const voteButton = content.querySelector('[data-act=openvote]');
             if (voteButton) voteButton.disabled = !isRoomManager(currentRoom) || ['vote', 'final', 'done'].includes(currentRoom.stage);
             // Only the manager opens voting; members read the line above it instead.

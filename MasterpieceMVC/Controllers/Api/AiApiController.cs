@@ -53,6 +53,19 @@ public class AiApiController(PlanBriefService briefs, CompromiseService compromi
     [HttpGet("albums/{id:int}/recap")]
     public async Task<ActionResult<MemoryRecapDto>> Recap(int id, [FromServices] MemoryRecapWriter recaps, CancellationToken token) =>
         await recaps.RecapAsync(id, User.UserId(), token) is { } recap ? recap : NotFound();
+
+    /// <summary>Q4: fairness of the saved options. Manager only (404 non-members, 403 members). No names.</summary>
+    [HttpGet("rooms/{id:int}/fairness")]
+    public async Task<ActionResult<FairnessDto>> Fairness(int id, [FromServices] FairnessService fairness, CancellationToken token)
+    {
+        var (access, result) = await fairness.ForManagerAsync(id, User.UserId(), token);
+        return access switch
+        {
+            CompromiseService.Access.NotFound => NotFound(),
+            CompromiseService.Access.Forbidden => Forbid(),
+            _ => result!
+        };
+    }
 }
 
 /// <summary>Q1 answer: part → high, medium or dont_care, already checked by WishLabels.Parse.</summary>
