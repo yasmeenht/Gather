@@ -57,7 +57,10 @@ public sealed partial class CompromiseWriter(AiTextClient ai)
                 return null;
             var allowed = fact.Numbers.Append(fact.Adds ?? -1).Select(n => n.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToHashSet();
             if (Number().Matches(title + " " + text).Any(m => !allowed.Contains(m.Value))) return null;
-            options.Add(new CompromiseOption(id, title, text, fact.Adds));
+            // The model may prioritize a diet fact, but must never recommend ignoring a restriction.
+            options.Add(fact.Type == "diet"
+                ? new CompromiseOption(id, fact.Title, fact.Text, fact.Adds)
+                : new CompromiseOption(id, title, text, fact.Adds));
         }
         return options.Count is >= 1 and <= MaxOptions ? options : null;
     }

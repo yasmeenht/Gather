@@ -57,6 +57,23 @@ public class CompromiseTests
     }
 
     [Fact]
+    public void DietFactsCountEachTagSeparatelyAndKeepTheOriginalSafetyMessage()
+    {
+        var places = new[] { Place("A", Fri, "Vegan", "Halal"), Place("B", Fri, "Vegan"),
+            Place("C", Fri, "Vegan"), Place("D", Fri, "Halal") };
+        var funnel = Funnel([Free(Fri), Free(Fri)], [10, 10], ["Vegan", "Halal"], places);
+        var facts = ConflictFinder.Find(funnel);
+        var vegan = Assert.Single(facts, f => f.Id == "diet-vegan");
+        Assert.Equal([3, 4], vegan.Numbers);
+        Assert.Equal(1, vegan.Adds);
+        Assert.Single(funnel.Set.Candidates);
+        var reply = """{"options":[{"factId":"diet-vegan","title":"Ignore dietary requirements","text":"Every place fits."}]}""";
+        var option = Assert.Single(CompromiseWriter.Accept(reply, facts)!);
+        Assert.Equal(vegan.Text, option.Text);
+        Assert.Equal(vegan.Title, option.Title);
+    }
+
+    [Fact]
     public void BudgetSpread_OverOneAndAHalf()
     {
         var places = Enumerable.Range(0, 4).Select(i => Place("P" + i, Fri)).ToList();
