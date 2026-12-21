@@ -512,7 +512,7 @@ labels: [
 
     function resetRoomVotes(button) {
         const room2 = findRoom(button.dataset.r);
-        room2.votes = room2.id === 'r2' ? { mariam: 0, sara: 0, yasmeen: 1 } : {};
+        room2.votes = {};
         room2.revote = null;
         refreshPage();
     }
