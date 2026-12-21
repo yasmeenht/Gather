@@ -1031,3 +1031,8 @@ html,body{overflow-x:clip!important}
 /* 404: dark text stays readable on the gradient and over the big white numbers. */
 .nf .nfText{color:var(--ink)}
 .nf .nfText .hand{color:var(--ink)}
+
+/* C08: signed in on a phone, the Dashboard link gives way so New Gather and the profile avatar fit. */
+@media (max-width: 480px) {
+    .nav .nav-dash { display: none; }
+}

@@ -6264,10 +6264,15 @@ a.disc * {
 #pprof .ptabs > div { min-width: 0; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 #pprof .ptabs > div::-webkit-scrollbar { display: none; }
 #pprof .ptab { flex: none; }
-@media (max-width: 480px) { #pprof .ptab { padding: 9px 13px; } }
 #pprof .pnums { flex-wrap: wrap; row-gap: 10px; }
 #pprof .pnums span { max-width: 12ch; line-height: 1.25; }
 
 /* Q13: empty photo grid shows one short upload strip. */
 .pgrid.empty { grid-template-columns: 1fr; }
 .pgrid.empty .pt.up { aspect-ratio: auto; min-height: 120px; }
+
+/* C08: the three profile tabs fit a 375 px phone without hiding Settings. */
+@media (max-width: 480px) {
+    #pprof .ptab { padding: 9px 9px; font-size: 13px; gap: 5px; }
+    #pprof .ptab svg { display: none; }
+}
