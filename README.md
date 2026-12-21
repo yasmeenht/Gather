@@ -1,1 +1,141 @@
 # Gather
+
+Gather helps a group of friends turn "we should go somewhere" into one plan everyone voted for.
+Each member shares when they're free, their budget and what they like. Gather finds places that fit
+everyone, the group votes in secret, and the manager locks the final plan. Creating a Gather is free
+for groups; places and partners pay a subscription to be listed.
+
+Graduation project · Amman, Jordan · ASP.NET Core MVC on .NET 10.
+
+## Why I built it this way
+
+> TODO (Yasmeen): write this section in your own words: the problem, who it is for, and the main
+> decisions (rules before AI, anonymous votes, one shortlist per room).
+
+## Features by role
+
+| Role | What they can do |
+|---|---|
+| **Visitor** | Homepage story, How it works, Town (public places), pricing, register with email verification |
+| **Group member** | Join by invitation, add preferences (dates, hours, budget, interests, setting), see the top 3 and *why*, vote in secret, see the final plan, share it, add it to a calendar, upload photos to the shared album, archive and profile |
+| **Room manager** | Everything a member can do, plus create the room, invite and cancel invitations, continue without pending invitees, find the top 3 once, see the compromise assistant and fairness meter, run a revote, lock the final plan, send requests to partners and accept offers |
+| **Partner** (restaurant, activity, guide, events) | Apply, build a listing (wizard, opening hours, photos, menu or sessions), subscribe, answer group requests, send event offers, use the AI listing draft |
+| **Admin** | Users, rooms, partners and places, reports (with an AI triage suggestion), statistics with the AI health card, settings that are really enforced, maintenance mode. Admins never take part in rooms. |
+
+## Tech stack
+
+- ASP.NET Core MVC (.NET 10), Razor views and plain JavaScript pages (no front-end framework)
+- Entity Framework Core 10 with SQL Server LocalDB (code-first migrations in `MasterpieceMVC/Data/Migrations`)
+- ASP.NET Core Identity (required email confirmation; an Admin role; partner and room roles are stored with the partner and room records)
+- Groq (OpenAI-compatible chat API) for the optional AI features, always with a rule-based fallback
+- xUnit tests with SQLite in memory (`MasterpieceMVC.Tests`)
+
+## Setup (step by step)
+
+> This checklist will be confirmed on a fresh database before the final demo (master plan C16).
+
+1. Install the .NET 10 SDK and Visual Studio 2022+ with the *ASP.NET and web development* workload
+   (it includes SQL Server LocalDB).
+2. Clone the repository and open `Masterpiece-MVC.sln`.
+3. Set the user secrets for `MasterpieceMVC` (names only here, never commit values):
+   - `ConnectionStrings:Gather`: the LocalDB connection string
+   - `AdminSeed:Email`, `AdminSeed:Password`, `AdminSeed:FullName`: the first admin, created at start-up
+   - `Ai:Groq:ApiKey`: optional. Without it every AI feature uses its rule-based fallback.
+   - `Demo:Password`: only needed for the demo seeder
+   - `Smtp:Host`, `Smtp:Port` (465 or 587), `Smtp:Username`, `Smtp:Password`, `Smtp:From`: production only.
+     In Development, emails are written to `MasterpieceMVC/App_Data/mail` instead of being sent.
+4. Create the database: `dotnet ef database update --project MasterpieceMVC`
+5. Run the app from Visual Studio (or `dotnet run --project MasterpieceMVC`) and open `http://localhost:5224`.
+6. Optional demo rooms (Development only): `dotnet run --project MasterpieceMVC -- --seed-demo`.
+   It prepares rooms at each stage through the real planning services, then exits.
+
+## Running tests
+
+```
+dotnet test MasterpieceMVC.Tests/MasterpieceMVC.Tests.csproj --filter "FullyQualifiedName!~LocalDb"
+```
+
+- The default run uses SQLite in memory and needs no database.
+- Tests whose names contain `LocalDb` need the LocalDB instance.
+- The live AI accuracy test is skipped unless `GATHER_LIVE_AI=1` is set. Simulated AI tests check the
+  validation and fallbacks, not the real model's accuracy.
+
+## Architecture
+
+```
+Controllers/        MVC pages and Controllers/Api (JSON for the pages)
+Areas/Admin/        admin pages and admin APIs (AdminControllerBase: admins only)
+Services/           business rules, one folder per area:
+  Accounts  Rooms  Matching  Ai  Partners  Requests  Memories  Admin  Email
+Data/               GatherDbContext, configurations, migrations, seeders
+Models/             entities and DTOs
+Views/              Razor shells; wwwroot/pages/<page>/ holds each page's JS and CSS
+wwwroot/assets/     shared scripts and styles (api.js, room-actions.js, empty-state.js, ...)
+```
+
+**Request lifecycle.** A Razor view renders the page shell. The page script calls `/api/...` with the
+antiforgery header (`assets/api.js`). Controllers check who the caller is, call one service, and return
+a DTO. Services hold the rules (stage guards, role checks, transactions) and talk to EF Core.
+
+**Planning flow.** Create room → invite → join → preferences → (manager) find the top 3 → secret vote
+→ lock the final plan → album and archive. Each step is guarded by the room's stage on the server.
+
+## Database overview
+
+About 50 tables. The main groups are:
+- accounts (Identity)
+- rooms (members, invitations, preferences, slots)
+- matching (candidates, recommendations, ranking runs)
+- voting (rounds, ballots)
+- partners (listings, menus, activities, sessions, hours, photos, subscriptions)
+- requests, messages and event offers
+- memories (albums, photos, posts)
+- admin (reports, site settings)
+
+## AI design: "AI proposes, C# decides"
+
+- C# collects the facts and does all filtering and scoring. The AI only re-orders, explains or words.
+- Every AI answer is parsed as JSON and checked:
+  - only known fields and values
+  - short, safe text with no contact details or links
+  - placeholders that C# fills in
+- Anything that fails the checks is replaced by a template or the rule-based result.
+- Private data is not sent: member notes, names, emails and phone numbers stay on the server.
+- Per-user hourly limits are kept in memory (they reset when the app restarts).
+- With AI off, or no key, every feature still works through its fallback. The admin AI health card shows how often fallbacks happen.
+- Features:
+  - ranking with reasons
+  - "Why these options"
+  - compromise assistant
+  - final-plan brief
+  - plan in a sentence
+  - wish preview
+  - listing draft
+  - memory recap
+  - fairness meter
+  - report triage
+
+  Describe-it search is built but deferred from this release.
+
+## Security notes
+
+- Email verification is required before sign-in. Accounts must be active.
+- Strict role separation: admins never take part in rooms, and partners only see their own data.
+- Votes are anonymous. Only totals are shown, after everyone has voted.
+- Preferences are locked after submission.
+- Antiforgery on every state-changing request, and output escaping in page scripts.
+- Partner photos are stored privately and served through an authorizing controller.
+- Details and open items: `docs/Gather-Security-Audit.md`.
+
+## Known limitations
+
+- Zoom meetings and the weekly digest are planned but not active yet (shown as pending in admin settings).
+- AI usage limits are in memory and per server.
+- The mail cooldown works within one server only.
+- Who may see avatars (G-10) and mail quotas (G-11) are open decisions.
+- Describe-it search (Q10) is implemented but switched off for this release.
+
+## Credits and AI-assisted development
+
+> TODO (Yasmeen): describe honestly how you used AI assistants (Claude and Codex) and what you
+> designed, reviewed, tested and decided yourself.
