@@ -57,6 +57,19 @@
         if (room.stage === 'vote') {
             const voted = joined.filter(member => member.voted).length;
             const count = `${voted} of ${joined.length} voted`;
+            // voteOutcome comes from the server (see docs/api-contract-sync08.md). Without it the round counts as open.
+            if (room.voteOutcome === 'winner')
+                return me.host
+                    ? action(`Voting closed · ${count}`, 'Lock the final plan', 'vote', 'c')
+                    : action(`Voting closed · ${count}`, 'See results', 'vote', 'c');
+            if (room.voteOutcome === 'revote')
+                return me.host
+                    ? action(`It’s a tie · ${count}`, 'Start the revote', 'vote')
+                    : action(`It’s a tie · ${count}`, 'See results', 'vote');
+            if (room.voteOutcome === 'managerPicks')
+                return me.host
+                    ? action(`Still tied · ${count}`, 'Choose the winner', 'vote')
+                    : action(`Still tied · the manager is choosing`, 'See results', 'vote');
             return action(me.voted ? `You voted · ${count}` : `Your vote is needed · ${count}`,
                 me.voted ? 'See voting' : 'Vote now', 'vote', 'b');
         }
@@ -66,7 +79,8 @@
 
     // The buttons that mean "this room is waiting for you".
     const actionsForYou = ['View invitation', 'Invite members', 'Add preferences', 'Manage invitations',
-        'Find the top 3', 'See top 3', 'Event offers', 'Vote now'];
+        'Find the top 3', 'See top 3', 'Event offers', 'Vote now', 'Lock the final plan', 'Start the revote',
+        'Choose the winner'];
 
     function needsYou(room) {
         return actionsForYou.includes(status(room).cta);
