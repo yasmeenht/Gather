@@ -140,5 +140,13 @@ if (args.Contains(DemoProviderImporter.Flag))
     return 0;
 }
 
+// dotnet run --project MasterpieceMVC -- --seed-demo : prepare the demo rooms (Development only, needs Demo:Password
+// in user-secrets), then exit without starting the server. Never runs on a normal start.
+if (args.Contains(DemoDataSeeder.Flag))
+{
+    await DemoDataSeeder.SeedAsync(app.Services, args);
+    return 0;
+}
+
 app.Run();
 return 0;
