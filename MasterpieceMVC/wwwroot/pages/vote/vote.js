@@ -421,7 +421,7 @@ labels: [
                 ? `<div class="card but mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div class="row g16"><span style="font-size:44px">⚖️</span><div><h3>It’s a tie!</h3><p class="sm">${leaderNames} each have ${value.max} votes and the same match score. You choose.</p></div></div><div class="row g8 w">${value.top.map((index) => `<button class="btn k" data-act="lockplan" data-r="${room2.id}" data-w="${index}">${icon('check')}Lock this one: ${escapeHtml(value.R[index]?.name)}</button>`).join('')}</div></div>`
                 : `<div class="card but mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div class="row g16"><span style="font-size:44px">⚖️</span><div><h3>It’s a tie!</h3><p class="sm">Still tied, same match score: the manager is choosing between ${leaderNames}.</p></div></div></div>`;
         } else if (value.tie) {
-            tieCard = `<div class="card but mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div class="row g16"><span style="font-size:44px">⚖️</span><div><h3>It’s a tie!</h3><p class="sm">${leaderNames} each have ${value.max} votes. Run a quick revote between them.</p></div></div><button class="btn k" data-act="revote" data-r="${room2.id}" data-top="${value.top.join(',')}">${icon('shuffle')}Revote between tied options</button></div>`;
+            tieCard = `<div class="card but mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div class="row g16"><span style="font-size:44px">⚖️</span><div><h3>It’s a tie!</h3><p class="sm">${leaderNames} each have ${value.max} votes. ${isRoomManager(room2) ? 'Run a quick revote between them.' : 'The manager will start a quick revote between them.'}</p></div></div><button class="btn k" data-act="revote" data-r="${room2.id}" data-top="${value.top.join(',')}">${icon('shuffle')}Revote between tied options</button></div>`;
         }
 
         // A tied revote broken by the best match: one line under the winner.
@@ -1075,7 +1075,8 @@ labels: [
                     .querySelectorAll(
                         '[data-act=resetvotes],[data-act=revote],[data-act=lockplan]'
                     )
-                            .forEach((button) => (button.disabled = true));
+                    // Only the manager can revote or lock; members just see the result.
+                    .forEach((button) => (button.hidden = true));
         }
         if (pageMode === 'recs') {
             const voteButton = content.querySelector('[data-act=openvote]');
