@@ -753,8 +753,9 @@
       tab = profileState.selectedTab || 'posts',
       taggedCount = taggedPhotos(),
       friendCount = countFriendsAcrossAlbums();
-    const statistics = [[profileState.posts.length, 'posts'], [albums.length, 'Gathers'], [friendCount, 'friends'], [profileState.savedPlaces.length, 'places']];
-    const profileTabs = [['posts', 'grid', 'Posts', profileState.posts.length], ['tagged', 'tag', 'Tagged', taggedCount.length], ['settings', 'gear', 'Settings']];
+    // Q13: planning first. Same data, clearer labels.
+    const statistics = [[albums.length, albums.length === 1 ? 'Gather' : 'Gathers'], [friendCount, friendCount === 1 ? 'person you plan with' : 'people you plan with'], [profileState.savedPlaces.length, profileState.savedPlaces.length === 1 ? 'saved place' : 'saved places'], [profileState.posts.length, profileState.posts.length === 1 ? 'photo' : 'photos']];
+    const profileTabs = [['posts', 'grid', 'Photos', profileState.posts.length], ['tagged', 'tag', 'Tagged', taggedCount.length], ['settings', 'gear', 'Settings']];
     return `<div class="page" id="pprof">
 <div class="wrap">
   <div class="pcov rv z">
@@ -768,7 +769,7 @@
 <div>
 <h1 style="font-size:clamp(2.2rem,5vw,3.6rem)">${escapeHtml(me.name)}</h1>
 <p class="mut" style="margin-top:6px">${[me.user && '@'+me.user,me.city].filter(Boolean).map(escapeHtml).join(' · ')}</p></div>
-<div class="row g8 w"><a class="btn w s" href="../messages/messages.html">${icon('mail')}Messages</a><button class="btn w s" data-act="editprof">${icon('gear')}Edit profile</button><button class="btn s" data-act="pnew">${icon('plus')}New post</button></div></div>
+<div class="row g8 w"><a class="btn w s" href="../messages/messages.html">${icon('mail')}Messages</a><button class="btn w s" data-act="editprof">${icon('gear')}Edit profile</button><button class="btn s" data-act="pnew">${icon('plus')}Add photo</button></div></div>
    <div class="pnums">${statistics.map(count => `<div><b data-count="${count[0]}">0</b><span>${count[1]}</span></div>`).join('')}</div>
 <p style="max-width:52ch;font-size:1.05rem">${escapeHtml(me.bio)}</p>
 <div class="chips2 mt16">${me.tags.map((item, index) => `<span class="chip ${['but', 'mint', 'lil', 'coral', 'but', 'mint', 'lil'][index % 7]}">${escapeHtml(item)}</span>`).join('')}</div></div></div>

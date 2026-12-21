@@ -6259,3 +6259,11 @@ a.disc * {
 .lbmeta .chip.ink { background:#17203b; color:#fff; }
 .lbmeta button { color:#17203b; background:#fff; opacity:1; }
 .lbmeta .lbheart.on { color:#b52f49; background:#ffe4eb; }
+
+/* X09: the tab bar scrolls sideways on narrow phones instead of cutting off Settings. */
+#pprof .ptabs > div { min-width: 0; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+#pprof .ptabs > div::-webkit-scrollbar { display: none; }
+#pprof .ptab { flex: none; }
+@media (max-width: 480px) { #pprof .ptab { padding: 9px 13px; } }
+#pprof .pnums { flex-wrap: wrap; row-gap: 10px; }
+#pprof .pnums span { max-width: 12ch; line-height: 1.25; }
