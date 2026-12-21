@@ -322,7 +322,7 @@
         if (count < 4) {
             next = `<button class="btn l" data-act="cnext" ${count === 1 ? '' : ''}>Continue ${icon('arrow')}</button>`;
         } else {
-            next = `<button class="btn c l" data-act="ccreate">${creationForm.type === 'other' ? 'Send brief & compare offers' : 'Create Gather'} ${icon('check')}</button>`;
+            next = `<button class="btn c l" data-act="ccreate">Create Gather ${icon('check')}</button>`;
         }
         let body = '';
         if (count === 1)
@@ -374,17 +374,6 @@
                             .join('')}</div>
      <div class="card but mt24 row g16" style="box-shadow:none;padding:16px 20px">${icon('users')}<span class="sm b">Next: invite your group. Everyone, you included, submits their own availability and preferences.</span></div>
      <div class="row g8 mt16 sm mut">Your group’s type and preferences stay connected throughout the plan.</div></div>`;
-        }
-        if (creationForm.type === 'other' && count === 2) {
-            body += `<div class="card mt32" style="padding:28px"><h3>Tell us about your occasion</h3>
-                <label class="field mt24"><span>Planning stage</span><select class="in" id="cstage">${['Starting from scratch','Venue already chosen','Finishing touches'].map(value=>`<option ${creationForm.planningStage===value?'selected':''}>${value}</option>`).join('')}</select></label>
-                <label class="field"><span>Type of occasion</span><select class="in" id="coccasion">${['Birthday','Graduation','Study session','Family gathering'].map(value=>`<option ${creationForm.occasion===value?'selected':''}>${value}</option>`).join('')}</select></label>
-                <label class="field"><span>Help needed</span><select class="in" id="csupport">${['Full planning','Venue & setup','Decorations & styling','Space only'].map(value=>`<option ${creationForm.support===value?'selected':''}>${value}</option>`).join('')}</select></label></div>`;
-        }
-        if (creationForm.type === 'other' && count === 3) body += `<div class="card mt24"><div class="grid g2"><label class="field"><span>Total group budget (JD)</span><input class="in" id="ctotal" type="number" min="1" value="${creationForm.totalBudget ?? ''}"></label><label class="field"><span>People</span><input class="in" id="csize" type="number" min="1" max="100" value="${creationForm.groupSize ?? ''}"></label></div></div>`;
-        if (creationForm.type === 'other' && count === 4) {
-            body = body.replace('Ready to invite?', 'Ready for a few good offers?').replace('Next: invite your group. Everyone, you included, submits their own availability and preferences.', 'Next: three event managers receive your brief. Compare example offers, vote, then contact the winner.');
-            body += `<div class="row g8 w mt24"><span class="chip but">${escapeHtml(creationForm.occasion)}</span><span class="chip mint">${escapeHtml(creationForm.planningStage)}</span><span class="chip lil">${creationForm.totalBudget} JD total · ${creationForm.groupSize} people</span></div>`;
         }
         if (creationForm.type === 'tourism' && count === 3) {
             body = body.replace('City</span>', 'Region to explore</span>');
