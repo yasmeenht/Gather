@@ -402,20 +402,26 @@
             </div><figcaption>${escape(photo.caption || providerName)}</figcaption></figure>`;
     }
 
+    // "2026-12-31" -> "Thu 31 Dec 2026"; anything else is shown as it came.
+    function eventDay(value) {
+        const day = /^\d{4}-\d{2}-\d{2}$/.test(value || '') ? new Date(value + 'T12:00:00') : null;
+        return day ? day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : String(value || '');
+    }
+    const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
     function eventOffersView(room, data, open = null) {
         const id = encodeURIComponent(room.id);
         const messages = '/pages/messages/messages.html?room=' + id;
         const offers = data.offers;
         return `<div class="page wrap event-offers-page"><a class="chip" href="/pages/room/room.html?room=${id}">← ${escape(room.name)}</a>
             <h1 class="mt24" style="font-size:clamp(2rem,4vw,3.4rem)">${offers.length ? 'Your event offers' : data.sent ? 'Your request is out.' : 'Share your event brief'}</h1>
-            <p class="mut mt16">${escape(data.occasion)} · ${escape(data.date)} · ${data.guests} guests · ${data.budget} JD total budget</p>
-            <div class="event-offer-progress mt24"><span>${offers.length} offers received · sent to ${data.sent} event managers</span><button class="provider-open" type="button" data-offer-action="refresh">Check for offers ↻</button></div>
+            <p class="mut mt16">${escape(data.occasion)} · ${escape(eventDay(data.date))} · ${plural(data.guests, 'guest')} · ${data.budget} JD total budget</p>
+            <div class="event-offer-progress mt24"><span>${plural(offers.length, 'offer')} received · sent to ${plural(data.sent, 'event manager')}</span><button class="provider-open" type="button" data-offer-action="refresh">Check for offers ↻</button></div>
             <p class="sm mut mt16" role="alert" data-offer-error></p>
             ${data.canSend ? '<button class="btn mt16" type="button" data-offer-action="brief">Send event brief →</button>' : ''}
             ${offers.length ? '<div class="event-offer-grid mt32">' + offers.map(offer => `<article class="card event-offer-card">
                 <span class="chip sm lil">${offer.total <= data.budget ? 'Within budget' : 'Above budget'}</span>
                 <h2>${escape(offer.partnerName)}</h2><p class="event-offer-price">${offer.total} <span>JD total</span></p>
-                <p>Available for ${escape(offer.date)}</p>${offer.canRequestChanges || !data.canRequestChanges ? '' : '<p class="sm mut">This offer can no longer be changed or accepted.</p>'}
+                <p>Available for ${escape(eventDay(offer.date))}</p>${offer.canRequestChanges || !data.canRequestChanges ? '' : '<p class="sm mut">This offer can no longer be changed or accepted.</p>'}
                 <a class="provider-open" href="#offer-${offer.requestId}">Photos & details ↗</a></article>`).join('') + '</div>'
                 : data.sent ? '<div class="card mt32"><h2>Waiting for event managers</h2><p class="mut mt16">Each manager can review your event and send an offer.</p></div>' : ''}
             ${offers.map(offer => `<details class="card mt32" id="offer-${offer.requestId}"${open === offer.requestId ? ' open' : ''}>

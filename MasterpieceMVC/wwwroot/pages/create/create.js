@@ -32,12 +32,13 @@
         note: '',
         type: 'restaurant',
         cover: '#3347FF',
-        city: 'Amman',
+        // Batch 12: the manager chooses the city (it decides which places can be suggested). Event rooms keep Amman.
+        city: '',
         area: '',
         startDate: today,
         endDate: suggestedEndDate(today),
         customEndDate: false,
-        planningStage:'Starting from scratch', occasion:'Birthday', support:'Full planning', totalBudget:300, groupSize:3, guide:false
+        planningStage:'Starting from scratch', occasion:'Birthday', support:'Full planning', totalBudget:null, groupSize:null, guide:false
     };
     const requestedType = new URLSearchParams(location.search).get('type');
     const typeFromCard = ['restaurant','activity','tourism','other'].includes(requestedType) ? { type: requestedType } : {};
@@ -121,14 +122,20 @@
         const creationForm = pageState.create;
         if (creationForm.type === 'other') {
             creationForm.endDate = creationForm.startDate;
-            if (currentRoom === 3 && (!creationForm.startDate || creationForm.startDate < today || !Number.isFinite(creationForm.totalBudget) || creationForm.totalBudget <= 0)) {
-                error('Choose an upcoming date and a budget greater than zero.');
+            if (currentRoom === 3 && (!creationForm.startDate || creationForm.startDate < today || !Number.isFinite(creationForm.totalBudget) || creationForm.totalBudget <= 0
+                || !Number.isInteger(creationForm.groupSize) || creationForm.groupSize < 1 || creationForm.groupSize > 100)) {
+                error('Choose an upcoming date, a budget greater than zero and 1–100 guests.');
                 return false;
             }
         }
         if (currentRoom === 1 && !creationForm.name.trim()) {
             error('Give your Gather a name first.');
             document.querySelector('#cname')?.focus();
+            return false;
+        }
+        if (currentRoom === 3 && creationForm.type !== 'other' && !creationForm.city) {
+            error(creationForm.type === 'tourism' ? 'Choose a region.' : 'Choose a city.');
+            document.querySelector('#ccity')?.focus();
             return false;
         }
         if (currentRoom === 3 && (!creationForm.startDate || creationForm.startDate < today)) {
@@ -256,10 +263,11 @@
             <div class="event-type-grid" role="group" aria-label="Event type">${types.map((type,index)=>`<button type="button" class="event-type-card ${form.occasion===type?'on':''}" data-act="eventtype" data-value="${type}" aria-pressed="${form.occasion===type}"><img src="../../assets/img/providers/${photos[index]}.jpg" alt=""><span class="event-type-check" aria-hidden="true">${icon('check')}</span><span>${type}</span></button>`).join('')}</div>`;
         if (eventStep === 2) body = `<div class="cap">Step 2 of 3</div><h1 class="pfq">When, and how much?</h1><p class="pfsub">A date to save and a total budget for the event managers to work with.</p>
             <div class="event-practical-grid"><section><label class="field event-date-field"><span>Event date</span><input class="in" id="cfrom" type="date" min="${today}" required value="${escapeHtml(form.startDate)}"></label>
-            <label class="event-budget-field" for="ctotal"><span class="cap">Your total budget</span><span class="event-budget-number"><input id="ctotal" type="number" min="1" step="1" required value="${form.totalBudget}" aria-label="Total event budget in JD"><small>JD<br>total</small></span></label></section>
+            <label class="event-budget-field" for="ctotal"><span class="cap">Your total budget</span><span class="event-budget-number"><input id="ctotal" type="number" min="1" step="1" required value="${form.totalBudget ?? ''}" placeholder="0" aria-label="Total event budget in JD"><small>JD<br>total</small></span></label>
+            <label class="field mt16" for="csize"><span>How many guests?</span><input class="in" id="csize" type="number" min="1" max="100" step="1" required value="${form.groupSize ?? ''}" placeholder="e.g. 12"></label></section>
             <aside class="card event-budget-note"><span class="chip lil">Made for your group</span><h2>A few good possibilities.</h2><p>Every published event manager gets the same brief. They send their prices and what's included.</p><div class="row g8">${icon('wallet')}<span>Offers within your budget come first.</span></div></aside></div>`;
         if (eventStep === 3) body = `<div class="cap">Step 3 of 3</div><h1 class="pfq">Looks right?</h1><p class="pfsub">One last look. Then let the event managers bring you a few good offers.</p>
-            <section class="card event-review-card"><div class="row sp w"><span class="chip but">${escapeHtml(form.occasion)}</span><span class="cap">Your event brief</span></div><h2>${escapeHtml(form.name)}</h2><div class="event-review-details"><div><span>When</span><b>${escapeHtml(formatDate(form.startDate))}</b></div><div><span>Total budget</span><b>${Number(form.totalBudget).toLocaleString('en-GB')} JD</b></div></div><p>Send one request to every published event manager. Compare up to three submitted offers, then vote together.</p><button type="button" class="provider-open" data-act="eventedit">Edit details ${icon('edit')}</button></section>`;
+            <section class="card event-review-card"><div class="row sp w"><span class="chip but">${escapeHtml(form.occasion)}</span><span class="cap">Your event brief</span></div><h2>${escapeHtml(form.name)}</h2><div class="event-review-details"><div><span>When</span><b>${escapeHtml(formatDate(form.startDate))}</b></div><div><span>Total budget</span><b>${Number(form.totalBudget).toLocaleString('en-GB')} JD</b></div><div><span>Guests</span><b>${Number(form.groupSize)}</b></div></div><p>One request goes to every published event manager. Compare the offers they send; as the organiser, you accept one.</p><button type="button" class="provider-open" data-act="eventedit">Edit details ${icon('edit')}</button></section>`;
         return `<div class="event-request-page event-preferences" style="background:${backgrounds[eventStep-1]};--bgf:${backgrounds[eventStep-1]}"><div class="pftop"><a class="chip" href="create.html?type=restaurant#step-2">${icon('x')}Exit</a><nav class="pfpath" aria-label="Event request progress">${labels.map((label,index)=>`${index?'<span class="ln '+(index<eventStep?'done':'')+'"><i></i></span>':''}<span class="nd ${index+1===eventStep?'now':index+1<eventStep?'done':''}" ${index+1===eventStep?'aria-current="step"':''}><b>${index+1<eventStep?icon('check'):index+1}</b><span>${label}</span></span>`).join('')}</nav><span class="chip sm event-progress-name">New event</span></div>
             <div class="pfbody">${body}<p id="createError" class="createError" role="alert"></p></div><div class="pffoot"><button class="btn w" data-act="eventback">${icon('back')}${eventStep===1?'Other plans':'Back'}</button>${eventStep===3?'<button class="btn k l" data-act="ccreate">Send event request '+icon('check')+'</button>':'<button class="btn k l" data-act="eventnext">Continue '+icon('arrow')+'</button>'}</div></div>`;
     }
@@ -308,7 +316,7 @@
         const count = clamp(+step || 1, 1, 4),
             creationForm = pageState.create,
             backgroundColor = ['var(--but)', 'var(--lil)', 'var(--mint)', 'var(--coral-l)'][count - 1];
-        if (creationForm.type === 'tourism' && !['North Jordan','Central Jordan','South Jordan','Anywhere in Jordan'].includes(creationForm.city)) { creationForm.area=creationForm.city; creationForm.city='North Jordan'; }
+        if (creationForm.type === 'tourism' && !['North Jordan','Central Jordan','South Jordan','Anywhere in Jordan'].includes(creationForm.city)) { creationForm.area=creationForm.area || creationForm.city; creationForm.city='Anywhere in Jordan'; }
         let next;
         if (count < 4) {
             next = `<button class="btn l" data-act="cnext" ${count === 1 ? '' : ''}>Continue ${icon('arrow')}</button>`;
@@ -332,7 +340,7 @@
     <p class="mt24 sm" style="max-width:56ch">You won’t pick the place here. Gather works that out after everyone submits their preferences.</p>`;
         if (count === 3)
             body = `<div class="cap">New Gather · 3 of 4</div><h1 class="pfq" style="font-size:clamp(2.6rem,6vw,5.6rem);margin:16px 0 28px">Where & when could this happen?</h1>
-    <div class="grid g2" style="gap:24px;align-items:start"><div><label class="field"><span>City</span><select class="in" id="ccity">${CITIES.map(item => `<option ${item === creationForm.city ? 'selected' : ''}>${item}</option>`).join('')}</select></label>
+    <div class="grid g2" style="gap:24px;align-items:start"><div><label class="field"><span>City</span><select class="in" id="ccity" required><option value="" disabled ${creationForm.city ? '' : 'selected'}>Choose a city</option>${CITIES.map(item => `<option ${item === creationForm.city ? 'selected' : ''}>${item}</option>`).join('')}</select></label>
      <label class="field"><span>Area or neighbourhood <small class="mut">(optional)</small></span><input class="in" id="carea" autocomplete="off" maxlength="140" value="${escapeHtml(creationForm.area)}" placeholder="Rainbow Street, Jabal Amman…"></label>
      <div class="field"><span>Possible dates</span><div class="dateInputs"><label class="field"><span>From</span><input class="in" type="date" id="cfrom" min="${today}" value="${escapeHtml(creationForm.startDate)}" required></label><label class="field"><span>To</span><input class="in" type="date" id="cto" value="${escapeHtml(creationForm.endDate)}" required></label></div></div></div>
      <div class="mapbox rv z" style="height:400px">${mapSvg({
@@ -372,16 +380,16 @@
                 <label class="field"><span>Type of occasion</span><select class="in" id="coccasion">${['Birthday','Graduation','Study session','Family gathering'].map(value=>`<option ${creationForm.occasion===value?'selected':''}>${value}</option>`).join('')}</select></label>
                 <label class="field"><span>Help needed</span><select class="in" id="csupport">${['Full planning','Venue & setup','Decorations & styling','Space only'].map(value=>`<option ${creationForm.support===value?'selected':''}>${value}</option>`).join('')}</select></label></div>`;
         }
-        if (creationForm.type === 'other' && count === 3) body += `<div class="card mt24"><div class="grid g2"><label class="field"><span>Total group budget (JD)</span><input class="in" id="ctotal" type="number" min="1" value="${creationForm.totalBudget}"></label><label class="field"><span>People</span><input class="in" id="csize" type="number" min="1" max="100" value="${creationForm.groupSize}"></label></div></div>`;
+        if (creationForm.type === 'other' && count === 3) body += `<div class="card mt24"><div class="grid g2"><label class="field"><span>Total group budget (JD)</span><input class="in" id="ctotal" type="number" min="1" value="${creationForm.totalBudget ?? ''}"></label><label class="field"><span>People</span><input class="in" id="csize" type="number" min="1" max="100" value="${creationForm.groupSize ?? ''}"></label></div></div>`;
         if (creationForm.type === 'other' && count === 4) {
             body = body.replace('Ready to invite?', 'Ready for a few good offers?').replace('Next: invite your group. Everyone, you included, submits their own availability and preferences.', 'Next: three event managers receive your brief. Compare example offers, vote, then contact the winner.');
             body += `<div class="row g8 w mt24"><span class="chip but">${escapeHtml(creationForm.occasion)}</span><span class="chip mint">${escapeHtml(creationForm.planningStage)}</span><span class="chip lil">${creationForm.totalBudget} JD total · ${creationForm.groupSize} people</span></div>`;
         }
         if (creationForm.type === 'tourism' && count === 3) {
             body = body.replace('City</span>', 'Region to explore</span>');
-            const start = body.indexOf('<select class="in" id="ccity">');
+            const start = body.indexOf('<select class="in" id="ccity"');
             const end = body.indexOf('</select>', start);
-            body = body.slice(0,start) + `<select class="in" id="ccity">${['North Jordan','Central Jordan','South Jordan','Anywhere in Jordan'].map(value=>`<option ${creationForm.city===value?'selected':''}>${value}</option>`).join('')}` + body.slice(end);
+            body = body.slice(0,start) + `<select class="in" id="ccity" required>${['Anywhere in Jordan','North Jordan','Central Jordan','South Jordan'].map(value=>`<option ${creationForm.city===value?'selected':''}>${value}</option>`).join('')}` + body.slice(end);
             body = body.replace('Area or neighbourhood', 'Starting city').replace('Rainbow Street, Jabal Amman…','Amman, Irbid, Aqaba…').replaceAll('JABAL AMMAN','NORTH JORDAN').replaceAll('RAINBOW ST','CENTRAL JORDAN').replaceAll('DOWNTOWN','SOUTH JORDAN').replaceAll('ABDOUN','JORDAN');
             body += `<label class="field mt24"><span class="row g8"><input id="cguide" type="checkbox" ${creationForm.guide?'checked':''}> Add a local guide to the plan</span><small>Choose the destination together first. Contact a guide after the vote.</small></label>`;
         }
@@ -631,7 +639,7 @@
                 try {
                     await window.GatherMotion.transition(() => {
                         pageState.create.type = 'other';
-                        if (pageState.create.city.includes('Jordan')) {
+                        if (!pageState.create.city || pageState.create.city.includes('Jordan')) {
                             pageState.create.city = 'Amman';
                             pageState.create.area = '';
                         }
@@ -649,7 +657,7 @@
                 return;
             }
             pageState.create.type = button.dataset.k;
-            if (button.dataset.k !== 'tourism' && pageState.create.city.includes('Jordan')) { pageState.create.city='Amman'; pageState.create.area=''; }
+            if (button.dataset.k !== 'tourism' && pageState.create.city.includes('Jordan')) { pageState.create.city=''; pageState.create.area=''; }
             saveChanges();
             renderPage();
         }
