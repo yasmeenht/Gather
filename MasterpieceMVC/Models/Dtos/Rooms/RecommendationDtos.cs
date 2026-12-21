@@ -23,7 +23,21 @@ public record RecommendationItemDto(
     IReadOnlyList<string> Tags,
     decimal? EstimatedSpend,
     int? SessionId,
-    RecommendationSessionDto? Session = null, string RankedBy = "rules");
+    RecommendationSessionDto? Session = null, string RankedBy = "rules",
+    RecommendationWhyDto? Explain = null);
+
+/// <summary>C06 "Why these 3": the saved rule numbers next to the final numbers, and what the AI moved.</summary>
+public record RecommendationWhyDto(
+    IReadOnlyList<WhyPartDto> Parts,
+    IReadOnlyList<WhyMoveDto> Moved,
+    int RuleTotal,
+    string? Note);
+
+/// <summary>One scoring part: rule points of rule maximum, final points of final maximum.</summary>
+public record WhyPartDto(string Part, string Label, int Rule, int RuleMax, int Final, int FinalMax);
+
+/// <summary>A maximum the AI moved (at most ±5), with its checked reason.</summary>
+public record WhyMoveDto(string Label, int From, int To, string Reason);
 
 public record RecommendationSessionDto(int Id, DateOnly Date, string Time);
 
@@ -32,7 +46,8 @@ public record RecommendationsPayloadDto(
     IReadOnlyList<RecommendationItemDto> Items,
     string? Message,
     int? Candidates,
-    string State = "saved");
+    string State = "saved",
+    IReadOnlyList<string>? WishSummary = null);
 
 /// <summary>Generate requires an explicit manager action. Regenerate is retained only to reject legacy requests.</summary>
 public record GenerateRecommendationsRequest(bool Regenerate = false, bool Generate = false);

@@ -38,6 +38,46 @@ public class RecommendationService(
         [property: JsonPropertyName("maxReasons"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         IReadOnlyDictionary<string, string>? MaximaReasons = null);
 
+    // C06: rule numbers next to the final numbers for one saved option. Moved maxima only when the AI ranked it.
+    private static RecommendationWhyDto Explain(IReadOnlyDictionary<string, int> finalParts, IReadOnlyDictionary<string, int> finalMaxima,
+        IReadOnlyDictionary<string, string>? maximaReasons, SavedScores? rule, string rankedBy, string? note)
+    {
+        var ruleParts = rule?.Parts ?? finalParts;
+        var ruleMaxima = rule?.Maxima ?? finalMaxima;
+        var parts = ScoreBars.Select(b => new WhyPartDto(b.Part, b.Label,
+            ruleParts.GetValueOrDefault(b.Part), ruleMaxima.GetValueOrDefault(b.Part, RoomMaxima.Defaults[b.Part]),
+            finalParts.GetValueOrDefault(b.Part), finalMaxima.GetValueOrDefault(b.Part, RoomMaxima.Defaults[b.Part]))).ToList();
+        var moved = rankedBy == "groq"
+            ? parts.Where(p => p.RuleMax != p.FinalMax).Select(p => new WhyMoveDto(p.Label, p.RuleMax, p.FinalMax,
+                maximaReasons?.GetValueOrDefault(p.Part) is { } why && Ai.AiResponseValidator.IsSafeText(why) ? why : "Adjusted for these places.")).ToList()
+            : [];
+        return new RecommendationWhyDto(parts, moved, 5 + parts.Sum(p => p.Rule), note);
+    }
+
+    // C06 "How we read the wishes": how many people marked each part, never who.
+    private async Task<IReadOnlyList<string>> WishSummaryAsync(int roomId, CancellationToken cancellationToken)
+    {
+        var focuses = await db.Preferences.AsNoTracking()
+            .Where(p => p.Member.RoomId == roomId && p.Member.Status == "joined" && p.SubmittedAt != null)
+            .Select(p => p.WishFocus)
+            .ToListAsync(cancellationToken);
+        var labels = focuses.Select(Ai.WishLabels.Parse).OfType<IReadOnlyDictionary<string, string>>().ToList();
+        static string People(int n) => n == 1 ? "1 person" : $"{n} people";
+        var lines = new List<string>();
+        foreach (var (part, label) in ScoreBars)
+        {
+            var high = labels.Count(l => l.GetValueOrDefault(part) == "high");
+            var medium = labels.Count(l => l.GetValueOrDefault(part) == "medium");
+            var none = labels.Count(l => l.GetValueOrDefault(part) == "dont_care");
+            var bits = new List<string>();
+            if (high > 0) bits.Add($"important to {People(high)}");
+            if (medium > 0) bits.Add($"a bit important to {People(medium)}");
+            if (none > 0) bits.Add($"doesn’t matter to {People(none)}");
+            if (bits.Count > 0) lines.Add($"{label}: {string.Join(", ", bits)}");
+        }
+        return lines;
+    }
+
     /// <summary>The saved top 3. Null when I'm not a joined member.</summary>
     public async Task<RecommendationsPayloadDto?> GetAsync(int roomId, int userId, CancellationToken cancellationToken = default)
     {
@@ -221,7 +261,7 @@ public class RecommendationService(
             .Select(r => new
             {
                 r.Id, r.Rank, r.PartnerId, r.PlaceId, r.SessionId, r.Title, r.Area,
-                r.MatchScore, r.EstimatedSpend, r.Reasons, r.Scores, r.RankedBy,
+                r.MatchScore, r.EstimatedSpend, r.Reasons, r.Scores, r.RankedBy, r.RuleScores, r.RankNote,
                 PartnerCategory = r.Partner != null ? r.Partner.Category : null,
                 PartnerType = r.Partner != null ? r.Partner.PartnerType : null,
                 PlaceCategory = r.Place != null ? r.Place.Category : null,
@@ -282,7 +322,8 @@ public class RecommendationService(
                 r.SessionId,
                 r.SessionId is int sessionId && r.SessionDate is DateOnly sessionDate && r.StartTime is TimeOnly sessionTime
                     ? new RecommendationSessionDto(sessionId, sessionDate, sessionTime.ToString("HH:mm", CultureInfo.InvariantCulture))
-                    : null, r.RankedBy);
+                    : null, r.RankedBy,
+                Explain(parts, maxima, saved?.MaximaReasons, Parse<SavedScores>(r.RuleScores), r.RankedBy, r.RankNote));
         }).ToList();
 
         string? message = null;
@@ -297,7 +338,7 @@ public class RecommendationService(
             if (candidateCount == 0) return new RecommendationsPayloadDto([], message, 0, "noCandidates");
             return new RecommendationsPayloadDto([], "The manager can now find the top 3.", candidateCount, "ready");
         }
-        return new RecommendationsPayloadDto(items, message, candidateCount);
+        return new RecommendationsPayloadDto(items, message, candidateCount, WishSummary: await WishSummaryAsync(roomId, cancellationToken));
     }
 
     /// <summary>Why there are fewer than three: what removes a place (CandidateService).</summary>

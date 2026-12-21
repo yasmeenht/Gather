@@ -47,6 +47,7 @@
             room.candidateCount = payload.candidates;
             // waiting, ready, saved, noCandidates or event.
             room.recommendationState = payload.state || 'saved';
+            room.wishSummary = payload.wishSummary || [];
             return room.recommendations;
         },
         async change(id, mutate) {
@@ -340,6 +341,34 @@
         return 'Rule ranked';
     }
 
+    // C06 "Why these 3": the saved rule numbers next to the final numbers. Collapsed by default (details/summary).
+    function whyPanel(room2, recommendations, sameScore) {
+        if (!recommendations.some((item) => item.explain)) return '';
+        const count = recommendations.length;
+        const source = recommendations[0].rankedBy;
+        const note = recommendations[0].explain?.note;
+        const wishes = room2.wishSummary || [];
+        const differs = sameScore
+            ? `<p class="mt16"><b>All ${count} options score the same.</b> They differ in place, price and time: compare the cards above.</p>`
+            : '';
+        const option = (item, index) => {
+            const why = item.explain;
+            if (!why) return '';
+            const rows = why.parts.map((part) => `<tr><th scope="row">${escapeHtml(part.label)}</th><td>${part.rule} / ${part.ruleMax}</td><td>${part.final} / ${part.finalMax}</td></tr>`).join('');
+            const moved = why.moved.length
+                ? `<p class="sm b mt16">What the AI weighed differently</p><ul class="sm mt8">${why.moved.map((move) => `<li>${escapeHtml(move.label)}: ${move.from} → ${move.to} points · ${escapeHtml(move.reason)}</li>`).join('')}</ul>`
+                : '';
+            return `<details class="whyOption mt16"><summary><b>#${index + 1} ${escapeHtml(item.name)}</b>${sameScore ? '' : ` · ${item.match}%`}</summary>
+                <table class="whyTable mt16"><thead><tr><th scope="col">Part</th><th scope="col">Rules</th><th scope="col">${source === 'rules' ? 'Final' : 'After ranking'}</th></tr></thead>
+                <tbody>${rows}<tr><th scope="row">Base</th><td>5</td><td>5</td></tr><tr class="whyTotal"><th scope="row">Total</th><td>${why.ruleTotal}</td><td>${item.match}</td></tr></tbody></table>${moved}</details>`;
+        };
+        return `<section class="card mt48 rv whyPanel" aria-labelledby="whyHeading"><div class="row sp w g16"><h3 id="whyHeading" style="font-size:1.8rem">Why these ${count}</h3><span class="chip sm lil">${rankingBadge(source)}</span></div>
+            <p class="sm mut mt8">Gather’s rules check every place against your group’s dates, hours, budget, city, interests and setting. ${source === 'groq' ? 'The AI then ranked the shortlist and could move each maximum by up to 5 points; the rules still decided which places were allowed.' : 'No AI changed these numbers.'}</p>
+            ${note ? `<p class="sm mut mt8">${escapeHtml(note)}</p>` : ''}
+            ${wishes.length ? `<p class="sm b mt16">How we read the wishes</p><ul class="sm mt8">${wishes.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>` : ''}
+            ${differs}${recommendations.map(option).join('')}</section>`;
+    }
+
     // The heading uses the real number of saved options (C06).
     function topHeading(count) {
         return count === 1 ? 'Your best match.' : `Your top ${count}.`;
@@ -349,6 +378,9 @@
         const room2 = findRoom(id);
         const recommendations = getRoomRecommendations(room2);
         const [firstItem, secondItem, color] = recommendations;
+        // C06: when every option scores the same, a % says nothing; the panel says what differs instead.
+        const sameScore = recommendations.length > 1 && recommendations.every((item) => item.match === firstItem.match);
+        const badge = (value, cls) => sameScore ? '' : matchBadge(value, cls);
         const target = getRoomType(room2);
         return `<div class="page" style="background:linear-gradient(180deg,var(--cob) 0,var(--cob) 430px,var(--fog) 430px)"><div class="wide recs-wrap">
    <div class="row sp w g24" style="color:#fff;align-items:flex-end"><div><a class="chip" href="#/room/${room2.id}" style="background:#ffffff26;color:#fff">${icon('back')}${escapeHtml(room2.name)}</a><h1 class="rv mt24" style="font-size:clamp(3rem,7vw,6.4rem)">${room2.type === 'other' && room2.recommendations?.[0]?.offer ? 'Three offers. Your choice.' : topHeading(recommendations.length)}</h1><p class="rv mt16" style="--i:1;font-size:1.2rem;max-width:46ch;opacity:.9">${room2.type === 'other' && room2.recommendations?.[0]?.offer ? 'Your brief is with three event managers. Compare their example offers, then vote together.' : 'Matched against your group’s dates, available places, budget and preferences.'}</p></div>
@@ -356,7 +388,7 @@
             .map((item) => `<span class="chip sm" style="background:#ffffff26;color:#fff">${item}</span>`)
             .join('')}</div></div>
 
-   <article class="rec1 mt32 rv z"><span class="chip ov" style="left:26px;top:26px;z-index:6;background:var(--but)">★ Best match for your group</span>${photo(firstItem.ph, { w: 1600, provider: firstItem, attr: window.GatherProviderUI.imageAttributes(firstItem) })}${matchBadge(firstItem.match)}
+   <article class="rec1 mt32 rv z"><span class="chip ov" style="left:26px;top:26px;z-index:6;background:var(--but)">★ Best match for your group</span>${photo(firstItem.ph, { w: 1600, provider: firstItem, attr: window.GatherProviderUI.imageAttributes(firstItem) })}${badge(firstItem.match)}
     <div class="rin"><div><span class="cap" style="opacity:.8">${escapeHtml(firstItem.cat)}</span><h2 style="font-size:clamp(2.6rem,5.6vw,5rem);margin:12px 0 16px">${escapeHtml(firstItem.name)}</h2>${window.GatherProviderUI.detailsButton(firstItem)}<div class="statrow">${[
 ['pin', firstItem.area],
 ['clock', firstItem.hours],
@@ -370,10 +402,10 @@
 )}</div><div class="row g8 w mt16">${firstItem.tags.map((item) => `<span class="chip sm" style="background:#ffffff26;color:#fff">${item}</span>`).join('')}</div></div>
      <div><ul class="why" style="padding:0">${firstItem.why.map((width) => `<li>${escapeHtml(width)}</li>`).join('')}</ul></div></div></article>
 
-   <div class="grid mt32" style="grid-template-columns:1fr 1fr;gap:30px;align-items:start">${[secondItem, color]
+   <div class="grid mt32" style="grid-template-columns:1fr 1fr;gap:30px;align-items:start">${[secondItem, color].filter(Boolean)
         .map(
    (item, index) =>
-       `<article class="rec2 rv ${index ? 'r' : 'l'}" style="--i:${index};--hr:${index ? 1 : -1}deg;margin-top:${index ? 44 : 0}px"><div style="position:relative;min-height:300px">${photo(item.ph, { cls: 'zoom', w: 700, provider: item, style: 'position:absolute;inset:0', inner: `<div class="ov" style="left:14px;top:14px;z-index:5">${sticker('#' + (index + 2), '', 'background:#fff;color:var(--ink);--r:-6deg')}</div>` })}</div><div class="tx"><div class="row sp"><span class="cap mut" style="font-size:10px">${escapeHtml(item.cat)}</span>${matchBadge(item.match, 'sm')}</div><h3 style="font-size:1.8rem;margin:8px 0">${escapeHtml(item.name)}</h3>${window.GatherProviderUI.detailsButton(item)}<div class="sm mut">${icon('pin')} ${escapeHtml(item.area)} · ${escapeHtml(item.dist)}</div><div class="sm b mt8">${escapeHtml(item.price)}</div><ul class="why mt16" style="padding:0;font-size:14px">${item.why
+       `<article class="rec2 rv ${index ? 'r' : 'l'}" style="--i:${index};--hr:${index ? 1 : -1}deg;margin-top:${index ? 44 : 0}px"><div style="position:relative;min-height:300px">${photo(item.ph, { cls: 'zoom', w: 700, provider: item, style: 'position:absolute;inset:0', inner: `<div class="ov" style="left:14px;top:14px;z-index:5">${sticker('#' + (index + 2), '', 'background:#fff;color:var(--ink);--r:-6deg')}</div>` })}</div><div class="tx"><div class="row sp"><span class="cap mut" style="font-size:10px">${escapeHtml(item.cat)}</span>${badge(item.match, 'sm')}</div><h3 style="font-size:1.8rem;margin:8px 0">${escapeHtml(item.name)}</h3>${window.GatherProviderUI.detailsButton(item)}<div class="sm mut">${icon('pin')} ${escapeHtml(item.area)} · ${escapeHtml(item.dist)}</div><div class="sm b mt8">${escapeHtml(item.price)}</div><ul class="why mt16" style="padding:0;font-size:14px">${item.why
            .slice(0, 3)
            .map(
                (width) =>
@@ -396,6 +428,8 @@ labels: [
     ['RAINBOW ST', 300, 150]
 ]
 })}<div class="hud" style="left:16px;top:16px">${sticker(icon('pin') + ' Where they are', '', 'background:#fff;color:var(--ink)')}</div></div></div>
+
+   ${whyPanel(room2, recommendations, sameScore)}
 
    <div class="card ink mt48 rv" style="padding:36px"><div class="row sp w g24"><div><h2 style="font-size:2.4rem">${room2.recommendations?.[0]?.offer ? 'Which offer feels right?' : 'Happy with these three?'}</h2><p class="mt8" style="opacity:.8">${isRoomManager(room2) ? 'Send them to the group. Everyone gets one vote, results stay sealed until the last one lands.' : 'The host will open voting once they’re happy with the shortlist.'}</p></div><div class="row g16 w"><button class="btn y l" data-act="openvote" data-r="${room2.id}">Start voting ${icon('arrow')}</button></div></div></div>
   </div></div>`;
