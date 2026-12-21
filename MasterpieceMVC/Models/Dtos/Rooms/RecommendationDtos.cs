@@ -31,7 +31,8 @@ public record RecommendationSessionDto(int Id, DateOnly Date, string Time);
 public record RecommendationsPayloadDto(
     IReadOnlyList<RecommendationItemDto> Items,
     string? Message,
-    int? Candidates);
+    int? Candidates,
+    string State = "saved");
 
-/// <summary>POST body: regenerate = replace the saved top 3 (manager only, before voting).</summary>
-public record GenerateRecommendationsRequest(bool Regenerate = false);
+/// <summary>Generate requires an explicit manager action. Regenerate is retained only to reject legacy requests.</summary>
+public record GenerateRecommendationsRequest(bool Regenerate = false, bool Generate = false);

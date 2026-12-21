@@ -52,11 +52,6 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                 Choices = p.PreferenceChoices.Select(c => new { c.Option.Question, c.Option.Label, c.Option.SortOrder }).ToList()
             })
             .ToListAsync(cancellationToken);
-        var refreshRoomIds = (await db.Recommendations.AsNoTracking()
-            .Where(r => roomIds.Contains(r.RoomId) && r.Room.Stage == "recs" &&
-                r.Room.RoomMembers.Any(m => m.Status == "joined" && m.Preference != null &&
-                    m.Preference.SubmittedAt > r.CreatedAt))
-            .Select(r => r.RoomId).Distinct().ToListAsync(cancellationToken)).ToHashSet();
         var groupByRoom = submitted
             .GroupBy(p => p.RoomId)
             .ToDictionary(g => g.Key, g => new GroupPreferenceDto(
@@ -149,7 +144,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                 MyRsvp: me.Role == "guest" ? me.Rsvp : null,
                 RsvpCounts: rsvp,
                 CompletedAt: me.Status == "joined" && room.CompletedAt is { } completed ? DateTime.SpecifyKind(completed, DateTimeKind.Utc) : null,
-                RecommendationsNeedRefresh: refreshRoomIds.Contains(room.Id)));
+                RecommendationsNeedRefresh: false));
         }
 
         // Only joined rooms contribute to People and to the private queries above.
@@ -175,6 +170,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
 
     private static IQueryable<Room> PendingRooms(IQueryable<Room> rooms, int userId) =>
         rooms.Where(r => r.Moderation == "active" &&
+            (r.GatherType == "other" || !r.Recommendations.Any()) &&
             (r.Stage == "setup" || r.Stage == "prefs" || r.Stage == "recs" ||
                 (r.GatherType == "other" && r.Stage == "final")) &&
             r.RoomMembers.Any(m => m.UserId == userId && m.Status == "invited" &&
@@ -232,10 +228,11 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
             .FirstOrDefaultAsync();
     }
 
-    // Existing invites can still be accepted in recs. A shared code alone cannot join then.
+    // Legacy empty recs rooms can still resolve invitations until a shortlist exists.
     public static IQueryable<JoinLinkDto> LinkPreviews(IQueryable<Room> rooms, int userId, string? email)
     {
-        var links = rooms.Where(r => r.Moderation == "active")
+        var links = rooms.Where(r => r.Moderation == "active" &&
+            (r.GatherType == "other" || !r.Recommendations.Any()))
             .Select(r => new
             {
                 r.Id, r.Name, r.GatherType, r.Stage,
@@ -265,12 +262,11 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
     }
 
     /// <summary>
-    /// People the user can invite: joined members of the user's OTHER rooms (where the user is joined too).
-    /// Null when the user is not a member of this room.
+    /// Only managers can look up contacts from other rooms.
     /// </summary>
     public async Task<IReadOnlyList<PersonDto>?> GetContactsAsync(int roomId, int userId, CancellationToken cancellationToken = default)
     {
-        if (!await JoinedRooms(db.Rooms, userId).AnyAsync(r => r.Id == roomId, cancellationToken)) return null;
+        if (await FindForMemberAsync(roomId, userId) is not { MyStatus: "joined", IsManager: true }) return null;
 
         var contacts = await db.RoomMembers
             .AsNoTracking()

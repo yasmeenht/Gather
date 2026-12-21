@@ -180,9 +180,11 @@ public class VotingService(GatherDbContext db)
         var recommendationIds = await db.Recommendations
             .Where(r => r.RoomId == roomId).OrderBy(r => r.Rank).Select(r => r.Id)
             .ToListAsync(cancellationToken);
-        if (recommendationIds.Count == 0 ||
-            await RecommendationService.NeedsRefreshAsync(db, roomId, cancellationToken))
+        if (recommendationIds.Count == 0)
             return RoomResult.Invalid("Find the top 3 before opening the vote.");
+
+        if (await RecommendationService.NeedsRefreshAsync(db, roomId, cancellationToken))
+            return RoomResult.Conflict("The saved shortlist predates the group’s answers. Voting cannot open.");
 
         try
         {

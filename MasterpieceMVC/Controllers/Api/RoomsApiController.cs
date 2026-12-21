@@ -61,6 +61,10 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService,
     public async Task<IActionResult> Rsvp(int id, EventRsvpRequest request, CancellationToken token) =>
         Answer(await roomService.RsvpAsync(id, User.UserId(), request.Response, token));
 
+    [HttpPost("{id:int}/continue-without-pending")]
+    public async Task<IActionResult> ContinueWithoutPending(int id, CancellationToken token) =>
+        Answer(await roomService.ContinueWithoutPendingAsync(id, User.UserId(), token));
+
     [HttpPost("{id:int}/invite-email")]
     public async Task<IActionResult> InviteEmail(int id, InviteEmailRequest request) =>
         Answer(await roomService.InviteEmailAsync(id, User.UserId(), User.FirstName(), request.Email,
@@ -118,14 +122,13 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService,
             : NotFoundProblem();
 
     /// <summary>
-    /// Find the top 3 once everyone has submitted. Saved rows come back unchanged;
-    /// { regenerate: true } replaces them (manager only, before voting).
+    /// Manager action: { generate: true }. A saved shortlist is never replaced.
     /// </summary>
     [HttpPost("{id:int}/recommendations")]
     public async Task<IActionResult> GenerateRecommendations(
         int id, GenerateRecommendationsRequest? request, CancellationToken cancellationToken)
     {
-        var (payload, fail) = await recommendations.GenerateAsync(id, User.UserId(), request?.Regenerate ?? false, cancellationToken);
+        var (payload, fail) = await recommendations.GenerateAsync(id, User.UserId(), request, cancellationToken);
         return payload is not null ? Ok(payload) : Answer(fail ?? RoomResult.NotFound);
     }
 
