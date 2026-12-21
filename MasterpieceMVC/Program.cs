@@ -80,10 +80,9 @@ builder.Services.AddHttpClient<AiChatClient>(client => client.Timeout = Timeout.
 builder.Services.AddScoped<VotingService>();
 builder.Services.AddScoped<FinalPlanService>();
 builder.Services.AddScoped<ProviderQueryService>();
-if (builder.Environment.IsDevelopment())
-    builder.Services.AddSingleton<IEmailSender, FileEmailSender>();
-else
-    builder.Services.AddSingleton<IEmailSender, UnconfiguredEmailSender>();
+// Email and transport security (X05): Development captures mail in App_Data/mail; every other environment
+// needs App:PublicOrigin and SMTP settings, or the app refuses to start.
+builder.Services.AddGatherSecurity(builder.Configuration, builder.Environment);
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
@@ -109,6 +108,8 @@ if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/error");
     app.UseHsts();
+    // Only the configured host, HTTPS for writes, HTTP GET/HEAD redirected to HTTPS.
+    app.UseGatherTransport();
 }
 
 // Show the designed error page and keep the real status code.

@@ -92,10 +92,3 @@ public sealed class DevelopmentMailCleanup(IWebHostEnvironment environment, ILog
         } while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 }
-
-/// <summary>Used outside Development until a real mail provider is configured. Fails loudly instead of losing mail.</summary>
-public sealed class UnconfiguredEmailSender : IEmailSender
-{
-    public Task SendAsync(string to, string subject, string htmlBody, CancellationToken cancellationToken = default) =>
-        throw new InvalidOperationException("No email provider is configured for this environment.");
-}

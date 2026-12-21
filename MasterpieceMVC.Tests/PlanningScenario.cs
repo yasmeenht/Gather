@@ -5,6 +5,7 @@ using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Models.ViewModels.Rooms;
 using MasterpieceMVC.Services.Ai;
+using MasterpieceMVC.Services.Email;
 using MasterpieceMVC.Services.Matching;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.AspNetCore.Hosting;
@@ -13,6 +14,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.FileProviders;
 
 namespace MasterpieceMVC.Tests;
@@ -57,16 +59,32 @@ internal sealed class PlanningScenario : IDisposable
         Db.ChangeTracker.Clear();
         Voting = new VotingService(Db);
         Rooms = new RoomQueryService(Db, new TestEnvironment(), Voting);
-        Membership = new RoomService(Db, Rooms, null!, null!);
+        Membership = new RoomService(Db, Rooms, Mail, Microsoft.Extensions.Logging.Abstractions.NullLogger<RoomService>.Instance);
         Preferences = new PreferenceService(Db, null!); // No free-text wishes or external classification.
         Recommendations = new RecommendationService(Db, new CandidateService(Db), Rooms, ranker ?? new RuleRanker());
+    }
+
+    // Links are built from this synthetic public origin; mail is captured in memory.
+    public static readonly PublicLinks Links = new(
+        new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["App:PublicOrigin"] = "https://gather.example.test" }).Build(),
+        new TestEnvironment());
+    public CapturedMail Mail { get; } = new();
+
+    public sealed class CapturedMail : IEmailSender
+    {
+        public List<(string To, string Subject, string Body)> Sent { get; } = [];
+        public Task SendAsync(string to, string subject, string htmlBody, CancellationToken cancellationToken = default)
+        {
+            Sent.Add((to, subject, htmlBody));
+            return Task.CompletedTask;
+        }
     }
 
     public RoomsApiController As(int userId)
     {
         var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test");
         var api = new RoomsApiController(Rooms, Membership, Preferences, Recommendations, Voting,
-            new FinalPlanService(Db, Rooms, Voting), new MasterpieceMVC.Services.Requests.RequestService(Db));
+            new FinalPlanService(Db, Rooms, Voting), new MasterpieceMVC.Services.Requests.RequestService(Db), Links);
         api.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) } };
         return api;
     }

@@ -2,6 +2,7 @@ using MasterpieceMVC.Models.Dtos.Rooms;
 using MasterpieceMVC.Models.ViewModels.Requests;
 using MasterpieceMVC.Models.ViewModels.Rooms;
 using MasterpieceMVC.Services.Accounts;
+using MasterpieceMVC.Services.Email;
 using MasterpieceMVC.Services.Matching;
 using MasterpieceMVC.Services.Requests;
 using MasterpieceMVC.Services.Rooms;
@@ -16,7 +17,8 @@ namespace MasterpieceMVC.Controllers.Api;
 [Route("api/rooms")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class RoomsApiController(RoomQueryService rooms, RoomService roomService, PreferenceService preferences,
-    RecommendationService recommendations, VotingService voting, FinalPlanService finalPlans, RequestService requests) : ControllerBase
+    RecommendationService recommendations, VotingService voting, FinalPlanService finalPlans, RequestService requests,
+    PublicLinks links) : ControllerBase
 {
     /// <summary>The signed-in user's rooms (joined or invited), people and latest notifications.</summary>
     [HttpGet]
@@ -67,8 +69,8 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService,
 
     [HttpPost("{id:int}/invite-email")]
     public async Task<IActionResult> InviteEmail(int id, InviteEmailRequest request) =>
-        Answer(await roomService.InviteEmailAsync(id, User.UserId(), User.FirstName(), request.Email,
-            $"{Request.Scheme}://{Request.Host}/pages/room/room.html?room={id}"));
+        // The link uses the configured public origin, never the Host header the request arrived with.
+        Answer(await roomService.InviteEmailAsync(id, User.UserId(), User.FirstName(), request.Email, links.Invitation(id)));
 
     [HttpPost("{id:int}/invite-user")]
     public async Task<IActionResult> InviteUser(int id, InviteUserRequest request) =>
