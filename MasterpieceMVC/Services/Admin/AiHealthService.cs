@@ -1,0 +1,43 @@
+using MasterpieceMVC.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace MasterpieceMVC.Services.Admin;
+
+public sealed record AiHealthRankingDto(int RoomId, string Source, string? Note, DateTime CreatedAt);
+public sealed record AiHealthReasonDto(string Reason, int Count);
+
+/// <summary>X15 admin "AI health": how rankings were made in the last 7 days. Rankings 0 means no data yet.</summary>
+public sealed record AiHealthDto(int Rankings, int AiPercent, int RulePercent, int DemoPercent,
+    IReadOnlyList<AiHealthReasonDto> TopFallbackReasons, IReadOnlyList<AiHealthRankingDto> Latest);
+
+/// <summary>
+/// One room generates its options once, so each room's rank-1 row stands for one ranking.
+/// RankedBy: "groq" (AI), "rules" (fallback or AI off), "fake" (offline demo). Read-only.
+/// </summary>
+public sealed class AiHealthService(GatherDbContext db)
+{
+    public async Task<AiHealthDto> SummaryAsync(DateTime nowUtc, CancellationToken token = default)
+    {
+        var since = nowUtc.AddDays(-7);
+        var rankings = await db.Recommendations.AsNoTracking()
+            .Where(r => r.Rank == 1 && r.CreatedAt >= since)
+            .OrderByDescending(r => r.CreatedAt)
+            .Select(r => new AiHealthRankingDto(r.RoomId, r.RankedBy, r.RankNote, r.CreatedAt))
+            .ToListAsync(token);
+
+        int Percent(string source) => rankings.Count == 0 ? 0 : (int)Math.Round(100.0 * rankings.Count(r => r.Source == source) / rankings.Count);
+
+        // A note looks like "main: timeout · backup: validation failed". Each part's reason is the text after "model:".
+        var reasons = rankings.Where(r => r.Source == "rules" && !string.IsNullOrWhiteSpace(r.Note))
+            .SelectMany(r => r.Note!.Split(" · ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .Select(part => part.Contains(':') ? part[(part.IndexOf(':') + 1)..].Trim() : part)
+            .GroupBy(reason => reason)
+            .Select(g => new AiHealthReasonDto(g.Key, g.Count()))
+            .OrderByDescending(r => r.Count).ThenBy(r => r.Reason)
+            .Take(5)
+            .ToList();
+
+        return new AiHealthDto(rankings.Count, Percent("groq"), Percent("rules"), Percent("fake"), reasons,
+            rankings.Take(10).Select(r => r with { CreatedAt = DateTime.SpecifyKind(r.CreatedAt, DateTimeKind.Utc) }).ToList());
+    }
+}

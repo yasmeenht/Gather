@@ -10,5 +10,22 @@ adminStats = () => {
     return admShell('stats','Statistics','Counts from Gather.',
         `<div class="grid g4 admin-metrics">${kpi('Users',sum(data.usersByStatus),'registered accounts')}${kpi('Rooms',sum(data.roomsByStage),'total rooms')}${kpi('Plans locked',(data.roomsByStage.final||0)+(data.roomsByStage.done||0),'final or completed')}${kpi('Open reports',data.openReports,'awaiting review')}</div>
         <div class="admin-overview-grid mt24"><section class="card"><h2>Rooms by stage</h2><div class="admin-recent-list">${rows(stages,data.roomsByStage)}</div></section><section class="card"><h2>Account status</h2><div class="admin-recent-list">${rows(users,data.usersByStatus,true)}</div></section></div>
-        <section class="card mt24"><h2>Active subscriptions by plan</h2>${plans.length?'<div class="admin-recent-list">'+rows(plans,data.activePerPlan)+'</div>':'<div class="admin-empty"><p>Plan counts are unavailable.</p></div>'}</section>`);
+        <section class="card mt24"><h2>Active subscriptions by plan</h2>${plans.length?'<div class="admin-recent-list">'+rows(plans,data.activePerPlan)+'</div>':'<div class="admin-empty"><p>Plan counts are unavailable.</p></div>'}</section>${aiHealthCard()}`);
 };
+
+/* X15: AI health. Loaded once from /admin/api/ai-health; undefined = loading, null = unavailable. */
+let aiHealthData;
+const aiHealthCard=()=>{
+    if(aiHealthData===undefined)return '<section class="card mt24" aria-busy="true"><h2>AI health · last 7 days</h2><p class="mut">Loading…</p></section>';
+    if(aiHealthData===null)return '<section class="card mt24"><h2>AI health · last 7 days</h2><div class="admin-empty"><p>AI health is unavailable.</p></div></section>';
+    const d=aiHealthData;
+    const source={groq:'AI',rules:'Rules',fake:'Offline demo'};
+    const when=v=>new Date(v).toLocaleString('en-GB',{timeZone:'Asia/Amman',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    return `<section class="card mt24"><h2>AI health · last 7 days</h2><p class="sm mut">One ranking per room. "Rules" means Gather's rules ranked the options because AI was off or its answer failed the checks.</p>
+      <div class="grid g4 admin-metrics mt16">${kpi('Rankings',d.rankings,'rooms ranked')}${kpi('AI ranked',d.aiPercent+'%','checked AI answer')}${kpi('Rule fallback',d.rulePercent+'%','AI off or rejected')}${kpi('Offline demo',d.demoPercent+'%','no AI called')}</div>
+      <div class="admin-overview-grid mt24"><div><h3>Top fallback reasons</h3>${d.topFallbackReasons.length?'<div class="admin-recent-list">'+d.topFallbackReasons.map(r=>`<div><span>${esc(r.reason)}</span><b>${r.count}</b></div>`).join('')+'</div>':'<p class="mut sm">No fallbacks with a reason.</p>'}</div>
+      <div><h3>Latest rankings</h3>${d.latest.length?'<div class="admin-recent-list">'+d.latest.map(r=>`<div><span>Room ${r.roomId} · ${esc(source[r.source]||r.source)}${r.note?' · <small class="mut">'+esc(r.note)+'</small>':''}</span><b>${esc(when(r.createdAt))}</b></div>`).join('')+'</div>':'<p class="mut sm">No rankings in the last 7 days.</p>'}</div></div></section>`;
+};
+fetch('/admin/api/ai-health',{headers:{Accept:'application/json','X-Requested-With':'XMLHttpRequest'}})
+    .then(r=>r.ok?r.json():null).catch(()=>null)
+    .then(data=>{aiHealthData=data;if(typeof rerender==='function')rerender();});
