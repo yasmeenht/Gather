@@ -59,7 +59,7 @@ public sealed class HubPhotosController(GatherDbContext db, IWebHostEnvironment 
         }
 
         var partner = db.Partners.Where(p => p.Id == partnerId);
-        bool allowed = visible && await partner.Where(PartnerVisibility.IsVisible(PartnerVisibility.AmmanToday())).AnyAsync(ct);
+        bool allowed = visible && await PartnerVisibility.PublicDirectory(partner, PartnerVisibility.AmmanToday()).AnyAsync(ct);
         if (!allowed && User.Identity?.IsAuthenticated == true &&
             int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var viewer))
         {

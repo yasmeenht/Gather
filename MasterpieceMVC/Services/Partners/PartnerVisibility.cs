@@ -16,6 +16,12 @@ public static class PartnerVisibility
     /// <summary>Today's date in Amman (subscriptions start and end on Amman dates).</summary>
     public static DateOnly AmmanToday() => DateOnly.FromDateTime(AmmanNow());
 
+    // The public directory must not advertise accounts reserved for audit fixtures.
+    // Owner tools and administrative lists still need to see these records.
+    public static IQueryable<Partner> PublicDirectory(IQueryable<Partner> partners, DateOnly today) =>
+        partners.Where(IsVisible(today)).Where(p => p.Owner.Email == null ||
+            !p.Owner.Email.Trim().ToLower().EndsWith("@gather.test"));
+
     /// <summary>
     /// Approved application, active and published partner, and an active subscription covering today.
     /// An expression, so EF Core turns it into SQL: <c>db.Partners.Where(PartnerVisibility.IsVisible(today))</c>.
