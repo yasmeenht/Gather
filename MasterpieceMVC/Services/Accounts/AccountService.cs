@@ -26,7 +26,9 @@ public sealed class AccountService(
     GatherDbContext db,
     IEmailSender email,
     IMemoryCache cache,
-    ILogger<AccountService> logger)
+    ILogger<AccountService> logger,
+    IConfiguration configuration,
+    IHostEnvironment environment)
 {
     private static readonly TimeSpan MailCooldown = TimeSpan.FromSeconds(60);
     private const string WrongCode = "That code isn’t right or has expired. Check the newest email, or resend the code.";
@@ -102,7 +104,7 @@ public sealed class AccountService(
     }
 
     /// <summary>Emails a reset link when the account exists and is confirmed. The caller always shows the same answer.</summary>
-    public async Task SendPasswordResetAsync(string address, Func<string, string, string> buildResetLink)
+    public async Task SendPasswordResetAsync(string address)
     {
         if (!TryStartCooldown("reset", address)) return;
         var user = await users.FindByEmailAsync(address.Trim());
@@ -110,7 +112,7 @@ public sealed class AccountService(
 
         var token = await users.GeneratePasswordResetTokenAsync(user);
         var encoded = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
-        var link = buildResetLink(user.Email!, encoded);
+        var link = new PublicLinks(configuration, environment).Reset(user.Email!, encoded);
 
         await email.SendAsync(user.Email!, "Reset your Gather password",
             $"""
