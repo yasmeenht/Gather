@@ -44,6 +44,11 @@ public class AdminReportsApiController(ReportService service) : AdminControllerB
     public async Task<IActionResult> List(string? status, int page = 1, int size = 8, CancellationToken ct = default) =>
         Ok(await service.ListAsync(status, page, size, ct));
 
+    /// <summary>Q9: an AI severity suggestion for one report. It never acts; 404 for an unknown report.</summary>
+    [HttpGet("{id:int}/triage")]
+    public async Task<IActionResult> Triage(int id, [FromServices] ReportTriage triage, CancellationToken ct) =>
+        await triage.SuggestAsync(id, User.UserId(), ct) is { } suggestion ? Ok(suggestion) : NotFound();
+
     [HttpPost("{id:int}/resolve")]
     public async Task<IActionResult> Resolve(int id, ResolveReportInput input, CancellationToken ct)
     {
