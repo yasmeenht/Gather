@@ -73,6 +73,13 @@ public class CandidateService(GatherDbContext db)
                 $"No destination {(group.Region is null ? "" : "in your region ")}costs under {cap} JD."),
             _ => (new List<Candidate>(), "", "Event offers come from partners. This opens on Day 7.")
         };
+        // Batch 11 (M1): a restaurant or activity room set in a city only gets places in that city.
+        // The city check stays in the score, but a place in another city is never offered. Trips use the region.
+        if (found.Count > 0)
+        {
+            found = KeepRoomCity(group.Facts.City, kind, found);
+            if (found.Count == 0) empty = $"No {kind} in {group.Facts.City!.Trim()} fits your group yet. Places in other cities are not suggested.";
+        }
         if (found.Count == 0) return new CandidateFunnel(new CandidateSet(group, [], empty), found, []);
 
         // No day where everyone is free (and the place is open): it can't happen, so it goes.
@@ -311,6 +318,12 @@ public class CandidateService(GatherDbContext db)
         }
         return (null, null);
     }
+
+    /// <summary>Restaurants and activities stay in the room's city. Trips (and rooms with no city) are unchanged.</summary>
+    public static List<Candidate> KeepRoomCity(string? roomCity, string kind, IEnumerable<Candidate> found) =>
+        kind is "restaurant" or "activity" && !string.IsNullOrWhiteSpace(roomCity)
+            ? found.Where(c => string.Equals(c.Facts.City?.Trim(), roomCity.Trim(), StringComparison.OrdinalIgnoreCase)).ToList()
+            : found.ToList();
 
     public async Task<bool> CanLockAsync(int roomId, int? partnerId, int? placeId, int? sessionId,
         DateOnly date, TimeOnly start, CancellationToken token)

@@ -238,6 +238,11 @@ public static partial class DemoProviderImporter
                 db.MenuCategories.Add(row);
                 count("menu_categories", 1);
             }
+            // Batch 11: the demo file gives every restaurant the same template menu, so every option showed the
+            // same "About 5.93 JD". Scale each menu so its average matches the middle of the restaurant's own
+            // stated range ("12–20 JD pp" -> 16). No stated range: the template prices stay as they are.
+            var template = (menu.Items ?? []).Where(i => i.Price > 0).Select(i => i.Price).DefaultIfEmpty().Average();
+            var factor = MenuScale(profile?.Price, template);
             foreach (var item in menu.Items ?? [])
             {
                 if (item.Price <= 0 || !categories.TryGetValue(item.Cat ?? "", out var category)) continue;   // CK_menu_items_price
@@ -250,7 +255,7 @@ public static partial class DemoProviderImporter
                     Category = category,
                     Name = Cut(item.Name, 120)!,
                     Description = Cut(item.Desc, 500),
-                    Price = item.Price,
+                    Price = Math.Max(0.5m, Math.Round(item.Price * factor * 2, MidpointRounding.AwayFromZero) / 2),
                     PhotoUrl = Cut(AssetUrl(item.Url), 500),
                     IsSoldOut = item.SoldOut
                 });
@@ -410,6 +415,16 @@ public static partial class DemoProviderImporter
         var match = NumberPattern().Match(text);
         if (match.Success) return decimal.Parse(match.Value, CultureInfo.InvariantCulture);
         return text.Contains("free", StringComparison.OrdinalIgnoreCase) ? 0 : null;
+    }
+
+    /// <summary>Factor that moves a template menu's average to the middle of a stated "12–20 JD pp" range.</summary>
+    internal static decimal MenuScale(string? statedRange, decimal templateAverage)
+    {
+        if (templateAverage <= 0 || string.IsNullOrWhiteSpace(statedRange)) return 1;
+        var numbers = NumberPattern().Matches(statedRange).Select(m => decimal.Parse(m.Value, CultureInfo.InvariantCulture)).ToList();
+        if (numbers.Count == 0 || numbers.Any(n => n <= 0)) return 1;
+        var middle = numbers.Count == 1 ? numbers[0] : (numbers[0] + numbers[1]) / 2;
+        return middle / templateAverage;
     }
 
     private static string? PriceRange(decimal? price) => price switch

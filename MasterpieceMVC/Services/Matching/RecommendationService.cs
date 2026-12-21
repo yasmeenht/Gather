@@ -54,6 +54,14 @@ public class RecommendationService(
             (saved.SuggestedDate == date && saved.SuggestedTime == start && saved.DurationMinutes == duration);
     }
 
+    // Batch 11: "Levantine · Restaurant" + kind "Restaurant" is shown once ("Levantine · Restaurant").
+    internal static string CategoryLabel(string? category, string kind)
+    {
+        var parts = (category ?? "").Split('·', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList();
+        if (!parts.Contains(kind, StringComparer.OrdinalIgnoreCase)) parts.Add(kind);
+        return string.Join(" · ", parts.Distinct(StringComparer.OrdinalIgnoreCase));
+    }
+
     private static bool SameOption(Candidate before, Candidate current)
     {
         // Records compare collections by reference. Compare tags by value regardless of SQL order.
@@ -352,7 +360,7 @@ public class RecommendationService(
                 r.PartnerId is { } partnerId ? $"partner-{partnerId}" : $"place-{r.PlaceId}",
                 r.Title,
                 PhotoKey(r.PartnerPhoto ?? r.PlacePhoto),
-                string.IsNullOrWhiteSpace(cat) ? kind : $"{cat} · {kind}",
+                CategoryLabel(cat, kind),
                 r.Area ?? r.City ?? "",
                 "", // Dist stays empty until a real distance can be measured.
                 perPerson is null ? "Price unavailable" : (r.PartnerType == "restaurant" ? "About " : r.PlaceId is not null ? "From " : "") + $"{Money(perPerson.Value)} JD per person",
