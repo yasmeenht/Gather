@@ -126,8 +126,10 @@ public sealed class EventOfferService(GatherDbContext db)
         var requests = await db.PartnerRequests.AsNoTracking()
             .Where(row => row.RoomId == roomId && row.Partner.PartnerType == "events")
             .OrderBy(row => row.OfferTotal).ThenBy(row => row.Id)
-            .Select(row => new { row.Id, row.PartnerId, row.Partner.Name, row.OfferTotal, row.OfferVersion, row.OfferDate, row.Status })
+            .Include(row => row.Room).Include(row => row.Partner)
             .ToListAsync(token);
+        var canEdit = role == "manager" && room.Moderation == "active" && room.Stage is not ("final" or "done") &&
+            room.StartDate >= PartnerVisibility.AmmanToday();
         var offers = new List<EventOfferDto>();
         foreach (var request in requests.Where(row => row.OfferVersion.HasValue && row.OfferTotal.HasValue && row.OfferDate.HasValue))
         {
@@ -139,13 +141,19 @@ public sealed class EventOfferService(GatherDbContext db)
                 .Select(photo => new EventPhotoDto(photo.Id, photo.Url, photo.Scene, photo.Palette, photo.Caption)).ToListAsync(token);
             var features = await db.EventFeatures.AsNoTracking().Where(row => row.PartnerId == request.PartnerId && !row.IsHidden)
                 .OrderBy(row => row.Name).Select(row => new EventFeatureDto(row.Id, row.Name, row.Price, row.Unit, row.IsHidden)).ToListAsync(token);
-            offers.Add(new(request.Id, request.Name, request.OfferVersion!.Value, request.OfferTotal!.Value,
-                request.OfferDate!.Value, lines, photos, features));
+            bool canChange = canEdit && CanOffer(request);
+            offers.Add(new(request.Id, request.Partner.Name, request.OfferVersion!.Value, request.OfferTotal!.Value,
+                request.OfferDate!.Value, lines, photos, features)
+            {
+                CanRequestChanges = canChange,
+                CanAccept = canChange && request.Status == "in_progress" && request.OfferDate == room.StartDate &&
+                    RoomStageGuard.CanMove(room.Stage, "final")
+            });
         }
 
-        var canEdit = role == "manager" && room.Moderation == "active" && room.Stage is not ("final" or "done");
         return new(room.Occasion, room.StartDate, room.EventBudget ?? 0, room.GuestCount ?? 0, requests.Count,
-            canEdit && requests.Count == 0, canEdit, offers);
+            canEdit && requests.Count == 0 && room.EventBudget.HasValue && room.GuestCount.HasValue,
+            offers.Any(offer => offer.CanRequestChanges), offers);
     }
 
     public async Task<RoomResult> AcceptAsync(int roomId, int requestId, int userId, CancellationToken token)

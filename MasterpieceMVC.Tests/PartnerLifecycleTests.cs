@@ -161,9 +161,16 @@ public class PartnerLifecycleTests
         Assert.Equal(RoomResult.Ok, await service.SaveOfferAsync(id, request, Member, input, default));
         Assert.Equal(140m, (await s.Db.PartnerRequests.SingleAsync(r => r.Id == request)).OfferTotal);
         s.Db.ChangeTracker.Clear();
+        var managerOffer = Assert.Single((await service.GetAsync(room, Manager, default))!.Offers);
+        Assert.True(managerOffer.CanAccept);
+        Assert.True(managerOffer.CanRequestChanges);
+        Assert.False(Assert.Single((await service.GetAsync(room, Member, default))!.Offers).CanAccept);
         Task<RoomResult> Accept(int user) => service.AcceptAsync(room, request, user, default);
         Assert.Equal(RoomOutcome.Forbidden, (await Accept(Member)).Outcome);
         await s.Db.Partners.Where(p => p.Id == id).ExecuteUpdateAsync(u => u.SetProperty(p => p.Status, "suspended"));
+        var blocked = await service.GetAsync(room, Manager, default);
+        Assert.False(blocked!.CanRequestChanges);
+        Assert.False(Assert.Single(blocked.Offers).CanAccept);
         Assert.Equal(RoomOutcome.Invalid, (await Accept(Manager)).Outcome);
         s.Db.ChangeTracker.Clear();
         await s.Db.Partners.Where(p => p.Id == id).ExecuteUpdateAsync(u => u.SetProperty(p => p.Status, "active"));
@@ -176,6 +183,7 @@ public class PartnerLifecycleTests
         Assert.Equal("declined", (await s.Db.PartnerRequests.SingleAsync(r => r.PartnerId == other)).Status);
         Assert.Equal("confirmed", (await s.Db.PartnerRequests.SingleAsync(r => r.Id == request)).Status);
         Assert.Equal("final", (await s.Db.Rooms.SingleAsync()).Stage);
+        Assert.False(Assert.Single((await service.GetAsync(room, Manager, default))!.Offers).CanAccept);
     }
 
     [Theory]
