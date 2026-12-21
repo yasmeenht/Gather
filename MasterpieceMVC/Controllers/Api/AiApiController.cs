@@ -48,6 +48,11 @@ public class AiApiController(PlanBriefService briefs, CompromiseService compromi
             return new WishPreviewDto(null);
         return new WishPreviewDto(await wishes.ReadAsync(text, token));
     }
+
+    /// <summary>Q3: a short story of a completed gathering. Joined members only (404 otherwise).</summary>
+    [HttpGet("albums/{id:int}/recap")]
+    public async Task<ActionResult<MemoryRecapDto>> Recap(int id, [FromServices] MemoryRecapWriter recaps, CancellationToken token) =>
+        await recaps.RecapAsync(id, User.UserId(), token) is { } recap ? recap : NotFound();
 }
 
 /// <summary>Q1 answer: part → high, medium or dont_care, already checked by WishLabels.Parse.</summary>

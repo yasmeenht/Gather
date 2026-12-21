@@ -617,13 +617,26 @@ photoRecord.look || 'none',
   <div class="row sp w g24 mt24" style="align-items:flex-end"><div><div class="hand rv" style="font-size:2.6rem;color:var(--ga);rotate:-3deg;margin-bottom:22px;filter:brightness(.92)">memories from our day</div><h1 class="rv" id="gtitle" style="--i:1;font-size:clamp(3rem,8vw,7rem);max-width:12ch">${escapeHtml(album.name)}</h1>
    <div class="row g16 w mt16 rv" style="--i:2"><span class="chip">${icon('cal')}${escapeHtml(album.date)}</span><span class="chip">${icon('pin')}${escapeHtml(album.place)}</span></div></div>
    <div class="col rv" style="--i:3;align-items:flex-end;gap:14px">${renderAvatarStack(durationMs, '', 6)}<div class="row g8 w" style="justify-content:flex-end"><button class="btn w" data-act="gshare">${icon('link')}Share</button><button class="btn" data-act="gadd">${icon('upload')}Add photos</button></div></div></div>
+  <section class="card mt24 recapCard" id="recapCard" hidden aria-live="polite"></section>
   <div class="filters mt32 rv" style="--i:4"><span class="cap" style="opacity:.6;margin-right:6px">Filter</span><button class="chip on" data-act="gfilter" data-k="all">Everyone</button>${durationMs.map((member) => `<button class="chip" data-act="gfilter" data-k="${escapeHtml(member.name)}">${renderAvatar(member, 'sm')}${escapeHtml(member.name.split(' ')[0])}</button>`).join('')}</div>
   <div class="gwall anim" id="gwall">${renderGalleryItems(album)}</div></div>
   <div class="gdock" id="gdock"></div><div id="gpanelw"></div><button class="btn y s gpvx" data-act="gmode" data-m="edit">${icon('gear')}Back to customizing</button></div>`;
     }
 
+    // Q3: the memory recap. Facts and names are filled in by the server; the AI only words it (or a template).
+    const recaps = new Map();
+    async function loadRecap(albumId) {
+        if (!recaps.has(albumId)) recaps.set(albumId, repository.json('/api/ai/albums/' + encodeURIComponent(albumId) + '/recap').catch(() => null));
+        const recap = await recaps.get(albumId);
+        const host = queryElement('#recapCard');
+        if (!recap?.story || !host) return;
+        host.innerHTML = `<div class="row sp w g8"><h2 style="font-size:1.5rem">The story so far</h2><span class="chip sm">${recap.source === 'ai' ? 'Worded by AI · facts by Gather' : 'Gather summary'}</span></div><p class="mt8">${escapeHtml(recap.story)}</p>`;
+        host.hidden = false;
+    }
+
     function renderGalleryPage2(id) {
         const album = findAlbum(id);
+        loadRecap(album.id);
         applyGalleryAppearance(album);
         refreshGalleryControls(album);
         setTimeout(() => {

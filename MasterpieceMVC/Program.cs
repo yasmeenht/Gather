@@ -77,6 +77,7 @@ builder.Services.AddScoped<IOptionRanker, AiRanker>();
 builder.Services.AddScoped<AiTextClient>();
 builder.Services.AddSingleton<AiQuota>();
 builder.Services.AddScoped<PlanSentenceReader>();
+builder.Services.AddScoped<MemoryRecapWriter>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Admin.AiHealthService>();
 builder.Services.AddScoped<PlanBriefService>();
 builder.Services.AddScoped<CompromiseWriter>();
