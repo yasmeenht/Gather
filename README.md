@@ -33,6 +33,7 @@ Graduation project · Amman, Jordan · ASP.NET Core MVC on .NET 10.
 ## Setup (step by step)
 
 > This checklist will be confirmed on a fresh database before the final demo (master plan C16).
+> To check it without touching your development data, follow [docs/fresh-install.md](docs/fresh-install.md).
 
 1. Install the .NET 10 SDK and Visual Studio 2022+ with the *ASP.NET and web development* workload
    (it includes SQL Server LocalDB).

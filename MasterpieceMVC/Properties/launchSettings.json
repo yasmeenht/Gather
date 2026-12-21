@@ -7,6 +7,16 @@
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       }
+    },
+    "Fresh database (GatherFresh)": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "applicationUrl": "http://localhost:5226",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ConnectionStrings__Gather": "Server=(localdb)\\MSSQLLocalDB;Database=GatherFresh;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True",
+        "App__PublicOrigin": "http://localhost:5226"
+      }
     }
   }
 }
