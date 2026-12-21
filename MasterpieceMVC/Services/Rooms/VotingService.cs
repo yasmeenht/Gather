@@ -8,7 +8,7 @@ namespace MasterpieceMVC.Services.Rooms;
 
 /// <summary>
 /// Sealed voting. Joined members only (everyone else gets NotFound); the member is always the signed-in
-/// user's own room_members row. Until a round closes, nothing here returns another member's choice or a count.
+/// user's own room_members row. Only closed rounds show counts. Other members' choices stay private.
 /// </summary>
 public class VotingService(GatherDbContext db)
 {
@@ -36,8 +36,7 @@ public class VotingService(GatherDbContext db)
             .FirstOrDefaultAsync(cancellationToken);
 
         if (round is null)
-            return new VotingStatusDto(null, null, false, [], joined.Count, 0, [], null, false, null, [], false, null, false,
-                new Dictionary<string, int>(), null, null);
+            return new VotingStatusDto(null, null, false, [], joined.Count, 0, [], null, false, null, [], false, null, false, null, null);
 
         // Indexes are rank - 1, the order vote.js uses.
         var recommendations = await db.Recommendations.AsNoTracking()
@@ -62,18 +61,17 @@ public class VotingService(GatherDbContext db)
         }
 
         var revote = await IsRevoteAsync(roomId, round.RoundNo, cancellationToken);
-        var votedBy = votes.Select(v => Key(v.MemberId)).ToList();
+        var votedBy = votes.Select(v => Key(v.MemberId)).Order().ToList();
         var mine = votes.Where(v => v.MemberId == me.MemberId).Select(v => (int?)indexOf[v.RecommendationId]).FirstOrDefault();
 
         if (round.Status == "open")
         {
             // THE SEAL: who has voted and my own choice. No counts, no one else's choice.
-            var own = mine is int index ? new Dictionary<string, int> { ["me"] = index } : new Dictionary<string, int>();
             return new VotingStatusDto(round.RoundNo, "open", revote, allowed, joined.Count, votes.Count, votedBy, mine,
-                false, null, [], false, null, false, own, null, null);
+                false, null, [], false, null, false, null, null);
         }
 
-        // Closed (decided or tied): the full picture.
+        // Closed (decided or tied): aggregate results only.
         var tally = Tally(votes, options);
         var counts = new int[recommendations.Count == 0 ? 0 : recommendations.Max(r => r.Rank)];
         foreach (var (id, count) in tally.Counts)
@@ -109,9 +107,8 @@ public class VotingService(GatherDbContext db)
             }
         }
 
-        var all = votes.ToDictionary(v => Key(v.MemberId), v => indexOf[v.RecommendationId]);
-        return new VotingStatusDto(round.RoundNo, round.Status, revote, allowed, joined.Count, votes.Count, votedBy, mine,
-            true, counts, top, tie, winner, managerPicks, all, tieBreak, matchScores);
+        return new VotingStatusDto(round.RoundNo, round.Status, revote, allowed, joined.Count, votes.Count, votedBy, null,
+            true, counts, top, tie, winner, managerPicks, tieBreak, matchScores);
     }
 
     /// <summary>

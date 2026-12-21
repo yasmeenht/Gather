@@ -33,15 +33,26 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                     .Where(m => VisibleStatuses.Contains(m.Status))
                     .OrderBy(m => m.Id)
                     .Select(m => new MemberRow(m.Id, m.UserId, m.User != null ? m.User.FullName : null, m.User != null ? m.User.AvatarUrl : null, m.Email, m.Role, m.Status, m.Rsvp,
-                        m.Preference != null && m.Preference.SubmittedAt != null,
-                        // Who voted in the open round is public; what they chose is not.
-                        m.Votes.Any(v => v.VoteRound.Status == "open")))
+                        m.Preference != null && m.Preference.SubmittedAt != null))
                     .ToList()))
             .ToListAsync(cancellationToken);
 
         // The group summary for the combine page: the lowest submitted budget and every chosen label.
         // Nobody's own budget, days or text leaves the server.
         var roomIds = rooms.Select(r => r.Id).ToList();
+        // Read participation for the latest round, even after the last ballot closes it.
+        var rounds = await db.VoteRounds.AsNoTracking()
+            .Where(r => roomIds.Contains(r.RoomId) &&
+                !db.VoteRounds.Any(next => next.RoomId == r.RoomId && next.RoundNo > r.RoundNo))
+            .Select(r => new
+            {
+                r.RoomId, r.RoundNo, r.Status,
+                Revote = db.VoteRounds.Any(prev => prev.RoomId == r.RoomId &&
+                    prev.RoundNo == r.RoundNo - 1 && prev.Status == "tied"),
+                Voters = r.Votes.Where(v => v.VoteRound.VoteRoundOptions.Any(o => o.RecommendationId == v.RecommendationId))
+                    .Select(v => v.MemberId).ToList()
+            }).ToDictionaryAsync(r => r.RoomId, cancellationToken);
+
         var submitted = await db.Preferences
             .AsNoTracking()
             .Where(p => roomIds.Contains(p.Member.RoomId) && p.Member.Status == "joined" && p.SubmittedAt != null)
@@ -70,8 +81,10 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
             .Where(r => finalRoomIds.Contains(r.RoomId) && r.IsFinal)
             .Select(r => new { r.RoomId, r.Rank, r.PlannedDate, r.PlannedTime })
             .ToDictionaryAsync(r => r.RoomId, cancellationToken);
-        var eventPlans = await db.PartnerRequests.AsNoTracking()
-            .Where(row => finalRoomIds.Contains(row.RoomId) && row.Room.GatherType == "other" &&
+        var eventIds = rooms.Where(r => r.GatherType == "other" && r.Stage is "final" or "done")
+            .Select(r => r.Id).ToList();
+        Dictionary<int, EventPlanDto> eventPlans = eventIds.Count == 0 ? [] : await db.PartnerRequests.AsNoTracking()
+            .Where(row => eventIds.Contains(row.RoomId) && row.Room.GatherType == "other" &&
                 row.Intent == "reservation" && row.Status == "confirmed" && row.OfferVersion != null &&
                 row.OfferTotal != null && row.OfferDate != null)
             .Select(row => new { row.RoomId, Plan = new EventPlanDto(row.Partner.Name, row.PartnerId,
@@ -81,6 +94,8 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
         var roomDtos = new List<RoomListItem>(rooms.Count);
         foreach (var room in rooms)
         {
+            rounds.TryGetValue(room.Id, out var round);
+            var voters = round?.Voters.ToHashSet() ?? [];
             var members = room.Members.Select(m =>
             {
                 var person = m.UserId is int id
@@ -90,7 +105,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                 if (person.Id == Me) people[Me] = person;
                 else people.TryAdd(person.Id, person);
                 return new MemberDto(person.Id, person.Name, person.C,
-                    Host: m.Role == "manager", Joined: m.Status == "joined", Prefs: m.Status == "joined" && m.Submitted, Voted: m.Status == "joined" && m.Voted, Guest: m.Role == "guest", Avatar: person.Avatar,
+                    Host: m.Role == "manager", Joined: m.Status == "joined", Prefs: m.Status == "joined" && m.Submitted, Voted: m.Status == "joined" && voters.Contains(m.MemberId), Guest: m.Role == "guest", Avatar: person.Avatar,
                     MembershipId: m.UserId != userId &&
                         room.Members.Any(manager => manager.UserId == userId && manager.Role == "manager")
                         ? m.MemberId : null);
@@ -104,6 +119,23 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
             lockedPlans.TryGetValue(room.Id, out var plan);
             eventPlans.TryGetValue(room.Id, out var eventPlan);
             var me = room.Members.Single(row => row.UserId == userId);
+            RoomVotingDto? summary = null;
+            if (round != null)
+            {
+                bool manager = me.Role == "manager";
+                bool hasVoted = voters.Contains(me.MemberId);
+                string action = (room.Stage, round.Status) switch
+                {
+                    ("done", _) => "viewMemories",
+                    ("final", _) => "viewPlan",
+                    ("vote", "open") => hasVoted ? "viewVoting" : "vote",
+                    ("vote", "decided") when manager => "lockPlan",
+                    ("vote", "tied") when manager => round.Revote ? "resolveTie" : "startRevote",
+                    _ => "viewResults"
+                };
+                summary = new RoomVotingDto(round.RoundNo, round.Status, round.Status is "tied" or "decided",
+                    round.Revote, members.Count(m => m.Joined), members.Count(m => m.Voted), hasVoted, action);
+            }
             var guests = room.Members.Where(row => row.Role == "guest").ToList();
             var rsvp = eventPlan is not null && me.Role == "manager"
                 ? new EventRsvpCountsDto(guests.Count(row => row.Rsvp == "going"),
@@ -144,7 +176,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                 MyRsvp: me.Role == "guest" ? me.Rsvp : null,
                 RsvpCounts: rsvp,
                 CompletedAt: me.Status == "joined" && room.CompletedAt is { } completed ? DateTime.SpecifyKind(completed, DateTimeKind.Utc) : null,
-                RecommendationsNeedRefresh: false));
+                Voting: summary));
         }
 
         // Only joined rooms contribute to People and to the private queries above.
@@ -306,6 +338,6 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
         string CoverColor, string Stage, string Moderation, DateOnly StartDate, DateOnly EndDate,
         DateTime CreatedAt, DateTime? CompletedAt, DateTime? MeetingAt, string? MeetingLink, byte[] RowVersion, string? JoinCode, List<MemberRow> Members);
 
-    private sealed record MemberRow(int MemberId, int? UserId, string? FullName, string? Avatar, string? Email, string Role, string Status, string? Rsvp, bool Submitted, bool Voted);
+    private sealed record MemberRow(int MemberId, int? UserId, string? FullName, string? Avatar, string? Email, string Role, string Status, string? Rsvp, bool Submitted);
 
 }

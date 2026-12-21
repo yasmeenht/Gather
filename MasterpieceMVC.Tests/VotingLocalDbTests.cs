@@ -87,7 +87,7 @@ public class VotingLocalDbTests(VotingLocalDbFixture database)
     }
 
     [Fact]
-    public async Task MemberSeesOnlyOwnVoteUntilTheRoundCloses()
+    public async Task ClosedRoundShowsTotalsWithoutBallots()
     {
         await using var db = database.CreateContext();
         var room = await SeedRoomAsync(db);
@@ -112,7 +112,9 @@ public class VotingLocalDbTests(VotingLocalDbFixture database)
             Assert.NotNull(revealed);
             Assert.Equal("decided", revealed.Status);
             Assert.Equal(new[] { 2, 1 }, revealed.Counts);
-            Assert.Equal(3, revealed.Votes.Count);
+            Assert.Empty(revealed.Votes);
+            Assert.Null(revealed.Mine);
+            Assert.Equal(3, revealed.VotedBy.Count);
         }
         finally
         {
