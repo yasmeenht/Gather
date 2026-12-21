@@ -1134,7 +1134,7 @@ html, body { height: auto; overflow: auto; margin: 0; background: var(--fog, #F4
 .h-admin { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; background: var(--fog, #F4F5FB); }
 .h-admin-side { background: var(--ink); color: #fff; padding: 22px 14px; display: flex; flex-direction: column; gap: 6px; position: sticky; top: 0; height: 100vh; }
 .h-side-label { font-size: 12px; opacity: .5; margin: 22px 10px 6px; text-transform: uppercase; letter-spacing: .08em; } .h-admin-side button { all: unset; cursor: pointer; padding: 11px 12px; border-radius: 12px; font-weight: 600; opacity: .75; display: flex; justify-content: space-between; }
-.h-admin-side button.on { background: var(--cob); opacity: 1; } .h-admin-side i, .h-director i { background: var(--coral); color: #fff; border-radius: 99px; font-style: normal; font-size: 12px; padding: 0 8px; }
+.h-admin-side button.on { background: var(--cob); opacity: 1; } .h-admin-side i { background: var(--coral); color: #fff; border-radius: 99px; font-style: normal; font-size: 12px; padding: 0 8px; }
 .h-admin-main { padding: 32px; max-width: 980px; } .h-admin-main h1 { font-size: 2rem; } .mut { color: var(--mut); }
 .h-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin: 22px 0; } .h-kpi { border-radius: 18px; padding: 14px 18px; background: #fff; border-inline-start: 6px solid var(--cob); } .h-kpi.but { border-color: var(--but); } .h-kpi.mint { border-color: var(--mint); } .h-kpi.coral { border-color: var(--coral); }
 .h-kpi b { display: block; font: 800 28px var(--disp); }
@@ -1148,8 +1148,6 @@ html, body { height: auto; overflow: auto; margin: 0; background: var(--fog, #F4
 .h-review.private { background: var(--but-l, #FFF4CC); border-radius: 14px; padding: 12px 14px; }
 .btn.danger { background: #d6361b; color: #fff; } .btn.ghost { background: transparent; color: var(--ink); border: 2px solid var(--line, #E3E5F0); box-shadow: none; } .h-nav .btn.ghost { margin-inline-start: auto; }
 /* floating demo director (like Gather's "All screens" pill) */
-.h-director { position: fixed; inset: auto auto 18px 50%; transform: translateX(-50%); background: var(--ink); color: #fff; border-radius: 99px; padding: 6px 8px 6px 18px; display: flex; align-items: center; gap: 4px; z-index: 30; box-shadow: var(--sh); white-space: nowrap; }
-.h-director .hand { font-size: 18px; color: var(--but); margin-inline-end: 6px; } .h-director button, .h-director a { all: unset; cursor: pointer; padding: 8px 14px; border-radius: 99px; font-weight: 600; font-size: 14px; color: #fff; } .h-director button.on { background: var(--cob); } .h-director i { margin-inline-start: 6px; }
 #toastHost { position: fixed; inset: 18px 18px auto auto; z-index: 60; display: grid; gap: 8px; } .h-toast { background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 14px; box-shadow: var(--sh); animation: slide .3s var(--ease); max-width: 340px; }
 @@media (max-width: 860px) { .h-hero-grid, .h-wiz-grid, .h-status-grid, .h-steps { grid-template-columns: 1fr; } .h-hero-art { height: 440px; } .h-live-col { position: static; } .h-admin { grid-template-columns: 1fr; } .h-admin-side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; } .h-side-label { display: none; } .h-kpis { grid-template-columns: repeat(2, 1fr); } .h-admin-main { padding: 18px; } }
 @@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
@@ -1249,8 +1247,6 @@ html, body { height: auto; overflow: auto; margin: 0; background: var(--fog, #F4
 .h-pvc-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .h-pvc-tiles .h-art { aspect-ratio: 4 / 3; border-radius: 12px; }
 .h-seg { display: flex; gap: 8px; flex-wrap: wrap; }
 @@media (max-width: 860px) { .h-pvc { grid-template-columns: 1fr; } .h-pvc-photo { min-height: 220px; } .h-sess { grid-template-columns: 90px minmax(0, 1fr); } .h-sess-state, .h-sess .h-mini { grid-column: 1 / -1; justify-content: flex-start; } .h-toolbar { align-items: stretch; } .h-ws-hero { flex-direction: column; align-items: flex-start; } }
-.h-director button, .h-director a { display: inline-flex; align-items: center; gap: 6px; } .h-director .h-dot { width: 9px; height: 9px; }
-@@media (max-width: 760px) { .h-director { max-width: calc(100% - 16px); overflow-x: auto; padding-inline-start: 12px; scrollbar-width: none; } .h-director::-webkit-scrollbar { display: none; } .h-director .hand { display: none; } .h-director a { display: none; } }
 .h-ws button:focus-visible, .h-ws a:focus-visible, .h-admin button:focus-visible, .h-director button:focus-visible { outline: 3px solid #3347ff88; outline-offset: 2px; }
 
 </style>
@@ -3263,8 +3259,9 @@ window.HubOrganizerDemo={providers,browser,profile,quote};
     function render() {
         const s = store.state;
         let screen;
-        if (s.role === 'admin') screen = HubAdmin.render(s);
-        else if (s.view === 'landing') screen = HubLanding.renderLanding(s);
+        // The partner page has no admin view: real moderation is /pages/admin/partners. Old saved states fall back here.
+        if (s.role === 'admin') return store.set({ role: 'applicant', openId: null });
+        if (s.view === 'landing') screen = HubLanding.renderLanding(s);
         else if (s.view === 'choose') screen = HubLanding.renderChooser(s);
         else if (s.view === 'apply') screen = HubWizard.render(s);
         else if (s.view === 'workspace') screen = HubWorkspace.render(s);
