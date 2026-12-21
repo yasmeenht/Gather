@@ -122,13 +122,17 @@ internal sealed class PlanningScenario : IDisposable
 
     private sealed class TestEnvironment : IWebHostEnvironment
     {
-        public string WebRootPath { get; set; } = Path.GetFullPath("../../../../MasterpieceMVC/wwwroot", AppContext.BaseDirectory);
+        public string WebRootPath { get; set; } = FindWebRoot();
         public string ApplicationName { get; set; } = "Tests";
         public string EnvironmentName { get; set; } = "Testing";
         public string ContentRootPath { get; set; } = "";
         public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
         public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();
     }
+
+    // The web root next to this test project's source folder, wherever the tests were built to.
+    private static string FindWebRoot([System.Runtime.CompilerServices.CallerFilePath] string thisFile = "") =>
+        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "MasterpieceMVC", "wwwroot"));
 
     public void Dispose() => Db.Dispose();
 }
