@@ -265,6 +265,9 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         if (row is null) return RoomResult.NotFound;
         if (row.Role == "manager") return RoomResult.Invalid("You can’t remove yourself as the room manager.");
 
+        // Removing a voter mid-round would change the electorate and could strand an open vote.
+        if (joinedMember && room!.Stage == "vote")
+            return RoomResult.Conflict("The voting group is locked until the final plan is set.");
         if (joinedMember && row.Status != "joined") return RoomResult.Invalid("Only a joined member can be removed.");
         if (!joinedMember && row.Status != "invited") return RoomResult.Invalid("Only a pending invitation can be cancelled.");
 
@@ -330,6 +333,9 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
 
     public async Task<RoomResult> EditAsync(int roomId, int userId, EditRoomRequest request)
     {
+        // Serialize date changes with preference submissions and recommendation saves.
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        if (await RoomLock.TakeAsync(db, roomId) is null) return RoomResult.NotFound;
         var (room, fail) = await ManagedRoomAsync(roomId, userId);
         if (fail is not null) return fail;
         if (ExpectVersion(room!, request.Version) is { } stale) return stale;
@@ -340,6 +346,23 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         // A start date that has already passed may stay; a new one can't be in the past.
         if (start != room!.StartDate && start < TodayInAmman()) return RoomResult.Invalid("The start date can't be in the past.");
 
+        if (start != room.StartDate || end != room.EndDate)
+        {
+            // Submitted slots cannot be edited to repair a change to the room window.
+            if (await db.PreferenceSlots.AnyAsync(slot => slot.Preference.Member.RoomId == roomId &&
+                slot.Preference.Member.Status == "joined" && slot.Preference.SubmittedAt != null &&
+                (slot.AvailableOn < start || slot.AvailableOn > end)))
+                return RoomResult.Conflict("Keep all submitted availability inside the Gather dates.");
+
+            if (await db.Recommendations.AnyAsync(r => r.RoomId == roomId && r.IsFinal &&
+                (r.PlannedDate < start || r.PlannedDate > end)))
+                return RoomResult.Conflict("The dates must include the locked final plan.");
+
+            if (room.GatherType == "other" && start != room.StartDate &&
+                await db.PartnerRequests.AnyAsync(r => r.RoomId == roomId && r.RequestedDate != start))
+                return RoomResult.Conflict("The event date must match the brief already sent to partners.");
+        }
+
         var name = request.Name.Trim();
         if (name.Length == 0) return RoomResult.Invalid("Give your Gather a name.");
 
@@ -347,7 +370,9 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         room.Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
         room.StartDate = start;
         room.EndDate = end;
-        return await SaveAsync();
+        var result = await SaveAsync();
+        if (result.Outcome == RoomOutcome.Ok) await transaction.CommitAsync();
+        return result;
     }
 
     /// <summary>Set the optional online call. At is Amman time; it is stored in UTC.</summary>

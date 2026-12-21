@@ -45,9 +45,11 @@ public static class ConflictFinder
                     .All(need => c.Facts.Tags.Contains(need, StringComparer.OrdinalIgnoreCase)));
                 var adds = withoutThis - safe;
                 if (adds <= 0) continue;
-                facts.Add(new ConflictFact($"diet-{diet.ToLowerInvariant()}", "diet", $"{diet} rules out most places",
-                    $"{safe} of {funnel.Dated.Count} places that fit your dates offer {diet}.",
-                    [safe, funnel.Dated.Count], adds));
+                // "safe" counts places meeting every diet. It is not the count for this tag alone.
+                var matching = funnel.Dated.Count(c => c.Facts.Tags.Contains(diet, StringComparer.OrdinalIgnoreCase));
+                facts.Add(new ConflictFact($"diet-{diet.ToLowerInvariant()}", "diet", $"{diet} availability",
+                    $"{matching} of {funnel.Dated.Count} places that fit your dates list {diet}.",
+                    [matching, funnel.Dated.Count], adds));
             }
         }
 

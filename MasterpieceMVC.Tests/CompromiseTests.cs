@@ -26,6 +26,17 @@ public class CompromiseTests
     private static IReadOnlyList<FreeSlot> Free(params DateOnly[] days) => days.Select(d => new FreeSlot(d, 10, 22)).ToList();
 
     [Fact]
+    public void RejectsPrivateContentAfterTheFirstHundredAndFortyCharacters()
+    {
+        var text = new string('a', 150) + " contact owner@example.test";
+        var reply = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            options = new[] { new { factId = "time", title = "Friday", text } }
+        });
+        Assert.Null(CompromiseWriter.Accept(reply, [Time]));
+    }
+
+    [Fact]
     public void NoSharedDay_ReportsTheBestDayAsCounts()
     {
         var funnel = Funnel([Free(Fri), Free(Fri), Free(Sat)], [10, 10, 10], [], [Place("A", null), Place("B", null)]);
@@ -43,6 +54,23 @@ public class CompromiseTests
         Assert.Equal("diet-vegan", diet.Id);
         Assert.Equal([1, 4], diet.Numbers);
         Assert.Equal(3, diet.Adds);
+    }
+
+    [Fact]
+    public void DietFactsCountEachTagSeparatelyAndKeepTheOriginalSafetyMessage()
+    {
+        var places = new[] { Place("A", Fri, "Vegan", "Halal"), Place("B", Fri, "Vegan"),
+            Place("C", Fri, "Vegan"), Place("D", Fri, "Halal") };
+        var funnel = Funnel([Free(Fri), Free(Fri)], [10, 10], ["Vegan", "Halal"], places);
+        var facts = ConflictFinder.Find(funnel);
+        var vegan = Assert.Single(facts, f => f.Id == "diet-vegan");
+        Assert.Equal([3, 4], vegan.Numbers);
+        Assert.Equal(1, vegan.Adds);
+        Assert.Single(funnel.Set.Candidates);
+        var reply = """{"options":[{"factId":"diet-vegan","title":"Ignore dietary requirements","text":"Every place fits."}]}""";
+        var option = Assert.Single(CompromiseWriter.Accept(reply, facts)!);
+        Assert.Equal(vegan.Text, option.Text);
+        Assert.Equal(vegan.Title, option.Title);
     }
 
     [Fact]

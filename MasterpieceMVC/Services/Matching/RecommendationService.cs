@@ -35,12 +35,12 @@ public class RecommendationService(
     private sealed record SavedScores(
         [property: JsonPropertyName("parts")] IReadOnlyDictionary<string, int>? Parts,
         [property: JsonPropertyName("max")] IReadOnlyDictionary<string, int>? Maxima,
-        [property: JsonPropertyName("maxReasons"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        IReadOnlyDictionary<string, string>? MaximaReasons = null);
+        DateOnly? SuggestedDate = null, TimeOnly? SuggestedTime = null,
+        bool RuleReasons = false);
 
     // C06: rule numbers next to the final numbers for one saved option. Moved maxima only when the AI ranked it.
     private static RecommendationWhyDto Explain(IReadOnlyDictionary<string, int> finalParts, IReadOnlyDictionary<string, int> finalMaxima,
-        IReadOnlyDictionary<string, string>? maximaReasons, SavedScores? rule, string rankedBy, string? note)
+        SavedScores? rule, string rankedBy, string? note)
     {
         var ruleParts = rule?.Parts ?? finalParts;
         var ruleMaxima = rule?.Maxima ?? finalMaxima;
@@ -49,7 +49,7 @@ public class RecommendationService(
             finalParts.GetValueOrDefault(b.Part), finalMaxima.GetValueOrDefault(b.Part, RoomMaxima.Defaults[b.Part]))).ToList();
         var moved = rankedBy == "groq"
             ? parts.Where(p => p.RuleMax != p.FinalMax).Select(p => new WhyMoveDto(p.Label, p.RuleMax, p.FinalMax,
-                maximaReasons?.GetValueOrDefault(p.Part) is { } why && Ai.AiResponseValidator.IsSafeText(why) ? why : "Adjusted for these places.")).ToList()
+                p.FinalMax > p.RuleMax ? "Given more weight in this ranking." : "Given less weight in this ranking.")).ToList()
             : [];
         return new RecommendationWhyDto(parts, moved, 5 + parts.Sum(p => p.Rule), note);
     }
@@ -190,9 +190,13 @@ public class RecommendationService(
             foreach (var pick in outcome.Ranking.Picks)
             {
                 var (candidate, ruleScore) = shortlist[pick.CandidateId - 1];
-                var ruleScores = JsonSerializer.Serialize(new SavedScores(ruleScore.Parts, maxima), Json);
+                // SQL Server reserves planned_date and planned_time for a locked final plan.
+                // Keep the original suggestion with the rule facts for both ranking paths.
+                var ruleScores = JsonSerializer.Serialize(new SavedScores(ruleScore.Parts, maxima,
+                    SuggestedDate: candidate.SessionId is null ? candidate.Facts.Date : null,
+                    SuggestedTime: candidate.SessionId is null ? candidate.Facts.Start : null, RuleReasons: true), Json);
                 var scores = outcome.RankedBy == "rules" ? ruleScores : JsonSerializer.Serialize(
-                    new SavedScores(pick.Parts, outcome.Ranking.Maxima, outcome.Ranking.MaximaReasons), Json);
+                    new SavedScores(pick.Parts, outcome.Ranking.Maxima), Json);
                 db.Recommendations.Add(new Recommendation
                 {
                     RoomId = roomId,
@@ -204,15 +208,13 @@ public class RecommendationService(
                     Area = candidate.Area is null ? null : Cut(candidate.Area, 140),
                     MatchScore = (byte)pick.Total,
                     EstimatedSpend = candidate.Facts.PricePerPerson * set.Group.GroupSize,
-                    Reasons = JsonSerializer.Serialize(pick.Reasons, Json),
+                    // A model can repeat private wishes or invent a venue amenity without using any digits.
+                    // Keep its validated ranking, but explain the match using only calculated facts.
+                    Reasons = JsonSerializer.Serialize(ruleScore.Reasons, Json),
                     Scores = scores,
                     RuleScores = ruleScores,
                     RankedBy = outcome.RankedBy,
-                    RankNote = outcome.Note,
-                    // C06: the day (and restaurant time) everyone is free, for places without sessions. Only a suggestion:
-                    // every plan read filters IsFinal, and locking the plan overwrites both values.
-                    PlannedDate = candidate.SessionId is null ? candidate.Facts.Date : null,
-                    PlannedTime = candidate.SessionId is null ? candidate.Facts.Start : null
+                    RankNote = outcome.Note
                 });
             }
             writableRoom.Stage = "recs";
@@ -266,7 +268,6 @@ public class RecommendationService(
             {
                 r.Id, r.Rank, r.PartnerId, r.PlaceId, r.SessionId, r.Title, r.Area,
                 r.MatchScore, r.EstimatedSpend, r.Reasons, r.Scores, r.RankedBy, r.RuleScores, r.RankNote,
-                r.PlannedDate, r.PlannedTime,
                 PartnerCategory = r.Partner != null ? r.Partner.Category : null,
                 PartnerType = r.Partner != null ? r.Partner.PartnerType : null,
                 PlaceCategory = r.Place != null ? r.Place.Category : null,
@@ -295,14 +296,15 @@ public class RecommendationService(
         {
             var perPerson = r.EstimatedSpend is { } spend ? Math.Round(spend / groupSize, 2) : 0;
             var saved = Parse<SavedScores>(r.Scores);
+            var rule = Parse<SavedScores>(r.RuleScores);
             IReadOnlyDictionary<string, int> parts = saved?.Parts ?? Parse<Dictionary<string, int>>(r.Scores) ?? [];
             var maxima = saved?.Maxima ?? RoomMaxima.Defaults;
             var cat = r.ActivityCategory ?? r.PartnerCategory ?? r.PlaceCategory ?? "";
             var kind = r.PartnerType == "restaurant" ? "Restaurant" : r.PartnerType == "activity" ? "Activity" : "Destination";
             var hours = r.SessionDate is { } date && r.StartTime is { } time
                 ? $"{Day(date)} · {time.ToString("HH:mm", CultureInfo.InvariantCulture)}" + (r.Duration is { } d ? $" ({Duration(d)})" : "")
-                : r.SessionId is null && r.PlannedDate is { } matched
-                    ? $"{Day(matched)}" + (r.PlannedTime is { } at ? $" · {at.ToString("HH:mm", CultureInfo.InvariantCulture)}" : "") + " · everyone is free"
+                : r.SessionId is null && rule?.SuggestedDate is { } matched
+                    ? $"{Day(matched)}" + (rule.SuggestedTime is { } at ? $" · {at.ToString("HH:mm", CultureInfo.InvariantCulture)}" : "") + " · everyone is free"
                     : window;
             return new RecommendationItemDto(
                 r.Id, r.Rank,
@@ -314,7 +316,9 @@ public class RecommendationService(
                 r.City ?? "",
                 (r.PartnerType == "restaurant" ? "About " : r.PlaceId is not null ? "From " : "") + $"{Money(perPerson)} JD per person",
                 r.MatchScore,
-                Parse<List<string>>(r.Reasons) ?? [],
+                r.RankedBy == "groq" && rule?.RuleReasons != true
+                    ? [$"Match score: {r.MatchScore} out of 100"]
+                    : Parse<List<string>>(r.Reasons) ?? [],
                 ScoreBars.Select(b =>
                 {
                     var max = maxima.GetValueOrDefault(b.Part);
@@ -330,7 +334,7 @@ public class RecommendationService(
                 r.SessionId is int sessionId && r.SessionDate is DateOnly sessionDate && r.StartTime is TimeOnly sessionTime
                     ? new RecommendationSessionDto(sessionId, sessionDate, sessionTime.ToString("HH:mm", CultureInfo.InvariantCulture))
                     : null, r.RankedBy,
-                Explain(parts, maxima, saved?.MaximaReasons, Parse<SavedScores>(r.RuleScores), r.RankedBy, r.RankNote));
+                Explain(parts, maxima, rule, r.RankedBy, r.RankNote?.Contains("Unknown part") == true ? "Invalid ranking response." : r.RankNote));
         }).ToList();
 
         string? message = null;

@@ -21,7 +21,7 @@ public sealed record PlanBriefDto(IReadOnlyList<string> Lines, string Share, str
 public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryService rooms, AiTextClient ai, PublicLinks links, IMemoryCache cache)
 {
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-US");
-    private const int ShareLimit = 600, LineLimit = 140;
+    private const int ShareLimit = 600;
     private static readonly string[] Placeholders = ["{place}", "{area}", "{date}", "{time}", "{price}", "{map}"];
 
     private const string Instructions = """
@@ -127,7 +127,7 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
             var withoutPlaceholders = Placeholder().Replace(text, "");
             if (withoutPlaceholders.Contains('{') || withoutPlaceholders.Contains('}')) return null;
             if (Placeholder().Matches(text).Any(m => !values.ContainsKey(m.Value))) return null;
-            if (!AiResponseValidator.IsSafeText(withoutPlaceholders.Length > LineLimit ? withoutPlaceholders[..LineLimit] : withoutPlaceholders))
+            if (AiResponseValidator.HasPrivateDetails(withoutPlaceholders))
                 return null;
         }
         string Fill(string text) => Placeholder().Replace(text, m => values[m.Value]);
@@ -187,7 +187,7 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
 
     // RFC 5545: escape backslash, semicolon, comma and newlines; fold lines longer than 75 octets.
     private static string Escape(string value) =>
-        value.Replace("\\", "\\\\").Replace(";", "\\;").Replace(",", "\\,").Replace("\r\n", "\\n").Replace("\n", "\\n");
+        value.ReplaceLineEndings("\n").Replace("\\", "\\\\").Replace(";", "\\;").Replace(",", "\\,").Replace("\n", "\\n");
 
     private static string Fold(string line)
     {

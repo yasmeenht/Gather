@@ -143,8 +143,10 @@ public class PartnerLifecycleTests
         Assert.Equal(1, (await s.Db.ActivitySessions.SingleAsync()).SeatsBooked);
     }
 
-    [Fact]
-    public async Task BriefSkipsPausedPartnersAndOnlyManagerCanChooseOneCurrentOffer()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BriefSkipsPausedPartnersAndOnlyManagerCanChooseOneCurrentOffer(bool revised)
     {
         using var s = new PlanningScenario();
         await s.Db.Rooms.ExecuteUpdateAsync(u => u.SetProperty(r => r.GatherType, "other")
@@ -187,7 +189,25 @@ public class PartnerLifecycleTests
         Assert.Equal(RoomOutcome.Invalid, (await Accept(Manager)).Outcome);
         s.Db.ChangeTracker.Clear();
         await s.Db.Rooms.ExecuteUpdateAsync(u => u.SetProperty(r => r.GuestCount, (short)10));
-        Assert.Equal(RoomResult.Ok, await Accept(Manager));
+        if (revised)
+        {
+            var revision = new EventOfferInput([new("package", package.Id, 1, null)]);
+            Assert.Equal(RoomResult.Ok, await service.SaveOfferAsync(id, request, Member, revision, default));
+            s.Db.ChangeTracker.Clear();
+            int notices = await s.Db.Notifications.CountAsync();
+            Assert.Equal(RoomOutcome.Conflict, (await Accept(Manager)).Outcome);
+            Assert.Equal(RoomOutcome.Conflict, (await service.AcceptAsync(room, request, Manager, default, managerOffer.Version)).Outcome);
+            Assert.Equal(notices, await s.Db.Notifications.CountAsync());
+            Assert.Equal("prefs", (await s.Db.Rooms.AsNoTracking().SingleAsync()).Stage);
+            Assert.False(await s.Db.PartnerRequests.AnyAsync(r => r.Status == "declined" || r.Status == "confirmed"));
+            var latest = Assert.Single((await service.GetAsync(room, Manager, default))!.Offers);
+            Assert.Equal(100m, latest.Total);
+            Assert.Equal(RoomResult.Ok, await service.AcceptAsync(room, request, Manager, default, latest.Version));
+        }
+        else
+        {
+            Assert.Equal(RoomResult.Ok, await Accept(Manager));
+        }
         Assert.Equal(RoomOutcome.Conflict, (await Accept(Manager)).Outcome);
         Assert.Equal("declined", (await s.Db.PartnerRequests.SingleAsync(r => r.PartnerId == other)).Status);
         Assert.Equal("confirmed", (await s.Db.PartnerRequests.SingleAsync(r => r.Id == request)).Status);

@@ -156,7 +156,7 @@ public sealed class EventOfferService(GatherDbContext db)
             offers.Any(offer => offer.CanRequestChanges), offers);
     }
 
-    public async Task<RoomResult> AcceptAsync(int roomId, int requestId, int userId, CancellationToken token)
+    public async Task<RoomResult> AcceptAsync(int roomId, int requestId, int userId, CancellationToken token, int? version = null)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(token);
         var room = await db.Rooms.FromSql($"SELECT * FROM rooms WITH (UPDLOCK,HOLDLOCK) WHERE id = {roomId}")
@@ -176,6 +176,11 @@ public sealed class EventOfferService(GatherDbContext db)
         if (!CanOffer(chosen) || chosen.OfferDate != room.StartDate || chosen.Status != "in_progress" || chosen.OfferVersion is null ||
             chosen.OfferTotal is null || chosen.OfferDate is null)
             return RoomResult.Invalid("Choose a submitted event offer.");
+
+        // The request is locked. A legacy client can only ever accept the original quote.
+        // Never silently substitute a revision for the price the manager reviewed.
+        if (chosen.OfferVersion != (version ?? 1))
+            return RoomResult.Conflict("The offer changed. Review the latest price and details before accepting.");
 
         var now = DateTime.UtcNow;
         chosen.Intent = "reservation";

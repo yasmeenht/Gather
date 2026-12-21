@@ -19,6 +19,32 @@ namespace MasterpieceMVC.Tests;
 public class RoleSeparationTests
 {
     [Fact]
+    public async Task PromotionRevokesGroupMessagesWithoutMarkingThemReadOrBlockingThePartner()
+    {
+        using var s = new PlanningScenario();
+        var request = new PartnerRequest
+        {
+            RoomId = s.Room.Id, RequestedBy = Manager, RequestedDate = Day, GroupSize = 3, TotalBudget = 40,
+            Partner = new Partner { OwnerId = Member, PartnerType = "restaurant", Name = "Cafe" }
+        };
+        s.Db.PartnerRequests.Add(request);
+        await s.Db.SaveChangesAsync();
+        var conversations = new ConversationService(s.Db);
+        Assert.True(await conversations.IsJoinedAsync(s.Room.Id, Third, default));
+        await MakeAdminAsync(s, Third);
+        Assert.Equal(RoomResult.Ok, await conversations.SendAsync(request.Id, Member, "Available", default));
+        Assert.False(await conversations.IsJoinedAsync(s.Room.Id, Third, default));
+        Assert.Null(await conversations.ThreadsAsync(s.Room.Id, Third, default));
+        Assert.Empty((await conversations.ThreadsAsync(null, Third, default))!);
+        Assert.Null(await conversations.OpenAsync(request.Id, Third, default));
+        Assert.Equal(RoomResult.NotFound, await conversations.SendAsync(request.Id, Third, "Reply", default));
+        Assert.Null((await s.Db.RequestMessages.AsNoTracking().SingleAsync()).ReadAt);
+        Assert.False(await s.Db.Notifications.AnyAsync(n => n.UserId == Third));
+        Assert.NotNull(await conversations.OpenAsync(request.Id, Manager, default));
+        Assert.NotNull((await s.Db.RequestMessages.AsNoTracking().SingleAsync()).ReadAt);
+    }
+
+    [Fact]
     public async Task AdministratorCannotCreateJoinOrAcceptEvenWithValidInvite()
     {
         using var s = new PlanningScenario(pending: true);
