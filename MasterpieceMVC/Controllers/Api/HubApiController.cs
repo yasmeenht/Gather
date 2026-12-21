@@ -76,6 +76,12 @@ public sealed class HubApiController(HubService hub, ListingService listings, Ev
     public Task<IActionResult> Hours(int partnerId, HubHoursInput input, CancellationToken token) =>
         Write(partnerId, partner => hub.HoursAsync(partner, input, token), token);
 
+    /// <summary>Q8: a draft tagline, story and existing tags for the partner to edit. Saves nothing; owner only (404 otherwise).</summary>
+    [HttpPost("listing-draft")]
+    public async Task<IActionResult> ListingDraft(int partnerId, ListingDraftInput input, [FromServices] ListingDraftWriter writer,
+        CancellationToken token) =>
+        await writer.DraftAsync(partnerId, User.UserId(), input, token) is { } draft ? Ok(draft) : NotFound();
+
     [HttpPost("profile/tags")]
     public Task<IActionResult> Tags(int partnerId, HubTagsInput input, CancellationToken token) =>
         Write(partnerId, partner => hub.TagsAsync(partner, input, token), token);

@@ -33,6 +33,9 @@ public static class AiResponseValidator
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>Short, non-empty and free of private details: safe to show to the room.</summary>
+    /// <summary>True when text holds an address, phone number, link, account id or the redaction marker.</summary>
+    public static bool HasPrivateDetails(string text) => Unsafe.IsMatch(text);
+
     public static bool IsSafeText(string? text) =>
         !string.IsNullOrWhiteSpace(text) && text.Trim().Length <= MaxReason && !Unsafe.IsMatch(text);
 
