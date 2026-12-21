@@ -78,12 +78,16 @@ public class PreferenceService(GatherDbContext db, WishReader wishReader)
     /// </summary>
     public async Task<RoomResult> SaveAsync(int roomId, int userId, PreferencesViewModel model, CancellationToken cancellationToken = default)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (await RoomLock.TakeAsync(db, roomId, cancellationToken) is null) return RoomResult.NotFound;
         var me = await JoinedMemberAsync(roomId, userId, cancellationToken);
         if (me is null || me.GatherType == "other") return RoomResult.NotFound;
         if (me.Moderation != "active") return RoomResult.Invalid(SuspendedMessage);
-        if (!OpenStages.Contains(me.Stage) || (me.Stage == "recs" &&
-            await db.Preferences.AnyAsync(p => p.MemberId == me.MemberId && p.SubmittedAt != null, cancellationToken)))
+        if (!OpenStages.Contains(me.Stage) ||
+            await db.Recommendations.AnyAsync(r => r.RoomId == roomId, cancellationToken))
             return RoomResult.Invalid(ClosedMessage);
+        if (await db.Preferences.AnyAsync(p => p.MemberId == me.MemberId && p.SubmittedAt != null, cancellationToken))
+            return RoomResult.Conflict("Your submitted preferences are locked.");
 
         if (model.ValidateRoomDates(me.StartDate, me.EndDate).FirstOrDefault() is { } dateError)
             return RoomResult.Invalid(dateError.ErrorMessage ?? "Those days are outside the room’s dates.");
@@ -108,8 +112,6 @@ public class PreferenceService(GatherDbContext db, WishReader wishReader)
             .Include(p => p.PreferenceChoices)
             .AsSplitQuery()
             .FirstOrDefaultAsync(p => p.MemberId == me.MemberId, cancellationToken);
-
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
         if (preference is null)
         {
@@ -153,7 +155,7 @@ public class PreferenceService(GatherDbContext db, WishReader wishReader)
         foreach (var id in optionIds.Where(id => preference.PreferenceChoices.All(c => c.OptionId != id)))
             preference.PreferenceChoices.Add(new PreferenceChoice { OptionId = id });
 
-        // The first answer opens the preferences stage. Inside the same transaction, guarded on the stage.
+        // The first answer opens the preferences stage.
         if (RoomStageGuard.CanMove(me.Stage, "prefs"))
             await db.Rooms.Where(r => r.Id == roomId && r.Stage == "setup")
                 .ExecuteUpdateAsync(s => s.SetProperty(r => r.Stage, "prefs"), cancellationToken);

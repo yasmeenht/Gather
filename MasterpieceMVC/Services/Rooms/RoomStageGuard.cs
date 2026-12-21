@@ -14,7 +14,7 @@ public static class RoomStageGuard
         // Event offer acceptance checks gather_type = 'other' before using these moves.
         ("setup", "final"),
         ("prefs", "final"),
-        ("recs", "recs"),     // find new matches
+        ("recs", "recs"),     // legacy empty attempts only; saved rows cannot be replaced
         ("recs", "vote"),     // the manager opens voting
         ("vote", "final"),    // the plan is locked
         ("final", "done")     // the gather is marked complete

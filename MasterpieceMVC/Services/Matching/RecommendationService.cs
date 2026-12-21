@@ -24,8 +24,7 @@ public class RecommendationService(
     private const int ShortlistSize = 8;
     // Readable JSON in SQL ("everyone's", not "everyone's"); the column is only read by this app.
     private static readonly JsonSerializerOptions Json = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-    private static readonly string[] GenerateStages = ["setup", "prefs", "recs"];
-    private static readonly string[] RegenerateStages = ["prefs", "recs"];
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, byte> Generating = new();
 
     private static readonly (string Part, string Label)[] ScoreBars =
     [
@@ -44,33 +43,55 @@ public class RecommendationService(
     {
         var access = await rooms.FindForMemberAsync(roomId, userId);
         if (access is null || access.MyStatus != "joined" || access.IsGuest) return null;
-        if (access.Stage is ("setup" or "prefs" or "recs") && !access.IsGuest)
+        if (access.Stage is "setup" or "prefs" or "recs" &&
+            !await db.Recommendations.AnyAsync(r => r.RoomId == roomId, cancellationToken))
         {
             var waiting = await WaitingReasonAsync(roomId, cancellationToken);
-            if (waiting is not null) return new RecommendationsPayloadDto([], waiting, 0);
-            if (access.Stage == "recs" && await NeedsRefreshAsync(db, roomId, cancellationToken))
-                return new RecommendationsPayloadDto([], "Open the room to refresh the top 3 with the latest preferences.", 0);
+            if (waiting is not null) return new RecommendationsPayloadDto([], waiting, 0, "waiting");
         }
         return await ReadAsync(roomId, null, null, cancellationToken);
     }
 
-    /// <summary>
-    /// POST: builds the top 3 when there is none yet (or the manager regenerates before voting) and returns
-    /// the saved rows. Existing rows come back unchanged.
-    /// </summary>
     public async Task<(RecommendationsPayloadDto? Payload, RoomResult? Fail)> GenerateAsync(
-        int roomId, int userId, bool regenerate, CancellationToken cancellationToken = default)
+        int roomId, int userId, GenerateRecommendationsRequest? request, CancellationToken cancellationToken = default)
     {
         var access = await rooms.FindForMemberAsync(roomId, userId);
         if (access is null || access.MyStatus != "joined" || access.IsGuest) return (null, RoomResult.NotFound);
+        if (!access.IsManager) return (null, RoomResult.Forbidden("Only the manager can generate recommendations."));
+        if (request?.Regenerate == true)
+            return (null, RoomResult.Invalid("Saved recommendations cannot be replaced."));
 
         var room = await db.Rooms.AsNoTracking().FirstOrDefaultAsync(r => r.Id == roomId, cancellationToken);
         if (room is null) return (null, RoomResult.NotFound);
         if (room.Moderation != "active") return (null, RoomResult.Invalid("This room is suspended."));
+        if (room.GatherType == "other") return (new RecommendationsPayloadDto([], EventMessage, 0, "event"), null);
+        if (await db.Recommendations.AnyAsync(r => r.RoomId == roomId, cancellationToken))
+            return (await ReadAsync(roomId, null, null, cancellationToken), null);
+        if (request?.Generate != true)
+            return (null, RoomResult.Invalid("The manager must choose Find the top 3 to start matching."));
+        if (!RoomStageGuard.CanMove(room.Stage, "recs") ||
+            await db.VoteRounds.AnyAsync(v => v.RoomId == roomId, cancellationToken))
+            return (null, RoomResult.Invalid("Matches can't change at this stage."));
 
-        // Event rooms: offers come from partners (Day 7). Nothing to save.
-        if (room.GatherType == "other") return (new RecommendationsPayloadDto([], EventMessage, 0), null);
+        // Avoid duplicate ranking calls on this server. The database lock protects the saved set across servers.
+        if (!Generating.TryAdd(roomId, 0))
+            return (null, RoomResult.Conflict("Matching is in progress. Check the saved results shortly."));
+        try
+        {
+            return await GenerateOnceAsync(room, userId, cancellationToken);
+        }
+        finally
+        {
+            Generating.TryRemove(roomId, out _);
+        }
+    }
 
+    private async Task<(RecommendationsPayloadDto? Payload, RoomResult? Fail)> GenerateOnceAsync(
+        Room room, int userId, CancellationToken cancellationToken)
+    {
+        var roomId = room.Id;
+        if (await db.Recommendations.AnyAsync(r => r.RoomId == roomId, cancellationToken))
+            return (await ReadAsync(roomId, null, null, cancellationToken), null);
         var waiting = await WaitingReasonAsync(roomId, cancellationToken);
         if (waiting is not null) return (null, RoomResult.Invalid(waiting));
         var wishFocuses = await db.Preferences.AsNoTracking()
@@ -78,29 +99,11 @@ public class RecommendationService(
             .OrderBy(p => p.MemberId)
             .Select(p => p.WishFocus)
             .ToListAsync(cancellationToken);
-        var hasRows = await db.Recommendations.AnyAsync(r => r.RoomId == roomId, cancellationToken);
-        if (hasRows && !regenerate &&
-            (room.Stage != "recs" || !await NeedsRefreshAsync(db, roomId, cancellationToken)))
-            return (await ReadAsync(roomId, null, null, cancellationToken), null);
-
-        if (regenerate)
-        {
-            if (!access.IsManager) return (null, RoomResult.Forbidden("Only the room manager can find new matches."));
-            if (!RegenerateStages.Contains(room.Stage) || await db.VoteRounds.AnyAsync(v => v.RoomId == roomId, cancellationToken))
-                return (null, RoomResult.Invalid("Voting has started, so the top 3 can't change now."));
-        }
-        else if (!GenerateStages.Contains(room.Stage))
-        {
-            // Past voting with no rows (should not happen): show what is saved, change nothing.
-            return (await ReadAsync(roomId, null, null, cancellationToken), null);
-        }
-
-        // The checks above already allow only setup, prefs and recs; the guard is the single rule book.
-        if (!RoomStageGuard.CanMove(room.Stage, "recs"))
-            return (null, RoomResult.Invalid("Matches can't change at this stage."));
-
         var set = await candidates.FindAsync(roomId, cancellationToken);
         if (set is null) return (null, RoomResult.NotFound);
+
+        if (set.Candidates.Count == 0)
+            return (new RecommendationsPayloadDto([], FewMessage(set, 0), 0, "noCandidates"), null);
 
         var maxima = RoomMaxima.Calculate(wishFocuses.Select(Parse<Dictionary<string, string>>)
             .OfType<IReadOnlyDictionary<string, string>>());
@@ -116,23 +119,23 @@ public class RecommendationService(
 
         var outcome = await ranker.RankAsync(new OptionRankingRequest(set.Group, maxima, shortlist), cancellationToken);
 
+        if (outcome.Ranking.Picks.Count == 0)
+            return (null, RoomResult.Conflict("No results were saved. Please try again."));
+
         // Ranking may make an HTTP call. Lock and check the room again only when ready to write.
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
-            var writableRoom = (await db.Rooms
-                .FromSql($"SELECT * FROM rooms WITH (UPDLOCK, ROWLOCK) WHERE id = {roomId}")
-                .ToListAsync(cancellationToken)).SingleOrDefault();
+            var writableRoom = await RoomLock.TakeAsync(db, roomId, cancellationToken);
             if (writableRoom is null) return (null, RoomResult.NotFound);
             var currentAccess = await rooms.FindForMemberAsync(roomId, userId);
-            if (currentAccess is null || currentAccess.MyStatus != "joined") return (null, RoomResult.NotFound);
-            if (regenerate && !currentAccess.IsManager)
+            if (currentAccess is null || currentAccess.MyStatus != "joined" || currentAccess.IsGuest) return (null, RoomResult.NotFound);
+            if (!currentAccess.IsManager)
                 return (null, RoomResult.Forbidden("Only the room manager can find new matches."));
             if (writableRoom.Moderation != "active") return (null, RoomResult.Invalid("This room is suspended."));
             var currentWaiting = await WaitingReasonAsync(roomId, cancellationToken);
             if (currentWaiting is not null) return (null, RoomResult.Invalid(currentWaiting));
-            if (!regenerate && await db.Recommendations.AnyAsync(r => r.RoomId == roomId, cancellationToken) &&
-                !await NeedsRefreshAsync(db, roomId, cancellationToken))
+            if (await db.Recommendations.AnyAsync(r => r.RoomId == roomId, cancellationToken))
             {
                 await transaction.RollbackAsync(cancellationToken);
                 return (await ReadAsync(roomId, null, null, cancellationToken), null);
@@ -143,7 +146,6 @@ public class RecommendationService(
             if (!writableRoom.RowVersion.AsSpan().SequenceEqual(room.RowVersion))
                 return (null, RoomResult.Conflict("The room changed while finding matches. Try again."));
 
-            await db.Recommendations.Where(r => r.RoomId == roomId).ExecuteDeleteAsync(cancellationToken);
             var rank = (byte)1;
             foreach (var pick in outcome.Ranking.Picks)
             {
@@ -177,6 +179,8 @@ public class RecommendationService(
         {
             await transaction.RollbackAsync(cancellationToken);
             db.ChangeTracker.Clear();
+            if (!await db.Recommendations.AnyAsync(r => r.RoomId == roomId, cancellationToken))
+                return (null, RoomResult.Conflict("No results were saved. Please try again."));
             return (await ReadAsync(roomId, null, null, cancellationToken), null);
         }
 
@@ -208,7 +212,7 @@ public class RecommendationService(
                 Joined = r.RoomMembers.Count(m => m.Status == "joined")
             })
             .FirstAsync(cancellationToken);
-        if (room.GatherType == "other") return new RecommendationsPayloadDto([], EventMessage, 0);
+        if (room.GatherType == "other") return new RecommendationsPayloadDto([], EventMessage, 0, "event");
 
         var rows = await db.Recommendations
             .AsNoTracking()
@@ -234,8 +238,8 @@ public class RecommendationService(
                 PlacePhoto = r.Place != null
                     ? r.Place.GalleryPhotos.OrderByDescending(g => g.IsCover).ThenBy(g => g.SortOrder).Select(g => g.Url).FirstOrDefault()
                     : null,
-                PartnerTags = r.Partner != null ? r.Partner.PartnerTags.Select(t => t.Tag.Name).Take(4).ToList() : new List<string>(),
-                PlaceTags = r.Place != null ? r.Place.PlaceTags.Select(t => t.Tag.Name).Take(4).ToList() : new List<string>()
+                PartnerTags = r.Partner!.PartnerTags.Select(t => t.Tag.Name).ToList(),
+                PlaceTags = r.Place!.PlaceTags.Select(t => t.Tag.Name).ToList()
             })
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
@@ -273,7 +277,7 @@ public class RecommendationService(
                 hours,
                 r.Rating,
                 r.Reviews,
-                r.PartnerTags.Count > 0 ? r.PartnerTags : r.PlaceTags,
+                (r.PartnerTags.Count > 0 ? r.PartnerTags : r.PlaceTags).Take(4).ToList(),
                 r.EstimatedSpend,
                 r.SessionId,
                 r.SessionId is int sessionId && r.SessionDate is DateOnly sessionDate && r.StartTime is TimeOnly sessionTime
@@ -287,6 +291,11 @@ public class RecommendationService(
             set ??= await candidates.FindAsync(roomId, cancellationToken);
             candidateCount ??= set?.Candidates.Count;
             message = set is null ? null : FewMessage(set, items.Count);
+        }
+        if (items.Count == 0)
+        {
+            if (candidateCount == 0) return new RecommendationsPayloadDto([], message, 0, "noCandidates");
+            return new RecommendationsPayloadDto([], "The manager can now find the top 3.", candidateCount, "ready");
         }
         return new RecommendationsPayloadDto(items, message, candidateCount);
     }

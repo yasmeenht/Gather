@@ -40,7 +40,10 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
     public async Task<RoomResult> JoinAsync(string code, int userId)
     {
         code = (code ?? "").Trim().ToUpperInvariant();
-        var room = code.Length == 0 ? null : await db.Rooms.FirstOrDefaultAsync(r => r.JoinCode == code);
+        if (code.Length == 0) return RoomResult.NotFound;
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var room = (await db.Rooms.FromSql($"SELECT * FROM rooms WITH (UPDLOCK, ROWLOCK) WHERE join_code = {code}")
+            .ToListAsync()).SingleOrDefault();
         if (room is null) return RoomResult.NotFound;
         if (room.Moderation != "active") return RoomResult.Invalid(SuspendedMessage);
 
@@ -51,6 +54,8 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
             .OrderByDescending(m => m.UserId == userId)
             .FirstOrDefaultAsync();
 
+        if (room.GatherType != "other" && await db.Recommendations.AnyAsync(r => r.RoomId == room.Id))
+            return RoomResult.Invalid(ClosedMessage);
         var existingInvite = room.Stage == "recs" && row?.Status == "invited";
         if (!existingInvite && CanEnter(room) is { } closed) return closed;
 
@@ -60,28 +65,34 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
             row = new RoomMember { RoomId = room.Id, Role = JoinRole(room) };
             db.RoomMembers.Add(row);
         }
-        else if (row.Status == "revoked") return RoomResult.Invalid(InviteAgain);
+        else if (row.Status is "revoked" or "declined") return RoomResult.Invalid(InviteAgain);
         else if (row.Status == "joined") return RoomResult.Ok;
 
         if (IsGuestInvitationOpen(room)) row.Role = "guest";
         MarkJoined(row, userId);
         db.Entry(room).Property(r => r.Stage).IsModified = true;
-        return await SaveAsync();
+        var result = await SaveAsync();
+        if (result.Outcome == RoomOutcome.Ok) await transaction.CommitAsync();
+        return result;
     }
 
     /// <summary>Accept my own invitation. An email invitation only for the user whose confirmed email matches.</summary>
     public async Task<RoomResult> AcceptAsync(int roomId, int userId)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var room = await RoomLock.TakeAsync(db, roomId);
+        if (room is null) return RoomResult.NotFound;
         var access = await query.FindForMemberAsync(roomId, userId);
         if (access is null) return RoomResult.NotFound;
-
-        var room = await db.Rooms.FirstAsync(r => r.Id == roomId);
         if (room.Moderation != "active") return RoomResult.Invalid(SuspendedMessage);
         if (access.MyStatus == "joined") return RoomResult.Ok;
-        // Existing invitations from rooms that already reached recommendations can still be resolved.
+        if (room.GatherType != "other" && await db.Recommendations.AnyAsync(r => r.RoomId == roomId))
+            return RoomResult.Invalid(ClosedMessage);
+        // Older empty recommendation attempts may have left the room in recs.
         if (room.Stage != "recs" && CanEnter(room) is { } closed) return closed;
 
         var row = await db.RoomMembers.FirstAsync(m => m.RoomId == roomId && m.UserId == userId);
+        if (row.Status != "invited") return RoomResult.NotFound;
         if (row.Email is not null)
         {
             var myEmail = await ConfirmedEmailAsync(userId);
@@ -92,7 +103,9 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         if (IsGuestInvitationOpen(room)) row.Role = "guest";
         MarkJoined(row, userId);
         db.Entry(room).Property(r => r.Stage).IsModified = true;
-        return await SaveAsync();
+        var result = await SaveAsync();
+        if (result.Outcome == RoomOutcome.Ok) await transaction.CommitAsync();
+        return result;
     }
 
     /// <summary>Say no to my own invitation.</summary>
@@ -104,11 +117,35 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         if (access.MyStatus != "invited") return RoomResult.Invalid("You’ve already joined this room.");
 
         var row = await db.RoomMembers.FirstAsync(m => m.RoomId == roomId && m.UserId == userId);
-        row.Status = "declined";
-        return await SaveAsync();
+        var changed = await db.RoomMembers.Where(m => m.Id == row.Id && m.Status == "invited")
+            .ExecuteUpdateAsync(update => update.SetProperty(m => m.Status, "declined"));
+        return changed == 1 ? RoomResult.Ok : RoomResult.Conflict(ChangedMessage);
     }
 
     // ---------- inviting (manager only) ----------
+
+    public async Task<RoomResult> ContinueWithoutPendingAsync(int roomId, int userId, CancellationToken token)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(token);
+        var room = await RoomLock.TakeAsync(db, roomId, token);
+        if (room is null) return RoomResult.NotFound;
+        var (_, fail) = await ManagedRoomAsync(roomId, userId);
+        if (fail is not null) return fail;
+        if (room.GatherType == "other" || room.Stage is not ("setup" or "prefs" or "recs"))
+            return RoomResult.Invalid("Invitations cannot be resolved at this stage.");
+
+        var revoked = await db.RoomMembers.Where(m => m.RoomId == roomId && m.Status == "invited")
+            .ExecuteUpdateAsync(update => update.SetProperty(m => m.Status, "revoked"), token);
+        if (revoked > 0)
+        {
+            // Advance the room version so a stale invitation write cannot undo this operation.
+            db.Entry(room).Property(r => r.Stage).IsModified = true;
+            await db.SaveChangesAsync(token);
+        }
+        await transaction.CommitAsync(token);
+        return RoomResult.Ok;
+    }
+
 
     /// <summary>
     /// Invite by email. When a user with that confirmed email exists, the row is linked to them and they get a notification.
