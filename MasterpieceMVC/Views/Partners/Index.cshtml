@@ -1230,6 +1230,8 @@ html, body { height: auto; overflow: auto; margin: 0; background: var(--fog, #F4
 /* css/hub-ws2.css */
 /* Shared styles for the activity, guide and event workspaces and the extended admin. Reuses Gather's tokens (--tc is the provider colour). */
 .h-meter { height: 8px; border-radius: 99px; background: var(--fog2, #E3E8F4); overflow: hidden; margin-top: 6px; } .h-meter i { display: block; height: 100%; background: var(--tc, var(--cob)); border-radius: 99px; transition: width .4s var(--ease); }
+.h-banner.h-notices { flex-direction: column; align-items: stretch; gap: 6px; }
+.h-notice { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .h-banner { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-radius: 18px; padding: 12px 18px; margin-bottom: 14px; font-size: 14px; } .h-banner.warn { background: var(--but-l, #FFF4CC); } .h-banner.bad { background: var(--coral-l, #FFE3DC); color: var(--coral-d, #D8492F); }
 .h-mini-x { all: unset; cursor: pointer; font-weight: 700; font-size: 13px; padding: 4px 12px; border-radius: 99px; background: #fff; } .h-mini-x:focus-visible, .h-linkbtn:focus-visible { outline: 3px solid #3347ff88; }
 .h-itemnote { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 8px 0 2px; } .h-modwhy { color: var(--mut); font-size: 12px; flex-basis: 100%; } .h-linkbtn { all: unset; cursor: pointer; color: var(--cob); font-weight: 700; font-size: 13px; text-decoration: underline; }
@@ -2124,7 +2126,9 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
     function banners(ws) {
         const request = store.currentRequest(), out = [];
         if (ws.readOnly || request?.status === 'suspended') out.push(`<div class="h-banner bad" role="alert"><b>Your partner account is suspended.</b> Your listing is hidden from groups.${(ws.suspensionReason || request?.reason) ? ` Gather says: “${esc(ws.suspensionReason || request.reason)}”` : ''}</div>`);
-        (ws.notices || []).filter(n => !n.read).forEach(n => out.push(`<div class="h-banner warn" role="status"><span><b>Notice from Gather:</b> ${esc(n.text)}</span><button class="h-mini-x" data-ws="notice-read" data-id="${n.id}" aria-label="Dismiss notice">Got it</button></div>`));
+        // Q12: unread notices share one banner, one line each, instead of a stack of yellow banners.
+        const unread = (ws.notices || []).filter(n => !n.read);
+        if (unread.length) out.push(`<div class="h-banner warn h-notices" role="status"><b>${unread.length === 1 ? 'Notice from Gather' : unread.length + ' notices from Gather'}</b>${unread.map(n => `<span class="h-notice"><span>${esc(n.text)}</span><button class="h-mini-x" data-ws="notice-read" data-id="${n.id}" aria-label="Dismiss notice">Got it</button></span>`).join('')}</div>`);
         const hidden = W.kind(ws).listings(ws).filter(l => !W.visible(l.item)).length;
         if (hidden) out.push(`<div class="h-banner warn" role="status">${hidden} of your listings ${hidden > 1 ? 'are' : 'is'} hidden by Gather moderation. Open the listing to see why and request a review.</div>`);
         return out.join('');
