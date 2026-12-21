@@ -9,6 +9,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace MasterpieceMVC.Tests;
 
+[Collection(SoloCollection.Name)]
 public class DemoDataSeederTests
 {
     [Fact]
@@ -55,4 +56,14 @@ public class DemoDataSeederTests
         Assert.Equal(new[] { "done", "final", "prefs", "recs", "setup", "vote" }, stages);
         Assert.Equal(2, await s.Db.Recommendations.CountAsync(r => r.IsFinal));
     }
+}
+
+/// <summary>
+/// Runs alone, after the parallel tests. RecommendationService keeps a static "generating" guard keyed by room id;
+/// separate SQLite test databases reuse ids, so the seeder could meet another test's room 1. One database in production.
+/// </summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class SoloCollection
+{
+    public const string Name = "Runs alone";
 }
