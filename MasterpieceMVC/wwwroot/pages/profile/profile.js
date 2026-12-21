@@ -687,7 +687,8 @@
     for (let index = 0; index < profileState.posts.length; index++) {
       postCards += renderPostCard(profileState.posts[index], index);
     }
-    return '<div class="pgrid"><button class="pt up" data-act="pnew">' + icon('upload') + '<div>Add photos<div class="xs" style="font-weight:500">tap, or drop files here</div></div></button>' + postCards + '</div>';
+    // Q13: with no photos yet, the upload tile is a short strip instead of a big empty square.
+    return '<div class="pgrid' + (profileState.posts.length ? '' : ' empty') + '"><button class="pt up" data-act="pnew">' + icon('upload') + '<div>Add photos from your Gathers<div class="xs" style="font-weight:500">tap, or drop files here</div></div></button>' + postCards + '</div>';
   }
 
   function renderPostCard(post, index) {
@@ -755,7 +756,7 @@
       friendCount = countFriendsAcrossAlbums();
     // Q13: planning first. Same data, clearer labels.
     const statistics = [[albums.length, albums.length === 1 ? 'Gather' : 'Gathers'], [friendCount, friendCount === 1 ? 'person you plan with' : 'people you plan with'], [profileState.savedPlaces.length, profileState.savedPlaces.length === 1 ? 'saved place' : 'saved places'], [profileState.posts.length, profileState.posts.length === 1 ? 'photo' : 'photos']];
-    const profileTabs = [['posts', 'grid', 'Photos', profileState.posts.length], ['tagged', 'tag', 'Tagged', taggedCount.length], ['settings', 'gear', 'Settings']];
+    const profileTabs = [['posts', 'grid', 'Photos', profileState.posts.length], ['tagged', 'tag', 'Photos of you', taggedCount.length], ['settings', 'gear', 'Settings']];
     return `<div class="page" id="pprof">
 <div class="wrap">
   <div class="pcov rv z">
@@ -773,8 +774,8 @@
    <div class="pnums">${statistics.map(count => `<div><b data-count="${count[0]}">0</b><span>${count[1]}</span></div>`).join('')}</div>
 <p style="max-width:52ch;font-size:1.05rem">${escapeHtml(me.bio)}</p>
 <div class="chips2 mt16">${me.tags.map((item, index) => `<span class="chip ${['but', 'mint', 'lil', 'coral', 'but', 'mint', 'lil'][index % 7]}">${escapeHtml(item)}</span>`).join('')}</div></div></div>
-  <div class="hls"><button class="hl1 new" data-act="phighlight" aria-label="Add highlight">
-<div class="rg2">${icon('plus')}</div>Add highlight</button>${albums.filter(album => !profileState.highlightIds || profileState.highlightIds.includes(album.id)).map(album => `<a class="hl1" href="#/gallery/${album.id}">
+  <div class="hls"><button class="hl1 new" data-act="phighlight" aria-label="Pin a Gather">
+<div class="rg2">${icon('plus')}</div>Pin a Gather</button>${albums.filter(album => !profileState.highlightIds || profileState.highlightIds.includes(album.id)).map(album => `<a class="hl1" href="#/gallery/${album.id}">
 <div class="rg2">${photo(album.ph, {
       w: 200
     })}</div>${escapeHtml(album.name)}</a>`).join('')}</div>
@@ -791,7 +792,7 @@
     for (const element of document.querySelectorAll('#ptab .rv')) element.classList.add('vis');
   }
   actionHandlers.phighlight = () => {
-    openModal('<div class="row sp"><h3>Add highlight</h3><button class="chip" data-act="close" aria-label="Close">' + icon('x') + '</button></div><p class="mut mt16">Choose a Shared Gallery archive.</p><div class="col mt16" style="gap:12px">' + albums.map(album => '<button class="contact" data-act="phighlightpick" data-a="' + album.id + '"><b>' + escapeHtml(album.name) + '</b><span class="sm mut">' + escapeHtml(album.date) + ' · ' + album.photos.length + ' photos</span></button>').join('') + '</div>');
+    openModal('<div class="row sp"><h3>Pin a Gather to your profile</h3><button class="chip" data-act="close" aria-label="Close">' + icon('x') + '</button></div><p class="mut mt16">Choose a Shared Gallery archive.</p><div class="col mt16" style="gap:12px">' + albums.map(album => '<button class="contact" data-act="phighlightpick" data-a="' + album.id + '"><b>' + escapeHtml(album.name) + '</b><span class="sm mut">' + escapeHtml(album.date) + ' · ' + album.photos.length + ' photos</span></button>').join('') + '</div>');
   };
   actionHandlers.phighlightpick = button => {
     profileState.highlightIds = profileState.highlightIds || albums.slice(0, 2).map(album => album.id);
