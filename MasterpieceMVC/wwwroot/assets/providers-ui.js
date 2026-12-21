@@ -415,16 +415,16 @@
             ${offers.length ? '<div class="event-offer-grid mt32">' + offers.map(offer => `<article class="card event-offer-card">
                 <span class="chip sm lil">${offer.total <= data.budget ? 'Within budget' : 'Above budget'}</span>
                 <h2>${escape(offer.partnerName)}</h2><p class="event-offer-price">${offer.total} <span>JD total</span></p>
-                <p>Available for ${escape(offer.date)}</p>
+                <p>Available for ${escape(offer.date)}</p>${offer.canRequestChanges || !data.canRequestChanges ? '' : '<p class="sm mut">This offer can no longer be changed or accepted.</p>'}
                 <a class="provider-open" href="#offer-${offer.requestId}">Photos & details ↗</a></article>`).join('') + '</div>'
                 : data.sent ? '<div class="card mt32"><h2>Waiting for event managers</h2><p class="mut mt16">Each manager can review your event and send an offer.</p></div>' : ''}
             ${offers.map(offer => `<details class="card mt32" id="offer-${offer.requestId}"${open === offer.requestId ? ' open' : ''}>
                 <summary>${escape(offer.partnerName)} · Version ${offer.version}</summary>
                 <div class="provider-gallery mt16">${offer.photos.map(photo => eventOfferPhoto(photo, offer.partnerName)).join('')}</div>
                 <ul class="mt16">${offer.lines.map(line => `<li>${escape(line.label)} × ${line.quantity} · ${line.lineTotal} JD${line.note ? ' · ' + escape(line.note) : ''}
-                    ${data.canRequestChanges && line.kind === 'feature' ? `<button class="provider-open" type="button" data-offer-action="remove" data-request="${offer.requestId}" data-item="${line.id}">Ask to remove</button>` : ''}</li>`).join('')}</ul>
-                ${data.canRequestChanges ? `<button class="btn s mt16" type="button" data-offer-action="accept" data-request="${offer.requestId}">Accept offer →</button>` : ''}
-                ${data.canRequestChanges && offer.features.length ? `<label class="field mt16"><span>Optional extra</span>
+                    ${offer.canRequestChanges && line.kind === 'feature' ? `<button class="provider-open" type="button" data-offer-action="remove" data-request="${offer.requestId}" data-item="${line.id}">Ask to remove</button>` : ''}</li>`).join('')}</ul>
+                ${offer.canAccept ? `<button class="btn s mt16" type="button" data-offer-action="accept" data-request="${offer.requestId}">Accept offer →</button>` : ''}
+                ${offer.canRequestChanges && offer.features.length ? `<label class="field mt16"><span>Optional extra</span>
                     <select class="in" data-offer-feature>${offer.features.map(feature => `<option value="${feature.id}">${escape(feature.name)} · ${feature.price} JD</option>`).join('')}</select></label>
                     <button class="btn s mt16" type="button" data-offer-action="add" data-request="${offer.requestId}">Ask to add</button>` : ''}
                 <p class="sm mt16" data-offer-feedback role="status"></p></details>`).join('')}
