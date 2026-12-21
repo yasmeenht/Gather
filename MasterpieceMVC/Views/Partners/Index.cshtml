@@ -2161,7 +2161,7 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
         const tabs = ws.eventProfile ? [...HubEventProfile.tabs, ['inquiries', 'Event requests']] : k.tabs;
         const nav = tabs.filter(([id]) => id !== 'home' && (!ws.partnerId || id !== 'insights')).map(([id, label]) => `<button class="${s.wsTab === id ? 'on' : ''}" data-ws="tab" data-tab="${id}" ${s.wsTab === id ? 'aria-current="page"' : ''}>${label}${id === 'inquiries' && newCount ? `<i>${newCount}</i>` : ''}</button>`).join('');
         const section = sections[ws.type + '.' + s.wsTab] || sections[s.wsTab] || sections[ws.type + '.profile'] || sections.profile;
-        return `<div class="h-ws" data-kind="${ws.type}" style="--tc:${type.color};--tc2:${type.color2}"><nav class="h-ws-nav" aria-label="${type.name} workspace"><div class="partner-workspace-brand"><a class="h-brand" href="../home/home.html"><span class="mark"><i></i><i></i><i></i></span>Gather</a><span>${HubVisuals.esc(ws.profile.name)}</span></div>
+        return `<div class="h-ws" data-kind="${ws.type}" style="--tc:${type.color};--tc2:${type.color2}"><nav class="h-ws-nav" aria-label="${type.name} workspace"><div class="partner-workspace-brand"><a class="h-brand" href="/pages/partners/partners.html?workspace=true"><span class="mark"><i></i><i></i><i></i></span>Gather</a><span>${HubVisuals.esc(ws.profile.name)}</span></div>
             <div class="h-ws-tabs">${nav}</div>
             ${window.GatherProviderHub.accountAction()}</nav>
             <main class="h-ws-main ${enter ? 'enter' : ''} ${s.wsTab === 'preview' ? 'workspace-listing-preview' : ''}">${banners(ws)}${section(ws, s)}</main></div>`;

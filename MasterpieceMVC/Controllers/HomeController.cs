@@ -1,4 +1,5 @@
 using MasterpieceMVC.Data;
+using MasterpieceMVC.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,6 +22,18 @@ public class HomeController : Controller
     [HttpGet("/index.html", Order = 1)]
     [HttpGet("/pages/home/home.html", Order = 2)]
     public IActionResult Index() => View();
+
+    /// <summary>
+    /// Where the Gather logo goes: admins to the admin dashboard, signed-in people to their dashboard,
+    /// everyone else to the homepage. Only redirects; it never signs anyone in or out.
+    /// </summary>
+    [HttpGet("/start")]
+    public IActionResult Start()
+    {
+        if (User.Identity?.IsAuthenticated != true) return LocalRedirect("/pages/home/home.html");
+        if (User.IsInRole(AppRoles.Admin)) return LocalRedirect("/pages/admin/dashboard/dashboard.html");
+        return LocalRedirect("/pages/dashboard/dashboard.html");
+    }
 
     /// <summary>The original homepage, kept for comparison in Development only.</summary>
     [HttpGet("/pages/home/classic.html")]
