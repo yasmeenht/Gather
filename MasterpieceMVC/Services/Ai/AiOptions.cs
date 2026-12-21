@@ -17,4 +17,10 @@ public sealed class GroqOptions
     public bool JsonMode { get; set; } = true;
     /// <summary>Main model first, then the backup.</summary>
     public string[] Models { get; set; } = [];
+
+    internal string[] AttemptModels() => Models
+        .Where(name => !string.IsNullOrWhiteSpace(name))
+        .Select(name => name.Trim())
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .Take(2).ToArray();
 }

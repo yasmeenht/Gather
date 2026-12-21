@@ -66,11 +66,11 @@ public class CandidateService(GatherDbContext db)
         var (found, kind, empty) = group.GatherType switch
         {
             "restaurant" => (await RestaurantsAsync(group, today, cancellationToken), "restaurant",
-                $"No restaurant costs under {cap} JD per person."),
+                $"No restaurant fits the group and price limit of {cap} JD per person."),
             "activity" => (await ActivitiesAsync(group, today, cancellationToken, specificSession), "activity",
-                $"No open session fits your dates, your group of {group.GroupSize} and a price under {cap} JD."),
+                $"No open session fits your dates, your group of {group.GroupSize} and a price of {cap} JD or less."),
             "tourism" => (await DestinationsAsync(group, cancellationToken), "destination",
-                $"No destination {(group.Region is null ? "" : "in your region ")}costs under {cap} JD."),
+                $"No destination {(group.Region is null ? "" : "in your region ")}has a listed price of {cap} JD or less."),
             _ => (new List<Candidate>(), "", "Event offers come from partners. This opens on Day 7.")
         };
         // Batch 11 (M1): a restaurant or activity room set in a city only gets places in that city.
@@ -367,5 +367,5 @@ public class CandidateService(GatherDbContext db)
         return chosen is null ? 480 : Minutes(chosen);
     }
 
-    private static string Money(decimal value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    private static string Money(decimal value) => value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
 }

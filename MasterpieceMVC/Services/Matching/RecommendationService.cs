@@ -408,15 +408,10 @@ public class RecommendationService(
     private static string FewMessage(CandidateSet set, int count)
     {
         if (count == 0) return set.EmptyReason ?? "Nothing fits everyone yet.";
-        var cap = Money(set.Group.Facts.LowestBudget * CandidateService.BudgetCap);
-        var only = count == 1 ? "Only 1" : $"Only {count}";
-        var diet = set.Group.DietNeeds.Count == 0 ? "" : ", covers everyone's diet";
-        return set.Group.GatherType switch
-        {
-            "restaurant" => $"{only} restaurant{(count == 1 ? " is" : "s are")} open when everyone is free{diet} and under {cap} JD per person.",
-            "activity" => $"{only} {(count == 1 ? "activity has" : "activities have")} an open session for your dates and your group of {set.Group.GroupSize}{diet}, under {cap} JD.",
-            _ => $"{only} destination{(count == 1 ? "" : "s")} {(set.Group.Region is null ? "" : "in your region ")}under {cap} JD."
-        };
+        // Replaying a saved shortlist must not promise that it is still bookable.
+        return count == 1
+            ? "One option matched when the recommendations were saved."
+            : $"{count} options matched when the recommendations were saved.";
     }
 
     // ---------- small helpers ----------

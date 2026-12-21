@@ -11,12 +11,12 @@ namespace MasterpieceMVC.Services.Ai;
 /// </summary>
 public sealed class AiChatClient(HttpClient http)
 {
-    internal async Task<(string? Text, string? Error)> CompleteAsync(
+    internal async Task<(string? Text, string? Error, int? Status)> CompleteAsync(
         GroqOptions groq, string model, string system, string user, CancellationToken cancellationToken)
     {
         if (!Uri.TryCreate(groq.Endpoint, UriKind.Absolute, out var endpoint) ||
             endpoint.Scheme != Uri.UriSchemeHttps || string.IsNullOrWhiteSpace(model))
-            return (null, "invalid endpoint or model setting");
+            return (null, "invalid endpoint or model setting", null);
 
         var uri = new Uri(endpoint.AbsoluteUri.TrimEnd('/') + "/chat/completions");
         using var request = new HttpRequestMessage(HttpMethod.Post, uri);
@@ -25,18 +25,19 @@ public sealed class AiChatClient(HttpClient http)
             [new("system", system), new("user", user)], 0.2, groq.JsonMode ? new("json_object") : null));
 
         using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        int status = (int)response.StatusCode;
         if (!response.IsSuccessStatusCode)
-            return (null, $"HTTP {(int)response.StatusCode}");
+            return (null, $"HTTP {status}", status);
 
         try
         {
             var reply = await response.Content.ReadFromJsonAsync<ChatResponse>(cancellationToken);
             var content = StripFence(reply?.Choices?.FirstOrDefault()?.Message?.Content);
-            return string.IsNullOrWhiteSpace(content) ? (null, "empty reply") : (content, null);
+            return string.IsNullOrWhiteSpace(content) ? (null, "empty reply", status) : (content, null, status);
         }
         catch (JsonException)
         {
-            return (null, "invalid chat response");
+            return (null, "invalid chat response", status);
         }
     }
 

@@ -16,7 +16,7 @@ public sealed class AiTextClient(AiChatClient chat, IOptions<AiOptions> options)
         {
             var config = options.Value;
             return config.Enabled && !config.UseFake && !string.IsNullOrWhiteSpace(config.Groq.ApiKey) &&
-                config.Groq.Models.Length > 0;
+                config.Groq.AttemptModels().Length > 0;
         }
     }
 
@@ -28,7 +28,7 @@ public sealed class AiTextClient(AiChatClient chat, IOptions<AiOptions> options)
         var config = options.Value;
         using var total = CancellationTokenSource.CreateLinkedTokenSource(token);
         total.CancelAfter(TimeSpan.FromSeconds(config.TotalSeconds));
-        foreach (var model in config.Groq.Models.Take(2))
+        foreach (var model in config.Groq.AttemptModels())
         {
             if (total.IsCancellationRequested) break;
             using var attempt = CancellationTokenSource.CreateLinkedTokenSource(total.Token);
@@ -36,6 +36,7 @@ public sealed class AiTextClient(AiChatClient chat, IOptions<AiOptions> options)
             try
             {
                 var reply = await chat.CompleteAsync(config.Groq, model, system, user, attempt.Token);
+                attempt.Token.ThrowIfCancellationRequested();
                 if (reply.Error is null && reply.Text is { } text && accept(text) is { } value) return value;
             }
             catch (OperationCanceledException) when (!token.IsCancellationRequested) { }
@@ -44,6 +45,7 @@ public sealed class AiTextClient(AiChatClient chat, IOptions<AiOptions> options)
             catch (System.Text.Json.JsonException) { }
             catch (InvalidOperationException) { }
         }
+        token.ThrowIfCancellationRequested();
         return null;
     }
 }
