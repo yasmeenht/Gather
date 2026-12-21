@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MasterpieceMVC\MasterpieceMVC.csproj" />
+    <None Include="TestData\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
