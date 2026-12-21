@@ -50,7 +50,8 @@ public sealed class AiRanker(AiChatClient chat, IOptions<AiOptions> options, Rul
             .ToDictionary(item => item.Id, item => item.Reasons);
         var prompt = BuildPrompt(request);
 
-        for (var i = 0; i < groq.Models.Length; i++)
+        var models = groq.AttemptModels();
+        for (var i = 0; i < models.Length; i++)
         {
             if (total.IsCancellationRequested) break;
             var label = i == 0 ? "main" : "backup";     // never the model id: it goes in rank_note
@@ -60,7 +61,8 @@ public sealed class AiRanker(AiChatClient chat, IOptions<AiOptions> options, Rul
             string? reason;
             try
             {
-                var reply = await chat.CompleteAsync(groq, groq.Models[i], Instructions, prompt, attempt.Token);
+                var reply = await chat.CompleteAsync(groq, models[i], Instructions, prompt, attempt.Token);
+                attempt.Token.ThrowIfCancellationRequested();
                 reason = reply.Error;
                 if (reason is null)
                 {

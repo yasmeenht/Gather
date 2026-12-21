@@ -5,8 +5,11 @@ namespace MasterpieceMVC.Services.Ai;
 
 public static class WishLabels
 {
-    public static IReadOnlyDictionary<string, string>? Parse(string? text)
+    public static IReadOnlyDictionary<string, string>? Parse(string? text) => Parse(text, out _);
+
+    internal static IReadOnlyDictionary<string, string>? Parse(string? text, out bool malformed)
     {
+        malformed = false;
         if (string.IsNullOrWhiteSpace(text)) return null;
         try
         {
@@ -23,7 +26,7 @@ public static class WishLabels
             }
             return labels;
         }
-        catch (JsonException) { return null; }
+        catch (JsonException) { malformed = true; return null; }
         catch (InvalidOperationException) { return null; }
         catch (System.Text.EncoderFallbackException) { return null; }
     }
