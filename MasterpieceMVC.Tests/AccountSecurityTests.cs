@@ -31,6 +31,8 @@ public sealed class AccountSecurityTests : IDisposable
 
     public AccountSecurityTests()
     {
+        database.Db.SiteSettings.Add(new SiteSetting { SettingsId = 1 });
+        database.Db.SaveChanges();
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["AdminSeed:Email"] = " Admin@example.test ",
@@ -67,6 +69,36 @@ public sealed class AccountSecurityTests : IDisposable
 
     private static RegisterViewModel Form(string email = Address) =>
         new() { FullName = "Test Reader", Email = email, Password = Password, ConfirmPassword = Password };
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task ClosedRegistrationDoesNotCreateAUserOrSendMail(bool signups, bool maintenance)
+    {
+        var settings = await database.Db.SiteSettings.FindAsync((byte)1);
+        settings!.SignupsOpen = signups;
+        settings.MaintenanceMode = maintenance;
+        await database.Db.SaveChangesAsync();
+        var result = await accounts.RegisterAsync(Form());
+        Assert.False(result.Succeeded);
+        Assert.Contains("temporarily closed", Assert.Single(result.Errors));
+        Assert.Null(await signIn.UserManager.FindByEmailAsync(Address));
+        Assert.Empty(inbox.Messages);
+    }
+
+    [Fact]
+    public async Task MaintenanceOnlyAllowsAdministratorSignIn()
+    {
+        await accounts.RegisterAsync(Form());
+        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code)).Succeeded);
+        var user = await signIn.UserManager.FindByEmailAsync(Address);
+        var settings = await database.Db.SiteSettings.FindAsync((byte)1);
+        settings!.MaintenanceMode = true;
+        await database.Db.SaveChangesAsync();
+        Assert.False(await signIn.CanSignInAsync(user!));
+        await AdministratorSettingsTests.MakeAdminAsync(database, user!.Id);
+        Assert.True(await signIn.CanSignInAsync(user));
+    }
 
     [Fact]
     public async Task ReservedAdminAddressCannotBeRegisteredEvenWithoutSeedPassword()

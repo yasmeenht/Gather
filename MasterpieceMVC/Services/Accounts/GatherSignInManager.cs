@@ -1,3 +1,5 @@
+using MasterpieceMVC.Data;
+using MasterpieceMVC.Services.Admin;
 using MasterpieceMVC.Models;
 using MasterpieceMVC.Models.Entities;
 using Microsoft.AspNetCore.Authentication;
@@ -18,11 +20,14 @@ public sealed class GatherSignInManager(
     IOptions<IdentityOptions> optionsAccessor,
     ILogger<SignInManager<ApplicationUser>> logger,
     IAuthenticationSchemeProvider schemes,
-    IUserConfirmation<ApplicationUser> confirmation)
+    IUserConfirmation<ApplicationUser> confirmation,
+    GatherDbContext db)
     : SignInManager<ApplicationUser>(userManager, contextAccessor, claimsFactory, optionsAccessor, logger, schemes, confirmation)
 {
     public override async Task<bool> CanSignInAsync(ApplicationUser user) =>
-        CanUseAccount(user) && await base.CanSignInAsync(user);
+        CanUseAccount(user) && await base.CanSignInAsync(user) &&
+        (!await SiteSettingsService.MaintenanceAsync(db, default) ||
+            await AccountRoles.IsActiveAdministratorAsync(db, user.Id));
 
     public override async Task<bool> ValidateSecurityStampAsync(ApplicationUser? user, string? securityStamp) =>
         user is not null && CanUseAccount(user) && await base.ValidateSecurityStampAsync(user, securityStamp);

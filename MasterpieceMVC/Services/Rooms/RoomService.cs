@@ -3,6 +3,7 @@ using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Dtos.Rooms;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Services.Email;
+using MasterpieceMVC.Services.Admin;
 using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Services.Rooms;
@@ -59,14 +60,16 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         var existingInvite = room.Stage == "recs" && row?.Status == "invited";
         if (!existingInvite && CanEnter(room) is { } closed) return closed;
 
+        if (row?.Status == "joined") return RoomResult.Ok;
+        if (row?.Status is "revoked" or "declined") return RoomResult.Invalid(InviteAgain);
+        if (await SiteSettingsService.IsFullAsync(db, room.Id)) return RoomResult.Invalid("This Gather is full.");
+
         if (row is null)
         {
             // Opened the link without an invitation: InvitedBy stays null.
             row = new RoomMember { RoomId = room.Id, Role = JoinRole(room) };
             db.RoomMembers.Add(row);
         }
-        else if (row.Status is "revoked" or "declined") return RoomResult.Invalid(InviteAgain);
-        else if (row.Status == "joined") return RoomResult.Ok;
 
         if (IsGuestInvitationOpen(room)) row.Role = "guest";
         MarkJoined(row, userId);
@@ -91,6 +94,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         // Older empty recommendation attempts may have left the room in recs.
         if (room.Stage != "recs" && CanEnter(room) is { } closed) return closed;
 
+        if (await SiteSettingsService.IsFullAsync(db, roomId)) return RoomResult.Invalid("This Gather is full.");
         var row = await db.RoomMembers.FirstAsync(m => m.RoomId == roomId && m.UserId == userId);
         if (row.Status != "invited") return RoomResult.NotFound;
         if (row.Email is not null)
