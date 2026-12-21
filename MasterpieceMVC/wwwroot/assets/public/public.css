@@ -1021,3 +1021,7 @@ html,body{overflow-x:clip!important}
     .feature-orbit { height: 305px; }
     .orbit-card { width: clamp(140px, 42%, 200px); }
 }
+
+/* 404: dark text stays readable on the gradient and over the big white numbers. */
+.nf .nfText{color:var(--ink)}
+.nf .nfText .hand{color:var(--ink)}

@@ -11,11 +11,15 @@
     <main id="app">
     
     <div class="nf pxc"><span class="n4 a px" data-d="14">4</span><span class="n4 b px" data-d="-14">40</span>
- <div style="position:absolute;right:28px;top:24px;font-weight:600">Sorry, this page doesn’t exist.</div>
- <div class="wrap" style="position:relative;z-index:4;text-align:left;padding:0 5vw">
+ @* The message is the main heading, in ink so it stays readable over the big white numbers (C12). *@
+ <div class="wrap nfText" style="position:relative;z-index:4;text-align:left;padding:0 5vw">
     <div class="hand" style="font-size:2.4rem;rotate:-3deg">looks like this plan fell through…</div>
-    <h2 style="margin:12px 0 24px;max-width:12ch">Let’s find you a better one.</h2>
-    <div class="row g16 w"><a class="btn k l" href="#/">Back home</a><a class="btn w l" href="#/dashboard">Open dashboard</a></div></div></div>
+    <h1 style="margin:12px 0 16px;max-width:13ch;font-size:clamp(2.6rem,7vw,6rem)">Sorry, this page doesn’t exist.</h1>
+    <p style="font-size:1.25rem;font-weight:600;margin:0 0 24px">Let’s find you a better one.</p>
+    <div class="row g16 w"><a class="btn k l" href="#/">Back home</a>@if (User.Identity?.IsAuthenticated == true)
+    {
+        <a class="btn w l" href="/start">Open dashboard</a>
+    }</div></div></div>
     </main>
     
     <noscript>Enable JavaScript to use Gather's interactive features.</noscript>
