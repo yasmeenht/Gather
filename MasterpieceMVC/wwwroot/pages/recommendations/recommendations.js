@@ -425,7 +425,7 @@ labels: [
         }
         return `<div class="page" style="background:linear-gradient(180deg,var(--lil) 0,var(--fog) 560px)"><div class="wide">
    <a class="chip" href="#/room/${room2.id}" style="background:#fff">${icon('back')}${escapeHtml(room2.name)}</a>
-   <div class="row sp w g24 mt24" style="align-items:flex-end"><div style="max-width:760px"><h1 class="rv" style="font-size:clamp(3rem,7vw,6.2rem)">Now your group decides.</h1><p class="rv mt16" style="--i:1;font-size:1.2rem">One vote each. Choices stay hidden until the last person has voted, so nobody follows the crowd.${room2.revote ? ' <b>Revote: only the tied options remain.</b>' : ''}</p></div>
+   <div class="row sp w g24 mt24" style="align-items:flex-end"><div style="max-width:760px"><h1 class="rv" style="font-size:clamp(3rem,7vw,6.2rem)">Now your group decides.</h1><p class="rv mt16" style="--i:1;font-size:1.2rem">One vote each, and every vote is anonymous. Only the totals appear, after the last person has voted.${room2.revote ? ' <b>Revote: only the tied options remain.</b>' : ''}</p></div>
     <div class="card rv z" style="min-width:min(420px,100%);rotate:1.5deg"><div class="row sp"><b class="d" style="font-size:1.6rem">${value.voted} of ${value.total} voted</b>${value.complete ? '<span class="chip mint sm">all in</span>' : ''}</div>${prog((value.voted / value.total) * 100, 'cob mt8')}<div class="row g8 w mt16">${roomMembers
             .map((member) => {
             const done = member.id in room2.votes;
@@ -438,11 +438,10 @@ labels: [
             const result = !value.allowed.includes(index);
             const mine = me === index;
             const winningOption = value.winner === index;
-            const voters = roomMembers.filter((member) => room2.votes[member.id] === index);
             return `<article class="vcard rv z ${mine ? 'mine' : ''} ${result ? 'out' : ''} ${winningOption ? 'win' : ''}" style="--i:${index}">${photo(item.ph, { cls: 'zoom', w: 800, provider: item, attr: window.GatherProviderUI.imageAttributes(item), inner: `<span class="chip sm ov" style="left:16px;top:16px;background:#0e1630;color:#fff">${item.match}% match</span>${winningOption ? `<span class="ov" style="right:16px;top:16px">${sticker('👑 winner', '', 'background:var(--but);color:var(--ink)')}</span>` : ''}` })}
       <div class="slots">${
                value.complete
-                   ? voters.map((member, key) => renderAvatar(member, 'vav', `style="--fx:${(key - 1) * 60}px"`)).join('')
+                   ? ''
                    : Array.from({ length: mine ? 1 : 0 })
                        .map(
                              () =>
@@ -469,7 +468,7 @@ labels: [
         const value = getVotingStatus(room2);
         showToast(
             value.complete
-                ? 'That was the last vote — results revealed'
+                ? 'That was the last vote — the totals are in'
                 : 'Vote cast — results stay sealed',
             'vote'
         );
