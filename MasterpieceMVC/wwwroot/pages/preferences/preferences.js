@@ -424,7 +424,8 @@
                 budget: BUDGET_MIDDLE,
                 sel: {},
                 area: '',
-                radius: 12,
+                // Batch 12: no distance until the member picks one (matching does not use distance).
+                radius: null,
                 text: '',
                 wish: '',
                 cons: [],
@@ -602,26 +603,30 @@
     }
 
             /* ---------- 2 · budget ---------- */
+    // Batch 12: other members' budgets are private. Only the server's group summary (the lowest *submitted* budget)
+    // is shown, with how many have answered. No made-up numbers and no static demo places.
+    function groupBudgetCap(room2, mine) {
+        const group = room2.preferences?.group;
+        return group && Number(group.budget) > 0 ? Math.min(mine, Number(group.budget)) : mine;
+    }
+
+    function groupBudgetNote(room2) {
+        const group = room2.preferences?.group;
+        if (!group || !(Number(group.budget) > 0)) return 'No one has submitted a budget yet.';
+        return `Lowest submitted budget so far: ${Number(group.budget)} JD (${group.submitted} of ${group.joined} answered).`;
+    }
+
     function pfBudget(room2, preference) {
-        const others = room2.members.filter(member => member.id !== 'me' && member.joined)
-            // Other members' own budgets never leave the server; the group's lowest submitted budget stands in.
-            .map(member => [member.name.split(' ')[0], Number(room2.preferences?.group?.budget) || 20]);
-        const caption = Math.min(preference.budget, ...others.map(person => person[1]));
-        const isStudy = (preference.sel.occasion || []).includes('Study session');
-        const sample = window.GatherProviders.available(room2.type === 'restaurant' ? 'restaurant' : 'activity')
-            .filter(provider => room2.type === 'restaurant' || (room2.type === 'tourism' ? provider.destination :
-                room2.type === 'other' ? provider.planType === 'other' && (isStudy ? provider.activityCategory === 'Study space' : provider.activityCategory === 'Celebration venue') :
-                !provider.destination && provider.planType !== 'other'))
-            .slice(0, 5).map(provider => [provider.name, provider.photoKey, provider.workspace.activities?.[0]?.price || parseFloat(provider.workspace.profile.price) || 10]);
-        return `<div class="cap" style="opacity:.7">Step 2 of 6</div><h1 class="pfq">What’s your budget?</h1><p class="pfsub">The most you’d happily spend, per person. Nobody gets pushed past their limit.</p>
+        const others = room2.members.filter(member => member.id !== 'me' && member.joined);
+        const caption = groupBudgetCap(room2, preference.budget);
+        return `<div class="cap" style="opacity:.7">Step 2 of 6</div><h1 class="pfq">What’s your budget?</h1><p class="pfsub">The most you’d happily spend, per person. Your own number stays private.</p>
    <div class="grid mt32" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:34px;align-items:center">
     <div><div class="cap" style="opacity:.7">Up to</div><div class="bignum"><span id="bnum">${preference.budget}</span><small>JD<br>per person</small></div>
      <input class="rangebig mt24" id="brange" type="range" min="5" max="60" step="1" value="${preference.budget}" style="--v:${((preference.budget - 5) / 55) * 100}%"><div class="ticks" style="color:var(--ink);opacity:.7"><span>5 JD</span><span>20</span><span>40</span><span>60 JD</span></div>
-     <div class="row g8 mt24" style="background:#ffffffcc;border-radius:20px;padding:14px 18px">${icon('lock')}<span class="sm b" style="color:var(--ink)">This becomes a hard group limit — Gather only shows places everyone can afford.</span></div></div>
-    <div class="card" style="color:var(--ink);rotate:1.5deg"><div class="row sp"><b class="d" style="font-size:1.4rem">Everyone’s limits</b><span class="chip but">group cap <b id="gcap">${caption}</b> JD</span></div>
-      <div class="dots mt16" id="bdots">${others.map((options) => `<div class="d" style="background:var(--lil);display:grid;place-items:center;font:800 15px var(--disp)">${options[0][0]}<span style="position:absolute;bottom:-18px;font:600 10px var(--body)">${options[1]}</span></div>`).join('')}<div class="d" style="background:var(--ink);color:#fff;display:grid;place-items:center;font:800 15px var(--disp)">You<span id="mybud" style="position:absolute;bottom:-18px;font:600 10px var(--body);color:var(--ink)">${preference.budget}</span></div></div>
-      <div class="lbl" style="margin-top:44px">Places that fit <small>at ${'<span id="gcap2">' + caption + '</span>'} JD</small></div>
-      <div class="row g8 w" id="bplaces">${sample.map((value) => `<div class="bp" data-pr="${value[2]}" style="width:90px;transition:.5s var(--spring);${value[2] > caption ? 'opacity:.25;filter:grayscale(1);scale:.85' : ''}"><div style="height:70px;border-radius:16px;overflow:hidden;position:relative">${photo(value[1], { w: 200, style: 'position:absolute;inset:0' })}</div><div class="xs b mt8">${value[0]}</div><div class="xs mut">${value[2]} JD</div></div>`).join('')}</div></div></div>`;
+     <div class="row g8 mt24" style="background:#ffffffcc;border-radius:20px;padding:14px 18px">${icon('lock')}<span class="sm b" style="color:var(--ink)">The lowest budget in the group sets the limit. Places above it score lower, and nothing over 1.5× that limit is suggested.</span></div></div>
+    <div class="card" style="color:var(--ink);rotate:1.5deg"><div class="row sp"><b class="d" style="font-size:1.4rem">Group limit</b><span class="chip but">up to <b id="gcap">${caption}</b> JD</span></div>
+      <div class="dots mt16" id="bdots">${others.map((member) => `<div class="d" title="${escapeHtml(member.name)}" style="background:var(--lil);display:grid;place-items:center;font:800 15px var(--disp)">${escapeHtml(member.name.split(' ')[0][0] || '?')}<span style="position:absolute;bottom:-18px;font:600 10px var(--body)">${member.prefs ? 'answered' : 'waiting'}</span></div>`).join('')}<div class="d" style="background:var(--ink);color:#fff;display:grid;place-items:center;font:800 15px var(--disp)">You<span id="mybud" style="position:absolute;bottom:-18px;font:600 10px var(--body);color:var(--ink)">${preference.budget}</span></div></div>
+      <p class="sm mut" id="gnote" style="margin-top:40px">${escapeHtml(groupBudgetNote(room2))} Other people’s budgets are never shown.</p></div></div>`;
     }
 
             /* ---------- 3 · what do you want ---------- */
@@ -643,9 +648,22 @@
         refreshPage();
     }
 
+    // Batch 12: distance is optional. km for local plans (2–40), minutes for trips (30–300, shown as hours).
+    function distanceScale(trip) { return trip ? { min: 30, max: 300, step: 15, mid: 120 } : { min: 2, max: 40, step: 1, mid: 12 }; }
+    function distanceLabel(value, trip) {
+        if (!value) return 'Any';
+        if (!trip) return String(value);
+        return value % 60 === 0 ? value / 60 + ' h' : value < 60 ? value + ' min' : Math.floor(value / 60) + ' h ' + (value % 60) + ' min';
+    }
+    function distanceRadius(value, trip) {
+        const scale = distanceScale(trip);
+        return value ? 13 + ((value - scale.min) / (scale.max - scale.min)) * 247 : 0.01;
+    }
+
     function pfWhere(room2, preference) {
         const trip = room2.type === 'tourism',
             areas = trip ? AREAS_TRIP : areasFor(room2);
+        const scale = distanceScale(trip), sliderValue = preference.radius || scale.max; // "Any" sits at the far end
         const currentValue = areas.find((firstItem) => firstItem[0] === preference.area) || areas[0];
         const canvasWidth = 700,
             canvasHeight = 480;
@@ -653,13 +671,14 @@
             cy = (currentValue[2] / 100) * canvasHeight;
         return `<div class="cap" style="opacity:.8">Step 4 of 6</div><h1 class="pfq">${trip ? 'Which part of Jordan?' : 'Where do you want to be?'}</h1><p class="pfsub" style="color:#fff">${trip ? 'Choose a region to explore and how far you would travel within it.' : 'Pick the area you like most and how far you’d go.'}</p>
    <div class="grid mt32" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start">
-    <div class="mapbox" style="height:min(540px,62vh);box-shadow:0 30px 70px #0006">${mapSvg({ w: canvasWidth, h: canvasHeight, center: [cx, cy], radius: preference.radius * 6.5, pins: [[cx, cy + 4, '#FF6A4D']], labels: areas.map((firstItem) => [firstItem[0].toUpperCase(), (firstItem[1] / 100) * canvasWidth - 30, (firstItem[2] / 100) * canvasHeight + 34, 11]) })}
-      ${areas.map((firstItem) => `<button class="chip sm ${firstItem[0] === currentValue[0] ? 'ink' : ''}" data-act="parea" data-a="${firstItem[0]}" style="position:absolute;left:${firstItem[1]}%;top:${firstItem[2]}%;translate:-50% -50%;${firstItem[0] === currentValue[0] ? 'opacity:0' : 'box-shadow:0 6px 16px #0003'}">${firstItem[0]}</button>`).join('')}
+    <div class="mapbox" style="height:min(540px,62vh);box-shadow:0 30px 70px #0006">${mapSvg({ w: canvasWidth, h: canvasHeight, center: [cx, cy], radius: distanceRadius(preference.radius, trip), pins: [[cx, cy + 4, '#FF6A4D']], labels: areas.map((firstItem) => [firstItem[0].toUpperCase(), (firstItem[1] / 100) * canvasWidth - 30, (firstItem[2] / 100) * canvasHeight + 34, 11]) })}
+      ${areas.map((firstItem) => `<button class="chip sm ${firstItem[0] === currentValue[0] ? 'ink' : ''}" data-act="parea" data-a="${firstItem[0]}" style="position:absolute;left:${firstItem[1]}%;top:${firstItem[2]}%;translate:-50% -50%;${firstItem[0] === currentValue[0] ? 'opacity:0' : 'background:#fff;color:var(--ink);box-shadow:0 6px 16px #0003'}">${firstItem[0]}</button>`).join('')}
       <div class="hud" style="left:16px;bottom:16px">${sticker(icon('pin') + ' ' + currentValue[0], '', 'background:var(--but);color:var(--ink)')}</div></div>
-    <div class="col" style="gap:18px"><div class="card" style="color:var(--ink)"><div class="cap mut">${trip ? 'Leaving from' : 'Preferred area'}</div><b class="d" style="font-size:2.4rem;display:block;margin:8px 0 18px">${currentValue[0]}</b>
-      <div class="cap mut">${trip ? 'Max travel time' : 'How far will you go?'}</div><div class="bignum" style="font-size:5rem;margin:6px 0 10px"><span id="rlab">${preference.radius}</span><small style="font-size:.28em">${trip ? 'min' : 'km'}</small></div>
-      <input class="rangebig" id="rrange" type="range" min="2" max="40" value="${preference.radius}" style="--v:${((preference.radius - 2) / 38) * 100}%"><div class="ticks"><span>close</span><span>${trip ? '1 h' : '20 km'}</span><span>far</span></div></div>
-     <div class="row g8" style="background:#ffffff26;border-radius:20px;padding:14px 18px">${icon('compass')}<span class="sm b">Your area and distance appear in the group summary. Gather doesn’t calculate travel times.</span></div></div></div>`;
+    <div class="col" style="gap:18px"><div class="card" style="color:var(--ink)"><div class="cap mut">${trip ? 'Region' : 'Preferred area'}</div><b class="d" style="font-size:2.4rem;display:block;margin:8px 0 18px">${currentValue[0]}</b>
+      <div class="row sp"><div class="cap mut">${trip ? 'Longest drive you’d do' : 'How far will you go?'}</div><button class="chip sm ${preference.radius ? '' : 'ink'}" data-act="pnodist">${trip ? 'Any time' : 'Any distance'}</button></div>
+      <div class="bignum" style="font-size:5rem;margin:6px 0 10px"><span id="rlab">${distanceLabel(preference.radius, trip)}</span><small id="runit" style="font-size:.28em">${preference.radius && !trip ? 'km' : ''}</small></div>
+      <input class="rangebig" id="rrange" type="range" min="${scale.min}" max="${scale.max}" step="${scale.step}" value="${sliderValue}" aria-valuetext="${distanceLabel(preference.radius, trip)}" style="--v:${((sliderValue - scale.min) / (scale.max - scale.min)) * 100}%"><div class="ticks"><span>${trip ? '30 min' : '2 km'}</span><span>${trip ? '2.5 h' : '20 km'}</span><span>${trip ? '5 h' : '40 km'}</span></div></div>
+     <div class="row g8" style="background:#ffffff26;border-radius:20px;padding:14px 18px">${icon('compass')}<span class="sm b">Optional. It is shared with your group, but Gather doesn’t measure distances or travel times, so it doesn’t filter places.</span></div></div></div>`;
     }
 
     // Neighbourhood chips exist only for Amman; every other city gets "Anywhere in <city>" plus the room's own area.
@@ -672,15 +691,14 @@
     }
 
     function areaSummary(preference, trip) {
-        const unit = trip ? ' min' : ' km';
         const area = (preference.area || '').trim();
-        const distance = preference.radius ? 'within ' + preference.radius + unit : '';
-        return [area || 'No area preference', distance].filter(Boolean).join(' · ');
+        const distance = preference.radius ? (trip ? 'up to ' + distanceLabel(preference.radius, true) + ' away' : 'within ' + preference.radius + ' km') : '';
+        return [area || (trip ? 'Anywhere in Jordan' : 'No area preference'), distance].filter(Boolean).join(' · ');
     }
 
     function handleParea(button) {
-        // "Anywhere in <city>" means no area preference (trips keep their regions, which the server maps).
-        const anywhere = currentRoom.type !== 'tourism' && button.dataset.a.startsWith('Anywhere in ');
+        // "Anywhere in <city>" / "Anywhere in Jordan" means no area preference; trip regions are mapped by the server.
+        const anywhere = button.dataset.a.startsWith('Anywhere in ');
         getCurrentPreferences().area = anywhere ? '' : button.dataset.a;
         refreshPage();
     }
@@ -1171,24 +1189,21 @@
                 event.target.style.setProperty('--v', ((preference.budget - 5) / 55) * 100 + '%');
                 queryElement('#bnum').textContent = preference.budget;
                 queryElement('#mybud').textContent = preference.budget;
-                const caption = Math.min(preference.budget, 20);
-                queryElement('#gcap').textContent = caption;
-                queryElement('#gcap2').textContent = caption;
-                queryElements('#bplaces .bp').forEach((secondItem) => {
-                    const result = Number(secondItem.dataset.pr) > caption;
-                    secondItem.style.opacity = result ? 0.25 : 1;
-                    secondItem.style.filter = result ? 'grayscale(1)' : 'none';
-                    secondItem.style.scale = result ? 0.85 : 1;
-                });
+                queryElement('#gcap').textContent = groupBudgetCap(currentRoom, preference.budget);
             }
             if (event.target.id === 'rrange') {
                 const preference = getCurrentPreferences();
+                const trip = currentRoom.type === 'tourism', scale = distanceScale(trip);
                 preference.radius = +event.target.value;
-                event.target.style.setProperty('--v', ((preference.radius - 2) / 38) * 100 + '%');
+                event.target.style.setProperty('--v', ((preference.radius - scale.min) / (scale.max - scale.min)) * 100 + '%');
+                event.target.setAttribute('aria-valuetext', distanceLabel(preference.radius, trip));
                 const color = queryElement('.mapr');
-                color && color.setAttribute('r', preference.radius * 6.5);
+                color && color.setAttribute('r', distanceRadius(preference.radius, trip));
                 const l = queryElement('#rlab');
-                l && (l.textContent = preference.radius);
+                l && (l.textContent = distanceLabel(preference.radius, trip));
+                const unit = queryElement('#runit');
+                unit && (unit.textContent = trip ? '' : 'km');
+                queryElement('[data-act=pnodist]')?.classList.remove('ink');
             }
         });
     }
@@ -1217,8 +1232,9 @@
             ['Madaba', 34, 82]
         ];
 
-        AREAS_TRIP = [['North Jordan',30,22],['Central Jordan',48,50],['South Jordan',60,82],['Anywhere in Jordan',45,48]];
+        AREAS_TRIP = [['Anywhere in Jordan',45,48],['North Jordan',30,22],['Central Jordan',48,50],['South Jordan',60,82]];
         actionHandlers.parea = handleParea;
+        actionHandlers.pnodist = () => { getCurrentPreferences().radius = null; refreshPage(); };
     }
 
     function configure6Review() {
@@ -1231,8 +1247,9 @@
         submitted = Boolean(serverPreferences?.mine?.submitted);
         getCurrentPreferences().guide ??= Boolean(currentRoom.guide);
         // The room stores its region as north / central / south; the page shows "North Jordan" etc.
+        // A trip with no region starts at "anywhere" (''), not at an invented region.
         if(currentRoom.type === 'tourism') getCurrentPreferences().area =
-            Object.keys(TRIP_REGIONS).find((label) => TRIP_REGIONS[label] === currentRoom.region) || 'North Jordan';
+            Object.keys(TRIP_REGIONS).find((label) => TRIP_REGIONS[label] === currentRoom.region) || '';
 
         // My saved draft or submitted answers come from the server, not from this browser.
         applySavedAnswers();
@@ -1250,7 +1267,6 @@
         // neighbourhood in an Irbid room) becomes "no area preference", never a silently chosen neighbourhood.
         const draftArea = getCurrentPreferences().area;
         if (!isLocked() && draftArea && !validAreas.some((area) => area[0] === draftArea)) getCurrentPreferences().area = '';
-        if (currentRoom.type === 'tourism' && !getCurrentPreferences().area) getCurrentPreferences().area = validAreas[0][0];
 
         // What the server already has: moving between steps without changes saves nothing.
         if (serverPreferences?.mine) lastSavedDraft = JSON.stringify(preferencesPayload(false));

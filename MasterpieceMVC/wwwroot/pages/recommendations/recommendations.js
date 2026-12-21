@@ -293,7 +293,7 @@
             progressHeadings = [
                 'Gather is combining your group…',
                 'Finding the day everyone is free…',
-                'Setting the budget everyone can afford…',
+                'Using the lowest budget as the limit…',
                 'Adding what most people wished for…',
                 'Checking real places against it…',
                 'Your top 3 are ready.'
