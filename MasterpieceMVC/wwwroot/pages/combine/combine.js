@@ -32,11 +32,11 @@
         async save(room) {
             return room;
         },
-        // The room's top 3 from recommendations rows (GET reads them; POST finds them once everyone has submitted).
+        // The room's saved shortlist. GET only reads; POST { generate: true } is the manager's Find the top 3 (D9).
         async recommendations(room, generate = false) {
             const url = '/api/rooms/' + encodeURIComponent(room.id) + '/recommendations';
             let payload;
-            if (generate) payload = await window.gatherPost(url, {});
+            if (generate) payload = await window.gatherPost(url, { generate: true });
             else {
                 const response = await fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
                 if (!response.ok) throw Error('Request failed (' + response.status + ')');
@@ -45,6 +45,8 @@
             room.recommendations = payload.items || [];
             room.recommendationMessage = payload.message || '';
             room.candidateCount = payload.candidates;
+            // waiting, ready, saved, noCandidates or event.
+            room.recommendationState = payload.state || 'saved';
             return room.recommendations;
         },
         async change(id, mutate) {
@@ -131,7 +133,8 @@
                   ) || rooms[0];
             await loadNavbar();
             if (!currentRoom) throw Error('Gather not found');
-            if (currentRoom.stage !== 'setup' && currentRoom.stage !== 'prefs') await repository.recommendations(currentRoom);
+            // Opening the page only reads the saved shortlist; it never starts matching.
+            await repository.recommendations(currentRoom);
 
             configurePageHelpers();
             configureIconPaths();
@@ -248,8 +251,14 @@
         return {
             people: String(getJoinedMembers(room2).length),
             budget: group ? '≤' + Number(group.budget) : '≤20',
-            wish: wish || 'Outdoor'
+            wish: wish || '—',
+            // 1 or 2 options can be a valid result too.
+            ready: readyText(getRoomRecommendations(room2).length)
         };
+    }
+
+    function readyText(count) {
+        return count === 1 ? 'Your best match is ready.' : 'Your top ' + count + ' are ready.';
     }
 
     function renderCombinationPage(id = 'r1') {
@@ -266,7 +275,7 @@
         ];
         const rows = [
             [facts.people, 'people in the room'],
-            ['4', 'free on Friday'],
+            ['✓', 'days everyone is free'],
             [facts.budget, 'JD common budget'],
             [facts.wish, 'a group wish'],
             [String(room2.candidateCount ?? getRoomRecommendations(room2).length), 'places still possible'],
@@ -278,7 +287,7 @@
    <div style="position:relative;z-index:3;text-align:center;margin-top:-30px"><h2 style="font-size:clamp(2rem,4vw,3.4rem)" id="chead">Gather is combining your group…</h2></div>
    <div class="funnel" id="funnel">${rows.map((item, index) => `<div class="fr" data-fr="${index}"><i>${icon('check')}</i><b>${item[0]}</b><span>${item[1]}</span></div>`).join('')}</div>
    <div class="placepile" id="pile">${['terrace', 'platter', 'cafe', 'mezze', 'falafel', 'dips', 'mideast', 'coffee2', 'market1', 'lanterns', 'icedcoffee', 'picnic'].map((key, index) => `<div class="pp ph" style="--g1:#8aa0ff;--g2:#3347FF;position:relative" data-pp="${index}">${photo(key, { w: 100, style: 'position:absolute;inset:0' })}</div>`).join('')}</div>
-   <div style="position:relative;z-index:4;margin-top:34px;min-height:70px"><a class="btn y l" id="cgo" href="#/recs/${room2.id}" style="opacity:0;pointer-events:none;transition:.6s var(--spring);translate:0 20px">See the top 3 ${icon('arrow')}</a></div></div>`;
+   <div style="position:relative;z-index:4;margin-top:34px;min-height:70px"><a class="btn y l" id="cgo" href="#/recs/${room2.id}" style="opacity:0;pointer-events:none;transition:.6s var(--spring);translate:0 20px">See the options ${icon('arrow')}</a></div></div>`;
     }
 
     function initializeCombinationProgressAnimation(id = 'r1') {
@@ -287,10 +296,10 @@
         const scheduleAnimationStep = (durationMs, onAnimationStep) => animationTimers.push(setTimeout(onAnimationStep, durationMs));
         registerCleanup(() => animationTimers.forEach(clearTimeout));
         const facts = combineFacts(room2);
-        const progressValues = [facts.people, '4', facts.budget, facts.wish, String(room2.candidateCount ?? getRoomRecommendations(room2).length), String(getRoomRecommendations(room2).length)],
+        const progressValues = [facts.people, '✓', facts.budget, facts.wish, String(room2.candidateCount ?? getRoomRecommendations(room2).length), String(getRoomRecommendations(room2).length)],
             progressLabels = [
                 'Combining ' + facts.people + ' people',
-                'Free on Friday',
+                'Shared free days',
                 'Common budget (JD)',
                 'Group wish',
                 'Places still possible',
@@ -302,7 +311,7 @@
                 'Setting the budget everyone can afford…',
                 'Adding what most people wished for…',
                 'Checking real places against it…',
-                'Your top 3 are ready.'
+                facts.ready
             ];
         scheduleAnimationStep(1000, () => queryElements('[data-pc]').forEach((element) => element.classList.add('go')));
         const placeCards = queryElements('[data-pp]');
@@ -1051,28 +1060,28 @@ labels: [
         actionHandlers.addmeet = addOnlineMeeting;
 
         actionHandlers.complete = completeGather2;
+
+        // Find the top 3, Continue without pending invitees, Try again and Check again (assets/plan-waiting.js).
+        actionHandlers.plan = (button) => window.GatherPlanWaiting.handle(button, currentRoom, reloadPlanningRoom);
+    }
+
+    // Re-read the room and its saved shortlist from the server, then draw the page again.
+    async function reloadPlanningRoom() {
+        const fresh = (await repository.load()).rooms.find((room) => room.id === currentRoom.id);
+        if (fresh) Object.assign(currentRoom, fresh);
+        try {
+            await repository.recommendations(currentRoom);
+        } catch (error) {
+            console.error(error);
+            currentRoom.planError = { heading: 'We couldn’t load the shortlist', text: 'Check your connection and try again.',
+                actions: [{ label: 'Check again', plan: 'reload' }] };
+        }
+        renderPage();
     }
 
     async function configurePageRendering() {
 
         renderPage = renderCurrentPlanningPage;
-
-        // Everyone submitted: the server finds and saves the top 3 (or returns the saved ones) before the animation.
-        if (
-            pageMode === 'combine' &&
-            currentRoom.members.every((member) => member.joined && member.prefs) &&
-            ['setup', 'prefs', 'recs'].includes(currentRoom.stage)
-        ) {
-            try {
-                await repository.recommendations(currentRoom, true);
-                if (currentRoom.type !== 'other') currentRoom.stage = 'recs';
-            } catch (error) {
-                content.innerHTML =
-                    '<div class="page wrap"><h2>We couldn’t find your top 3</h2><p class="mt16" role="alert">' + escapeHtml(error.message) +
-                    '</p><a class="btn mt24" href="' + destination('#/room/' + currentRoom.id) + '">Back to room</a></div>';
-                return;
-            }
-        }
 
         content.addEventListener('click', (event) => {
             const button = event.target.closest('[data-act]');
@@ -1094,40 +1103,6 @@ labels: [
         renderPage();
     }
 
-    /* ---------- Waiting states: why there is no top 3 yet, and the one button that helps ---------- */
-    function waitingState(room) {
-        if (!['setup', 'prefs', 'recs'].includes(room.stage)) return null;
-        const me = room.members.find(member => member.id === 'me');
-        const joined = room.members.filter(member => member.joined);
-        const pending = room.members.length - joined.length;
-        const submitted = joined.filter(member => member.prefs).length;
-        const roomQuery = '?room=' + encodeURIComponent(room.id);
-        const backToRoom = { cta: 'Back to room', href: '/pages/room/room.html' + roomQuery };
-        if (pending) {
-            const invitations = pending + (pending === 1 ? ' invitation' : ' invitations');
-            const text = 'Gather finds the top 3 once everyone invited has accepted or declined.';
-            if (me?.host)
-                return { heading: 'Waiting for invitation responses', text: invitations + ' still pending. ' + text,
-                    cta: 'Manage invitations', href: '/pages/invite/invite.html' + roomQuery };
-            return { heading: 'Waiting for ' + invitations, text, ...backToRoom };
-        }
-        if (submitted < joined.length) {
-            const text = submitted + ' of ' + joined.length + ' submitted. Gather finds the top 3 when everyone is done.';
-            if (!me?.prefs)
-                return { heading: 'Waiting for everyone’s preferences', text,
-                    cta: 'Add your preferences', href: '/pages/preferences/preferences.html' + roomQuery };
-            return { heading: 'Waiting for everyone’s preferences', text, ...backToRoom };
-        }
-        return null;
-    }
-
-    function waitingView(room, state) {
-        return '<div class="page wrap"><a class="chip" href="/pages/room/room.html?room=' + encodeURIComponent(room.id) + '">← ' +
-            escapeHtml(room.name) + '</a><h1 class="mt24" style="font-size:clamp(2.6rem,6vw,5rem)">' + escapeHtml(state.heading) +
-            '</h1><p class="mut mt16">' + escapeHtml(state.text) + '</p><a class="btn mt32" href="' + state.href + '">' +
-            escapeHtml(state.cta) + '</a></div>';
-    }
-
     /* ---------- Render the page, then attach its presentation and controls ---------- */
     // Separate page markup, permission controls, and animation setup for easier maintenance.
     function renderCurrentPlanningPage() {
@@ -1146,8 +1121,8 @@ labels: [
             return;
         }
         const matching = getRoomRecommendations(currentRoom);
-        const waiting = waitingState(currentRoom);
-        if (waiting) { content.innerHTML = waitingView(currentRoom, waiting); return; }
+        const waiting = window.GatherPlanWaiting.state(currentRoom);
+        if (waiting) { content.innerHTML = window.GatherPlanWaiting.view(currentRoom, waiting); return; }
         if ((['recs','vote','combine'].includes(pageMode) && !matching.length || pageMode === 'recs' && matching.length < 3)) {
             content.innerHTML = window.GatherProviderUI.matchingFallback(currentRoom,matching,currentRoom.recommendationMessage);
             initializePlanningMarkup(); return;
@@ -1199,6 +1174,8 @@ labels: [
         if (pageMode === 'recs') {
             const voteButton = content.querySelector('[data-act=openvote]');
             if (voteButton) voteButton.disabled = !isRoomManager(currentRoom) || ['vote', 'final', 'done'].includes(currentRoom.stage);
+            // Only the manager opens voting; members read the line above it instead.
+            if (voteButton) voteButton.hidden = !isRoomManager(currentRoom);
         }
         if (pageMode === 'final' && currentRoom.stage === 'done') {
             const button = content.querySelector('[data-act=complete]');
@@ -1221,7 +1198,7 @@ labels: [
                     button.style.pointerEvents = 'auto';
                     button.style.translate = '0';
                 }
-                content.querySelector('#chead').textContent = 'Your top 3 are ready.';
+                content.querySelector('#chead').textContent = readyText(getRoomRecommendations(currentRoom).length);
             }
         }
     }

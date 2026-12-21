@@ -470,9 +470,17 @@
     }
 
 
+    // Fewer than three saved options (1 or 2 is a valid result). Submitted answers are locked (D9), so no edit link.
     function matchingFallback(room, items, message = '') {
-        const url = '/pages/preferences/preferences.html?room='+encodeURIComponent(room.id);
-        return `<div class="page wrap"><a class="chip" href="/pages/room/room.html?room=${encodeURIComponent(room.id)}">← ${escape(room.name)}</a><h1 class="mt24" style="font-size:clamp(3rem,7vw,6rem)">${items.length ? 'Options that fit.' : 'Let’s open up the options.'}</h1><p class="mut mt16">${message ? escape(message) : items.length ? 'Available sessions, ranked by how closely they match your group. Lower matches show what differs.' : 'No open session fits every limit. Adjust a date, time, setting or budget—we won’t suggest unavailable places.'}</p><div class="grid g2 mt32">${items.map(item=>`<article class="vcard"><div class="bd"><h3>${escape(item.name)}</h3><p class="sm mut mt16">${escape(item.area)} · ${escape(item.price)}</p><p class="chip sm mint mt16">${item.session ? escape(item.session.date || '') + ' · ' + escape(item.session.time || '') : escape(item.hours || '')}</p>${detailsButton(item)}</div></article>`).join('')}</div><div class="row g16 w mt32"><a class="btn w" href="${url}">Adjust preferences</a>${items.length ? '<button class="btn" data-act="openvote">Start voting →</button>' : ''}</div></div>`;
+        const manager = room.members?.some(member => member.id === 'me' && member.host);
+        const canOpenVote = manager && items.length && room.stage === 'recs';
+        const roomUrl = '/pages/room/room.html?room=' + encodeURIComponent(room.id);
+        const lead = message || (items.length
+            ? 'Available options, ranked by how closely they match your group.'
+            : 'No saved option fits the group right now.');
+        const next = canOpenVote ? '<button class="btn" data-act="openvote">Start voting →</button>'
+            : items.length && room.stage === 'recs' ? '<p class="sm mut">The room manager will open voting.</p>' : '';
+        return `<div class="page wrap"><a class="chip" href="${roomUrl}">← ${escape(room.name)}</a><h1 class="mt24" style="font-size:clamp(3rem,7vw,6rem)">${items.length ? 'Options that fit.' : 'Nothing fits right now.'}</h1><p class="mut mt16">${escape(lead)}</p><div class="grid g2 mt32">${items.map(item=>`<article class="vcard"><div class="bd"><h3>${escape(item.name)}</h3><p class="sm mut mt16">${escape(item.area)} · ${escape(item.price)}</p><p class="chip sm mint mt16">${item.session ? escape(item.session.date || '') + ' · ' + escape(item.session.time || '') : escape(item.hours || '')}</p>${detailsButton(item)}</div></article>`).join('')}</div><div class="row g16 w mt32"><a class="btn w" href="${roomUrl}">Back to room</a>${next}</div></div>`;
     }
 
     /* ---------- EVENTS ---------- */

@@ -50,9 +50,12 @@
                     me.host ? 'Manage invitations' : 'Open room', me.host ? 'invite' : 'room');
             if (submitted < joined.length)
                 return action(`Waiting for preferences · ${submitted} of ${joined.length} submitted`, 'Open room', 'room');
-            if (room.stage === 'recs' && !room.recommendationsNeedRefresh)
+            if (room.stage === 'recs')
                 return action('Recommendations ready', 'See top 3', 'recs', 'c');
-            return action('Everyone has submitted', 'Find the top 3', 'combine');
+            // D9: only the manager starts matching, once.
+            return me.host
+                ? action('Everyone has submitted', 'Find the top 3', 'combine')
+                : action('Everyone has submitted · waiting for the manager', 'Open room', 'room');
         }
         if (room.stage === 'vote') {
             const voted = joined.filter(member => member.voted).length;
