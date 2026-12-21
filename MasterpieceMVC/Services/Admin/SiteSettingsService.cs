@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Services.Accounts;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,7 @@ public sealed record SiteSettingsData(
     [StringLength(60)] string? Name,
     [StringLength(254), EmailAddress] string? Contact,
     [StringLength(500)] string? Logo,
-    bool Maintenance,
+    [property: JsonRequired] bool Maintenance,
     string? Primary,
     string? Secondary,
     [StringLength(140)] string? HeroTitle,
@@ -18,9 +19,15 @@ public sealed record SiteSettingsData(
     [StringLength(500)] string? HeroImage,
     [StringLength(500)] string? SectionText,
     [StringLength(500)] string? FeatureText,
-    [property: System.Text.Json.Serialization.JsonRequired] [Range(2, short.MaxValue)] short? MaxParticipants,
-    bool Galleries, bool Zoom, bool Signups, bool Verification, bool ReviewPlaces,
-    bool PhotoReporting, bool SealedVoting, bool Digest);
+    [property: JsonRequired] [Range(2, short.MaxValue)] short? MaxParticipants,
+    [property: JsonRequired] bool Galleries,
+    bool Zoom,
+    [property: JsonRequired] bool Signups,
+    bool Verification,
+    [property: JsonRequired] bool ReviewPlaces,
+    [property: JsonRequired] bool PhotoReporting,
+    bool SealedVoting,
+    bool Digest);
 
 public class SiteSettingsService(GatherDbContext db, IMemoryCache cache)
 {

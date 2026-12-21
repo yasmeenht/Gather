@@ -21,7 +21,8 @@ public sealed class MaintenanceMiddleware(RequestDelegate next)
 
         var user = context.User;
         if (user.Identity?.IsAuthenticated == true && user.IsInRole(AppRoles.Admin) &&
-            await AccountRoles.IsActiveAdministratorAsync(db, user.UserId(), context.RequestAborted))
+            int.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var actor) &&
+            await AccountRoles.IsActiveAdministratorAsync(db, actor, context.RequestAborted))
         {
             await next(context);
             return;

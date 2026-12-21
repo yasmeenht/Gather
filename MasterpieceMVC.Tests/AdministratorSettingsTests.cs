@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Security.Claims;
 using MasterpieceMVC.Models;
 using MasterpieceMVC.Models.Entities;
@@ -20,6 +21,19 @@ public class AdministratorSettingsTests
         s.Db.UserRoles.Add(new IdentityUserRole<int> { UserId = user, RoleId = 10 });
         await s.Db.SaveChangesAsync();
         s.Db.ChangeTracker.Clear();
+    }
+
+    [Fact]
+    public void SettingsFormCanOmitObsoleteFieldsButCannotSilentlyTurnOffActiveRules()
+    {
+        const string form = """
+            { "maintenance":false, "signups":true, "maxParticipants":null,
+              "galleries":true, "photoReporting":true, "reviewPlaces":false }
+            """;
+        var input = JsonSerializer.Deserialize<SiteSettingsData>(form, JsonSerializerOptions.Web);
+        Assert.True(input!.Signups);
+        Assert.Null(input.MaxParticipants);
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<SiteSettingsData>("{}", JsonSerializerOptions.Web));
     }
 
     [Fact]
