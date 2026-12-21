@@ -24,7 +24,7 @@
         location.assign('/pages/login/login.html?returnUrl=' + encodeURIComponent(location.pathname + location.search));
         throw new Error('Please sign in again.');
       }
-      if (!response.ok) throw new Error('We couldn’t load this data.');
+      if (!response.ok) throw Object.assign(new Error('We couldn’t load this data.'), {status: response.status});
       return response.json();
     }
   };
@@ -99,7 +99,12 @@
 
   async function loadProfileData() {
     const [roomsData, profile, tagged] = await Promise.all([
-      repository.json('/api/rooms'), repository.json('/api/me'), repository.json('/api/me/tagged-posts')
+      // Admins never join rooms (D5): the room API answers 403, so their profile simply has no albums.
+      repository.json('/api/rooms').catch(error => {
+        if (error.status === 403) return {rooms: [], people: {}, photos: {}};
+        throw error;
+      }),
+      repository.json('/api/me'), repository.json('/api/me/tagged-posts')
     ]);
     roomData = roomsData;
     people = roomData.people;

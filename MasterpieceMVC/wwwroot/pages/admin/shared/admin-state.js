@@ -1,5 +1,6 @@
 /* Gather admin improvements. Uses the prototype's existing components and action dispatcher. */
-const ADMIN_DEFAULTS={name:'Gather',contact:'hello@gather.example',logo:'',maintenance:false,primary:'#3347ff',secondary:'#ffe17a',heroTitle:'Good places are better together.',heroDescription:'',heroImage:'',sectionText:'',featureText:'',partnerMonthly:15,partnerYearly:150,maxParticipants:20,galleries:true,zoom:true,signups:true,verification:true,reviewPlaces:true,photoReporting:true,sealedVoting:true,digest:false};
+// Only the settings the admin form edits (X06); GET /admin/api/settings replaces these on load.
+const ADMIN_DEFAULTS={maintenance:false,signups:true,maxParticipants:null,galleries:true,reviewPlaces:true,photoReporting:true,partnerMonthly:15,partnerYearly:150};
 let siteSettings={...ADMIN_DEFAULTS};
 const adminFilters={users:{query:'',status:'',page:1},rooms:{query:'',status:'',date:'',page:1},places:{query:'',status:'',page:1},reports:{status:'',page:1}};
 function adminButton(label,action,id,extra=''){return `<button class="btn s ghost" data-act="${action}" data-id="${esc(String(id))}" ${extra}>${label}</button>`;}
