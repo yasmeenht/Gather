@@ -23,6 +23,7 @@ public class RecommendationWhyTests
 
         Assert.Equal(["Budget: important to 1 person", "Setting: doesn’t matter to 1 person"], payload.WishSummary);
         Assert.DoesNotContain(payload.WishSummary!, line => line.Contains("Member"));
+        Assert.False(await s.Db.Recommendations.AnyAsync(r => r.IsFinal));            // a matched day is not a locked plan
         foreach (var item in payload.Items)
         {
             var why = item.Explain!;
@@ -30,6 +31,7 @@ public class RecommendationWhyTests
             Assert.Equal(item.Match, 5 + why.Parts.Sum(p => p.Final));
             Assert.Equal(why.RuleTotal, item.Match);              // rules: rule and final are the same numbers
             Assert.Empty(why.Moved);
+            if (item.SessionId is null) Assert.EndsWith("everyone is free", item.Hours);   // matched day, not the room window
             Assert.All(why.Parts, p => Assert.InRange(p.Final, 0, p.FinalMax));
         }
     }

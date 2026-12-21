@@ -208,7 +208,11 @@ public class RecommendationService(
                     Scores = scores,
                     RuleScores = ruleScores,
                     RankedBy = outcome.RankedBy,
-                    RankNote = outcome.Note
+                    RankNote = outcome.Note,
+                    // C06: the day (and restaurant time) everyone is free, for places without sessions. Only a suggestion:
+                    // every plan read filters IsFinal, and locking the plan overwrites both values.
+                    PlannedDate = candidate.SessionId is null ? candidate.Facts.Date : null,
+                    PlannedTime = candidate.SessionId is null ? candidate.Facts.Start : null
                 });
             }
             writableRoom.Stage = "recs";
@@ -262,6 +266,7 @@ public class RecommendationService(
             {
                 r.Id, r.Rank, r.PartnerId, r.PlaceId, r.SessionId, r.Title, r.Area,
                 r.MatchScore, r.EstimatedSpend, r.Reasons, r.Scores, r.RankedBy, r.RuleScores, r.RankNote,
+                r.PlannedDate, r.PlannedTime,
                 PartnerCategory = r.Partner != null ? r.Partner.Category : null,
                 PartnerType = r.Partner != null ? r.Partner.PartnerType : null,
                 PlaceCategory = r.Place != null ? r.Place.Category : null,
@@ -296,7 +301,9 @@ public class RecommendationService(
             var kind = r.PartnerType == "restaurant" ? "Restaurant" : r.PartnerType == "activity" ? "Activity" : "Destination";
             var hours = r.SessionDate is { } date && r.StartTime is { } time
                 ? $"{Day(date)} · {time.ToString("HH:mm", CultureInfo.InvariantCulture)}" + (r.Duration is { } d ? $" ({Duration(d)})" : "")
-                : window;
+                : r.SessionId is null && r.PlannedDate is { } matched
+                    ? $"{Day(matched)}" + (r.PlannedTime is { } at ? $" · {at.ToString("HH:mm", CultureInfo.InvariantCulture)}" : "") + " · everyone is free"
+                    : window;
             return new RecommendationItemDto(
                 r.Id, r.Rank,
                 r.PartnerId is { } partnerId ? $"partner-{partnerId}" : $"place-{r.PlaceId}",
