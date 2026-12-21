@@ -243,16 +243,17 @@ public sealed class HubApiController(HubService hub, ListingService listings, Ev
         Write(partnerId, async partner =>
         {
             if (partner.PartnerType != "restaurant") return RoomResult.NotFound;
+            string? uploadedUrl = null;
             if (photo is not null)
             {
                 var upload = await hub.StorePhotoAsync(photo, token);
                 if (upload.Url is null) return RoomResult.Invalid(upload.Error!);
-                input = input with { PhotoUrl = upload.Url };
+                uploadedUrl = upload.Url;
             }
 
             return id is { } itemId
-                ? await listings.UpdateMenuItemAsync(partnerId, User.UserId(), itemId, input, token)
-                : await listings.CreateMenuItemAsync(partnerId, User.UserId(), input, token);
+                ? await listings.UpdateMenuItemAsync(partnerId, User.UserId(), itemId, input, token, uploadedUrl)
+                : await listings.CreateMenuItemAsync(partnerId, User.UserId(), input, token, uploadedUrl);
         }, token);
 
     [HttpPost("about")]

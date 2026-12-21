@@ -1,0 +1,132 @@
+using System.Security.Claims;
+using MasterpieceMVC.Controllers;
+using MasterpieceMVC.Models;
+using MasterpieceMVC.Models.Entities;
+using MasterpieceMVC.Models.ViewModels.Partners;
+using MasterpieceMVC.Services.Partners;
+using MasterpieceMVC.Services.Rooms;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using static MasterpieceMVC.Tests.PlanningScenario;
+
+namespace MasterpieceMVC.Tests;
+
+public sealed class HubPhotoSecurityTests : IDisposable
+{
+    private readonly PlanningScenario s = new();
+    private readonly MailEnvironment env = new("Development");
+    private readonly Partner partner;
+    private readonly HubPhotosController controller;
+    private readonly string file = Guid.NewGuid().ToString("N") + ".jpg";
+    private string Url => "/uploads/hub/" + file;
+
+    public HubPhotoSecurityTests()
+    {
+        env.WebRootPath = Path.Combine(env.ContentRootPath, "wwwroot");
+        var today = PartnerVisibility.AmmanToday();
+        partner = new Partner
+        {
+            OwnerId = Member, PartnerType = "restaurant", Application = new PartnerApplication { Status = "approved" },
+            PartnerSubscriptions = [new PartnerSubscription { Status = "active", StartsOn = today, EndsOn = today }]
+        };
+        s.Db.Partners.Add(partner);
+        s.Db.SaveChanges();
+        controller = new HubPhotosController(s.Db, env);
+    }
+
+    private async Task<IActionResult> Read(string key, int? viewer = null, bool admin = false)
+    {
+        var http = new DefaultHttpContext();
+        if (viewer != null) http.User = s.As(viewer.Value).User;
+        if (admin) ((ClaimsIdentity)http.User.Identity!).AddClaim(new Claim(ClaimTypes.Role, AppRoles.Admin));
+        controller.ControllerContext = new ControllerContext { HttpContext = http };
+        var result = await controller.Photo(key, default);
+        Assert.Equal("private, no-store", http.Response.Headers.CacheControl.ToString());
+        return result;
+    }
+
+    [Fact]
+    public async Task DraftUploadIsPrivateUntilPublishedAndBecomesPrivateAgainWhenPaused()
+    {
+        var hub = new HubService(s.Db, null!, null!, null!, env, null!, null!);
+        using var bytes = new MemoryStream([0xff, 0xd8, 0xff, 0xd9]);
+        var input = new HubPhotoInput { Photo = new FormFile(bytes, 0, bytes.Length, "photo", "test.jpg"), Caption = "Draft" };
+        Assert.Equal(RoomOutcome.Ok, (await hub.PhotoAsync(partner, null, input, default)).Outcome);
+        await s.Db.SaveChangesAsync();
+        var url = await s.Db.GalleryPhotos.Select(p => p.Url).SingleAsync();
+        string key = Path.GetFileName(url!);
+        Assert.False(File.Exists(Path.Combine(env.WebRootPath, "uploads", "hub", key)));
+        Assert.IsType<NotFoundResult>(await Read(key));
+        Assert.IsType<NotFoundResult>(await Read(key, Manager));
+        Assert.IsType<NotFoundResult>(await Read(key, Manager, true));
+        Assert.IsType<PhysicalFileResult>(await Read(key, Member));
+        await AdministratorSettingsTests.MakeAdminAsync(s, Third);
+        Assert.IsType<PhysicalFileResult>(await Read(key, Third, true));
+        await s.Db.Partners.ExecuteUpdateAsync(u => u.SetProperty(p => p.IsPublished, true));
+        var response = Assert.IsType<PhysicalFileResult>(await Read(key));
+        Assert.True(File.Exists(response.FileName));
+        Assert.Equal("image/jpeg", response.ContentType);
+        await s.Db.Partners.ExecuteUpdateAsync(u => u.SetProperty(p => p.IsPublished, false));
+        Assert.IsType<NotFoundResult>(await Read(key));
+        Assert.IsType<NotFoundResult>(await Read("../" + key, Member));
+    }
+
+    [Fact]
+    public async Task LegacyStorageAlsoRequiresPermissionWhenRoutedThroughTheController()
+    {
+        var legacy = Directory.CreateDirectory(Path.Combine(env.WebRootPath, "uploads", "hub"));
+        await File.WriteAllBytesAsync(Path.Combine(legacy.FullName, file), [0xff, 0xd8, 0xff]);
+        s.Db.GalleryPhotos.Add(new GalleryPhoto { Url = Url, PartnerId = partner.Id });
+        await s.Db.SaveChangesAsync();
+        Assert.IsType<NotFoundResult>(await Read(file));
+        Assert.IsType<PhysicalFileResult>(await Read(file, Member));
+    }
+
+    [Theory]
+    [InlineData("menu")]
+    [InlineData("package")]
+    [InlineData("past")]
+    public async Task PublicationAlsoChecksTheSpecificItemAndSubscription(string kind)
+    {
+        partner.IsPublished = true;
+        var directory = Directory.CreateDirectory(Path.Combine(env.ContentRootPath, "App_Data", "photos", "hub"));
+        await File.WriteAllBytesAsync(Path.Combine(directory.FullName, file), [0xff, 0xd8, 0xff]);
+        Assert.IsType<NotFoundResult>(await Read(file, Member));
+        if (kind == "menu")
+            s.Db.Listings.Add(new Listing { PartnerId = partner.Id, Kind = "menu_item",
+                MenuItem = new MenuItem { PartnerId = partner.Id, PhotoUrl = Url } });
+        else if (kind == "package")
+            s.Db.EventPackages.Add(new EventPackage { PartnerId = partner.Id, GalleryPhotos = [new GalleryPhoto { Url = Url }] });
+        else
+            s.Db.PartnerEvents.Add(new PartnerEvent { PartnerId = partner.Id, GalleryPhotos = [new GalleryPhoto { Url = Url }] });
+        await s.Db.SaveChangesAsync();
+        Assert.IsType<PhysicalFileResult>(await Read(file));
+        if (kind == "menu")
+            await s.Db.Listings.ExecuteUpdateAsync(u => u.SetProperty(p => p.Moderation, "hidden"));
+        if (kind == "package")
+            await s.Db.EventPackages.ExecuteUpdateAsync(u => u.SetProperty(p => p.IsHidden, true));
+        if (kind != "past") Assert.IsType<NotFoundResult>(await Read(file));
+        await s.Db.PartnerSubscriptions.ExecuteUpdateAsync(u => u.SetProperty(p => p.EndsOn, PartnerVisibility.AmmanToday().AddDays(-1)));
+        Assert.IsType<NotFoundResult>(await Read(file));
+        Assert.IsType<PhysicalFileResult>(await Read(file, Member));
+    }
+
+    [Fact]
+    public async Task MenuCannotClaimAnotherUploadByCopyingItsUrl()
+    {
+        var category = new MenuCategory { PartnerId = partner.Id, Name = "Lunch" };
+        s.Db.MenuCategories.Add(category);
+        await s.Db.SaveChangesAsync();
+        var menu = new ListingService(s.Db);
+        var input = new MenuItemInput(category.Id, "Soup", null, 5, Url, false, false);
+        Assert.Equal(RoomOutcome.Invalid, (await menu.CreateMenuItemAsync(partner.Id, Member, input, default)).Outcome);
+        Assert.Equal(RoomOutcome.Ok, (await menu.CreateMenuItemAsync(partner.Id, Member, input, default, Url)).Outcome);
+    }
+
+    public void Dispose()
+    {
+        s.Dispose();
+        if (Directory.Exists(env.ContentRootPath)) Directory.Delete(env.ContentRootPath, recursive: true);
+    }
+}
