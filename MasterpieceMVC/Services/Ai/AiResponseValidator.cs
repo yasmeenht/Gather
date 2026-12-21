@@ -75,7 +75,7 @@ public static class AiResponseValidator
         if (!root.TryGetProperty("maxima", out var maximaJson) || maximaJson.ValueKind != JsonValueKind.Object)
             return AiCheck.Fail("maxima is missing.");
         foreach (var property in maximaJson.EnumerateObject())
-            if (!Parts.Contains(property.Name)) return AiCheck.Fail($"Unknown part \"{property.Name}\" in maxima.");
+            if (!Parts.Contains(property.Name)) return AiCheck.Fail("Unknown part in maxima.");
 
         root.TryGetProperty("maximaReasons", out var whyJson);
         var maxima = new Dictionary<string, int>();

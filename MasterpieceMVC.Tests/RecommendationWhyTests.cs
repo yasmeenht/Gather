@@ -75,9 +75,29 @@ public class RecommendationWhyTests
         Assert.Equal("groq", payload.Items[0].RankedBy);
         var moves = why.Moved.ToDictionary(m => m.Label);
         Assert.Equal(2, moves.Count);
-        Assert.Equal("Few places open late", moves["Hours"].Reason);
-        Assert.Equal("Adjusted for these places.", moves["Dates"].Reason);   // the private reason never reaches the page
+        Assert.Equal("Given less weight in this ranking.", moves["Hours"].Reason);
+        Assert.Equal("Given more weight in this ranking.", moves["Dates"].Reason);   // the private reason never reaches the page
         Assert.Equal(moves["Dates"].From + 5, moves["Dates"].To);
+    }
+
+    [Fact]
+    public async Task ModelProseCannotReachStoredExplanationsOrResurfaceFromLegacyRankings()
+    {
+        using var s = new PlanningScenario(ranker: new MovingRanker());
+        await s.SubmitAsync(Manager, Member, Third);
+        var generated = (await s.Recommendations.GenerateAsync(s.Room.Id, Manager, Generate)).Payload!;
+        Assert.All(generated.Items, item => Assert.DoesNotContain("Lina", string.Join(" ", item.Why)));
+        foreach (var row in await s.Db.Recommendations.ToListAsync())
+        {
+            Assert.DoesNotContain("Lina", row.Reasons);
+            Assert.DoesNotContain("Few places", row.Scores);
+            row.RuleScores = null;
+            row.Reasons = """["Lina wants a private dinner"]""";
+        }
+        await s.Db.SaveChangesAsync();
+        s.Db.ChangeTracker.Clear();
+        var legacy = await s.Recommendations.GetAsync(s.Room.Id, Member);
+        Assert.All(legacy!.Items, item => Assert.Equal($"Match score: {item.Match} out of 100", Assert.Single(item.Why)));
     }
 
     // Stands in for a Groq answer that already passed the validator, except one stored reason that is private.
@@ -92,7 +112,7 @@ public class RecommendationWhyTests
             var picks = rules.Ranking.Picks.Select(pick =>
             {
                 var parts = AiResponseValidator.Parts.ToDictionary(p => p, p => Math.Min(pick.Parts[p], maxima[p]));
-                return pick with { Parts = parts, Total = 5 + parts.Values.Sum() };
+                return pick with { Parts = parts, Total = 5 + parts.Values.Sum(), Reasons = ["Lina wants a private dinner"] };
             }).ToList();
             var reasons = new Dictionary<string, string> { ["dates"] = "Call Member 2 on +962 79 123 4567", ["hours"] = "Few places open late" };
             return new OptionRankingResult(new AiRanking(maxima, reasons, picks), "groq");

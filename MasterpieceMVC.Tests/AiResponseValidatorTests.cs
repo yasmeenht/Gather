@@ -152,7 +152,7 @@ public class AiResponseValidatorTests
     {
         var result = Check(Good_With("\"maxima\": {", "\"maxima\": { \"weather\": 0,"));
 
-        Assert.Contains("Unknown part \"weather\"", result.Error);
+        Assert.Equal("Unknown part in maxima.", result.Error);
     }
 
     [Fact]
