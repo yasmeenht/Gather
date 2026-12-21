@@ -2,6 +2,10 @@
 (() => {
     'use strict';
     const typeNames = {restaurant:'Restaurants', activity:'Activities & places', guide:'Tour guides', events:'Event managers'};
+    // X07: application answers arrive keyed by field name; admins see the question the partner answered.
+    const ANSWER_LABELS = {cuisine:'Food served', dietary:'Dietary options', atmosphere:'Atmosphere', environment:'Setting', price:'Price range',
+        category:'Activity type', groupSize:'Biggest group', intensity:'Intensity', languages:'Languages', authority:'Issuing authority',
+        eventTypes:'Events they plan', portfolio:'Portfolio link', license:'Licence', permit:'Health permit', insurance:'Insurance', registration:'Registration'};
     let partnerTab = new URLSearchParams(location.search).get('tab') || 'applications';
     let partnerQuery = '';
     let partnerStatus = '';
@@ -148,7 +152,7 @@
         } catch (error) { toast(error.message); return; }
         if(!request)return toast('This partner no longer exists.');
         const workspace=snapshot.workspaces[id];
-        const detailRows = Object.entries(request.details || {}).map(([key,value])=>`<div><dt>${esc(key)}</dt><dd>${esc([].concat(value).join(', '))}</dd></div>`).join('');
+        const detailRows = Object.entries(request.details || {}).map(([key,value])=>`<div><dt>${esc(ANSWER_LABELS[key] || key)}</dt><dd>${esc([].concat(value).join(', '))}</dd></div>`).join('');
         const mapLink = window.GatherPartnerLocation?.url(request.mapLocation);
         const address = [request.streetAddress, request.area, request.city].filter(Boolean).join(', ');
         const proofRows = Object.entries(request.proof || {}).map(([key,value])=>`<div><dt>${esc(key)}</dt><dd>${window.GatherPartnerDocuments?.review(value) ?? esc(value)}</dd></div>`).join('');

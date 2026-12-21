@@ -1,2 +1,6 @@
 /* reports uses the shared Gather admin components. */
 .adm main { min-width: 0; }
+
+/* X07: fallback when a reported photo cannot be loaded. */
+.admin-report-photo-missing { display: none; position: absolute; inset: 0; place-items: center; margin: 0; background: #f1edf8; color: #6b7390; font-weight: 600; }
+.admin-report-photo.missing .admin-report-photo-missing { display: grid; }

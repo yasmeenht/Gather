@@ -60,8 +60,8 @@ body:has(.adm) .modal{border:1px solid #e3e0f1;border-radius:24px;padding:28px;m
     .adm aside nav { width: 100%; }
 }
 
-/* Expand the sidebar's grid column so it always makes room for the dashboard. */
-@media (min-width: 761px) and (hover: hover) and (pointer: fine) {
+/* X07: from 900 px the sidebar always shows its labels. Between 761 and 899 px it is an icon rail that opens on hover or focus. */
+@media (min-width: 761px) and (max-width: 899px) and (hover: hover) and (pointer: fine) {
     .adm { grid-template-columns: calc(68px + 2 * var(--admin-sidebar-gap)) minmax(0, 1fr); transition: grid-template-columns .22s ease; }
     .adm:has(> aside:is(:hover, :has(:focus-visible))) { grid-template-columns: calc(238px + 2 * var(--admin-sidebar-gap)) minmax(0, 1fr); }
     .adm aside {
@@ -96,4 +96,23 @@ body:has(.adm) .modal{border:1px solid #e3e0f1;border-radius:24px;padding:28px;m
 
 @media (prefers-reduced-motion: reduce) {
     .adm, .adm aside, .adm aside * { transition: none !important; }
+}
+
+/* X07: search and filters share one row on desktop. */
+@media (min-width: 761px) {
+    .adm .admin-toolbar { flex-wrap: nowrap; align-items: center; }
+    .adm .admin-toolbar > input { flex: 1 1 auto; width: auto; max-width: none; }
+    .adm .admin-toolbar > select { flex: 0 0 210px; width: 210px; }
+}
+
+/* X07: on phones the tables scroll sideways; shadows at the edges show there is more to see. */
+@media (max-width: 640px) {
+    .adm .tbl {
+        background:
+            linear-gradient(to right, #fff 30%, #fff0) left / 36px 100% no-repeat local,
+            linear-gradient(to left, #fff 30%, #fff0) right / 36px 100% no-repeat local,
+            radial-gradient(farthest-side at 0 50%, #25305d2e, #0000) left / 14px 100% no-repeat scroll,
+            radial-gradient(farthest-side at 100% 50%, #25305d2e, #0000) right / 14px 100% no-repeat scroll,
+            #fff;
+    }
 }

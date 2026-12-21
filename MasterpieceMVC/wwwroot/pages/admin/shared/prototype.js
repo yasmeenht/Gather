@@ -1540,7 +1540,7 @@ let REPORTS=[
  {id:3,t:'Photo',w:'Gallery · Strike Night',why:'Photo uploaded without permission',by:'Tarek Nabil',sev:'Medium',st:'Open'},
  {id:4,t:'Place',w:'Hashem Restaurant',why:'Price range incorrect',by:'Rana Saeed',sev:'Low',st:'Resolved'}];
 let APLACES=PLACES.map(p=>({...p}));
-const ADMIN_NAV=[['','Dashboard','grid'],['users','Users','users'],['rooms','Rooms','home'],['places','Places','pin'],['reports','Reports','flag'],['partners','Partners','users'],['stats','Statistics','chart'],['settings','Settings','gear']];
+const ADMIN_NAV=[['','Dashboard','grid'],['users','Users','users'],['rooms','Rooms','home'],['places','Places','pin'],['reports','Reports','flag'],['partners','Partners','market'],['stats','Statistics','chart'],['settings','Settings','gear']];
 const sevCls={Low:'mint',Medium:'but',High:'coral'};
 function admShell(tab,title,sub,inner,action=''){
   return `<div class="adm"><aside><a class="brand" href="#/admin" style="color:#fff;padding:6px 8px;margin-bottom:18px;font-size:24px"><span class="mark"><i></i><i></i><i></i></span>Gather<span class="chip sm but" style="margin-left:6px;color:var(--ink)">admin</span></a>
