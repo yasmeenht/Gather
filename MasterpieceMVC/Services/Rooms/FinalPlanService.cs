@@ -27,6 +27,10 @@ public class FinalPlanService(GatherDbContext db, RoomQueryService rooms, Voting
         if (!RuleScorer.IsOnSharedFreeDay(session.SessionDate, memberSlots))
             return (null, null, "Not everyone is free on this activity's date. The saved plan cannot be locked.");
 
+        if (session.Activity is { } activity &&
+            !SharedAvailability.Covers(memberSlots, session.SessionDate, session.StartTime, activity.DurationMinutes))
+            return (null, null, "The full session must fit everyone's available hours.");
+
         return (session.SessionDate, session.StartTime, null);
     }
 
@@ -44,6 +48,9 @@ public class FinalPlanService(GatherDbContext db, RoomQueryService rooms, Voting
             var round = await voting.LockLatestRoundAsync(roomId, cancellationToken);
             var room = await RoomLock.TakeAsync(db, roomId, cancellationToken);
             if (room is null) return RoomResult.NotFound;
+            var currentAccess = await rooms.FindForMemberAsync(roomId, userId);
+            if (currentAccess is null || currentAccess.MyStatus != "joined") return RoomResult.NotFound;
+            if (!currentAccess.IsManager) return RoomResult.Forbidden("Only the room manager can lock the plan.");
             if (room.Moderation != "active") return RoomResult.Invalid("This room is suspended.");
             if (room.GatherType == "other") return RoomResult.Invalid("Accept an event offer to lock this plan.");
             if (room.Stage is "final" or "done") return RoomResult.Ok;
@@ -60,7 +67,7 @@ public class FinalPlanService(GatherDbContext db, RoomQueryService rooms, Voting
             if (plan is null) return RoomResult.Conflict("The winning recommendation changed. Reload and try again.");
 
             if (room.GatherType == "activity" && plan.Session is null)
-                return RoomResult.Invalid("This activity session is no longer available. Choose another option.");
+                return RoomResult.Invalid("This activity session is no longer available. The saved plan cannot be locked.");
 
             IReadOnlyList<IReadOnlyList<FreeSlot>> memberSlots = [];
             if (plan.Session is not null)

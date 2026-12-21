@@ -36,9 +36,15 @@ public class RecommendationService(
         [property: JsonPropertyName("parts")] IReadOnlyDictionary<string, int>? Parts,
         [property: JsonPropertyName("max")] IReadOnlyDictionary<string, int>? Maxima,
         DateOnly? SuggestedDate = null, TimeOnly? SuggestedTime = null,
-        bool RuleReasons = false, int? DurationMinutes = null);
+        bool RuleReasons = false, int? DurationMinutes = null,
+        FairnessSummary? Fairness = null, decimal? UnitPrice = null);
 
-    public static int? SavedDuration(string? scores) => Parse<SavedScores>(scores)?.DurationMinutes;
+    // Only group aggregates are saved. Member scores never leave the calculator.
+    internal record FairnessSummary(int Average, int Lowest, bool Always);
+    internal static FairnessSummary? SavedFairness(string? scores) => Parse<SavedScores>(scores)?.Fairness;
+
+    internal static decimal? SavedPrice(string? scores) => Parse<SavedScores>(scores)?.UnitPrice;
+    internal static int? SavedDuration(string? scores) => Parse<SavedScores>(scores)?.DurationMinutes;
 
     internal static bool MatchesSavedSession(string? scores, DateOnly date, TimeOnly start, int duration)
     {
@@ -214,16 +220,21 @@ public class RecommendationService(
                     !latest.Candidates.Any(c => SameOption(shortlist[id - 1].Candidate, c))))
                 return (null, RoomResult.Conflict("Options changed during matching. No results were saved. Try again."));
 
+            var fairness = FairnessCalculator.Measure(set.Group.Facts,
+                ids.Select(id => shortlist[id - 1].Candidate.Facts).ToList());
             var rank = (byte)1;
             foreach (var pick in outcome.Ranking.Picks)
             {
                 var (candidate, ruleScore) = shortlist[pick.CandidateId - 1];
                 // SQL Server reserves planned_date and planned_time for a locked final plan.
                 // Keep the original suggestion with the rule facts for both ranking paths.
+                var fit = fairness.Options[rank - 1];
                 var ruleScores = JsonSerializer.Serialize(new SavedScores(ruleScore.Parts, maxima,
                     SuggestedDate: candidate.Facts.Date,
                     SuggestedTime: candidate.Facts.Start, RuleReasons: true,
-                    DurationMinutes: candidate.Facts.DurationMinutes), Json);
+                    DurationMinutes: candidate.Facts.DurationMinutes,
+                    Fairness: new FairnessSummary(fit.Average, fit.Lowest, fairness.SomeoneAlwaysCompromises),
+                    UnitPrice: candidate.Facts.PricePerPerson), Json);
                 var scores = outcome.RankedBy == "rules" ? ruleScores : JsonSerializer.Serialize(
                     new SavedScores(pick.Parts, outcome.Ranking.Maxima), Json);
                 db.Recommendations.Add(new Recommendation
@@ -323,15 +334,16 @@ public class RecommendationService(
         var window = $"Your dates: {Day(room.StartDate)}" + (room.EndDate != room.StartDate ? $" – {Day(room.EndDate)}" : "");
         var items = rows.Select(r =>
         {
-            var perPerson = r.EstimatedSpend is { } spend ? Math.Round(spend / groupSize, 2) : 0;
             var saved = Parse<SavedScores>(r.Scores);
             var rule = Parse<SavedScores>(r.RuleScores);
+            var perPerson = rule?.UnitPrice ?? (r.EstimatedSpend is { } spend ? Math.Round(spend / groupSize, 2) : (decimal?)null);
             IReadOnlyDictionary<string, int> parts = saved?.Parts ?? Parse<Dictionary<string, int>>(r.Scores) ?? [];
             var maxima = saved?.Maxima ?? RoomMaxima.Defaults;
             var cat = r.ActivityCategory ?? r.PartnerCategory ?? r.PlaceCategory ?? "";
             var kind = r.PartnerType == "restaurant" ? "Restaurant" : r.PartnerType == "activity" ? "Activity" : "Destination";
-            var hours = r.SessionDate is { } date && r.StartTime is { } time
-                ? $"{Day(date)} · {time.ToString("HH:mm", CultureInfo.InvariantCulture)}" + (r.Duration is { } d ? $" ({Duration(d)})" : "")
+            var hours = r.SessionId != null && (rule?.SuggestedDate ?? r.SessionDate) is { } date &&
+                (rule?.SuggestedTime ?? r.StartTime) is { } time
+                ? $"{Day(date)} · {time.ToString("HH:mm", CultureInfo.InvariantCulture)}" + ((rule?.DurationMinutes ?? r.Duration) is { } d ? $" ({Duration(d)})" : "")
                 : r.SessionId is null && rule?.SuggestedDate is { } matched
                     ? $"{Day(matched)}" + (rule.SuggestedTime is { } at ? $" · {at.ToString("HH:mm", CultureInfo.InvariantCulture)}" : "") + " · everyone is free"
                     : window;
@@ -343,7 +355,7 @@ public class RecommendationService(
                 string.IsNullOrWhiteSpace(cat) ? kind : $"{cat} · {kind}",
                 r.Area ?? r.City ?? "",
                 "", // Dist stays empty until a real distance can be measured.
-                (r.PartnerType == "restaurant" ? "About " : r.PlaceId is not null ? "From " : "") + $"{Money(perPerson)} JD per person",
+                perPerson is null ? "Price unavailable" : (r.PartnerType == "restaurant" ? "About " : r.PlaceId is not null ? "From " : "") + $"{Money(perPerson.Value)} JD per person",
                 r.MatchScore,
                 r.RankedBy == "groq" && rule?.RuleReasons != true
                     ? [$"Match score: {r.MatchScore} out of 100"]
@@ -360,7 +372,8 @@ public class RecommendationService(
                 (r.PartnerTags.Count > 0 ? r.PartnerTags : r.PlaceTags).Take(4).ToList(),
                 r.EstimatedSpend,
                 r.SessionId,
-                r.SessionId is int sessionId && r.SessionDate is DateOnly sessionDate && r.StartTime is TimeOnly sessionTime
+                r.SessionId is int sessionId && (rule?.SuggestedDate ?? r.SessionDate) is DateOnly sessionDate &&
+                    (rule?.SuggestedTime ?? r.StartTime) is TimeOnly sessionTime
                     ? new RecommendationSessionDto(sessionId, sessionDate, sessionTime.ToString("HH:mm", CultureInfo.InvariantCulture))
                     : null, r.RankedBy,
                 Explain(parts, maxima, rule, r.RankedBy, r.RankNote?.Contains("Unknown part") == true ? "Invalid ranking response." : r.RankNote),

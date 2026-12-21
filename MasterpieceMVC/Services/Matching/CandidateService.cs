@@ -297,9 +297,11 @@ public class CandidateService(GatherDbContext db)
     /// </summary>
     private static (DateOnly? Date, TimeOnly? Start) CommonSlot(GroupFacts facts, int minutes, IReadOnlyList<OpeningHours> hours)
     {
+        var now = PartnerVisibility.AmmanNow();
         foreach (var window in SharedAvailability.Intersect(facts.MemberSlots))
         {
             if (window.Date < facts.StartDate || window.Date > facts.EndDate) continue;
+            if (window.Date < DateOnly.FromDateTime(now)) continue;
             var start = new TimeOnly(window.FromHour, 0);
             var today = hours.FirstOrDefault(h => h.Weekday == (byte)window.Date.DayOfWeek);
             if (today?.OpensAt is TimeOnly opens && opens > start) start = opens;
@@ -313,6 +315,7 @@ public class CandidateService(GatherDbContext db)
     public async Task<bool> CanLockAsync(int roomId, int? partnerId, int? placeId, int? sessionId,
         DateOnly date, TimeOnly start, CancellationToken token)
     {
+        if (date < PartnerVisibility.AmmanToday()) return false;
         // Recheck the exact saved session, even if another session now scores higher.
         var set = (await FunnelAsync(roomId, token, sessionId))?.Set;
         var match = set?.Candidates.FirstOrDefault(c => c.PartnerId == partnerId &&

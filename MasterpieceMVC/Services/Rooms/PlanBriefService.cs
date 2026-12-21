@@ -61,7 +61,8 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
             .GroupBy(d => d.Tag).OrderBy(g => g.Key).Select(g => (g.Key, g.Count())).ToList();
 
         var area = string.IsNullOrWhiteSpace(plan.Area) ? plan.City : plan.Area;
-        var perPerson = plan.EstimatedSpend is { } spend && spend > 0 ? Math.Round(spend / Math.Max(1, plan.Joined), 2) : (decimal?)null;
+        var perPerson = Matching.RecommendationService.SavedPrice(plan.RuleScores) ??
+            (plan.EstimatedSpend is { } spend ? Math.Round(spend / Math.Max(1, plan.Joined), 2) : (decimal?)null);
         var map = "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString(plan.Title + (area is null ? "" : " " + area));
         return new PlanFacts(roomId, plan.RoomName, plan.Title, area, plan.PlannedDate!.Value, plan.PlannedTime,
             Matching.RecommendationService.SavedDuration(plan.RuleScores) ?? plan.Duration ??

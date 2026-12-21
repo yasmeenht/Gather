@@ -60,7 +60,9 @@ public static class RuleScorer
             Check("hours",     maxima["hours"], HoursFit(group, candidate),         "Fits everyone's hours", "Not everyone is free then"),
             ("budget",         maxima["budget"], BudgetFit(group, candidate), candidate.PricePerPerson <= group.LowestBudget,
                                    "Within your budget", "Over your budget"),
-            Check("city",      maxima["city"], SameCity(group, candidate) ? 1 : 0, "In your city", "In another city"),
+            Check("city",      maxima["city"], SameCity(group, candidate) ? 1 : 0,
+                string.IsNullOrWhiteSpace(group.City) ? "No city restriction" : "In your city",
+                string.IsNullOrWhiteSpace(candidate.City) ? "City unknown" : "In another city"),
             ("interests",      maxima["interests"], interests, interests >= 0.5, "Matches your interests", "Not one of your interests"),
             ("setting",        maxima["setting"], setting, setting >= 0.5, "The setting you wanted", "Not the setting you wanted")
         };
@@ -98,7 +100,7 @@ public static class RuleScorer
     private static double HoursFit(GroupFacts group, CandidateFacts candidate)
     {
         if (candidate.Date is not DateOnly day || candidate.Start is not TimeOnly start) return 0;
-        if (group.MemberSlots.Count == 0) return 1;
+        if (group.MemberSlots.Count == 0) return 0;
 
         return Share(group.MemberSlots, slots =>
             SharedAvailability.Covers([slots], day, start, candidate.DurationMinutes));

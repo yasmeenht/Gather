@@ -1,5 +1,7 @@
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Services.Admin;
+using MasterpieceMVC.Services.Matching;
+using MasterpieceMVC.Services.Ai;
 using MasterpieceMVC.Services.Requests;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.AspNetCore.Identity;
@@ -47,6 +49,36 @@ public class Batch10AccessTests
 [Collection(VotingLocalDbCollection.Name)]
 public class Batch10ModerationLocalDbTests(VotingLocalDbFixture database)
 {
+    [Fact]
+    public async Task SqlSavedMatchKeepsSuggestionSeparateFromLockedColumns()
+    {
+        await using var db = database.CreateContext();
+        string key = Guid.NewGuid().ToString("N");
+        var manager = new ApplicationUser { UserName = key, FullName = "Test", Email = key + "@example.test", EmailConfirmed = true };
+        var room = new Room { CreatedByUser = manager, Name = "SQL matching", JoinCode = key[..12],
+            GatherType = "tourism", Stage = "prefs", StartDate = Day, EndDate = Day };
+        db.RoomMembers.Add(new RoomMember { Room = room, User = manager, Role = "manager", Status = "joined", JoinedAt = DateTime.UtcNow });
+        db.Places.Add(new Place { Name = "Test destination", Category = "Park", Kind = "destination", Status = "live", PriceFrom = 5 });
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        Assert.Equal(RoomResult.Ok, await new PreferenceService(db, null!).SaveAsync(room.Id, manager.Id, Answer()));
+        db.ChangeTracker.Clear();
+        var queries = new RoomQueryService(db, new MailEnvironment("Testing"), new VotingService(db));
+        var matches = new RecommendationService(db, new CandidateService(db), queries, new RuleRanker());
+        var result = await matches.GenerateAsync(room.Id, manager.Id, new(Generate: true));
+        Assert.Null(result.Fail);
+        Assert.NotEmpty(result.Payload!.Items);
+        var rows = await db.Recommendations.AsNoTracking().Where(r => r.RoomId == room.Id).ToListAsync();
+        Assert.NotEmpty(rows);
+        Assert.All(rows, row =>
+        {
+            Assert.Null(row.PlannedDate);
+            Assert.Null(row.PlannedTime);
+            Assert.NotNull(RecommendationService.SavedFairness(row.RuleScores));
+            Assert.Equal(480, RecommendationService.SavedDuration(row.RuleScores));
+        });
+    }
+
     [Fact]
     public async Task PhotoModerationRequiresAdminAndKeepsAuditHistory()
     {

@@ -9,6 +9,86 @@ namespace MasterpieceMVC.Tests;
 public class Batch10MatchingTests
 {
     [Fact]
+    public void ConflictingWishesGiveAnAnonymousAverageAndLowestFit()
+    {
+        var group = new GroupFacts(Day, Day, null, 8, [[new(Day, 10, 20)], [new(Day, 10, 20)]],
+            [new(25, ["Grill"], ["Indoor"]), new(8, ["Sushi"], ["Outdoor"])]);
+        var option = new CandidateFacts("Amman", 10, Day, new(14, 0), 120, false, ["Grill"]);
+        var measured = FairnessCalculator.Measure(group, [option, option with { PricePerPerson = 11 }]);
+        Assert.All(measured.Options, fit => Assert.Equal((62, 25), fit));
+        Assert.True(measured.SomeoneAlwaysCompromises);
+    }
+
+    [Fact]
+    public void SavedSessionCannotSilentlyMove()
+    {
+        const string facts = """{"SuggestedDate":"2030-05-10","SuggestedTime":"10:00:00","DurationMinutes":90}""";
+        Assert.True(RecommendationService.MatchesSavedSession(facts, Day, new(10, 0), 90));
+        Assert.False(RecommendationService.MatchesSavedSession(facts, Day, new(11, 0), 90));
+        Assert.False(RecommendationService.MatchesSavedSession(facts, Day, new(10, 0), 120));
+    }
+
+    [Fact]
+    public async Task SavedFairnessSurvivesCatalogueChanges()
+    {
+        using var s = new PlanningScenario();
+        await s.SubmitAsync(Manager, Member, Third);
+        await s.Recommendations.GenerateAsync(s.Room.Id, Manager, new(Generate: true));
+        var service = new FairnessService(s.Db, s.Rooms, new CandidateService(s.Db),
+            new AiTextClient(new AiChatClient(new HttpClient()), Microsoft.Extensions.Options.Options.Create(new AiOptions())));
+        var before = await service.ForManagerAsync(s.Room.Id, Manager);
+        Assert.Equal(3, before.Result!.Options.Count);
+        foreach (var place in s.Db.Places) place.PriceFrom = 99;
+        await s.Db.SaveChangesAsync();
+        var after = await service.ForManagerAsync(s.Room.Id, Manager);
+        Assert.Equal(before.Result.Options.ToArray(), after.Result!.Options.ToArray());
+    }
+
+    [Fact]
+    public async Task CompleteGroupWithoutDietAnswersIsNotWaiting()
+    {
+        using var s = new PlanningScenario();
+        var row = s.Db.Rooms.Single();
+        row.GatherType = "restaurant";
+        await s.Db.SaveChangesAsync();
+        s.Db.ChangeTracker.Clear();
+        foreach (var user in new[] { Manager, Member, Third })
+        {
+            var answer = Answer();
+            answer.Area = "Abdoun";
+            Assert.Equal(RoomResult.Ok, await s.Preferences.SaveAsync(s.Room.Id, user, answer));
+            s.Db.ChangeTracker.Clear();
+        }
+        var room = Assert.IsType<RoomDto>(Assert.Single((await s.Rooms.GetForUserAsync(Manager, "Test")).Rooms));
+        var group = room.Preferences!["group"];
+        Assert.Equal("none", group.DietStatus);
+        Assert.Equal("shared", group.AreaStatus);
+        Assert.Equal("Abdoun", group.Area);
+    }
+
+    [Fact]
+    public void LockRejectsARealSessionThatOnlyStartsWithinTheSlot()
+    {
+        var session = new MasterpieceMVC.Models.Entities.ActivitySession
+        {
+            SessionDate = Day, StartTime = new(17, 30), Activity = new() { DurationMinutes = 90 }
+        };
+        var result = FinalPlanService.ResolveSchedule(new(1, Day, null), session, [[new(Day, 17, 18)]]);
+        Assert.NotNull(result.Error);
+        Assert.Null(result.Date);
+    }
+
+    [Fact]
+    public void MissingLocationAndHoursAreNotEvidenceOfAMatch()
+    {
+        var group = new GroupFacts(Day, Day, "Amman", 20, [], [new(20, [], [])]);
+        var option = new CandidateFacts("", 10, Day, new(11, 0), 120, false, []);
+        var score = RuleScorer.Score(group, option);
+        Assert.Equal(0, score.Parts["hours"]);
+        Assert.Contains("City unknown", score.Reasons);
+    }
+
+    [Fact]
     public void WholeSessionMustFitEverySlot()
     {
         IReadOnlyList<IReadOnlyList<FreeSlot>> slots = [[new(Day, 9, 20)], [new(Day, 11, 19)]];
