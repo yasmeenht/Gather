@@ -505,7 +505,43 @@ labels: [
       ${eventPlan ? '' : `<div class="card rv" style="padding:20px"><h3 style="font-size:1.9rem;padding:6px 8px 14px">Getting there</h3><div class="mapbox" style="height:300px;box-shadow:none">${mapSvg({ w: 700, h: 360, pins: [[420, 190, '#FF6A4D', 17, '★']], route: 'M20 320C140 280 220 300 300 230S380 200 420 190', labels: [['START', 30, 300]] })}</div><div class="row g8 w mt16" style="padding:0 8px"><button class="btn" data-act="soon" data-msg="Prototype — opens directions">${icon('map')}Open directions</button>${window.GatherProviderUI.reservationButton(item, room2)}</div><p class="xs mut mt16" style="padding:0 8px">Send your plan to the provider. They confirm availability before your reservation is agreed. No payment is taken.</p></div>`}</div>
      <div class="col" style="gap:26px"><div class="card rv"><h3 style="font-size:1.9rem">${eventPlan ? 'Room members' : 'Who’s coming'}</h3><div class="mt16 col" style="gap:2px">${roomMembers.map((member) => `<div class="mem">${renderAvatar(member)}<b style="flex:1">${escapeHtml(member.name)}</b>${eventPlan ? '' : '<span class="chip sm mint">Going</span>'}</div>`).join('')}</div></div>
       ${room2.meet && room2.meet.on ? meetCard(room2) : ''}
+      ${eventPlan ? '' : '<section class="card rv planBrief" id="planBrief" hidden aria-labelledby="planBriefTitle"></section>'}
       ${guest ? '' : `<div class="card cob rv" style="rotate:1.2deg"><h3 style="font-size:1.8rem">After it happens</h3><p class="sm mt8" style="opacity:.85">Mark the plan complete and it moves to your archive, ready for everyone’s photos.</p><button class="btn y blk mt24" data-act="complete" data-r="${room2.id}">Mark as completed ${icon('check')}</button></div>`}</div></div></div></div>`;
+    }
+
+    // C10: the brief, an editable share message (Copy / WhatsApp) and the calendar file. Facts come from C#.
+    async function loadPlanBrief(roomId) {
+        const host = content.querySelector('#planBrief');
+        if (!host) return;
+        let brief;
+        try {
+            const response = await fetch('/api/ai/rooms/' + encodeURIComponent(roomId) + '/plan-brief',
+                { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+            if (!response.ok) return;
+            brief = await response.json();
+        } catch { return; }
+        const calendar = '/final-plan/' + encodeURIComponent(roomId) + '/calendar.ics';
+        host.innerHTML = `<div class="row sp w g8"><h3 id="planBriefTitle" style="font-size:1.8rem">Share the plan</h3><span class="chip sm lil">${brief.source === 'ai' ? 'Worded by AI · facts by Gather' : 'Gather summary'}</span></div>
+            <ul class="sm mt16 planBriefLines">${brief.lines.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>
+            <label class="field mt16"><span>Message for your group chat</span><textarea class="in" rows="5" maxlength="1000" data-brief-text>${escapeHtml(brief.share)}</textarea></label>
+            <div class="row g8 w mt16"><button class="btn s" type="button" data-brief-copy>Copy</button><a class="btn s w" data-brief-whatsapp target="_blank" rel="noopener">Open WhatsApp</a><a class="btn s w" href="${calendar}" download>Add to calendar</a></div>
+            <p class="xs mut mt8" role="status" data-brief-status></p>`;
+        const text = host.querySelector('[data-brief-text]');
+        const whatsapp = host.querySelector('[data-brief-whatsapp]');
+        const status = host.querySelector('[data-brief-status]');
+        const syncLink = () => { whatsapp.href = 'https://wa.me/?text=' + encodeURIComponent(text.value); };
+        syncLink();
+        text.addEventListener('input', syncLink);
+        host.querySelector('[data-brief-copy]').addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(text.value);
+                status.textContent = 'Copied.';
+            } catch {
+                text.select();
+                status.textContent = 'Select the text and copy it.';
+            }
+        });
+        host.hidden = false;
     }
 
     function renderFinalPlanPage2() {
@@ -1095,6 +1131,7 @@ labels: [
             if (voteButton) voteButton.disabled = !isRoomManager(currentRoom) || ['vote', 'final', 'done'].includes(currentRoom.stage);
         }
         if (pageMode === 'final') {
+            loadPlanBrief(currentRoom.id);
             const button = content.querySelector('[data-act=complete]');
             if (button) {
                 button.disabled = currentRoom.stage === 'done' || !isRoomManager(currentRoom);

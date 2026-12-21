@@ -74,6 +74,8 @@ builder.Services.AddOptions<AiOptions>().BindConfiguration("Ai")
 builder.Services.AddSingleton<RuleRanker>();
 builder.Services.AddSingleton<FakeAiRanker>();
 builder.Services.AddScoped<IOptionRanker, AiRanker>();
+builder.Services.AddScoped<AiTextClient>();
+builder.Services.AddScoped<PlanBriefService>();
 builder.Services.AddHttpClient<AiChatClient>(client => client.Timeout = Timeout.InfiniteTimeSpan)
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
     .RemoveAllLoggers();

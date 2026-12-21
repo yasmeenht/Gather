@@ -1,0 +1,209 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using MasterpieceMVC.Data;
+using MasterpieceMVC.Services.Ai;
+using MasterpieceMVC.Services.Email;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+
+namespace MasterpieceMVC.Services.Rooms;
+
+/// <summary>The facts of a locked plan. Built only by C#; the AI never supplies a number.</summary>
+public sealed record PlanFacts(int RoomId, string RoomName, string Place, string? Area, DateOnly Date, TimeOnly? Time,
+    int DurationMinutes, decimal? PricePerPerson, IReadOnlyList<(string Diet, int People)> Diets, string MapLink, string PlanLink);
+
+/// <summary>GET /api/ai/rooms/{id}/plan-brief. Source is "ai" or "template".</summary>
+public sealed record PlanBriefDto(IReadOnlyList<string> Lines, string Share, string Source);
+
+/// <summary>C10: the final-plan brief, the WhatsApp share text and the calendar file.</summary>
+public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryService rooms, AiTextClient ai, PublicLinks links, IMemoryCache cache)
+{
+    private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-US");
+    private const int ShareLimit = 600, LineLimit = 140;
+    private static readonly string[] Placeholders = ["{place}", "{area}", "{date}", "{time}", "{price}", "{map}"];
+
+    private const string Instructions = """
+        Write a short, friendly plan brief for a group outing. Return only a JSON object:
+        {"lines":["..."],"share":"..."}
+        lines: three to five short lines (at most 140 characters each). share: one message for a group chat
+        (at most 500 characters). Use these placeholders instead of facts: {place}, {area}, {date}, {time},
+        {price}, {map}. Never write digits, prices, dates, times, links or names yourself. Use only the
+        placeholders listed in "available". The share message must contain {place} and {date}.
+        """;
+
+    /// <summary>The locked plan facts, or null when I'm not a joined member or nothing is locked.</summary>
+    public async Task<PlanFacts?> FactsAsync(int roomId, int userId, CancellationToken token = default)
+    {
+        var access = await rooms.FindForMemberAsync(roomId, userId);
+        if (access is null || access.MyStatus != "joined" || access.Stage is not ("final" or "done")) return null;
+
+        var plan = await db.Recommendations.AsNoTracking()
+            .Where(r => r.RoomId == roomId && r.IsFinal && r.PlannedDate != null)
+            .Select(r => new
+            {
+                RoomName = r.Room.Name, r.Title, r.Area, r.PlannedDate, r.PlannedTime, r.EstimatedSpend,
+                City = r.Partner != null ? r.Partner.City.Name : r.Place != null && r.Place.City != null ? r.Place.City.Name : null,
+                Duration = r.Session != null ? r.Session.Activity.DurationMinutes : (short?)null,
+                Joined = r.Room.RoomMembers.Count(m => m.Status == "joined")
+            })
+            .FirstOrDefaultAsync(token);
+        if (plan is null) return null;
+
+        // Diet needs as counts of people per tag, never who.
+        var diets = await db.PreferenceChoices.AsNoTracking()
+            .Where(c => c.Preference.Member.RoomId == roomId && c.Preference.Member.Status == "joined" &&
+                c.Preference.SubmittedAt != null && c.Option.Question == "diet")
+            .Select(c => new { c.Preference.MemberId, Tags = c.Option.OptionTags.Select(t => t.Tag.Name).ToList() })
+            .ToListAsync(token);
+        var dietCounts = diets.SelectMany(d => d.Tags.Select(tag => (Tag: tag, d.MemberId))).Distinct()
+            .GroupBy(d => d.Tag).OrderBy(g => g.Key).Select(g => (g.Key, g.Count())).ToList();
+
+        var area = string.IsNullOrWhiteSpace(plan.Area) ? plan.City : plan.Area;
+        var perPerson = plan.EstimatedSpend is { } spend && spend > 0 ? Math.Round(spend / Math.Max(1, plan.Joined), 2) : (decimal?)null;
+        var map = "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString(plan.Title + (area is null ? "" : " " + area));
+        return new PlanFacts(roomId, plan.RoomName, plan.Title, area, plan.PlannedDate!.Value, plan.PlannedTime,
+            plan.Duration ?? 120, perPerson, dietCounts, map, new Uri(links.Origin, $"/pages/final/final.html?room={roomId}").AbsoluteUri);
+    }
+
+    /// <summary>The brief. Cached per room for 30 minutes so reloading does not call the AI again.</summary>
+    public async Task<PlanBriefDto?> BriefAsync(int roomId, int userId, CancellationToken token = default)
+    {
+        var facts = await FactsAsync(roomId, userId, token);
+        if (facts is null) return null;
+        var key = $"Gather.PlanBrief.{roomId}.{facts.Date:yyyyMMdd}.{facts.Time:HHmm}.{facts.Place}";
+        if (cache.TryGetValue<PlanBriefDto>(key, out var cached) && cached is not null) return cached;
+
+        var brief = await AiBriefAsync(facts, token) ?? Template(facts);
+        return cache.Set(key, brief, TimeSpan.FromMinutes(30));
+    }
+
+    public static PlanBriefDto Template(PlanFacts facts)
+    {
+        var values = Values(facts);
+        var lines = new List<string> { values["{place}"] + (facts.Area is null ? "" : " · " + values["{area}"]) };
+        lines.Add(facts.Time is null ? values["{date}"] : $"{values["{date}"]} at {values["{time}"]}");
+        if (facts.PricePerPerson is not null) lines.Add($"About {values["{price}"]} per person");
+        if (facts.Diets.Count > 0)
+            lines.Add("Diet notes: " + string.Join(", ", facts.Diets.Select(d => $"{d.Diet} ({People(d.People)})")));
+        lines.Add("Map: " + facts.MapLink);
+
+        var share = new StringBuilder($"Our plan is set! {values["{place}"]}");
+        if (facts.Area is not null) share.Append(", ").Append(values["{area}"]);
+        share.Append(" · ").Append(values["{date}"]);
+        if (facts.Time is not null) share.Append(" at ").Append(values["{time}"]);
+        if (facts.PricePerPerson is not null) share.Append(" · about ").Append(values["{price}"]).Append(" each");
+        share.Append(". Map: ").Append(facts.MapLink).Append(" · Details: ").Append(facts.PlanLink);
+        return new PlanBriefDto(lines, Cut(share.ToString(), ShareLimit), "template");
+    }
+
+    private async Task<PlanBriefDto?> AiBriefAsync(PlanFacts facts, CancellationToken token)
+    {
+        var values = Values(facts);
+        var available = Placeholders.Where(values.ContainsKey).ToArray();
+        // Only which facts exist leaves the server, never the facts or any name.
+        var prompt = JsonSerializer.Serialize(new { available, dietNotes = facts.Diets.Count > 0 });
+        return await ai.AskAsync(Instructions, prompt, reply => Accept(reply, facts), token);
+    }
+
+    /// <summary>Checks an AI reply and fills in the C# facts. Null when any rule is broken.</summary>
+    public static PlanBriefDto? Accept(string reply, PlanFacts facts)
+    {
+        var values = Values(facts);
+        using var document = JsonDocument.Parse(reply);
+        var root = document.RootElement;
+        if (root.ValueKind != JsonValueKind.Object ||
+            !root.TryGetProperty("lines", out var linesJson) || linesJson.ValueKind != JsonValueKind.Array ||
+            !root.TryGetProperty("share", out var shareJson) || shareJson.ValueKind != JsonValueKind.String)
+            return null;
+        var lines = linesJson.EnumerateArray().Select(l => l.ValueKind == JsonValueKind.String ? l.GetString()!.Trim() : "").ToList();
+        var share = shareJson.GetString()!.Trim();
+        if (lines.Count is < 3 or > 5 || share.Length is 0 or > 500 || !share.Contains("{place}") || !share.Contains("{date}"))
+            return null;
+        foreach (var text in lines.Append(share))
+        {
+            if (text.Length == 0 || Digit().IsMatch(text)) return null;           // numbers only come from C#
+            var withoutPlaceholders = Placeholder().Replace(text, "");
+            if (withoutPlaceholders.Contains('{') || withoutPlaceholders.Contains('}')) return null;
+            if (Placeholder().Matches(text).Any(m => !values.ContainsKey(m.Value))) return null;
+            if (!AiResponseValidator.IsSafeText(withoutPlaceholders.Length > LineLimit ? withoutPlaceholders[..LineLimit] : withoutPlaceholders))
+                return null;
+        }
+        string Fill(string text) => Placeholder().Replace(text, m => values[m.Value]);
+        var filled = lines.Select(Fill).ToList();
+        if (filled.Any(l => l.Length > 400)) return null;
+        return new PlanBriefDto(filled, Cut(Fill(share) + " · Details: " + facts.PlanLink, ShareLimit), "ai");
+    }
+
+    /// <summary>An iCalendar file for the locked plan, in Amman local time.</summary>
+    public static string Calendar(PlanFacts facts, DateTime nowUtc)
+    {
+        var text = new StringBuilder();
+        void Line(string value) => text.Append(Fold(value)).Append("\r\n");
+        Line("BEGIN:VCALENDAR");
+        Line("VERSION:2.0");
+        Line("PRODID:-//Gather//Final plan//EN");
+        Line("CALSCALE:GREGORIAN");
+        Line("BEGIN:VEVENT");
+        Line($"UID:gather-room-{facts.RoomId}@gather");
+        Line("DTSTAMP:" + nowUtc.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture));
+        if (facts.Time is { } time)
+        {
+            var start = facts.Date.ToDateTime(time);
+            Line("DTSTART;TZID=Asia/Amman:" + start.ToString("yyyyMMdd'T'HHmmss", CultureInfo.InvariantCulture));
+            Line("DTEND;TZID=Asia/Amman:" + start.AddMinutes(facts.DurationMinutes).ToString("yyyyMMdd'T'HHmmss", CultureInfo.InvariantCulture));
+        }
+        else
+        {
+            Line("DTSTART;VALUE=DATE:" + facts.Date.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
+            Line("DTEND;VALUE=DATE:" + facts.Date.AddDays(1).ToString("yyyyMMdd", CultureInfo.InvariantCulture));
+        }
+        Line("SUMMARY:" + Escape($"{facts.RoomName}: {facts.Place}"));
+        Line("LOCATION:" + Escape(facts.Place + (facts.Area is null ? "" : ", " + facts.Area)));
+        Line("URL:" + facts.PlanLink);
+        Line("DESCRIPTION:" + Escape("Map: " + facts.MapLink));
+        Line("END:VEVENT");
+        Line("END:VCALENDAR");
+        return text.ToString();
+    }
+
+    private static Dictionary<string, string> Values(PlanFacts facts)
+    {
+        var values = new Dictionary<string, string>
+        {
+            ["{place}"] = facts.Place,
+            ["{date}"] = facts.Date.ToString("dddd, MMMM d", En),
+            ["{map}"] = facts.MapLink
+        };
+        if (facts.Area is not null) values["{area}"] = facts.Area;
+        if (facts.Time is { } time) values["{time}"] = time.ToString("h:mm tt", En);
+        if (facts.PricePerPerson is { } price) values["{price}"] = price.ToString("0.##", CultureInfo.InvariantCulture) + " JD";
+        return values;
+    }
+
+    private static string People(int n) => n == 1 ? "1 person" : $"{n} people";
+    private static string Cut(string value, int max) => value.Length <= max ? value : value[..max];
+
+    // RFC 5545: escape backslash, semicolon, comma and newlines; fold lines longer than 75 octets.
+    private static string Escape(string value) =>
+        value.Replace("\\", "\\\\").Replace(";", "\\;").Replace(",", "\\,").Replace("\r\n", "\\n").Replace("\n", "\\n");
+
+    private static string Fold(string line)
+    {
+        if (Encoding.UTF8.GetByteCount(line) <= 75) return line;
+        var result = new StringBuilder();
+        var count = 0;
+        foreach (var rune in line.EnumerateRunes())     // never split an emoji or other multi-byte letter
+        {
+            var size = rune.Utf8SequenceLength;
+            if (count + size > 74) { result.Append("\r\n "); count = 1; }
+            result.Append(rune.ToString());
+            count += size;
+        }
+        return result.ToString();
+    }
+
+    [GeneratedRegex(@"\{[a-z]+\}")] private static partial Regex Placeholder();
+    [GeneratedRegex(@"\d")] private static partial Regex Digit();
+}
