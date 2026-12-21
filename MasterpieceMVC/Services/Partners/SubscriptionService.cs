@@ -1,3 +1,4 @@
+using MasterpieceMVC.Services.Accounts;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Models.ViewModels.Partners;
@@ -29,6 +30,7 @@ public sealed class SubscriptionService(GatherDbContext db)
 
     public async Task<RoomResult> SavePricesAsync(PartnerPricesViewModel prices, int adminId, CancellationToken token)
     {
+        if (!await AccountRoles.IsActiveAdministratorAsync(db, adminId, token)) return RoomResult.Forbidden("Administrator access is required.");
         if (!ValidPrice(prices.PartnerMonthly) || !ValidPrice(prices.PartnerYearly))
             return RoomResult.Invalid("Partner prices must be positive amounts with at most two decimal places.");
 
@@ -143,6 +145,7 @@ public sealed class SubscriptionService(GatherDbContext db)
 
     public async Task<RoomResult> RejectAsync(int subscriptionId, int adminId, string? reason, CancellationToken token)
     {
+        if (!await AccountRoles.IsActiveAdministratorAsync(db, adminId, token)) return RoomResult.Forbidden("Administrator access is required.");
         reason = reason?.Trim();
         if (reason is null || reason.Length is < 3 or > 300)
             return RoomResult.Invalid("Enter a reason of 3–300 characters.");
@@ -170,6 +173,7 @@ public sealed class SubscriptionService(GatherDbContext db)
 
     public async Task<RoomResult> ActivateAsync(int subscriptionId, int adminId, CancellationToken token)
     {
+        if (!await AccountRoles.IsActiveAdministratorAsync(db, adminId, token)) return RoomResult.Forbidden("Administrator access is required.");
         var target = db.PartnerSubscriptions.Where(row => row.Id == subscriptionId);
         var request = await target.Select(row => new { row.PartnerId, row.PlanCode, row.Status, row.Partner.OwnerId })
             .SingleOrDefaultAsync(token);

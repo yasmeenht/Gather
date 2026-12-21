@@ -1,3 +1,4 @@
+using MasterpieceMVC.Services.Accounts;
 using System.Globalization;
 using MasterpieceMVC.Data;
 using Microsoft.EntityFrameworkCore;
@@ -49,8 +50,9 @@ public class AdminRoomService(GatherDbContext db)
         return new(paging.Total, paging.Page, paging.Size, rows);
     }
 
-    public async Task<AdminDecision> ModerateAsync(int id, AdminStatusInput input, CancellationToken ct)
+    public async Task<AdminDecision> ModerateAsync(int id, AdminStatusInput input, int actor, CancellationToken ct)
     {
+        if (!await AccountRoles.IsActiveAdministratorAsync(db, actor, ct)) return new(403);
         var status = input.Status?.Trim().ToLowerInvariant();
         if (status is not ("active" or "suspended")) return new(400, "Choose a valid room status.");
         var reason = input.Reason?.Trim();

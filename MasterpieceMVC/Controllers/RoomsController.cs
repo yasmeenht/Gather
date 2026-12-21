@@ -11,13 +11,16 @@ namespace MasterpieceMVC.Controllers;
 
 /// <summary>Gather rooms: list, create, open and invite.</summary>
 [Authorize]
+[TypeFilter<ParticipantFilter>]
 public class RoomsController : Controller
 {
     private readonly GatherDbContext _db;
     private readonly RoomQueryService _roomQueryService;
-    public RoomsController(GatherDbContext db, RoomQueryService roomQueryService)
+    private readonly RoomService _roomService;
+    public RoomsController(GatherDbContext db, RoomQueryService roomQueryService, RoomService roomService)
     {
         _db = db;
+        _roomService = roomService;
         _roomQueryService = roomQueryService;
     }
     [HttpGet("/pages/rooms/rooms.html")]
@@ -88,7 +91,6 @@ public class RoomsController : Controller
         var room = new Room
         {
             JoinCode = JoinCode.New(),
-            CreatedBy = userId,
             Name = model.Name.Trim(),
             GatherType = model.GatherType,
             Note = string.IsNullOrWhiteSpace(model.Note) ? null : model.Note.Trim(),
@@ -107,18 +109,8 @@ public class RoomsController : Controller
             Support = model.Support
         };
 
-        // You, as the room's manager. EF fills in RoomId when it saves.
-        room.RoomMembers.Add(new RoomMember
-        {
-            UserId = userId,
-            Role = "manager",
-            Status = "joined",
-            JoinedAt = DateTime.UtcNow
-        });
-
-        // One save: the room and its manager row go in together, or not at all.
-        _db.Rooms.Add(room);
-        await _db.SaveChangesAsync();
+        var created = await _roomService.CreateAsync(room, userId);
+        if (created.Outcome != RoomOutcome.Ok) return Forbid();
 
         // Post/Redirect/Get: F5 on the Invite page won't create a second room.
         return Redirect($"/pages/invite/invite.html?room={room.Id}");

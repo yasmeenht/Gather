@@ -1,3 +1,4 @@
+using MasterpieceMVC.Services.Accounts;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Dtos.Rooms;
 using MasterpieceMVC.Models.Entities;
@@ -349,12 +350,15 @@ public class VotingService(GatherDbContext db)
 
     // ---------- helpers ----------
 
-    private Task<Access?> AccessAsync(int roomId, int userId, CancellationToken cancellationToken) =>
-        db.RoomMembers.AsNoTracking()
-            .Where(m => m.RoomId == roomId && m.UserId == userId && m.Status == "joined")
+    private Task<Access?> AccessAsync(int roomId, int userId, CancellationToken cancellationToken)
+    {
+        var admins = AccountRoles.AdministratorIds(db);
+        return db.RoomMembers.AsNoTracking()
+            .Where(m => m.RoomId == roomId && m.UserId == userId && m.Status == "joined" && !admins.Contains(userId))
             .Where(m => m.Room.GatherType != "other")
             .Select(m => new Access(m.Id, m.Role == "manager", m.Room.Stage, m.Room.Moderation))
             .FirstOrDefaultAsync(cancellationToken);
+    }
 
     private Task<List<Joined>> JoinedAsync(int roomId, CancellationToken cancellationToken) =>
         db.RoomMembers.AsNoTracking()

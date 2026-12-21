@@ -18,7 +18,7 @@ public class MediaController(GatherDbContext db, PhotoService photos, IWebHostEn
     public async Task<IActionResult> Photo(int id, CancellationToken ct)
     {
         var userId = User.UserId();
-        var admin = User.IsInRole(AppRoles.Admin);
+        var admin = User.IsInRole(AppRoles.Admin) && await AccountRoles.IsActiveAdministratorAsync(db, userId, ct);
         var key = await db.Photos.AsNoTracking().Where(photo => photo.Id == id && (admin ||
             (photo.RemovedAt == null && (photo.AlbumId == null
                 ? photo.UserId == userId || photo.User.Status == "active"

@@ -7,6 +7,7 @@ namespace MasterpieceMVC.Controllers;
 
 /// <summary>The locked plan of a room. Joined members only (404 otherwise).</summary>
 [Authorize]
+[TypeFilter<ParticipantFilter>]
 public class FinalPlanController(RoomQueryService rooms) : Controller
 {
     [HttpGet("/pages/final/final.html")]

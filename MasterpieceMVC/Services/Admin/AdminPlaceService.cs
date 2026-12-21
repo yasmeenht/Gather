@@ -1,3 +1,4 @@
+using MasterpieceMVC.Services.Accounts;
 using System.Globalization;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Entities;
@@ -44,6 +45,7 @@ public class AdminPlaceService(GatherDbContext db)
 
     public async Task<AdminDecision> SaveAsync(int? id, int actor, PlaceInput input, CancellationToken ct)
     {
+        if (!await AccountRoles.IsActiveAdministratorAsync(db, actor, ct)) return new(403);
         if (!AdminUrls.IsHttp(input.Website) || !AdminUrls.IsHttp(input.Reservation))
             return new(400, "Use an http or https link.");
         if (input.CityId is { } city && !await db.Cities.AnyAsync(c => c.Id == city, ct))
@@ -72,8 +74,9 @@ public class AdminPlaceService(GatherDbContext db)
         return new(204);
     }
 
-    public async Task<AdminDecision> StatusAsync(int id, string? status, CancellationToken ct)
+    public async Task<AdminDecision> StatusAsync(int id, string? status, int actor, CancellationToken ct)
     {
+        if (!await AccountRoles.IsActiveAdministratorAsync(db, actor, ct)) return new(403);
         if (status is not ("live" or "hidden" or "review")) return new(400, "Choose Live, Hidden, or Review.");
         var updated = await db.Places.Where(p => p.Id == id).ExecuteUpdateAsync(s => s.SetProperty(p => p.Status, status), ct);
         return new(updated == 0 ? 404 : 204);

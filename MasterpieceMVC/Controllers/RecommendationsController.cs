@@ -7,6 +7,7 @@ namespace MasterpieceMVC.Controllers;
 
 /// <summary>The shortlist for a room. Joined members only (404 otherwise).</summary>
 [Authorize]
+[TypeFilter<ParticipantFilter>]
 public class RecommendationsController(RoomQueryService rooms) : Controller
 {
     [HttpGet("/pages/recommendations/recommendations.html")]

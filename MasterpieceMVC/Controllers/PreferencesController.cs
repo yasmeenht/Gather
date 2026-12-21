@@ -8,6 +8,7 @@ namespace MasterpieceMVC.Controllers;
 
 /// <summary>What each member wants, and the group’s combined answers. Joined members only (404 otherwise).</summary>
 [Authorize]
+[TypeFilter<ParticipantFilter>]
 public class PreferencesController(RoomQueryService rooms, MasterpieceMVC.Data.GatherDbContext db) : Controller
 {
     [HttpGet("/pages/preferences/preferences.html")]

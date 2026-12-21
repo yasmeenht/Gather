@@ -1,3 +1,4 @@
+using MasterpieceMVC.Services.Accounts;
 using System.Text.Json;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Services.Ai;
@@ -174,12 +175,15 @@ public class PreferenceService(GatherDbContext db, WishReader wishReader)
         return RoomResult.Ok;
     }
 
-    private Task<MemberContext?> JoinedMemberAsync(int roomId, int userId, CancellationToken cancellationToken) =>
-        db.RoomMembers
+    private Task<MemberContext?> JoinedMemberAsync(int roomId, int userId, CancellationToken cancellationToken)
+    {
+        var admins = AccountRoles.AdministratorIds(db);
+        return db.RoomMembers
             .AsNoTracking()
-            .Where(m => m.RoomId == roomId && m.UserId == userId && m.Status == "joined")
+            .Where(m => m.RoomId == roomId && m.UserId == userId && m.Status == "joined" && !admins.Contains(userId))
             .Select(m => new MemberContext(m.Id, m.Room.GatherType, m.Room.Stage, m.Room.Moderation, m.Room.StartDate, m.Room.EndDate))
             .FirstOrDefaultAsync(cancellationToken);
+    }
 
     private static IReadOnlyList<string> ReadLimits(string? json)
     {

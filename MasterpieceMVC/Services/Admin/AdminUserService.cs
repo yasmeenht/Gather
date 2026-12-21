@@ -1,3 +1,4 @@
+using MasterpieceMVC.Services.Accounts;
 using System.Globalization;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Entities;
@@ -57,6 +58,7 @@ public class AdminUserService(GatherDbContext db, UserManager<ApplicationUser> u
 
     public async Task<AdminDecision> ChangeStatusAsync(int id, int actorId, AdminStatusInput input, CancellationToken ct)
     {
+        if (!await AccountRoles.IsActiveAdministratorAsync(db, actorId, ct)) return new(403);
         if (id == actorId) return new(400, "You can't change your own account.");
         var status = input.Status?.Trim().ToLowerInvariant();
         if (status is not ("active" or "inactive" or "suspended")) return new(400, "Choose a valid account status.");
@@ -86,7 +88,6 @@ public class AdminUserService(GatherDbContext db, UserManager<ApplicationUser> u
             if (await admins.AnyAsync(active => active == id, ct) && !await admins.AnyAsync(active => active != id, ct))
                 return new(400, "Gather needs at least one active admin.");
 
-            if (!await admins.AnyAsync(active => active == actorId, ct)) return new(403);
         }
 
         user.Status = status;
