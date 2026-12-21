@@ -1,13 +1,15 @@
 using System.Security.Claims;
 using MasterpieceMVC.Controllers;
 using MasterpieceMVC.Models;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.FileProviders;
 
 namespace MasterpieceMVC.Tests;
 
-/// <summary>SYNC-05: the Gather logo sends each person to their own home and never signs them out.</summary>
-public class LogoStartTests
+/// <summary>SYNC-05: the Gather logo sends each person to their own home. C03: the classic homepage is Development-only.</summary>
+public class HomeNavigationTests
 {
     private static string Target(ClaimsPrincipal user)
     {
@@ -37,4 +39,22 @@ public class LogoStartTests
     [Fact]
     public void Admin_goes_to_the_admin_dashboard() =>
         Assert.Equal("/pages/admin/dashboard/dashboard.html", Target(SignedIn(AppRoles.Admin)));
+
+    private sealed class FakeEnvironment(string name) : IWebHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = name;
+        public string ApplicationName { get; set; } = "Gather";
+        public string WebRootPath { get; set; } = "";
+        public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();
+        public string ContentRootPath { get; set; } = "";
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+    }
+
+    [Fact]
+    public void Classic_homepage_is_hidden_outside_Development() =>
+        Assert.IsType<NotFoundResult>(new HomeController(null!, new FakeEnvironment("Production")).Classic());
+
+    [Fact]
+    public void Classic_homepage_opens_in_Development() =>
+        Assert.IsType<ViewResult>(new HomeController(null!, new FakeEnvironment("Development")).Classic());
 }
