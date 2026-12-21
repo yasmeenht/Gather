@@ -10,6 +10,33 @@ public class RecommendationWhyTests
 {
     private static readonly GenerateRecommendationsRequest Generate = new(Generate: true);
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FlexibleSuggestionsSurviveReloadWithoutWritingFinalPlanColumns(bool ai)
+    {
+        using var s = new PlanningScenario(ranker: ai ? new MovingRanker() : null);
+        await s.SubmitAsync(Manager, Member, Third);
+        // Mirror the non-final branch of CK_recommendations_final in the disposable database.
+        await s.Db.Database.ExecuteSqlRawAsync("""
+            CREATE TRIGGER check_unlocked BEFORE INSERT ON recommendations
+            WHEN NEW.is_final = 0 AND (NEW.planned_date IS NOT NULL OR NEW.planned_time IS NOT NULL
+                OR NEW.locked_by IS NOT NULL OR NEW.locked_at IS NOT NULL)
+            BEGIN SELECT RAISE(ABORT, 'CK_recommendations_final'); END;
+            """);
+        var result = await s.Recommendations.GenerateAsync(s.Room.Id, Manager, Generate);
+        Assert.Null(result.Fail);
+        s.Db.ChangeTracker.Clear();
+        var saved = await s.Recommendations.GetAsync(s.Room.Id, Member);
+        Assert.Equal(3, saved!.Items.Count);
+        Assert.All(saved.Items, item => Assert.EndsWith("everyone is free", item.Hours));
+        Assert.All(await s.Db.Recommendations.ToListAsync(), row =>
+        {
+            Assert.Null(row.PlannedDate);
+            Assert.Null(row.PlannedTime);
+        });
+    }
+
     [Fact]
     public async Task RuleRankedOptionsExplainThemselvesAndAddUp()
     {
