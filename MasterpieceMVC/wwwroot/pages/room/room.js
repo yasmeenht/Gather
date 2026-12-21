@@ -137,6 +137,15 @@
             : escapeHtml(initials(member.name));
     }
 
+    // SYNC-01: one friendly page for every invitation or link that no longer works (finished room, cancelled or
+    // expired invitation, group already planning). It says nothing about the room itself.
+    function unavailableView() {
+        return '<div class="page wrap"><h1 style="font-size:clamp(2.4rem,6vw,4.4rem)">This invitation is no longer available</h1>' +
+            '<p class="mt16 mut">The Gather may have finished, the invitation may have been cancelled, or the group may already ' +
+            'be planning. If you still want to join, ask the person who invited you to send a new invitation.</p>' +
+            '<a class="btn mt24" href="../rooms/rooms.html">Go to your rooms</a></div>';
+    }
+
     async function initializePage() {
         try {
             projectData = await repository.load();
@@ -155,8 +164,7 @@
                 currentRoom = mine || (preview && roomFromPreview(preview));
                 if (!currentRoom) {
                     await loadNavbar();
-                    content.innerHTML =
-                        '<div class="page wrap"><h2>This link is no longer valid</h2><p class="mt16 mut">The room manager may have made a new invite link. Ask them to send it again.</p><a class="btn mt24" href="../rooms/rooms.html">Rooms</a></div>';
+                    content.innerHTML = unavailableView();
                     return;
                 }
             } else {
@@ -164,8 +172,9 @@
             }
             await loadNavbar();
             if (!currentRoom) {
-                content.innerHTML =
-                    '<div class="page wrap"><h2>Gather not found</h2><p class="mt16 mut">Open a room from your Rooms page.</p><a class="btn mt24" href="../rooms/rooms.html">Rooms</a></div>';
+                // A room id from an old invitation email or link: the same message as an expired join link.
+                content.innerHTML = requestedId ? unavailableView()
+                    : '<div class="page wrap"><h2>Gather not found</h2><p class="mt16 mut">Open a room from your Rooms page.</p><a class="btn mt24" href="../rooms/rooms.html">Rooms</a></div>';
                 return;
             }
 
@@ -288,6 +297,11 @@
             heading.tabIndex = -1;
             heading.focus({preventScroll:true});
         } catch (error) {
+            // The room moved on or the invitation was cancelled while this page was open.
+            if (error instanceof GatherApiError && [400, 404].includes(error.status)) {
+                content.innerHTML = unavailableView();
+                return;
+            }
             showToast(error instanceof GatherApiError ? error.message : 'Could not join the room. Please try again.');
             if (!(error instanceof GatherApiError)) console.error(error);
             button.disabled = false;
