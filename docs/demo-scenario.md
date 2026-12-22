@@ -1,5 +1,7 @@
 # Gather demo scenario (Batch 12)
 
+> **Superseded.** The current demo has eight rooms: use [demo-guide.md](demo-guide.md). Kept as history.
+
 A ready-made, isolated demo for the backend follow-up. It runs on its own database, **GatherBatch12Demo**,
 on the machine's SQL Server service (`localhost`, Windows sign-in). It does not touch the development database,
 LocalDB or Rooms 20–22. Everything in it was created through the app's real flows: sign-up with an email code, a

@@ -1,0 +1,51 @@
+# Security and authorization
+
+The current rules in one place. Background and G-numbers: [Gather-Security-Audit.md](Gather-Security-Audit.md).
+
+## Who may do what
+
+| Action | Visitor | Member | Manager | Partner | Admin |
+|---|---|---|---|---|---|
+| Public pages, public partner list | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Open a room | – | own rooms | own rooms | – | through admin pages only |
+| Answer preferences, vote | – | ✓ | ✓ | – | – |
+| Invite, find the top 3, open voting, lock, request a partner | – | – | ✓ | – | – |
+| Answer requests, edit a listing | – | – | – | own business | – |
+| Approve partners, suspend, moderate | – | – | – | – | ✓ |
+
+"Member" and "manager" are roles **in one room** (`room_members`), not account types. Admin is an Identity role.
+
+## The answers the server gives
+
+| Situation | Answer | Why |
+|---|---|---|
+| Not signed in | page: sign-in; API: 401 | |
+| Not a member of this room | **404** | does not reveal that the room exists |
+| Member without the right role | 403 | |
+| Someone changed it first | 409 | reload and look again |
+
+## Accounts
+
+- The email must be confirmed with a six-digit code. Passwords need 8 characters with an upper-case letter, a lower-case letter and a digit.
+- Five wrong passwords or codes lock the account for ten minutes.
+- Forgot-password gives the same answer for known and unknown emails. A link works once.
+- A changed password or a suspension ends other sessions within about **one minute** (the sign-in cookie is rechecked every minute), not instantly.
+
+## Requests and content
+
+- Every POST, PUT and DELETE needs an antiforgery token (a global filter in `Program.cs`).
+- Text from users is escaped before it is put in a page.
+- Outside Development: HTTPS only, HSTS, and only the configured host name.
+- Links in emails always use `App:PublicOrigin`, never the address from the request.
+
+## Private data
+
+- **Votes:** while a round is open the page gets who has voted, never for what. Afterwards only totals.
+- **Budgets:** the group sees the lowest submitted budget, not whose it is. In a room of two people that can still be worked out (open decision).
+- **Photos:** album and partner photos go through controllers that check access.
+- **AI:** names, emails, phone numbers and private notes are not sent. Ranking does send budgets, interests and redacted wish text, without saying who wrote what. See [ai-features.md](ai-features.md).
+
+## Secrets
+
+Connection strings, the Groq key, SMTP and seed passwords live in user secrets or the server's environment.
+They must never be committed. `docs/test-accounts.md` is git-ignored.

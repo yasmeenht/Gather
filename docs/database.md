@@ -1,0 +1,75 @@
+# Database
+
+SQL Server, created by EF Core migrations (`MasterpieceMVC/Data/Migrations`, eight migrations). Table rules
+are in `Data/Configurations`, one file per area. Names in the database use `snake_case`; C# uses `PascalCase`.
+
+You do not need to learn every table. Learn the **room chain** first; the rest hangs off it.
+
+## The room chain
+
+```
+users ─< room_members >─ rooms ─< recommendations
+              │             │            │
+              │             └─< vote_rounds ─< vote_round_options
+         preferences                 │
+          │        │                 └─< votes  (one per member per round)
+ preference_slots  preference_choices >─ preference_options ─< option_tags >─ tags
+
+rooms ─< partner_requests ─< request_messages
+                   ├─< offer_items          (event offers)
+                   └── session_bookings >── activity_sessions
+rooms ── albums ─< photos ─< photo_tags, photo_likes
+```
+
+`─<` means "has many". `>─` means "belongs to one".
+
+## Tables by area
+
+| Area | Tables |
+|---|---|
+| Accounts | `users`, the Identity role, claim, login and token tables, `notifications`, `saved_places` |
+| Reference | `cities`, `tags`, `preference_options`, `option_tags` |
+| Places | `places`, `place_tags`, `gallery_photos` |
+| Rooms | `rooms`, `room_members`, `preferences`, `preference_slots`, `preference_choices` |
+| Matching and voting | `recommendations`, `vote_rounds`, `vote_round_options`, `votes` |
+| Partners | `partner_applications`, `application_proofs`, `partners`, `partner_subscriptions`, `partner_hours`, `partner_tags`, `partner_daily_stats` |
+| Listings | `listings`, `listing_tags`, `menu_categories`, `menu_items`, `activities`, `activity_sessions`, `group_offers`, `guide_places`, `partner_services`, `promotions` |
+| Event organisers | `event_packages`, `partner_events`, `event_features` |
+| Requests | `partner_requests`, `offer_items`, `request_messages`, `session_bookings` |
+| Memories | `albums`, `photos`, `photo_tags`, `photo_likes` |
+| Administration | `reports`, `site_settings` |
+
+## Relationships worth explaining
+
+- **`room_members` sits between users and rooms.** It stores the role (manager or member) and the status
+  (invited, joined…). A person can be a manager in one room and a member in another, so the role belongs here
+  and not on `users`.
+- **A preference belongs to a membership**, not to a user: the same person can want different things in different rooms.
+- **`listings` is the shared parent** of a menu item, an activity, a guide place, a service or a group offer.
+  Moderation (visible or hidden) is stored once, on the listing.
+- **`partner_requests` serves two flows**: a reservation (restaurant, activity, guide) and an event brief that becomes an offer. The `intent` column tells them apart.
+- **`recommendations` keeps two scores**: `scores` (what was used) and `rule_scores` (what C# calculated).
+  See [recommendation-scoring.md](recommendation-scoring.md).
+
+## Rules the database enforces itself
+
+| Rule | How |
+|---|---|
+| One ballot per member per round | unique index on `votes (vote_round_id, member_id)` |
+| A vote can only be for an option of that round and that room | composite foreign keys |
+| One live request per room and partner | `UX_partner_requests_one_live` |
+| One pending subscription, one free month per partner | `UX_partner_subscriptions_one_pending`, `UX_partner_subscriptions_one_trial` |
+| An email is invited once per room | `UX_room_members_email_once` |
+| One set of hours per member and day | unique index on `preference_slots` |
+| Booked seats cannot exceed capacity | check constraint `CK_activity_sessions_seats` |
+
+The services check the same rules first and give a friendly message. The database is the safety net when two
+requests arrive at the same moment.
+
+## Changing the schema
+
+1. Change the entity and its configuration.
+2. `dotnet ef migrations add <Name> --project MasterpieceMVC`, and **read** the generated file.
+3. `dotnet ef database update --project MasterpieceMVC`.
+
+Never edit a migration that has already been applied.

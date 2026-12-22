@@ -54,7 +54,7 @@ Each room can be used once for the live steps (voting, confirming, accepting). T
 | 0:00 | Maha | **Dashboard** and **Rooms**: eight rooms, each with its next action | One room-actions rule decides the next step; the server's stage guard enforces it |
 | 1:00 | Maha | **Room 1**, invite page: pending invitations | Matching waits for pending invitees (or "continue without them") |
 | 2:00 | Maha → Cida | **Room 2**: progress 2 of 4 and the group limit. As Cida, open Preferences, type a wish such as "somewhere quiet, not too expensive" | **AI:** wish reading shows chips. The group limit and progress are C# |
-| 3:30 | Maha | **Room 3**, Top 3: match scores, reasons, "Why these options", fairness | **AI:** ranking and reasons (`RankedBy = groq`). C# found and scored the options first. The list is saved once. Then press *Open voting* |
+| 3:30 | Maha | **Room 3**, Top 3: match scores, reasons, "Why these options", fairness | **AI:** the order and the points (`RankedBy = groq`). C# found the options, checked the AI's points and wrote the short reasons. The list is saved once. Then press *Open voting* |
 | 5:00 | Basel | **Room 4**: vote. Then as Maha: vote, the result is revealed, lock the plan | Votes stay sealed until everyone has voted; only totals are shown, never who chose what |
 | 6:30 | Maha → Kanoon | **Room 5**: final plan, share message, calendar file. Then the restaurant hub shows the confirmed reservation | Share text and .ics come from saved facts; requests move pending → confirmed in `RequestService` |
 | 8:00 | Rami (guide) | Partner hub → Inquiries → room 7 → Start, then Confirm. Back as Maha, the final page shows the guide | The partner sees only their own requests |
@@ -62,7 +62,7 @@ Each room can be used once for the live steps (voting, confirming, accepting). T
 | 10:00 | Maha / Ana | **Room 6**: archive → album, photos, memory recap. As Ana, report one photo | **AI:** memory recap (names and place are filled in by C#) |
 | 11:00 | Adam (admin) | **Reports**: open Ana's report and its triage suggestion. **Partners**: applications and subscriptions. **Statistics → AI health** | **AI:** report triage (a suggestion only). AI health shows fallbacks, backup-model use and the setup without the key. Admins cannot open rooms |
 
-**Screens that show real AI:** Preferences wish chips (room 2), Top 3 reasons (rooms 3 and 4), the
+**Screens that show real AI:** Preferences wish chips (room 2), Top 3 order and match percentage (rooms 3 and 4), the
 "Plan in a sentence" box on Create (try it live: "dinner in Amman next Friday"), the memory recap
 (room 6), report triage (admin), and the listing draft in any partner hub.
 

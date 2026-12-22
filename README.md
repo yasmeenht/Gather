@@ -90,8 +90,10 @@ Services/           business rules, one folder per area:
 Data/               GatherDbContext, configurations, migrations, seeders
 Models/             entities and DTOs
 Views/              Razor shells; wwwroot/pages/<page>/ holds each page's JS and CSS
-wwwroot/assets/     shared scripts and styles (api.js, room-actions.js, empty-state.js, ...)
+wwwroot/assets/     shared scripts and styles (fonts.css, shared-pages.css, page-art.js, api.js, room-actions.js, ...)
 ```
+
+More: [docs/architecture.md](docs/architecture.md).
 
 **Request lifecycle.** A Razor view renders the page shell. The page script calls `/api/...` with the
 antiforgery header (`assets/api.js`). Controllers check who the caller is, call one service, and return
@@ -114,7 +116,9 @@ About 50 tables. The main groups are:
 
 ## AI design: "AI proposes, C# decides"
 
-- C# collects the facts and does all filtering and scoring. The AI only re-orders, explains or words.
+- C# collects the facts and does all filtering and rule scoring. In an AI ranking the model orders the eight best
+  options and gives points inside limits that C# checks; C# adds them up and writes the reasons.
+  See [docs/recommendation-scoring.md](docs/recommendation-scoring.md).
 - Every AI answer is parsed as JSON and checked:
   - only known fields and values
   - short, safe text with no contact details or links
@@ -131,7 +135,7 @@ About 50 tables. The main groups are:
   - the current setup (on/off, key yes/no, number of models, time limits; never the key or the model names).
 - Measured accuracy and its limits: [docs/ai-benchmark.md](docs/ai-benchmark.md).
 - Features:
-  - ranking with reasons
+  - ranking
   - "Why these options"
   - compromise assistant
   - final-plan brief
@@ -152,7 +156,7 @@ About 50 tables. The main groups are:
 - Preferences are locked after submission.
 - Antiforgery on every state-changing request, and output escaping in page scripts.
 - Partner photos are stored privately and served through an authorizing controller.
-- Details and open items: `docs/Gather-Security-Audit.md`.
+- Current rules: [docs/security.md](docs/security.md). Audit history: `docs/Gather-Security-Audit.md`.
 
 ## Known limitations
 
@@ -170,13 +174,20 @@ About 50 tables. The main groups are:
 
 ## More documentation
 
+The full index, including what is current and what is history: **[docs/README.md](docs/README.md)**.
+
 | Document | What it covers |
 |---|---|
 | [docs/backend-explained.md](docs/backend-explained.md) | The backend in plain words: request flow, folders, matching, security rules |
 | [docs/ai-benchmark.md](docs/ai-benchmark.md) | Live AI accuracy results and their limitations |
 | [docs/fresh-install.md](docs/fresh-install.md) | Proving the setup on an empty, separate database (C16) |
 | [docs/Gather-Security-Audit.md](docs/Gather-Security-Audit.md) | Security review and open items |
-| [docs/demo-scenario.md](docs/demo-scenario.md) | The prepared demonstration rooms and accounts |
+| [docs/business-cycles.md](docs/business-cycles.md) | The 15 things users can do, from start to finish |
+| [docs/database.md](docs/database.md) | Tables, relationships and database rules |
+| [docs/configuration.md](docs/configuration.md) | Settings, email and deployment checklist |
+| [docs/testing.md](docs/testing.md) | Running and adding tests |
+| [docs/limitations.md](docs/limitations.md) | Open decisions and unfinished work |
+| [docs/demo-guide.md](docs/demo-guide.md) | The 12-minute demo |
 | [docs/CHANGELOG-day-v2.md](docs/CHANGELOG-day-v2.md) | What changed on this branch and how it was tested |
 
 ## Credits and AI-assisted development

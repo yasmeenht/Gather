@@ -1,14 +1,16 @@
 # Gather's AI features in one page
 
 **Rule of the whole app: AI proposes, C# decides.** C# finds the facts, filters, scores and saves. The
-AI only re-orders, explains or words things, and every answer is checked before anyone sees it.
+AI only orders, scores within limits, or words things, and every answer is checked before anyone sees it.
+
+How the numbers work: [recommendation-scoring.md](recommendation-scoring.md).
 
 ## Real AI features (they call Groq)
 
 | Feature | Where on the site | What it does | Service | Sent to the AI | Fallback if the AI fails |
 |---|---|---|---|---|---|
-| **Ranking with reasons** | Top 3 page (`recommendations`), "Why these options" | Re-orders the C#-chosen shortlist and writes a short reason per option | `AiRanker` (via `RecommendationService`) | Group type and size, each member's budget, setting and interest tags (no names), shared free slots, diet needs, and the shortlist (title, category, city, price, date). Not sent: names, emails, notes | `RuleRanker`: the rule-score order with template reasons (`RankedBy = rules`) |
-| **Wish reading** | Preferences page, "anything else?" box, shown as chips | Turns a free-text wish into labels such as `budget: important` | `WishReader` | Only the wish text, wrapped as untrusted input | No labels; the member's own form answers still count |
+| **Ranking** | Top 3 page (`recommendations`), "Why these options" | Picks and orders up to 3 of the 8 best C#-chosen options and gives the points behind the match percentage (checked and added up by C#). The short reasons on the page are written by **C#**, not by the AI | `AiRanker` (via `RecommendationService`) | Group type and size, each member's budget, setting and interest tags (no names), shared free slots, diet needs, the shortlist (title, category, city, price, date, description), and the wishes with names and contact details removed, without saying who wrote them. Not sent: names, emails, private notes | `RuleRanker`: the rule-score order with template reasons (`RankedBy = rules`) |
+| **Wish reading** | Preferences page, "anything else?" box, shown as chips | Turns a free-text wish into labels such as `budget: medium` | `WishReader` | Only the wish text, wrapped as untrusted input | No labels; the member's own form answers still count |
 | **Plan in a sentence** | Create page, step 1 | Reads "dinner in Amman next Friday" into type, city and dates for the wizard | `PlanSentenceReader` | The sentence plus today's date and weekday | The wizard stays empty; you fill it in by hand |
 | **Compromise assistant** | "Combine" page while answers come in, and on the Top 3 page | Words the conflicts C# found ("two budgets are far apart…") in plain language | `CompromiseWriter` (facts from `ConflictFinder`) | Fact ids, type and numbers. No names | C# template sentences |
 | **Final-plan brief** | Final plan page, "Share the plan" | Friendly wording for the share message | `PlanBriefService` | Only *which* facts exist (e.g. there are diet notes). The facts themselves and all names stay on the server | Template text. Date, place, map link, total and calendar file always come from C# |
@@ -35,7 +37,7 @@ AI only re-orders, explains or words things, and every answer is checked before 
    whole call at most 15 s.
 2. **Validation** (`AiResponseValidator`, `WishLabels`). The answer must be JSON with known fields and
    values only. Ranking may only use ids C# sent. Text must be short, with no links, phone numbers or
-   emails. Anything unsafe is replaced with C#'s own reason.
+   emails. Anything unsafe is replaced. For rankings the page always shows C#'s own reasons.
 3. **Fallback.** If both models fail or the answer fails validation, the template or rule answer is used.
    The feature never breaks.
 4. **Limits.** Per-user hourly quotas (`AiQuota`): plan sentence 10, wish preview 30, listing draft 10,

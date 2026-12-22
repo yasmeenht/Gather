@@ -2,7 +2,7 @@
 
 Run this in the running app (Visual Studio, LocalDB) at **1440, 768 and 375** wide. Use the accounts
 in `docs/test-accounts.md` (never paste passwords into reports). You may create a fresh test room
-called `Regression <time>`. **Do not change Rooms 20 and 21.**
+called `Regression <time>`. **Do not change Rooms 20, 21 and 22.**
 
 For each bug, write it in `docs/regression-1.md` and in the tracker's Bugs section with:
 - steps

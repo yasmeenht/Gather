@@ -1,6 +1,6 @@
 # Gather's backend, explained simply
 
-A guide for tomorrow's backend follow-up. It assumes you know basic C# and MVC, but not this codebase.
+A first read for a new developer. The wider picture is in [architecture.md](architecture.md). It assumes you know basic C# and MVC, but not this codebase.
 
 ## 1. The big picture in one sentence
 
@@ -58,14 +58,17 @@ The same pattern (member check → stage check → change → small DTO) repeats
 1. `CandidateService` asks SQL for places that fit the room's **city, budget and opening hours** on
    days when everyone is free. This filtering is plain C# and SQL, never AI.
 2. `RuleScorer` gives each candidate a score from the group's preferences (interests, setting, budget fit).
-3. An `IOptionRanker` re-orders the best candidates and writes short reasons:
+3. An `IOptionRanker` orders the best eight candidates (full calculation: [recommendation-scoring.md](recommendation-scoring.md)):
    - `AiRanker` asks Groq, with a **main** and a **backup** model, 8 s per attempt and 15 s in total;
    - `AiResponseValidator` throws away any answer with unknown ids, links, contact details or unsafe text;
    - if anything fails, `RuleRanker` gives the rule-based order and reasons instead.
 4. The result is **saved once** (`RankedBy` = `groq`, `rules` or `fake`). Members always see the saved
    top 3; it does not change under them.
 
-Private data (names, emails, phone numbers, member notes) is never sent to the AI.
+In an AI ranking the points behind the match percentage come from the AI, inside limits that C# checks. The short
+reasons on the page always come from C#.
+
+Private data (names, emails, phone numbers, member notes) is not sent to the AI.
 
 ## 5. Security rules you should be able to explain
 
@@ -102,7 +105,7 @@ Private data (names, emails, phone numbers, member notes) is never sent to the A
 ## 8. Questions you may be asked, with short answers
 
 - **Why not let the AI choose the place?** It can invent places or ignore the budget. C# filters
-  first, so the AI can only re-order real options that already fit.
+  first, so the AI can only choose among real options that already fit.
 - **What happens when Groq is down?** The rule-based ranker answers. The admin AI health card shows how
   often this happens and how often the backup model was needed.
 - **Why save the top 3?** So everyone votes on the same list, and the AI is called once per room, not

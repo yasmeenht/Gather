@@ -64,7 +64,7 @@ All of them use C# facts, checked JSON or placeholders, an hourly limit and a te
 - Room titles no longer underlined.
 
 ## Tests and tooling
-- 354 tests pass and 1 live AI test is skipped by default.
+- At that point 354 tests passed (latest count: see [testing.md](testing.md)).
 - The demo seeder tests run alone, which fixes an intermittent failure (`86994df`).
 - `--seed-demo` runs only in Development, then exits.
 
@@ -88,3 +88,14 @@ All of them use C# facts, checked JSON or placeholders, an hourly limit and a te
 | X18 | README: SMTP, AI limits, docs index; backend explainer; AI benchmark | (docs) | reviewed |
 
 Browser checks are automated (Playwright) on separate databases, not Yasmeen's manual testing.
+
+## Batch 14 (22 Dec 2026, branch `claude/batch14`, not merged yet)
+
+| Task | Change | Commit | How tested |
+|---|---|---|---|
+| C15, X16 | Unreachable prototype code removed from ten page scripts and the admin script | b0481b8 | 48 page snapshots compared, browser |
+| C15 | Fonts, shared page styles and icons kept once instead of copied into each page | eacaabf | 48 page snapshots compared, browser |
+| C14, X16 | Event rooms fill the page, no empty chips, honest map, headings and names for screen readers, hidden hub demo screens removed | 75962c1 | browser, 141 page views |
+| C14 | Final plan names the guide; real photo counts; soonest plan first; no invented room name; rejected-partner wording; admin icon | fc05762 | browser |
+| C14 | AI percentages show "%" | 3a3b128 | browser |
+| C11, C13, C17, X18 | Documentation index and guides, regression report, review of Codex's work, final-review preparation. AI documents corrected: in AI rankings the points are the AI's and the reasons are C#'s | (docs) | checked against the code |
