@@ -50,7 +50,7 @@ Everything else (admin seed, Groq key) still comes from your user secrets.
 
 ## Latest result: 23 Dec 2026 (automated, final code)
 
-Database `GatherFinalFresh`, created from nothing, AI off, empty `App_Data`.
+Database `GatherFinalFresh2`, code with Codex's `fbc1956`, created from nothing, AI off, empty `App_Data`.
 
 | Step | Result |
 |---|---|
@@ -60,13 +60,14 @@ Database `GatherFinalFresh`, created from nothing, AI off, empty `App_Data`.
 | Restaurant, activity and trip: create → invite → preferences → top 3 → vote → lock → calendar → notification | passed |
 | Home, New to town and partner pages, signed out | passed |
 
-61 checks passed. **It found one fault, now fixed:** the import reads `assets/providers-data.js`, which had just been deleted as unused.
+All three plans were completed. The first activity plan found no session, because its date was after the imported ones; with a nearer date it passed.
+An earlier run found that the import had lost its data file (B37). That file is now `Data/Seeding/Fixtures/providers.json`, outside the public folder.
 
 Good to know:
 
 - The imported activity sessions are within the next 20 days. Choose dates in that time for an activity room.
 - No guide has chosen places yet, so a trip has no guide to ask until a guide adds one in the partner page.
-- The import needs `App:PublicOrigin` and the web folder. `dotnet run` sets both; a published copy needs `--webroot`.
+- The import needs `App:PublicOrigin`, the web folder and the fixture file. `dotnet run` finds them; a published copy started from another folder needs `--webroot` and `--contentRoot`.
 
 An earlier run on 22 Dec (Batch 17, `GatherBatch17Fresh`) passed all 51 checks.
 

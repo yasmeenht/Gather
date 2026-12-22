@@ -15,7 +15,7 @@
     function render() {
         const request = store.myApplication(), type = HubData.types[request.typeId];
         const card = HubLanding.listingCard({ business: request.business, city: request.city, details: request.details }, type, '★ ' + (request.status === 'approved' ? 'Approved partner' : 'Preview'));
-        const nav = `<nav class="h-nav dark"><a class="h-brand" href="#" data-local-home><span class="mark"><i></i><i></i><i></i></span>Gather</a><span class="h-nav-tag">application status</span><button class="btn ghost" data-new-application>Apply with another business</button></nav>`;
+        const nav = `<nav class="h-nav dark"><a class="h-brand" href="../home/home.html"><span class="mark"><i></i><i></i><i></i></span>Gather</a><span class="h-nav-tag">application status</span><button class="btn ghost" data-new-application>Apply with another business</button></nav>`;
         let headline, text, extra;
         if (request.status === 'pending') {
             headline = 'Application in review'; text = `Thanks, ${esc(request.owner.split(' ')[0])}! The Gather team is checking your details for ${esc(request.business)}.`;

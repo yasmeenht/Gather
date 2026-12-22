@@ -21,3 +21,9 @@
     font-size: 9px;
     border-width: 1px;
 }
+
+/* A very long word in a place name must not push the cards off the screen. */
+.vcard {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}

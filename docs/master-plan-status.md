@@ -66,7 +66,7 @@ The 49 are C01–C17, X01–X19 and Q1–Q13. AU1–AU3 (finished audits), M01�
 | X15 | AI health | done | unit, browser with real AI | – | |
 | C13 | Browser regression | done eight times ([latest](regression-8.md)) | browser | – | Your manual pass |
 | X16 | Simplify the code | done | unit, browser | – | The partner page is split into 22 files; prototype and sample data are gone |
-| C14 | Fix frontend bugs | done for bugs found so far (B42–B44 added) | browser | – | |
+| C14 | Fix frontend bugs | done for bugs found so far (B42–B46 added) | browser | – | |
 | X17 | Fix backend bugs | partial | unit | – | No S1 or S2 open. S3: R21-01 (a hidden listing cannot be shown again). S4: six ([list](handoff-codex-final.md)) |
 | C15 | Accepted simplifications | done for page helpers and unused files | browser | – | |
 | C16 | Fresh database install | done, repeated on the final code | browser | – | Your own walk-through |
