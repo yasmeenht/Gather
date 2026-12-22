@@ -549,7 +549,7 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
             const sameScore = matching.length > 1 && matching.every((item) => item.match === matching[0].match);
             if (matching.length) content.querySelector('.page').insertAdjacentHTML('beforeend', whyPanel(currentRoom, matching, sameScore));
             // Advice for a stuck group makes no sense once the group is voting or finished.
-            if (!['vote', 'final', 'done'].includes(currentRoom.stage)) window.GatherCompromise?.mount(content, currentRoom.id);
+            if (isRoomManager(currentRoom) && !['vote', 'final', 'done'].includes(currentRoom.stage)) window.GatherCompromise?.mount(content, currentRoom.id);
             initializePlanningMarkup(); return;
         }
         window.GatherPlanContext.set(currentRoom, matching[currentRoom.winner ?? 0], matching);

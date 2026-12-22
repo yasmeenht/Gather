@@ -451,7 +451,7 @@
         const waiting = window.GatherPlanWaiting.state(currentRoom);
         if (waiting) { content.innerHTML = window.GatherPlanWaiting.view(currentRoom, waiting); return; }
         if ((!matching.length)) {
-            content.innerHTML = window.GatherProviderUI.matchingFallback(currentRoom,matching,currentRoom.recommendationMessage); window.GatherCompromise?.mount(content, currentRoom.id);
+            content.innerHTML = window.GatherProviderUI.matchingFallback(currentRoom,matching,currentRoom.recommendationMessage); if (currentRoom.members?.some((member) => member.id === 'me' && member.host)) window.GatherCompromise?.mount(content, currentRoom.id);
             initializePlanningMarkup(); return;
         }
         window.GatherPlanContext.set(currentRoom, matching[currentRoom.winner ?? 0], matching);
