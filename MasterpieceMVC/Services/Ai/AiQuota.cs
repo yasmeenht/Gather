@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace MasterpieceMVC.Services.Ai;
@@ -13,14 +12,15 @@ public sealed class AiQuota(IMemoryCache cache)
 {
     public const int PlanSentencePerHour = 10, WishPreviewPerHour = 30, ListingDraftPerHour = 10;
     public const int CompromisePerHour = 20, FairnessPerHour = 30;
-    private static readonly ConcurrentDictionary<string, object> Locks = new();
+    // Guard only the short cache update. No permanent per-user locks or network calls here.
+    private static readonly object Gate = new();
 
     /// <summary>True and counts one use when the user is under the limit for this feature in the last hour.</summary>
     public bool TryTake(int userId, string feature, int perHour, DateTimeOffset? now = null)
     {
         var key = $"Gather.AiQuota.{feature}.{userId}";
         var at = now ?? DateTimeOffset.UtcNow;
-        lock (Locks.GetOrAdd(key, _ => new object()))
+        lock (Gate)
         {
             var uses = cache.Get<List<DateTimeOffset>>(key) ?? [];
             uses.RemoveAll(time => time <= at.AddHours(-1));

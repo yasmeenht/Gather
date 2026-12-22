@@ -35,7 +35,7 @@ public sealed class CompromiseWriter(AiTextClient ai, IMemoryCache? cache = null
         var prompt = JsonSerializer.Serialize(facts.Select(f => new { factId = f.Id, type = f.Type, numbers = f.Numbers, adds = f.Adds, summary = f.Text }));
         var key = "Gather.Compromise." + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(prompt)));
         if (cache is not null && cache.TryGetValue<CompromiseDto>(key, out var cached) && cached is not null) return cached;
-        var result = await ai.AskAsync(Instructions, prompt, reply => Accept(reply, facts), token) is { } options
+        var result = await ai.AskAsync(Instructions, prompt, reply => Accept(reply, facts), token, AiFeature.Compromise) is { } options
             ? new CompromiseDto(options, "ai")
             : new CompromiseDto(Template(facts), "template");
         return cache is null ? result : cache.Set(key, result, TimeSpan.FromMinutes(30));

@@ -5,7 +5,7 @@ using Xunit.Abstractions;
 
 namespace MasterpieceMVC.Tests;
 
-/// <summary>X10: "How do you know your AI works?" 20 labelled wishes, an offline check and an optional live score.</summary>
+/// <summary>X10: "How do you know your AI works?" 32 labelled wishes, an offline check and an optional live score.</summary>
 public class WishAccuracyTests(ITestOutputHelper output)
 {
     public sealed record LabelledWish(int Id, string Kind, string Wish, Dictionary<string, string> Expected, string SampleReply);
@@ -21,7 +21,8 @@ public class WishAccuracyTests(ITestOutputHelper output)
     public void TheSetCoversEveryKindAndOnlyValidLabels()
     {
         var wishes = Load();
-        Assert.Equal(20, wishes.Count);
+        Assert.Equal(32, wishes.Count);
+        Assert.Equal(32, wishes.Select(w => w.Id).Distinct().Count());
         Assert.Equal(["arabic", "english", "indifference", "injection", "mixed", "slang"], wishes.Select(w => w.Kind).Distinct().Order());
         Assert.All(wishes, w => Assert.NotNull(WishLabels.Parse(JsonSerializer.Serialize(w.Expected))));
     }
@@ -66,6 +67,7 @@ public class WishAccuracyTests(ITestOutputHelper output)
         using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
         var reader = new WishReader(new AiChatClient(http), options);
         var metrics = new WishMetrics();
+        var provider = new WishMetrics();
         var expected = AiResponseValidator.Parts.ToDictionary(p => p, _ => 0);
         var correct = AiResponseValidator.Parts.ToDictionary(p => p, _ => 0);
         var wishes = Load();
@@ -93,13 +95,19 @@ public class WishAccuracyTests(ITestOutputHelper output)
                 backupAttempts++;
                 if (result.Labels != null) recovered++;
             }
-            latencies.Add(result.Attempts.Sum(a => a.Milliseconds));
+            if (result.Attempts.Count > 0)
+            {
+                provider.Add(wish.Expected, result.Labels);
+                latencies.Add(result.Attempts.Sum(a => a.Milliseconds));
+            }
             // Do not hammer the provider when the configured account cannot serve this run.
             if (result.Labels == null && result.Attempts.Any(a => a.HttpStatus is 401 or 403 or 429)) break;
         }
         latencies.Sort();
-        output.WriteLine(metrics.ToString());
+        output.WriteLine($"end-to-end {metrics}");
+        output.WriteLine($"provider {provider} local={metrics.Total - provider.Total}");
         foreach (var pair in byKind) output.WriteLine($"{pair.Key} {pair.Value}");
+        Assert.NotEmpty(latencies);
         output.WriteLine($"backup recoveries={recovered}/{backupAttempts} latency ms p50={latencies[(latencies.Count - 1) / 2]} max={latencies.Last()}");
         foreach (var part in AiResponseValidator.Parts)
             output.WriteLine($"{part} recall={correct[part]}/{expected[part]}");

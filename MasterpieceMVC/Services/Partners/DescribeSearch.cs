@@ -40,7 +40,7 @@ public sealed partial class DescribeSearch(GatherDbContext db, ProviderQueryServ
         {
             var message = JsonSerializer.Serialize(new { allowedTags = allowed }) + "\n<untrusted_description>\n" +
                 JsonSerializer.Serialize(AiResponseValidator.HasPrivateDetails(clean) ? "" : clean) + "\n</untrusted_description>";
-            tags = await ai.AskAsync(Instructions, message, reply => Accept(reply, allowed), token);
+            tags = await ai.AskAsync(Instructions, message, reply => Accept(reply, allowed), token, AiFeature.Search);
         }
         var source = tags is { Count: > 0 } ? "ai" : "keywords";
         if (tags is not { Count: > 0 }) tags = Keywords(clean, allowed);

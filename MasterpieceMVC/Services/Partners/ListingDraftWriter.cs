@@ -63,7 +63,7 @@ public sealed class ListingDraftWriter(GatherDbContext db, AiTextClient ai, IOpt
             city = partner.City, priceRange = partner.PriceRange,
             notes = AiResponseValidator.HasPrivateDetails(notes) ? "" : notes, allowedTags = allowed
         });
-        return await ai.AskAsync(Instructions, prompt, reply => Accept(reply, allowed), token)
+        return await ai.AskAsync(Instructions, prompt, reply => Accept(reply, allowed), token, AiFeature.Listing)
             ?? new ListingDraftDto("", "", [], "none");
     }
 

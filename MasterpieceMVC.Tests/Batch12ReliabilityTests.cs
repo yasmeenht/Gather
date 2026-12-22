@@ -107,7 +107,7 @@ public class Batch12ReliabilityTests(ITestOutputHelper output)
     }
 
     // The first response is local. Only the designated backup may receive one synthetic request.
-    private sealed class FailPrimary(string backup) : DelegatingHandler(new HttpClientHandler { AllowAutoRedirect = false })
+    internal sealed class FailPrimary(string backup) : DelegatingHandler(new HttpClientHandler { AllowAutoRedirect = false })
     {
         public int Calls { get; private set; }
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)

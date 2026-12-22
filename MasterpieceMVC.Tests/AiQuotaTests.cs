@@ -6,6 +6,19 @@ namespace MasterpieceMVC.Tests;
 public class AiQuotaTests
 {
     [Fact]
+    public void ConcurrentRequestsShareOneLimitAcrossServiceInstances()
+    {
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var accepted = 0;
+        Parallel.For(0, 100, _ =>
+        {
+            if (new AiQuota(cache).TryTake(1, "wish", 10))
+                Interlocked.Increment(ref accepted);
+        });
+        Assert.Equal(10, accepted);
+    }
+
+    [Fact]
     public void LimitIsPerUserAndFeature_AndFreesUpAfterAnHour()
     {
         var quota = new AiQuota(new MemoryCache(new MemoryCacheOptions()));

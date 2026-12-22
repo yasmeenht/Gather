@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using MasterpieceMVC.Data;
@@ -44,7 +45,7 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
         if (access is null || access.MyStatus != "joined" || access.Stage is not ("final" or "done")) return null;
 
         var plan = await db.Recommendations.AsNoTracking()
-            .Where(r => r.RoomId == roomId && r.IsFinal && r.PlannedDate != null)
+            .Where(r => r.RoomId == roomId && r.Room.GatherType != "other" && r.IsFinal && r.PlannedDate != null)
             .Select(r => new
             {
                 RoomName = r.Room.Name, r.Title, r.Area, r.RuleScores, r.Room.GatherType, r.PlannedDate, r.PlannedTime, r.EstimatedSpend,
@@ -80,11 +81,13 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
     /// </summary>
     private async Task<PlanFacts?> EventFactsAsync(int roomId, CancellationToken token)
     {
-        var offer = await db.PartnerRequests.AsNoTracking()
-            .Where(r => r.RoomId == roomId && r.Room.GatherType == "other" && r.Status == "confirmed" && r.OfferTotal != null && r.OfferDate != null)
+        var offers = await db.PartnerRequests.AsNoTracking()
+            .Where(r => r.RoomId == roomId && r.Room.GatherType == "other" &&
+                r.Intent == "reservation" && r.Status == "confirmed" && r.OfferVersion != null && r.OfferTotal != null && r.OfferDate != null)
             .Select(r => new { RoomName = r.Room.Name, r.Partner.Name, r.Partner.Area, r.Partner.CityId, r.OfferDate, r.OfferTotal })
-            .FirstOrDefaultAsync(token);
-        if (offer is null) return null;
+            .Take(2).ToListAsync(token);
+        if (offers.Count != 1) return null;
+        var offer = offers[0];
         var area = string.IsNullOrWhiteSpace(offer.Area)
             ? await db.Cities.Where(c => c.Id == offer.CityId).Select(c => c.Name).FirstOrDefaultAsync(token)
             : offer.Area;
@@ -98,10 +101,13 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
     {
         var facts = await FactsAsync(roomId, userId, token);
         if (facts is null) return null;
-        var key = $"Gather.PlanBrief.{roomId}.{facts.Date:yyyyMMdd}.{facts.Time:HHmm}.{facts.Place}";
+        // Cache only identical rendered facts. A corrected area or offer must not reuse the previous text.
+        var template = Template(facts);
+        var fingerprint = SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new { template.Lines, facts.PlanLink }));
+        var key = ("Gather.PlanBrief", roomId, Convert.ToHexString(fingerprint));
         if (cache.TryGetValue<PlanBriefDto>(key, out var cached) && cached is not null) return cached;
 
-        var brief = await AiBriefAsync(facts, token) ?? Template(facts);
+        var brief = await AiBriefAsync(facts, token) ?? template;
         return cache.Set(key, brief, TimeSpan.FromMinutes(30));
     }
 
@@ -122,8 +128,12 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
         if (facts.Time is not null) share.Append(" at ").Append(values["{time}"]);
         if (facts.PricePerPerson is not null) share.Append(" · about ").Append(values["{price}"]).Append(" each");
         if (facts.Total is { } offerTotal) share.Append(" · ").Append(Money(offerTotal)).Append(" JD total");
-        share.Append(". Map: ").Append(facts.MapLink).Append(" · Details: ").Append(facts.PlanLink);
-        return new PlanBriefDto(lines, Cut(share.ToString(), ShareLimit), "template");
+        var details = " · Details: " + facts.PlanLink;
+        var map = ". Map: " + facts.MapLink;
+        // Percent-encoded map URLs can be very long. Omit the optional map rather than slicing a URL.
+        if (share.Length + map.Length + details.Length <= ShareLimit) share.Append(map);
+        var message = share.Length + details.Length <= ShareLimit ? share + details : facts.PlanLink;
+        return new PlanBriefDto(lines, message, "template");
     }
 
     private async Task<PlanBriefDto?> AiBriefAsync(PlanFacts facts, CancellationToken token)
@@ -132,7 +142,7 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
         var available = SharePlaceholders.Where(values.ContainsKey).ToArray();
         // Only which facts exist leaves the server, never the facts or any name.
         var prompt = JsonSerializer.Serialize(new { available, dietNotes = facts.Diets.Count > 0 });
-        return await ai.AskAsync(Instructions, prompt, reply => Accept(reply, facts), token);
+        return await ai.AskAsync(Instructions, prompt, reply => Accept(reply, facts), token, AiFeature.PlanBrief);
     }
 
     /// <summary>
@@ -156,7 +166,9 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
         if (AiResponseValidator.HasPrivateDetails(withoutPlaceholders) || !PlainWording.UsesOnlyPlainWords(share)) return null;
         var filled = Placeholder().Replace(share, m => values[m.Value]);
         filled = char.ToUpperInvariant(filled[0]) + filled[1..];      // "hey friends!" → "Hey friends!"
-        return new PlanBriefDto(Template(facts).Lines, Cut(filled + " · Details: " + facts.PlanLink, ShareLimit), "ai");
+        if (facts.Total is decimal total) filled += $" · {Money(total)} JD total";
+        var message = filled + " · Details: " + facts.PlanLink;
+        return message.Length <= ShareLimit ? new PlanBriefDto(Template(facts).Lines, message, "ai") : null;
     }
 
     /// <summary>An iCalendar file for the locked plan, in Amman local time.</summary>
@@ -209,7 +221,6 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
     private static string Money(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
     private static string People(int n) => n == 1 ? "1 person" : $"{n} people";
-    private static string Cut(string value, int max) => value.Length <= max ? value : value[..max];
 
     // RFC 5545: escape backslash, semicolon, comma and newlines; fold lines longer than 75 octets.
     private static string Escape(string value) =>
