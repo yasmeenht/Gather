@@ -346,11 +346,11 @@
         const joinedCount = roomMembers.filter(member => member.joined).length;
         const pendingCount = count - joinedCount;
         return `<div class="page flush">
-   <section class="rhead">${photo(target.ph, { w: 1600 })}<div class="wrap"><div class="row g16 w rv"><a class="chip" href="#/rooms" style="background:#ffffff26;color:#fff">${icon('back')}Rooms</a><span class="chip sm" style="background:${target.color};color:#fff">${icon(target.ic)}${target.short}</span><span class="chip sm" style="background:#ffffff26;color:#fff">${icon('pin')}${escapeHtml(room2.area)}</span></div>
+   <section class="rhead">${photo(target.ph, { w: 1600 })}<div class="wrap"><div class="row g16 w rv"><a class="chip" href="#/rooms" style="background:#ffffff26;color:#fff">${icon('back')}Rooms</a><span class="chip sm" style="background:${target.color};color:#fff">${icon(target.ic)}${target.short}</span>${room2.area ? `<span class="chip sm" style="background:#ffffff26;color:#fff">${icon('pin')}${escapeHtml(room2.area)}</span>` : ''}</div>
      <h1 class="rv mt24" style="--i:1">${escapeHtml(room2.name)}</h1>${room2.note ? `<p class="hand rv mt16" style="--i:2;font-size:2rem;color:var(--but)">“${escapeHtml(room2.note)}”</p>` : ''}
      <div class="row sp w g24 mt32 rv" style="--i:3"><div class="row g16">${renderAvatarStack(roomMembers.filter(member => member.joined), '', 7)}<div><b class="d" style="font-size:1.1rem;display:block">${joinedCount} ${joinedCount === 1 ? 'member' : 'members'}${pendingCount ? ` · ${pendingCount} invited` : ''}</b><span class="sm" style="opacity:.8">Hosted by ${host.id === 'me' ? 'you' : escapeHtml(host.name)} · ${escapeHtml(room2.window)}</span></div></div>${showNextLink ? `<a class="btn y l" href="${nowRoute}">${escapeHtml(value.cta)} ${icon('arrow')}</a>` : ''}</div></div></section>
 
-   <div class="wrap" style="padding:50px 0 100px"><div class="split">
+   <div class="wrap" style="padding:50px 0 100px"><div class="split${room2.type === 'other' && !room2.eventPlan ? ' eventSetup' : ''}">
     <div class="col" style="gap:28px">
      ${room2.eventPlan ? window.GatherEventRsvp.plan(room2) : ''}
      ${room2.type === 'other' ? '' : `<div class="card rv"><div class="row sp"><h3 style="font-size:1.9rem">Where we are</h3><span class="chip but">${escapeHtml(gatherStages[si].label)}</span></div>

@@ -1519,3 +1519,13 @@ textarea.in {
 }
 
 .invitationHero .chip.but { color: var(--ink); }
+
+/* An event room without a chosen offer has no planning steps to show, so its cards share the full width. */
+.split.eventSetup { grid-template-columns: minmax(0, 1fr); }
+.split.eventSetup > .col:first-child { display: none; }
+.split.eventSetup > .col:last-child {
+    position: static !important;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    align-items: start;
+}

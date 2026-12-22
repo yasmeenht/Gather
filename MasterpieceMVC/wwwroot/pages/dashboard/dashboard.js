@@ -140,7 +140,9 @@
         const plan = room.finalPlan || {};
         text('#upcomingDate', room.date || 'Date to be confirmed');
         text('#upcomingTitle', plan.name || room.destination || room.name);
-        text('#upcomingLocation', `${plan.category || room.destinationCategory || data.types[room.type]?.short || room.type} · ${plan.area || room.destinationArea || room.area || room.city}`);
+        const category = plan.category || room.destinationCategory || data.types[room.type]?.short || room.type;
+        const area = plan.area || room.destinationArea || room.area || room.city;
+        text('#upcomingLocation', [category, area].filter(Boolean).join(' · '));
         const going = room.members.filter(member => member.joined);
         text('#upcomingMembersText', `${going.length} going · ${room.time || 'Time to be confirmed'}`);
         document.querySelector('#upcomingAvatars').append(avatars(going));

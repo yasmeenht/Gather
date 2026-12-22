@@ -2000,98 +2000,6 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
 
 </script>
     <script>
-// hub-admin.js
-/* Partner Management for admins (Gather admin look: dark sidebar, light workspace).
-   Reads and changes the same requests the applicant sees. */
-(() => {
-    'use strict';
-    const { esc, art } = HubVisuals, store = HubStore, types = HubData.types;
-    const statusChip = { pending: 'but', approved: 'mint', rejected: 'coral', suspended: 'coral' };
-
-    // The real Gather admin dashboard. partners.html lives in pages/partners/, while the
-    // standalone file sits in the project root, so the same page needs a different path.
-    const gatherAdminUrl = location.pathname.includes('/pages/partners/')
-        ? '../admin/dashboard/dashboard.html' : 'pages/admin/dashboard/dashboard.html';
-
-    function row(request) {
-        const type = types[request.typeId];
-        return `<article class="h-row"><span class="h-dot" style="background:${type.color}"></span>
-            <div class="h-row-main"><b>${esc(request.business)}</b>${request.fresh ? ' <span class="chip lil sm">New</span>' : ''}
-            <small>${esc(request.owner)} · ${esc(request.city)} · ${type.short} · ${esc(request.submitted)}</small></div>
-            <span class="chip ${statusChip[request.status]}">${request.status}</span><button class="btn small" data-open="${request.id}">Review</button></article>`;
-    }
-
-    function requestsTab(s) {
-        const shown = s.requests.filter(request => s.filter === 'all' || request.status === s.filter);
-        const chips = ['pending', 'approved', 'rejected', 'suspended', 'all'].map(name => `<button class="h-pick-chip ${s.filter === name ? 'on' : ''}" data-filter="${name}">${name[0].toUpperCase() + name.slice(1)} (${name === 'all' ? s.requests.length : s.requests.filter(r => r.status === name).length})</button>`).join('');
-        const list = shown.length ? shown.map(row).join('') : '<div class="h-empty"><span class="hand">all clear!</span><p>No applications here. Switch to Applicant and send one to see it appear.</p></div>';
-        return `<div class="h-chips">${chips}</div><div class="h-rows">${list}</div>`;
-    }
-
-    function directoryTab(s) {
-        const chips = ['all', ...Object.keys(types)].map(id => `<button class="h-pick-chip ${s.category === id ? 'on' : ''}" data-cat="${id}">${id === 'all' ? 'All categories' : types[id].short}</button>`).join('');
-        const partners = s.requests.filter(request => request.status === 'approved' && (s.category === 'all' || request.typeId === s.category));
-        const cards = partners.map(request => { const type = types[request.typeId];
-            const live = s.workspaces[request.id] && s.workspaces[request.id].published ? ' <span class="chip mint sm">● Live on Gather</span>' : '';
-            return `<article class="h-partner">${art(type.art, type.color, type.color2, 'short')}<div><b>${esc(request.business)}</b>${live}<small>${type.short} · ${esc(request.city)}</small></div></article>`; }).join('');
-        return `<div class="h-chips">${chips}</div><div class="h-partners">${cards || '<div class="h-empty"><p>No approved partners in this category yet.</p></div>'}</div>`;
-    }
-
-    function modal(s) {
-        const request = s.requests.find(item => item.id === s.openId);
-        if (!request) return '';
-        const type = types[request.typeId];
-        const info = Object.entries(request.details).map(([key, value]) => `<dt>${esc(key)}</dt><dd>${esc([].concat(value).join(', '))}</dd>`).join('');
-        const proof = Object.entries(request.proof).map(([key, value]) => `<dt>${esc(key)}</dt><dd>${GatherPartnerDocuments.review(value)}</dd>`).join('');
-        let actions = `<button class="btn ghost" data-close="1">Close</button>`;
-        if (request.status === 'pending' && s.rejecting) actions = `<label class="field" id="reasonField"><span>Reason for rejection (the applicant will see this)</span><textarea class="in" id="reasonInput" rows="3" placeholder="e.g. We could not verify the license number."></textarea><em>A reason is required</em></label>
-            <div class="h-actions"><button class="btn ghost" data-reject-cancel="1">Back</button><button class="btn danger" data-reject-confirm="${request.id}">Confirm rejection</button></div>`;
-        else if (request.status === 'pending') actions = `<div class="h-actions"><button class="btn ghost" data-close="1">Close</button><button class="btn ghost" data-reject-start="1">Reject…</button><button class="btn y" data-approve="${request.id}">Approve partner</button></div>`;
-        const decision = request.status === 'rejected' ? `<blockquote class="h-reason">${esc(request.reason)}</blockquote>` : '';
-        return `<div class="h-scrim" data-close-bg="1"><div class="h-modal" role="dialog" aria-modal="true"><div class="h-modal-head" style="background:${type.color}"><span class="hand">${type.name}</span><h2>${esc(request.business)}</h2></div>
-            <div class="h-modal-body"><h4>Applicant</h4><dl class="h-review"><dt>Owner</dt><dd>${esc(request.owner)}</dd><dt>Email</dt><dd>${esc(request.email)}</dd><dt>Phone</dt><dd>${esc(request.phone)}</dd><dt>Location</dt><dd>${esc(request.area)}, ${esc(request.city)}</dd>${info}</dl>
-            <h4>🔒 Private verification <small>admin only, never public</small></h4><dl class="h-review private">${proof}</dl>${decision}${actions}</div></div></div>`;
-    }
-
-    function render(s) {
-        const count = status => s.requests.filter(request => request.status === status).length;
-        const nav = (tab, label) => `<button class="${s.adminTab === tab ? 'on' : ''}" data-tab="${tab}">${label}</button>`;
-        return `<div class="h-admin"><aside class="h-admin-side"><div class="h-brand light"><span class="mark"><i></i><i></i><i></i></span>Gather <small>Admin</small></div>
-            <p class="h-side-label">Partner management</p>${nav('requests', `Requests ${count('pending') ? `<i>${count('pending')}</i>` : ''}`)}${nav('directory', 'Partner directory')}<a class="h-side-link" href="${gatherAdminUrl}">← Back to Gather admin</a></aside>
-            <main class="h-admin-main"><header><h1>${s.adminTab === 'requests' ? 'Registration requests' : 'Partner directory'}</h1>
-            <p class="mut">Approve or reject applications from restaurants, activity providers, guides and event organizers.</p></header>
-            <div class="h-kpis">${[['Pending', count('pending'), 'but'], ['Approved', count('approved'), 'mint'], ['Rejected', count('rejected'), 'coral'], ['Suspended', count('suspended'), 'coral'], ['Total', s.requests.length, 'cob']].map(k => `<div class="h-kpi ${k[2]}"><b>${k[1]}</b><span>${k[0]}</span></div>`).join('')}</div>
-            ${s.adminTab === 'requests' ? requestsTab(s) : directoryTab(s)}</main>${modal(s)}</div>`;
-    }
-
-    document.querySelector('#hub').addEventListener('click', event => {
-        const s = store.state, hit = selector => event.target.closest(selector);
-        if (s.role !== 'admin') return;
-        if (hit('[data-tab]')) store.set({ adminTab: hit('[data-tab]').dataset.tab });
-        if (hit('[data-filter]')) store.set({ filter: hit('[data-filter]').dataset.filter });
-        if (hit('[data-cat]')) store.set({ category: hit('[data-cat]').dataset.cat });
-        if (hit('[data-open]')) store.set({ openId: hit('[data-open]').dataset.open, rejecting: false });
-        if (hit('[data-close]') || event.target.matches('[data-close-bg]')) store.set({ openId: null, rejecting: false });
-        if (hit('[data-reject-start]')) store.set({ rejecting: true });
-        if (hit('[data-reject-cancel]')) store.set({ rejecting: false });
-        if (hit('[data-approve]')) { const request = s.requests.find(item => item.id === hit('[data-approve]').dataset.approve); store.decide(request.id, 'approved'); HubShell.toast(`${request.business} approved. The applicant can now continue.`); }
-        if (hit('[data-reject-confirm]')) {
-            const reason = document.querySelector('#reasonInput').value.trim();
-            if (!reason) return document.querySelector('#reasonField').classList.add('bad');
-            const id = hit('[data-reject-confirm]').dataset.rejectConfirm;
-            store.decide(id, 'rejected', reason); HubShell.toast('Application rejected. The reason is saved for the applicant.');
-        }
-    });
-    // Escape closes the review dialog, like it closes the shared dialogs.
-    document.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && store.state.role === 'admin' && store.state.openId) store.set({ openId: null, rejecting: false });
-    });
-    window.HubAdmin = { render, gatherAdminUrl };
-})();
-
-
-</script>
-    <script>
 // hub-workspace.js
 /* The provider workspace shell: floating pill navigation, the Home screen, and publish/unpublish.
    Tabs, checklist and hero stats come from the provider kind (hub-ws-kinds.js), so one shell serves all four provider types.
@@ -2446,39 +2354,6 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
             fields: [{ key: 'message', label: 'Your message', type: 'textarea', required: true }],
             onSave: v => { q.replies.push(v.message); (q.timeline ||= []).push({from:'provider',text:v.message,at:Date.now()}); if (q.status === 'New') q.status = 'In progress'; WS.refresh(); HubShell.toast('Reply sent.'); } }); };
 })();
-
-</script>
-    <script>
-// hub-ws-insights.js
-/* Insights (analytics) and Settings. Analytics numbers are sample data; inquiry counts are live. */
-(() => {
-    'use strict';
-    const { esc } = HubVisuals, W = HubWS, WS = HubWorkspace, store = HubStore;
-
-    WS.sections.insights = (ws, s) => {
-        const range = s.insRange || 'week', series = ws.analytics[range], tallest = Math.max(...series.map(p => p[1]), 1);
-        const bars = series.map(([label, value]) => `<div title="${value} views"><i style="height:${Math.round((value / tallest) * 100)}%"></i><b>${value}</b>${label}</div>`).join('');
-        const funnelMax = ws.analytics.funnel[0][1];
-        const funnel = ws.analytics.funnel.map(([label, value]) => `<div class="h-fun"><span>${label}</span><div><i style="width:${Math.max(4, (value / funnelMax) * 100)}%"></i></div><b>${value}</b></div>`).join('');
-        const byStatus = WS.board(ws).columns.map(c => c[0]).map(name => `<span class="chip sm">${name}: ${ws.inquiries.filter(q => q.status === name).length}</span>`).join('');
-        const total = series.reduce((sum, p) => sum + p[1], 0);
-        return `${WS.sectionHead('the numbers', 'Insights', ws.published ? 'Sample discovery data with live demo inquiry counts.' : 'Sample view data; inquiry counts reflect this demo.')}
-            <div class="h-kpis">${[[total.toLocaleString(), range === 'week' ? 'views this week' : 'views this month', 'cob'], [ws.inquiries.length, 'inquiries total', 'coral'], [ws.inquiries.filter(q => q.status === 'Confirmed').length, 'confirmed groups', 'mint'], [W.kind(ws).listings(ws).filter(l => W.visible(l.item) && l.item.active !== false && l.item.status !== 'paused').length, 'active listings', 'but']].map(k => `<div class="h-kpi ${k[2]}"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('')}</div>
-            <div class="h-two"><div class="h-panel"><div class="h-row-between"><h2>Profile views</h2><div class="h-chips"><button class="h-pick-chip ${range === 'week' ? 'on' : ''}" data-ws="range" data-range="week">7 days</button><button class="h-pick-chip ${range === 'month' ? 'on' : ''}" data-ws="range" data-range="month">Month</button></div></div><div class="h-bars">${bars}</div></div>
-            <div class="h-panel"><h2>From view to table</h2>${funnel}<div class="h-chips" style="margin-top:14px">${byStatus}</div></div></div>`;
-    };
-    WS.actions.range = (target, ws, s) => { s.insRange = target.dataset.range; WS.refresh(); };
-
-    const settingRows = [['emailAlerts', 'Email me about new inquiries', 'Get a note whenever a group reaches out.'], ['autoReply', 'Send an auto-reply', 'Groups instantly get a friendly “we got it!” message.'], ['showPrices', 'Show menu prices publicly', 'Turn off to show “ask in person” instead.'], ['acceptGroups', 'Accept group inquiries', 'Pause this when you are fully booked.']];
-    WS.sections.settings = ws => `${WS.sectionHead('make it yours', 'Settings', 'Notification and visibility preferences for your listing.')}
-        <div class="h-panel">${(W.kind(ws).settingRows || settingRows).map(([key, title, hint]) => `<div class="h-setting"><div><b>${title}</b><p>${hint}</p></div><button class="h-switch ${ws.settings[key] ? 'on' : ''}" data-ws="setting" data-key="${key}" role="switch" aria-checked="${ws.settings[key]}" aria-label="${title}"><i></i></button></div>`).join('')}
-            <label class="field" style="margin-top:16px"><span>Your own booking link (optional)</span><input class="in" data-set="bookingLink" value="${esc(ws.settings.bookingLink)}" placeholder="https://yourbusiness.com/book"></label></div>
-        <div class="h-panel danger-zone"><div><b>Reset demo data</b><p>Restores the sample listings and inquiries. Your application answers stay.</p></div><button class="btn danger small" data-ws="reset">Reset workspace</button></div>`;
-    WS.actions.setting = (target, ws) => { ws.settings[target.dataset.key] = !ws.settings[target.dataset.key]; if (ws.partnerId) HubApi.settings(ws, target.dataset.key); WS.refresh(); };
-    WS.actions.reset = () => HubUI.confirm({ title: 'Reset the workspace?', message: 'Your listings, photos and inquiries go back to the starting sample data.', yesLabel: 'Reset it', onYes: () => { store.state.workspace = W.createWorkspace(store.currentRequest(), store.currentRequest().id.startsWith('s')); WS.refresh(); HubShell.toast('Workspace reset.'); } });
-    document.addEventListener('input', event => { if (event.target.dataset.set && store.state.workspace) store.state.workspace.settings[event.target.dataset.set] = event.target.value; });
-})();
-
 
 </script>
     <script>
@@ -2940,34 +2815,7 @@ for(const type of ['guide','events']){
 }
 })();
 (() => {
-const S=HubStore,W=HubWS,E=HubVisuals.esc,old=HubAdmin.render;
-const tabs=[['requests','Applications'],['directory','Partners'],['listings','Listings'],['reports','Reports'],['promotions','Promotions'],['statistics','Statistics']];
-const btn=(text,action,id,ws='')=>`<button class="btn small ghost" data-admin-action="${action}" data-id="${id}" data-owner="${ws}">${text}</button>`;
-HubAdmin.render=s=>{
- if(s.adminTab==='requests')return old(s).replace('<a class="h-side-link"',tabs.slice(2).map(([t,l])=>`<button data-tab="${t}">${l}</button>`).join('')+'<a class="h-side-link"');
- const listings=W.allListings(s);let body='';
- if(s.adminTab==='directory')body=s.requests.filter(r=>['approved','suspended'].includes(r.status)).map(r=>`<article class="h-row"><div class="h-row-main"><b>${E(r.business)}</b><small>${E(HubData.types[r.typeId].name)} · ${r.status}</small></div><div class="h-mini">${btn('Open workspace','workspace',r.id)}${btn(r.status==='suspended'?'Reinstate':'Suspend',r.status==='suspended'?'reinstate':'suspend',r.id)}${btn('Send notice','notice',r.id)}</div></article>`).join('');
- if(s.adminTab==='listings')body=listings.map(l=>`<article class="h-row"><div class="h-row-main"><b>${E(l.title)}</b><small>${E(l.business)} · ${E(l.sub)} · ${W.isLive(s,l)?'Live':'Not public'}${l.item.mod?.review?' · Review requested':''}</small></div>${btn(W.visible(l.item)?'Hide':'Restore',W.visible(l.item)?'hide':'restore',l.id,l.wsId)}</article>`).join('');
- if(s.adminTab==='reports')body=s.reports.map(r=>`<article class="h-row"><div class="h-row-main"><b>${E(r.title)} · ${E(r.reason)}</b><small>${E(r.reporter)} · ${E(r.note)} · ${r.status}</small></div>${r.status==='open'?btn('Resolve','resolve',r.id)+btn('Dismiss','dismiss',r.id)+btn('Hide listing','hide',r.itemId,r.wsId):''}</article>`).join('');
- if(s.adminTab==='promotions')body=s.promos.map(p=>`<article class="h-row"><div class="h-row-main"><b>${E(p.title)}</b><small>${E(p.planLabel)} · ${E(p.placement)} · ${p.status}${p.reason?' · '+E(p.reason):''}</small></div>${p.status==='pending'?btn('Approve','promo-approve',p.id)+btn('Reject','promo-reject',p.id):p.status==='approved'?btn('End promotion','promo-end',p.id):''}</article>`).join('');
- if(s.adminTab==='statistics')body=`<div class="h-kpis">${[[s.requests.length,'Applications'],[Object.keys(s.workspaces).length,'Workspaces'],[listings.filter(l=>W.isLive(s,l)).length,'Live listings'],[s.reports.filter(r=>r.status==='open').length,'Open reports']].map(([n,l])=>`<div class="h-kpi mint"><b>${n}</b><span>${l}</span></div>`).join('')}</div><div class="h-panel"><h2>Partners by type</h2>${Object.entries(HubData.types).map(([id,t])=>`<p>${E(t.name)}: ${s.requests.filter(r=>r.typeId===id&&r.status==='approved').length} approved</p>`).join('')}<p class="mut">All counts come from the current demo. Promotion approvals simulate placement; no payments or messages are sent.</p></div>`;
- return `<div class="h-admin"><aside class="h-admin-side"><div class="h-brand light">Gather <small>Admin</small></div><p class="h-side-label">Partner management</p>${tabs.map(([t,l])=>`<button class="${s.adminTab===t?'on':''}" data-tab="${t}">${l}</button>`).join('')}<button data-local-home>Partner hub home</button><a class="h-side-link" href="${HubAdmin.gatherAdminUrl}">← Back to Gather admin</a></aside><main class="h-admin-main"><header><h1>${tabs.find(t=>t[0]===s.adminTab)?.[1]||'Partners'}</h1><p class="mut">Manage the shared partner demo saved in this browser.</p></header><div class="h-rows">${body||'<div class="h-empty">All clear. Nothing here yet.</div>'}</div></main></div>`;
-};
-document.addEventListener('click',e=>{const t=e.target.closest('[data-admin-action]');if(!t||S.state.role!=='admin')return;const s=S.state,id=t.dataset.id,action=t.dataset.adminAction;const refresh=()=>{S.set({});HubShell.toast('Updated in this demo.')};
- const reason=(title,save)=>HubUI.openForm({title,fields:[{key:'reason',label:'Reason or message',type:'textarea',required:true}],onSave:v=>{save(v.reason);refresh()}});
- const listing=()=>W.kind(s.workspaces[t.dataset.owner]).listings(s.workspaces[t.dataset.owner]).find(l=>l.id===id)?.item;
- if(action==='workspace')return HubAccounts.open(id);
- if(action==='notice')return reason('Send a partner notice',text=>{s.workspaces[id].notices.push({id:W.uid('n'),text,read:false})});
- if(action==='suspend')return reason('Suspend partner',text=>{const r=s.requests.find(r=>r.id===id);r.status='suspended';r.reason=text;s.workspaces[id].published=false});
- if(action==='reinstate'){const r=s.requests.find(r=>r.id===id);r.status='approved';r.reason='';}
- if(action==='hide')return reason('Hide listing',text=>{const item=listing();if(item)item.mod={status:'hidden',reason:text,review:false}});
- if(action==='restore'){const item=listing();if(item)item.mod={status:'visible',reason:'',review:false};}
- if(['resolve','dismiss'].includes(action))s.reports.find(r=>r.id===id).status=action==='resolve'?'resolved':'dismissed';
- if(action==='promo-reject')return reason('Reject promotion',text=>{Object.assign(s.promos.find(p=>p.id===id),{status:'rejected',reason:text})});
- if(action==='promo-approve'){const p=s.promos.find(p=>p.id===id),ws=s.workspaces[p.wsId],l=W.kind(ws).listings(ws).find(l=>l.id===p.itemId);if(!l||!W.isLive(s,{...l,published:ws.published,partnerStatus:s.requests.find(r=>r.id===p.wsId)?.status}))return HubShell.toast('Only a live listing can be promoted.');p.status='approved';}
- if(action==='promo-end')Object.assign(s.promos.find(p=>p.id===id),{status:'rejected',reason:'Promotion ended by admin.'});
- refresh();
-});
+const S=HubStore,W=HubWS;
 // Keep navigation inside this document.
 document.addEventListener('click',e=>{const a=e.target.closest('[data-local-home]');if(!a)return;e.preventDefault();HubUI.close();S.set({role:'applicant',view:'landing',openId:null})});
 // Confirmation reserves capacity only on an active future date.
@@ -3261,7 +3109,7 @@ window.HubOrganizerDemo={providers,browser,profile,quote};
     function render() {
         const s = store.state;
         let screen;
-        // The partner page has no admin view: real moderation is /pages/admin/partners. Old saved states fall back here.
+        // The partner page has no admin view: moderation is /pages/admin/partners. Old saved states fall back here.
         if (s.role === 'admin') return store.set({ role: 'applicant', openId: null });
         if (s.view === 'landing') screen = HubLanding.renderLanding(s);
         else if (s.view === 'choose') screen = HubLanding.renderChooser(s);
@@ -3272,6 +3120,9 @@ window.HubOrganizerDemo={providers,browser,profile,quote};
         if (s.workspace?.readOnly && s.view === 'workspace') {
             hub.querySelectorAll('main button:not([data-ws="tab"]), main input, main textarea, main select').forEach(control => { control.disabled = true; });
         }
+        // The workspace draws its own <main>; the other screens use the container as the main landmark.
+        hub.toggleAttribute('role', false);
+        if (!hub.querySelector('main')) hub.setAttribute('role', 'main');
         window.GatherProviderHub.animateLanding(hub);
         const screenKey = s.role + s.view + s.step + (s.workspace?.setup?.step ?? '') + s.wsTab + s.wsId + (s.view === 'status' ? store.myApplication()?.status : '') + s.adminTab + (s.tourEdit || '');
         if (screenKey !== lastScreen && !s.openId) {

@@ -463,7 +463,7 @@
             target = pageState.gtab;
         if (!target) return '';
         const renderToggle = (l, key) =>
-            `<div class="gsrow"><span>${l}</span><button class="sw ${gallerySettings.deco[key] ? 'on' : ''}" data-act="gdeco" data-k="${key}" aria-label="${l}"></button></div>`;
+            `<div class="gsrow"><span>${l}</span><button class="sw ${gallerySettings.deco[key] ? 'on' : ''}" data-act="gdeco" data-k="${key}" aria-label="${l}" aria-pressed="${!!gallerySettings.deco[key]}"></button></div>`;
         const chips = (list, currentValue, act, disabledAttribute) =>
             `<div class="row g8 w" style="${disabledAttribute ? 'opacity:.4;pointer-events:none' : ''}">${list.map(([key, l]) => `<button class="chip pk ${currentValue === key ? 'on' : ''}" data-act="${act}" data-k="${key}">${l}</button>`).join('')}</div>`;
         if (target === 'theme')
@@ -1071,7 +1071,7 @@ photoRecord.look || 'none',
             const target = pageState.gtab,
                 panelButtons = (key, iconName, l, item = '') =>
                     `<button class="${target === key ? 'on' : ''}" data-act="gtab" data-k="${key}" aria-label="${l}" ${item}>${icon(iconName)}<span>${l}</span></button>`;
-            return `${pageState.ghint ? '' : '<div class="hint">make it yours ↓</div>'}${panelButtons('theme', 'spark', 'Theme')}${panelButtons('layout', 'grid', 'Layout')}${panelButtons('style', 'sun', 'Style')}${panelButtons('extras', 'star', 'Extras')}${panelButtons('photo', 'camera', 'Photo', pageState.gsel ? '' : 'disabled')}<button class="add" data-act="gadd">${icon('upload')}<span>Add</span></button><button data-act="gmode" data-m="pv">${icon('eye')}<span>Preview</span></button>`;
+            return `${pageState.ghint ? '' : '<div class="hint">make it yours ↓</div>'}${panelButtons('theme', 'spark', 'Theme')}${panelButtons('layout', 'grid', 'Layout')}${panelButtons('style', 'sun', 'Style')}${panelButtons('extras', 'star', 'Extras')}${panelButtons('photo', 'camera', 'Photo', pageState.gsel ? '' : 'disabled')}<button class="add" data-act="gadd" aria-label="Add photos">${icon('upload')}<span>Add</span></button><button data-act="gmode" data-m="pv" aria-label="Preview">${icon('eye')}<span>Preview</span></button>`;
         };
 
         pageViews.gallery = renderGalleryPage;

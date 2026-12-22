@@ -1,4 +1,4 @@
 /* Rules only the final page needs. */
 /* C10 share card. */
-.planBrief .planBriefLines { padding-left: 1.2em; }
+.planBrief .planBriefLines { padding-left: 1.2em; overflow-wrap: anywhere; }
 .planBrief textarea { width: 100%; resize: vertical; font: inherit; }
