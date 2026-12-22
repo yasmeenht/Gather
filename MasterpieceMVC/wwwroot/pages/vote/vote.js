@@ -339,7 +339,9 @@
 
     function schedule(winner) {
         const matchedSession = winner.session;
-        const defaultDate = matchedSession?.date || currentRoom.startDate;
+        const defaultDate = matchedSession?.date || winner.suggestedDate || currentRoom.startDate;
+        // The saved suggestion fits everyone's hours, so start from it instead of a guess.
+        const defaultTime = matchedSession?.time || winner.suggestedTime?.slice(0, 5) || '20:00';
         // A fixed activity session decides the date and time; other plans stay inside the room's dates.
         const dateLimits = matchedSession ? 'readonly' :
             `min="${escapeHtml(currentRoom.startDate || '')}" max="${escapeHtml(currentRoom.endDate || '')}"`;
@@ -347,7 +349,7 @@
             ? `<p class="sm mut">This activity runs at a fixed time: ${escapeHtml(formatSessionDay(matchedSession.date))} at ${escapeHtml(matchedSession.time)}. The plan is locked for that session.</p>`
             : '';
         const dialog = openModal(
-            `<div class="row sp"><h3>Lock the final plan</h3><button class="chip" data-close aria-label="Close">${icon('x')}</button></div><form id="lockForm" class="mt24">${sessionNote}<label class="field"><span>Date</span><input class="in" id="planDate" type="date" value="${escapeHtml(defaultDate)}" ${dateLimits} required></label><label class="field"><span>Time</span><input class="in" id="planTime" type="time" value="${escapeHtml(matchedSession?.time || '20:00')}" ${matchedSession?'readonly':''} required></label><p class="planError" id="lockError" role="alert"></p><button class="btn y blk" type="submit">Lock the final plan ${icon('check')}</button></form>`
+            `<div class="row sp"><h3>Lock the final plan</h3><button class="chip" data-close aria-label="Close">${icon('x')}</button></div><form id="lockForm" class="mt24">${sessionNote}<label class="field"><span>Date</span><input class="in" id="planDate" type="date" value="${escapeHtml(defaultDate)}" ${dateLimits} required></label><label class="field"><span>Time</span><input class="in" id="planTime" type="time" value="${escapeHtml(defaultTime)}" ${matchedSession?'readonly':''} required></label><p class="planError" id="lockError" role="alert"></p><button class="btn y blk" type="submit">Lock the final plan ${icon('check')}</button></form>`
         );
         const form = dialog.querySelector('#lockForm');
         const submit = form.querySelector('[type=submit]');
