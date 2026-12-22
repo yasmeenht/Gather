@@ -94,6 +94,28 @@ public class RequestSeatsLocalDbTests(VotingLocalDbFixture database)
         Assert.Equal(1, await db.SessionBookings.CountAsync(row => row.SessionId == session.Id && row.ReleasedAt == null));
         Assert.Equal(2, await db.Notifications.CountAsync(row => row.RequestId != null && requestIds.Contains(row.RequestId.Value)));
         await CheckSecondVersionConflictAsync(requests[1 - winner].Id);
+        await CheckWithdrawVersusConfirmAsync(requests[1 - winner], owner.Id, session.Id);
+    }
+
+    private async Task CheckWithdrawVersusConfirmAsync(PartnerRequest pending, int ownerId, int sessionId)
+    {
+        await using var first = database.CreateContext();
+        await using var second = database.CreateContext();
+        var outcomes = await Task.WhenAll(
+            new RequestService(first).WithdrawAsync(pending.RoomId, pending.Id, pending.RequestedBy, default),
+            new RequestService(second).MoveAsync(pending.PartnerId, pending.Id, ownerId, ReservationAction.Confirm, default));
+        Assert.Single(outcomes, outcome => outcome.Outcome == RoomOutcome.Ok);
+
+        await using var check = database.CreateContext();
+        bool withdrawn = outcomes[0].Outcome == RoomOutcome.Ok;
+        Assert.Equal(withdrawn ? "declined" : "confirmed", await check.PartnerRequests
+            .Where(row => row.Id == pending.Id).Select(row => row.Status).SingleAsync());
+        Assert.Equal(withdrawn ? 1 : 4, await check.ActivitySessions.Where(row => row.Id == sessionId)
+            .Select(row => row.SeatsBooked).SingleAsync());
+        Assert.Equal(withdrawn ? 0 : 1, await check.SessionBookings.CountAsync(row => row.RequestId == pending.Id && row.ReleasedAt == null));
+        Assert.Equal(1, await check.Notifications.CountAsync(row => row.RequestId == pending.Id));
+        Assert.Equal(RoomOutcome.Conflict,
+            (await new RequestService(check).WithdrawAsync(pending.RoomId, pending.Id, pending.RequestedBy, default)).Outcome);
     }
 
     private async Task CheckSecondVersionConflictAsync(int requestId)

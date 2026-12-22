@@ -7,7 +7,7 @@ using MasterpieceMVC.Services.Rooms;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-namespace MasterpieceMVC.Data;
+namespace MasterpieceMVC.Data.Seeding;
 
 public static class DemoDataSeeder
 {

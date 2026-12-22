@@ -39,14 +39,14 @@ public class Batch11DemoPriceTests
     [InlineData("15-25 JD pp", 20)]
     [InlineData("About 9 JD", 9)]
     public void MenuAverageMovesToTheMiddleOfTheStatedRange(string stated, decimal middle) =>
-        Assert.Equal(middle, Math.Round(MasterpieceMVC.Data.DemoProviderImporter.MenuScale(stated, 5.93m) * 5.93m, 2));
+        Assert.Equal(middle, Math.Round(MasterpieceMVC.Data.Seeding.DemoProviderImporter.MenuScale(stated, 5.93m) * 5.93m, 2));
 
     [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("Free entry")]
     public void NoStatedRangeKeepsTemplatePrices(string? stated) =>
-        Assert.Equal(1, MasterpieceMVC.Data.DemoProviderImporter.MenuScale(stated, 5.93m));
+        Assert.Equal(1, MasterpieceMVC.Data.Seeding.DemoProviderImporter.MenuScale(stated, 5.93m));
 }
 
 public class Batch11CategoryTests

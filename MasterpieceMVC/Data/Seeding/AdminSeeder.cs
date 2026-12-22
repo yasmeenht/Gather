@@ -2,7 +2,7 @@ using MasterpieceMVC.Models;
 using MasterpieceMVC.Models.Entities;
 using Microsoft.AspNetCore.Identity;
 
-namespace MasterpieceMVC.Services.Accounts;
+namespace MasterpieceMVC.Data.Seeding;
 
 /// <summary>
 /// Creates the first administrator from configuration (user-secrets in Development), only when no admin exists.

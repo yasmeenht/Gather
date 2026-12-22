@@ -106,7 +106,7 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
             },
             gallery = photos, notices,
             inquiries = requests,
-            settings = new { partner.AcceptGroups, partner.EmailAlerts, partner.AutoReply, partner.ShowPrices, bookingLink = partner.BookingUrl ?? "" },
+            settings = new { partner.AcceptGroups, bookingLink = partner.BookingUrl ?? "" },
             listingData.Menu, listingData.Activities, listingData.Sessions, listingData.Offers, listingData.Service,
             listingData.Destinations,
             packages = Array.Empty<object>(), programs = Array.Empty<object>(), departures = Array.Empty<object>(),
@@ -216,9 +216,6 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
     public static RoomResult Settings(Partner partner, HubSettingsInput input)
     {
         if (!IsHttps(input.BookingLink)) return RoomResult.Invalid("Enter a valid HTTPS booking link.");
-        partner.EmailAlerts = input.EmailAlerts;
-        partner.AutoReply = input.AutoReply;
-        partner.ShowPrices = input.ShowPrices;
         partner.BookingUrl = Clean(input.BookingLink);
         return RoomResult.Ok;
     }

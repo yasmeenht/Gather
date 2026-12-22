@@ -37,7 +37,9 @@ public class RecommendationService(
         [property: JsonPropertyName("max")] IReadOnlyDictionary<string, int>? Maxima,
         DateOnly? SuggestedDate = null, TimeOnly? SuggestedTime = null,
         bool RuleReasons = false, int? DurationMinutes = null,
-        FairnessSummary? Fairness = null, decimal? UnitPrice = null, string? ScoringMethod = null, bool? ConfirmedFree = null);
+        FairnessSummary? Fairness = null, decimal? UnitPrice = null, string? ScoringMethod = null, bool? ConfirmedFree = null, PublicMatchEvidence? PublicEvidence = null);
+
+    private sealed record PublicMatchEvidence(bool InterestMatch, bool DietCovered);
 
     // Only group aggregates are saved. Member scores never leave the calculator.
     internal record FairnessSummary(int Average, int Lowest, bool Always);
@@ -230,7 +232,11 @@ public class RecommendationService(
                     DurationMinutes: candidate.Facts.DurationMinutes,
                     Fairness: new FairnessSummary(fit.Average, fit.Lowest, fairness.SomeoneAlwaysCompromises),
                     UnitPrice: candidate.Facts.PricePerPerson, ScoringMethod: "deterministic",
-                    ConfirmedFree: candidate.Facts.PricePerPerson == 0), Json);
+                    ConfirmedFree: candidate.Facts.PricePerPerson == 0,
+                    PublicEvidence: new PublicMatchEvidence(
+                        set.Group.Facts.Members.Any(member => member.Interests.Any(interest =>
+                            candidate.Facts.Tags.Contains(interest, StringComparer.OrdinalIgnoreCase))),
+                        set.Group.DietNeeds.Count > 0)), Json);
                 var scores = outcome.RankedBy == "rules" ? ruleScores : JsonSerializer.Serialize(
                     new SavedScores(pick.Parts, outcome.Ranking.Maxima, ScoringMethod: "deterministic"), Json);
                 db.Recommendations.Add(new Recommendation
@@ -358,6 +364,8 @@ public class RecommendationService(
                     : window;
             var currentPrice = await CataloguePrice.CurrentAsync(db, r.PartnerId, r.PlaceId, r.SessionId, cancellationToken);
             if (currentPrice.HasValue) currentPrice = Math.Round(currentPrice.Value, 2);
+            bool priceChanged = currentPrice.HasValue && perPerson.HasValue && currentPrice != perPerson;
+            var reasons = PublicReasons(rule, r.SessionId.HasValue, priceChanged);
             items.Add(new RecommendationItemDto(
                 r.Id, r.Rank,
                 r.PartnerId is { } partnerId ? $"partner-{partnerId}" : $"place-{r.PlaceId}",
@@ -367,7 +375,7 @@ public class RecommendationService(
                 r.Area ?? r.City ?? "",
                 "",
                 CataloguePrice.PerPerson(perPerson, r.PartnerType == "restaurant" ? "About " : r.PlaceId is not null ? "From " : ""),
-                null, [], [],
+                null, reasons, [],
                 hours,
                 r.Rating,
                 r.Reviews,
@@ -383,7 +391,7 @@ public class RecommendationService(
                 rule?.DurationMinutes ?? r.Duration, r.City, currentIds?.Contains(r.Id),
                 currentIds != null && !currentIds.Contains(r.Id)
                     ? "This option no longer meets the group’s availability or eligibility requirements." : null,
-                currentPrice, currentPrice.HasValue && perPerson.HasValue && currentPrice != perPerson));
+                currentPrice, priceChanged));
         }
 
         string? message = null;
@@ -399,6 +407,28 @@ public class RecommendationService(
             return new RecommendationsPayloadDto([], "The manager can now find the top 3.", null, "ready");
         }
         return new RecommendationsPayloadDto(items, message, null, WishSummary: await WishSummaryAsync(roomId, cancellationToken));
+    }
+
+    // Build public explanations from saved group-level facts. Never parse old prose, scores, private
+    // wishes or personal locations into an API response.
+    private static IReadOnlyList<string> PublicReasons(SavedScores? saved, bool fixedSession, bool priceChanged)
+    {
+        var reasons = new List<string>();
+        if (saved is { ScoringMethod: "deterministic", SuggestedDate: not null, SuggestedTime: not null, DurationMinutes: > 0 })
+        {
+            var minutes = Duration(saved.DurationMinutes.Value);
+            reasons.Add(fixedSession
+                ? $"The full {minutes} session fit the group’s shared availability when saved."
+                : $"A shared time was available for the full {minutes} visit when saved.");
+        }
+
+        if (saved?.PublicEvidence?.InterestMatch == true)
+            reasons.Add("The listing matched some of the group’s selected interests when saved.");
+        if (saved?.PublicEvidence?.DietCovered == true)
+            reasons.Add("The listing covered the group’s submitted dietary requirements when saved.");
+        if (priceChanged)
+            reasons.Add("The catalogue estimate has changed since this option was saved.");
+        return reasons;
     }
 
     /// <summary>Why there are fewer than three: what removes a place (CandidateService).</summary>

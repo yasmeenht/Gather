@@ -1,3 +1,4 @@
+using MasterpieceMVC.Middleware;
 using System.Reflection;
 using MasterpieceMVC.Controllers.Api;
 using MasterpieceMVC.Models.Entities;

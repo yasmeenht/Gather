@@ -14,7 +14,7 @@ public sealed class SmtpEmailSender : IEmailSender
     internal SmtpEmailSender(IConfiguration configuration, Func<SmtpClient> factory, int loopbackPort)
         : this(configuration)
     {
-        if (host != "localhost" || port != 465) throw new InvalidOperationException();
+        if (host != "localhost") throw new InvalidOperationException();
         createClient = factory;
         port = loopbackPort;
     }

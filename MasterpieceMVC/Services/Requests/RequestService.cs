@@ -178,16 +178,55 @@ public sealed class RequestService(GatherDbContext db)
     public async Task<IReadOnlyList<RoomReservationDto>?> ForRoomAsync(int roomId, int userId, CancellationToken token)
     {
         if (await AccountRoles.IsAdministratorAsync(db, userId, token)) return null;
-        if (!await db.RoomMembers.AnyAsync(row => row.RoomId == roomId && row.UserId == userId &&
-                row.Status == "joined" && row.Room.GatherType != "other", token))
-            return null;
+        var access = await db.RoomMembers.AsNoTracking().Where(row => row.RoomId == roomId && row.UserId == userId &&
+                row.Status == "joined" && row.Room.GatherType != "other")
+            .Select(row => new { row.Role, row.Room.Moderation }).SingleOrDefaultAsync(token);
+        if (access is null) return null;
+        bool canWithdraw = access.Role == "manager" && access.Moderation == "active";
 
         return await Reservations().Where(row => row.RoomId == roomId)
             .OrderByDescending(row => row.UpdatedAt).ThenByDescending(row => row.Id)
             .Select(row => new RoomReservationDto("partner-" + row.PartnerId, row.Partner.Name,
                 row.Status, row.GroupSize, row.UpdatedAt, row.RequestMessages.Where(message => message.Side == "partner")
                     .OrderByDescending(message => message.CreatedAt).ThenByDescending(message => message.Id)
-                    .Select(message => message.Body).FirstOrDefault())).ToListAsync(token);
+                    .Select(message => message.Body).FirstOrDefault(), row.Id,
+                canWithdraw && (row.Status == "new" || row.Status == "in_progress"))).ToListAsync(token);
+    }
+
+    public async Task<RoomResult> WithdrawAsync(int roomId, int requestId, int userId, CancellationToken token)
+    {
+        if (await AccountRoles.IsAdministratorAsync(db, userId, token)) return RoomResult.NotFound;
+        await using var transaction = await db.Database.BeginTransactionAsync(token);
+        var access = await db.RoomMembers.AsNoTracking().Where(row => row.RoomId == roomId && row.UserId == userId &&
+                row.Status == "joined" && row.Room.GatherType != "other")
+            .Select(row => new { row.Role, row.Room.Moderation }).SingleOrDefaultAsync(token);
+        if (access is null) return RoomResult.NotFound;
+        if (access.Role != "manager") return RoomResult.Forbidden("Only the room manager can withdraw a request.");
+        if (access.Moderation != "active") return RoomResult.Invalid("This room is suspended.");
+
+        // The partner confirmation takes the same lock. Whichever action commits first wins.
+        var request = await db.PartnerRequests
+            .FromSql($"SELECT * FROM partner_requests WITH (UPDLOCK) WHERE id = {requestId} AND room_id = {roomId}")
+            .Include(row => row.Partner).Include(row => row.Room)
+            .SingleOrDefaultAsync(row => row.Intent == "reservation" && row.Partner.PartnerType != "events", token);
+        if (request is null) return RoomResult.NotFound;
+        if (request.Status is not ("new" or "in_progress"))
+            return RoomResult.Conflict("Only a pending reservation request can be withdrawn.");
+
+        request.Status = "declined";
+        request.UpdatedAt = DateTime.UtcNow;
+        db.RequestMessages.Add(new RequestMessage
+        {
+            RequestId = request.Id, SenderId = userId, Side = "group", Body = "The room manager withdrew this request."
+        });
+        db.Notifications.Add(new Notification
+        {
+            UserId = request.Partner.OwnerId, ActorId = userId, RoomId = roomId, RequestId = requestId,
+            PartnerId = request.PartnerId, Kind = "request_status", Title = "Reservation request withdrawn", Detail = request.Room.Name
+        });
+        await db.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return RoomResult.Ok;
     }
 
     public async Task<IReadOnlyList<HubInquiryDto>?> ForOwnerAsync(int partnerId, int userId, CancellationToken token)
@@ -203,7 +242,7 @@ public sealed class RequestService(GatherDbContext db)
         ToInquiriesAsync((partner.PartnerType == "events" ? db.PartnerRequests : Reservations())
             .Where(row => row.PartnerId == partner.Id), token);
 
-    public async Task<RoomResult> MoveAsync(int partnerId, int id, int ownerId, ReservationAction action, CancellationToken token)
+    public async Task<RoomResult> MoveAsync(int partnerId, int id, int ownerId, ReservationAction action, CancellationToken token, string? declineReason = null)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(token);
         var partner = await db.Partners.FromSql($"SELECT * FROM partners WITH (HOLDLOCK) WHERE id = {partnerId} AND owner_id = {ownerId}")
@@ -216,6 +255,9 @@ public sealed class RequestService(GatherDbContext db)
             .SingleOrDefaultAsync(row => row.Intent == "reservation" && row.Room.GatherType != "other", token);
         if (request is null) return RoomResult.NotFound;
         if (partner.Status != "active") return RoomResult.Forbidden("Your partner account is read-only.");
+
+        var reason = action == ReservationAction.Decline ? declineReason?.Trim() : null;
+        if (reason?.Length > 1000) return RoomResult.Invalid("Use at most 1000 characters for the reason.");
 
         var status = (action, request.Status) switch
         {
@@ -250,6 +292,8 @@ public sealed class RequestService(GatherDbContext db)
                 if (seats.Outcome != RoomOutcome.Ok) return seats;
             }
 
+            if (!string.IsNullOrEmpty(reason))
+                db.RequestMessages.Add(new RequestMessage { RequestId = request.Id, SenderId = ownerId, Side = "partner", Body = reason });
             request.Status = status;
             request.UpdatedAt = DateTime.UtcNow;
             var notices = recipients.Select(recipient => new Notification
