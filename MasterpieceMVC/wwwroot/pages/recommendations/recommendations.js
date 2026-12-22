@@ -212,8 +212,8 @@
         }
         const data = await fairness.get(roomId);
         const host = content.querySelector('#fairPanel');
-        if (!host || !data?.options?.length) return;
-        host.innerHTML = `<div class="row sp w g8"><h2 style="font-size:1.6rem">How fair are these?</h2><span class="chip sm">Only you see this</span></div>
+        if (!host || !data?.sentence) return;
+        host.innerHTML = `<div class="row sp w g8"><h2 style="font-size:1.6rem">Before the group votes</h2><span class="chip sm">Only you see this</span></div>
             <p class="sm mt8">${escapeHtml(data.sentence)}</p>`;
         host.hidden = false;
     }

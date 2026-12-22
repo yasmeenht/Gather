@@ -15,13 +15,23 @@ window.GatherGroupText = {
         if (!group) return 'Waiting for preferences';
         if (left > 0) return `Waiting for ${left} more ${left === 1 ? 'answer' : 'answers'}`;
         const windows = group.sharedAvailability || [];
+        // The server may keep the exact hours private and only say whether a shared time exists.
+        if (!windows.length && group.availabilityStatus === 'shared') return 'There is a time everyone shares';
         if (!windows.length) return 'No time works for everyone yet';
         const shown = windows.slice(0, 3).map((slot) => this.window(slot)).join(', ');
         return windows.length > 3 ? `${shown} +${windows.length - 3} more` : shown;
     },
+    // A number of days, a tick when the server only says that a shared time exists, or a dash.
     freeDayCount(room) {
         const group = this.group(room);
-        return group && !this.waitingCount(group) ? (group.sharedAvailability || []).length : null;
+        if (!group || this.waitingCount(group)) return '—';
+        const days = (group.sharedAvailability || []).length;
+        return !days && group.availabilityStatus === 'shared' ? '✓' : String(days);
+    },
+    // True when the server keeps the group's choices private. A member must not read their own as the group's.
+    choicesPrivate(room) {
+        const group = this.group(room);
+        return Boolean(group?.availabilityStatus) && !Object.keys(group.selections || {}).length;
     },
     budget(room) {
         const group = this.group(room), left = this.waitingCount(group);

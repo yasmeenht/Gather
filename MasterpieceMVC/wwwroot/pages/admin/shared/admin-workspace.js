@@ -47,7 +47,6 @@
     if (document.body.dataset.adminPage === 'partners')
         document.addEventListener('DOMContentLoaded', () => {
             refreshApplications().catch(partnersFailed);
-            GatherProviders.ready.then(() => rerender());
         });
 
     function statusChip(status) {
@@ -95,12 +94,12 @@
         const total = rows.length;
         const pages = Math.max(1,Math.ceil(total/8));partnerPage=Math.max(1,Math.min(partnerPage,pages));
         const shown = rows.slice((partnerPage-1)*8,partnerPage*8);
-        const statuses = partnerTab==='directory'?['Live','Not public']:partnerTab==='subscriptions'?['pending','active','scheduled','expired','rejected']:['pending','approved','rejected'];
+        const statuses = partnerTab==='directory'?['Live','Not public','Suspended']:partnerTab==='subscriptions'?['pending','active','scheduled','expired','rejected']:['pending','approved','rejected'];
         const tools = `<div class="admin-toolbar"><input class="in" data-partner-query value="${esc(partnerQuery)}" aria-label="Search partners" placeholder="Search partners…"><select class="in" data-partner-filter="status" aria-label="Partner status">${options(statuses)}</select><select class="in" data-partner-filter="type" aria-label="Partner category"><option value="">All categories</option>${Object.entries(typeNames).map(([key,label])=>`<option value="${key}" ${partnerType===key?'selected':''}>${label}</option>`).join('')}</select></div>`;
         const table = `<div class="tbl"><table><thead><tr><th>Partner</th><th>Category</th><th>Status</th><th>Actions</th></tr></thead><tbody>${shown.map(item=>{
             let actions;
             if (partnerTab==='subscriptions') actions=button('Review','adminsubscription',item.id,`data-owner="${esc(item.owner)}"`);
-            else actions=button('Review','adminpartner',item.id);
+            else actions=button('Review',partnerTab==='directory'?'admindirectory':'adminpartner',item.id);
             return `<tr><td><b>${esc(item.business)}</b><div class="xs mut">${esc(partnerTab==='subscriptions' ? subscriptionSummary(item) : item.email || item.city)}</div></td><td>${esc(typeNames[item.type] || 'Partner')}</td><td>${statusChip(item.status)}</td><td>${actions}</td></tr>`;
         }).join('') || '<tr><td colspan="4"><div class="admin-empty"><h3>No matching results</h3><p>Try a different status or search.</p><button class="btn s w" data-act="partnerclear">Clear filters</button></div></td></tr>'}</tbody></table></div>`;
         const waiting = subscriptionRows.filter(item=>item.status==='pending').length;
@@ -122,23 +121,70 @@
         if(event.target.dataset.partnerFilter==='status')partnerStatus=event.target.value;else partnerType=event.target.value;
         partnerPage=1;rerender();
     });
-    // Every approved application, plus the live partners that were added without one.
+    // The directory shows every partner, with or without an application.
+    const partnersUrl = '/admin/api/partners';
+    let directory = [];
+    async function readAll(url) {
+        const rows = [];
+        for (let page = 1, total = 1; rows.length < total; page++) {
+            const answer = await fetchApplicationData(url + '?size=50&page=' + page);
+            total = answer.total;
+            if (!answer.rows.length) break;
+            rows.push(...answer.rows);
+        }
+        return rows;
+    }
+    async function refreshDirectory() {
+        directory = await readAll(partnersUrl);
+        rerender();
+    }
+    if (document.body.dataset.adminPage === 'partners')
+        document.addEventListener('DOMContentLoaded', () => refreshDirectory().catch(partnersFailed));
+    const partnerState = row => row.status === 'suspended' ? 'Suspended' : row.published ? 'Live' : 'Not public';
     function directoryRows() {
-        const approved = applications.filter(row => row.status === 'approved').map(row => ({...row, type:row.typeId, status:row.published ? 'Live' : 'Not public'}));
-        const known = new Set(approved.map(row => 'partner-' + row.partnerId));
-        return [...approved, ...GatherProviders.all().filter(row => row.id.startsWith('partner-') && !known.has(row.id))
-            .map(row => ({id:row.id, business:row.name, email:row.email, city:row.city, type:row.type, status:'Live'}))];
+        return directory.map(row => {
+            const application = applications.find(item => item.partnerId === row.id);
+            return {id:row.id, business:row.name, email:application?.email, city:application?.city, type:row.type, status:partnerState(row)};
+        });
     }
-    function liveDetails(id) {
-        const partner = GatherProviders.getProvider(id);
-        if (!partner) return toast('This partner is no longer live.');
-        const facts = [['City', partner.city], ['Area', partner.area], ['Email', partner.email], ['Category', partner.category]].filter(([, value]) => value);
-        modal(`<div class="row sp g16"><div><span class="admin-eyebrow">${esc(typeNames[partner.type])}</span><h2>${esc(partner.name)}</h2></div><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div>
-            <p class="mut mt16">${esc(partner.description || '')}</p><dl class="admin-detail-list">${facts.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>
-            <p class="sm mut">This partner is live and was added without an application.</p>`);
+    const listingKinds = {menu_item:'Menu item', activity:'Activity', guide_place:'Guided place', service:'Service'};
+    async function directoryDetails(id) {
+        const partner = directory.find(row => row.id === id);
+        if (!partner) return toast('This partner is no longer in the list.');
+        let listings;
+        try { listings = await readAll(`${partnersUrl}/${id}/listings`); }
+        catch (error) { return toast(error.message); }
+        const suspended = partner.status === 'suspended';
+        const application = applications.find(item => item.partnerId === id);
+        const rows = listings.map(row => `<tr><td><b>${esc(row.title || listingKinds[row.kind] || 'Listing')}</b><div class="xs mut">${row.title ? esc(listingKinds[row.kind] || '') + ' · ' : ''}number ${row.id}${row.reason ? ' · ' + esc(row.reason) : ''}</div></td><td>${statusChip(row.moderation === 'hidden' ? 'Hidden' : 'Visible')}</td>
+            <td>${row.moderation === 'hidden' ? '' : button('Hide', 'adminlistinghide', row.id, `data-partner="${id}"`)}</td></tr>`).join('');
+        modal(`<div class="admin-partner-review"><div class="row sp g16"><div><span class="admin-eyebrow">${esc(typeNames[partner.type] || 'Partner')}</span><h2>${esc(partner.name)}</h2></div><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div>
+            <div class="row g8 mt16">${statusChip(partnerState(partner))}</div>${partner.reason ? '<p class="admin-reason mt16">' + esc(partner.reason) + '</p>' : ''}
+            <div class="row g8 w mt16">${application ? button('Read the application', 'adminpartner', application.id) : ''}${button(suspended ? 'Restore partner' : 'Suspend partner', 'adminpartnerstatus', id, `data-status="${suspended ? 'active' : 'suspended'}"`)}</div>
+            <h3 class="mt24">Listings</h3>${rows ? `<div class="tbl"><table><thead><tr><th>Listing</th><th>Status</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="sm mut mt8">No listings yet.</p>'}</div>`);
     }
+    ACT.admindirectory = element => directoryDetails(Number(element.dataset.id));
+    async function moderatePartner(url, body, message, id) {
+        try {
+            await gatherPost(url, body);
+            toast(message);
+            await refreshDirectory();
+            await directoryDetails(id);
+        } catch (error) { toast(error.message); }
+    }
+    ACT.adminpartnerstatus = element => {
+        const id = Number(element.dataset.id), status = element.dataset.status, suspend = status === 'suspended';
+        reasonForm(suspend ? 'Suspend partner' : 'Restore partner',
+            suspend ? 'The listing is taken off Gather and the workspace becomes read-only. The owner will see this reason.'
+                : 'The owner can work again and must publish the listing again. The owner will see this message.',
+            reason => moderatePartner(`${partnersUrl}/${id}/status`, {status, reason}, suspend ? 'Partner suspended' : 'Partner restored', id));
+    };
+    ACT.adminlistinghide = element => {
+        const id = Number(element.dataset.partner);
+        reasonForm('Hide listing', 'Groups will no longer see it. The owner will see this reason and can ask for a review.',
+            reason => moderatePartner(`${partnersUrl}/${id}/listings/${element.dataset.id}/hide`, {reason}, 'Listing hidden', id));
+    };
     async function partnerDetails(id) {
-        if (id.startsWith('partner-')) return liveDetails(id);
         let request;
         try { request = await fetchApplicationData(applicationsUrl + '/' + id); }
         catch (error) { return toast(error.message); }

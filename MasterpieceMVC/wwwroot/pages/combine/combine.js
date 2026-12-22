@@ -173,8 +173,8 @@
         return {
             people: String(getJoinedMembers(room2).length),
             // Batch 11: days on which every member is free, computed by the server once everyone has answered.
-            days: String(window.GatherGroupText.freeDayCount(room2) ?? '—'),
-            wish: wish || '—',
+            days: window.GatherGroupText.freeDayCount(room2),
+            wish: wish || (window.GatherGroupText.choicesPrivate(room2) ? '✓' : '—'),
             // 1 or 2 options can be a valid result too.
             ready: readyText(getRoomRecommendations(room2).length)
         };
@@ -198,9 +198,9 @@
         ];
         const rows = [
             [facts.people, 'people in the room'],
-            [facts.days, facts.days === '1' ? 'day everyone is free' : 'days everyone is free'],
+            [facts.days, facts.days === '✓' ? 'a time everyone shares' : facts.days === '1' ? 'day everyone is free' : 'days everyone is free'],
             ['✓', 'everyone’s price limit kept'],
-            [facts.wish, 'a group wish'],
+            [facts.wish, facts.wish === '✓' ? 'everyone’s choices counted' : 'a group wish'],
             ['✓', 'real places checked'],
             [String(getRoomRecommendations(room2).length), 'best matches']
         ];

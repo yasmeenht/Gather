@@ -5,7 +5,7 @@
     const action = (factId, roomId) => {
         const room = encodeURIComponent(roomId);
         if (factId === 'time') return `<a class="btn s w" href="../room/room.html?room=${room}">Remind members to add days</a>`;
-        if (factId === 'budget' || factId.startsWith('diet-')) return `<a class="btn s w" href="../combine/combine.html?room=${room}">Review my answers</a>`;
+        if (factId === 'budget' || factId === 'requirements' || factId.startsWith('diet-')) return `<a class="btn s w" href="../combine/combine.html?room=${room}">Review my answers</a>`;
         return '';
     };
 

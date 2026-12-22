@@ -222,6 +222,8 @@
             room2.type === 'activity' ? [['Activity','act','run'],['Setting','inout','sun'],['Intensity','level','flag']] :
             room2.type === 'tourism' ? [['Interests','kind','star'],['Duration','len','clock'],['Walking','walk','run']] :
             [['Cuisine','cuisine','food'],['Atmosphere','mood','heart'],['Dietary needs','diet','food']];
+        if (text.choicesPrivate(room2))
+            return [...summary, ['Everyone’s choices', submitted ? 'Used for the top 3 · answers stay private' : waiting, 'heart']];
         for (const [label, key, symbol] of groups)
             summary.push([label, key === 'diet' && room2.type === 'restaurant' ? text.diet(room2, choices(key))
                 : choices(key) || (!submitted ? waiting : 'No preference given'), symbol]);
