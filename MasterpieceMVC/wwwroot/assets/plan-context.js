@@ -129,10 +129,13 @@ window.GatherOptionFacts = (() => {
         return value === null || value === undefined ? null : Number(value);
     }
 
-    // Short reasons for a card. "available" is true only when the server has just checked every hard rule again.
+    // Short reasons for a card: first what the server saved about the match, then facts from the page.
+    // "available" is true only when the server has just checked every hard rule again.
     function reasons(room, item, options = []) {
-        const lines = [];
-        if (item.available === true) lines.push('Fits a time when everyone is free', 'Fits everyone’s price limit');
+        // The last saved reason says that the price changed; priceNote() already shows that with the amount.
+        const saved = item.priceChanged ? (item.why || []).slice(0, -1) : item.why || [];
+        const lines = [...saved];
+        if (item.available === true) lines.push(...(saved.length ? [] : ['Fits a time when everyone is free']), 'Fits everyone’s price limit');
         const choices = sharedChoices(room, item);
         if (choices.length) lines.push('Your group asked for: ' + choices.slice(0, 4).join(', '));
         if (room.city && lower(item.city) === lower(room.city)) lines.push('In ' + room.city + ', as planned');

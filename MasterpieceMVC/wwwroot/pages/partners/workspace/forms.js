@@ -8,7 +8,7 @@
 
     function fieldHtml(field, values) {
         const value = values[field.key] ?? '', label = `<span>${esc(field.label)}</span>`, error = `<em>${esc(field.err || 'Required')}</em>`;
-        if (field.type === 'textarea') return `<label class="field">${label}<textarea class="in" name="${field.key}" rows="3" placeholder="${esc(field.ph || '')}">${esc(value)}</textarea>${error}</label>`;
+        if (field.type === 'textarea') return `<label class="field">${label}<textarea class="in" name="${field.key}" rows="3" ${field.max ? `maxlength="${field.max}"` : ''} placeholder="${esc(field.ph || '')}">${esc(value)}</textarea>${error}</label>`;
         if (field.type === 'select') return `<label class="field">${label}<select class="in" name="${field.key}">${field.options.map(option => { const [v, text] = [].concat(option).length > 1 ? option : [option, option]; return `<option value="${esc(v)}" ${String(value) === String(v) ? 'selected' : ''}>${esc(text)}</option>`; }) .join('')}</select>${field.required ? error : ''}</label>`;
         if (field.type === 'checkbox') return `<label class="h-consent"><input type="checkbox" name="${field.key}" ${value ? 'checked' : ''}> ${esc(field.label)}</label>`;
         if (field.type === 'file') return `<label class="field">${label}<input class="in" type="file" name="${field.key}" accept="image/*"></label>`;

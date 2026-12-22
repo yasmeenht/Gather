@@ -278,8 +278,52 @@
         const request = requestFor(provider, roomId);
         if (!request) return '';
         const status = statusCode(request);
-        const reply = request.latestReply ?? request.replies?.at(-1);
-        return `<p class="reservation-status-title"><b>${status === 'confirmed' ? (provider.type === 'guide' ? '✓ Guide confirmed' : '✓ Reserved · ' + request.size + ' seats confirmed') : status === 'declined' ? 'Request declined' : 'Request sent · ' + (status === 'new' ? 'Awaiting reply' : 'In progress')}</b></p>${reply ? `<p>Provider reply: ${escape(reply)}</p>` : (status === 'confirmed' ? '<p>Your reservation is confirmed with the provider.</p>' : '<p>Waiting for provider confirmation.</p>')}`;
+        const reply = request.latestReply;
+        // The server answers "declined" for a withdrawn request too, so the title covers both.
+        const title = {
+            confirmed: provider.type === 'guide' ? '✓ Guide confirmed' : `✓ Reserved · ${request.size} seats confirmed`,
+            declined: 'Request closed',
+            new: 'Request sent · Awaiting reply',
+            in_progress: 'Request sent · In progress'
+        }[status];
+        const next = {
+            confirmed: 'Your reservation is confirmed with the provider.',
+            declined: 'It was declined or withdrawn. The room manager can send a new one.'
+        }[status] || 'Waiting for provider confirmation.';
+        const message = status === 'declined'
+            ? `<p>${next}</p>${reply ? `<p>Last message from ${escape(provider.name)}: ${escape(reply)}</p>` : ''}`
+            : `<p>${reply ? 'Provider reply: ' + escape(reply) : next}</p>`;
+        const withdraw = request.canWithdraw
+            ? `<button type="button" class="btn s w mt8" data-provider-withdraw="${escape(request.id)}" data-provider-name="${escape(provider.name)}">Withdraw request</button>` : '';
+        return `<p class="reservation-status-title"><b>${title}</b></p>${message}${withdraw}`;
+    }
+
+    // Only a pending request can be withdrawn; a confirmed one is between the group and the provider.
+    function confirmWithdraw(button) {
+        const { providerWithdraw: requestId, providerName: name } = button.dataset;
+        const roomId = reservationRoomId;
+        closeDialog();
+        returnFocus = button;
+        const dialog = document.createElement('dialog');
+        dialog.className = 'provider-dialog provider-request-dialog';
+        dialog.setAttribute('aria-labelledby', 'providerWithdrawTitle');
+        dialog.innerHTML = `<header class="provider-dialog-heading"><div><span class="provider-eyebrow">Group reservation</span><h2 id="providerWithdrawTitle">Withdraw this request?</h2></div><button class="provider-close" type="button" data-provider-close aria-label="Close">×</button></header>
+            <div class="provider-plan-brief"><p>${escape(name)} will see that your group no longer needs this reservation. Your plan stays locked, and you can send a new request.</p>
+            <p data-provider-withdraw-error role="alert"></p>
+            <div class="row g8 w mt16"><button class="btn" type="button" data-provider-withdraw-yes>Withdraw request</button><button class="btn s w" type="button" data-provider-close>Keep it</button></div></div>`;
+        const confirm = dialog.querySelector('[data-provider-withdraw-yes]');
+        confirm.addEventListener('click', async () => {
+            confirm.disabled = true;
+            try {
+                await gatherPost(`${roomRequestsUrl(roomId)}/${encodeURIComponent(requestId)}/withdraw`);
+                closeDialog();
+            } catch (error) {
+                dialog.querySelector('[data-provider-withdraw-error]').textContent = error.message;
+            }
+            // Also after an error: the provider may have answered in the meantime.
+            await refreshRequestStatuses();
+        });
+        openDialog(dialog);
     }
 
     async function refreshRequestStatuses(room = window.GatherPlanContext?.get()) {
@@ -569,6 +613,8 @@
                 document.getElementById(other.dataset.providerPlanningTab).hidden = other !== planningTab;
             }
         }
+        const withdraw = event.target.closest('[data-provider-withdraw]');
+        if (withdraw) confirmWithdraw(withdraw);
         const request = event.target.closest('[data-provider-request]');
         if (request) showRequest(request.dataset.providerRequest, request, request.dataset.providerRoom);
     });

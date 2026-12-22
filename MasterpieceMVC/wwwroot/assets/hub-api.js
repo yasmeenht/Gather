@@ -1,4 +1,4 @@
-/* Server-backed workspace saves. Sample workspaces keep their existing local handlers. */
+/* Saves every change of the partner workspace on the server. */
 (() => {
     const queues = new WeakMap();
     const workspaceUrl = id => '/api/hub/' + id;
@@ -69,8 +69,8 @@
         }
     }
 
-    function requestAction(ws, id, action, message) {
-        return change(ws, 'requests/' + id + '/' + action, {}, message);
+    function requestAction(ws, id, action, message, body = {}) {
+        return change(ws, 'requests/' + id + '/' + action, body, message);
     }
 
     function profile(ws) {
@@ -105,8 +105,7 @@
         const s = ws.settings;
         return field === 'acceptGroups'
             ? change(ws, 'settings/accept-groups', { acceptGroups: s.acceptGroups }, null, false)
-            : change(ws, 'settings', { emailAlerts: s.emailAlerts, autoReply: s.autoReply,
-                showPrices: s.showPrices, bookingLink: s.bookingLink }, null, false);
+            : change(ws, 'settings', { bookingLink: s.bookingLink }, null, false);
     }
 
     function photo(ws, id, values, message) {

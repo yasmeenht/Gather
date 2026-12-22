@@ -68,7 +68,20 @@
     const find = (ws, target) => ws.inquiries.find(q => q.id === target.dataset.id);
     WS.actions['inq-start'] = (target, ws) => HubApi.requestAction(ws, target.dataset.id, 'start', 'Request in progress.');
     WS.actions['inq-confirm'] = (target, ws) => HubApi.requestAction(ws, target.dataset.id, 'confirm', 'Request confirmed. The group can see the updated status.');
-    WS.actions['inq-decline'] = (target, ws) => HubApi.requestAction(ws, target.dataset.id, 'decline', 'Request declined.');
+    // The reason is optional. The group reads it as the provider's reply.
+    function openDecline(ws, inquiry, reason = '') {
+        HubUI.openForm({ title: 'Decline this request?', hand: 'be kind', submitLabel: 'Decline request', values: { reason },
+            fields: [{ key: 'reason', label: 'Reason for the group (optional)', type: 'textarea', max: 1000, ph: 'For example: we are fully booked that evening.' }],
+            onSave: async values => {
+                const saved = await HubApi.requestAction(ws, inquiry.id, 'decline', 'Request declined.', { reason: values.reason });
+                // Refresh first: the group may have withdrawn the request. Offer the text again only while it is still open.
+                if (saved || ws.readOnly) return;
+                await HubApi.loadRequests(ws);
+                const current = ws.inquiries.find(row => row.id === inquiry.id);
+                if (current && ['New', 'In progress'].includes(current.status)) openDecline(ws, current, values.reason);
+            } });
+    }
+    WS.actions['inq-decline'] = (target, ws) => openDecline(ws, find(ws, target));
     WS.actions['inq-reopen'] = (target, ws) => HubApi.requestAction(ws, target.dataset.id, 'undo', 'Confirmation undone.');
     async function openServerReply(ws, inquiry) {
         if (!inquiry) return;
