@@ -1,5 +1,7 @@
 # Joining Batch 16: frontend and backend
 
+> **Done in Batch 17** (merge `23d3514` on `claude/batch15`). Kept as history. For the demo and `finish/day-v2` use [demo-update.md](demo-update.md).
+
 `claude/batch15` (frontend) + `codex/day-v2` at `49fe089` (backend). A trial merge had no conflicts, built without warnings and passed
 [regression 4](regression-4.md). If Codex commits again, repeat the trial first.
 

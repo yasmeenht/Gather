@@ -12,13 +12,16 @@ An option is removed when any of these is true:
 
 - the partner is not public (approved, published, active subscription);
 - it is the wrong type, or the group is too small or too large;
-- the price is more than **1.5 × the lowest budget** in the group;
+- the price per person, **including any required fee**, is above the **lowest budget** in the group. This is a strict limit;
+- a member gave a starting point and a distance in km, and the place is further away in a **straight line**. A place without map
+  coordinates cannot be checked, so it stays, without a distance;
 - a restaurant or activity is in another city than the room (trips use the region instead);
 - there is no day in the room's dates when **everyone** is free for the whole visit while it is open;
 - it lacks a dietary need that **any** member chose.
 
 A visit counts as 2 hours for a restaurant, the session's own length for an activity, and 4 or 8 hours for a trip.
-A restaurant's price is the average of its visible, available dishes. Gather does not measure distance or travel time.
+A restaurant's price is the average of its visible, available dishes. Travel time is never measured.
+Without a starting point nobody's distance filters anything. The imported demo places have no coordinates.
 
 ## Step 2: give points (0 to 100)
 
@@ -29,16 +32,18 @@ Everyone starts with **5 base points**. Six checks share the other **95**:
 | Dates | 20 | all or nothing |
 | Hours | 20 | members free for the whole visit ÷ members |
 | Budget | 15 | see below; the member with the smallest budget decides |
-| City | 15 | all or nothing |
+| City | 15 | 0 in another city. Otherwise the members whose preferred area is the place's area ÷ members who gave one; everything when nobody did |
 | Interests | 15 | members with at least one matching interest ÷ members |
 | Setting | 10 | members whose indoor/outdoor wish fits ÷ members |
 
 Someone who gave no interest or setting counts as happy.
 
-**Budget.** With `used = price ÷ budget`:
+**Budget.** With `used = price ÷ budget`, the share is `1 − 0.6 × used`: free earns 100%, exactly the budget earns 40%.
+`RuleScorer` still holds the old curve for prices above the budget, but step 1 removes those places, so it is never reached.
 
-- up to the budget: `1 − 0.6 × used` → free earns 100%, exactly the budget earns 40%;
-- above it: falls from 40% to 0% at 50% over.
+**Area today.** The area must be written exactly the same. "Downtown" does not match "Downtown Amman", and a trip region such as
+"North Jordan" never matches a town, so such a choice currently lowers every option equally
+([R17-04 and R17-05](review-claude-on-codex-batch16.md)).
 
 ### Worked example
 
@@ -110,7 +115,8 @@ so their first option can show a lower percentage than the second. The page reco
 ## Step 5: save once
 
 Before saving, C# locks the room, searches again, and refuses if an option changed meanwhile. After that the top 3
-never changes for this room.
+never changes for this room. If a saved option later stops fitting (price, availability, closed), it stays in the list marked
+"No longer available" and cannot win or be locked; the manager can restart the vote with the others.
 
 ## Fairness meter (manager only)
 

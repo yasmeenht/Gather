@@ -10,7 +10,7 @@ Each cycle is one thing a person can do from start to finish. "Main code" is whe
 | BC04 | Invitations | By link, email or user. Accept, decline, remind once, or continue without pending people | `RoomService` | invited person; reminded person |
 | BC05 | Preferences | Days, hours, budget, choices, a wish. Locked after submitting | `PreferenceService` | |
 | BC06 | Top 3 | The manager finds matches once everyone has answered. Saved once | `RecommendationService`, `CandidateService` | nobody (see limitations) |
-| BC07 | Voting | One secret ballot each. Totals appear only after the last vote. A tie can be revoted | `VotingService` | members, when voting opens |
+| BC07 | Voting | One secret ballot each. Totals appear only after the last vote. A tie can be revoted. If an option becomes unavailable, the manager can restart with the rest | `VotingService` | members, when voting opens |
 | BC08 | Final plan | The manager locks the winner; share text and calendar file. Completed after the day | `FinalPlanService`, `PlanBriefService` | the other members |
 | BC09 | Reservations | The manager asks a restaurant, activity or guide. They confirm or decline | `RequestService` | partner, then all members |
 | BC10 | Event offers | Brief → organisers send priced offers → the manager accepts one version | `EventOfferService` | organisers, then members |
@@ -46,9 +46,11 @@ partner), monthly, yearly. No online payment is taken.
 | | Restaurant | Activity | Trip | Event |
 |---|---|---|---|---|
 | Options come from | restaurant partners | open sessions | destinations (`places`) | offers |
-| City | must match the room | must match the room | region, if chosen | not filtered (open decision) |
+| City | must match the room | must match the room | the room's region, if chosen | only organisers who serve the room's city receive the brief |
+| Budget | strict: the lowest budget, required fee included | the same | the same | the event budget guides the offers |
+| Distance | straight line, only with a starting point | the same | not used by the page | not used |
 | Time | first shared slot inside opening hours | the exact session | first shared slot | the room's start date, no time |
 | Voting | yes | yes | yes | no: the manager accepts an offer |
 | After locking | reserve a table | reserve the session | ask a guide | already confirmed |
 
-Results of the latest browser regression: [regression-1.md](regression-1.md).
+Results of the latest browser regression: [regression-5.md](regression-5.md).

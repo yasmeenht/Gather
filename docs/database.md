@@ -1,6 +1,6 @@
 # Database
 
-SQL Server, created by EF Core migrations (`MasterpieceMVC/Data/Migrations`, eight migrations). Table rules
+SQL Server, created by EF Core migrations (`MasterpieceMVC/Data/Migrations`, eleven migrations). Table rules
 are in `Data/Configurations`, one file per area. Names in the database use `snake_case`; C# uses `PascalCase`.
 
 You do not need to learn every table. Learn the **room chain** first; the rest hangs off it.
@@ -37,7 +37,7 @@ rooms ── albums ─< photos ─< photo_tags, photo_likes
 | Event organisers | `event_packages`, `partner_events`, `event_features` |
 | Requests | `partner_requests`, `offer_items`, `request_messages`, `session_bookings` |
 | Memories | `albums`, `photos`, `photo_tags`, `photo_likes` |
-| Administration | `reports`, `site_settings` |
+| Administration | `reports`, `site_settings`, `mail_quota_buckets` |
 
 ## Relationships worth explaining
 
@@ -50,6 +50,16 @@ rooms ── albums ─< photos ─< photo_tags, photo_likes
 - **`partner_requests` serves two flows**: a reservation (restaurant, activity, guide) and an event brief that becomes an offer. The `intent` column tells them apart.
 - **`recommendations` keeps two scores**: `scores` (what was used) and `rule_scores` (what C# calculated).
   See [recommendation-scoring.md](recommendation-scoring.md).
+
+## Added on 22 Dec 2026 (three migrations)
+
+| Column or table | Meaning |
+|---|---|
+| `places.mandatory_fee_per_person`, `partners.mandatory_fee_per_person` | A fee everyone must pay. Added to the price before the budget check |
+| `preferences.origin_latitude`, `origin_longitude` | A member's optional starting point. The page rounds it to about 1 km |
+| `partners.service_city_ids_json` | Cities an event organiser serves. Empty means the home city |
+| `vote_rounds.is_tie_revote` | Tells a tie revote from a restart after an option became unavailable |
+| `mail_quota_buckets` | Emails sent per sender, recipient and address in a time window. Keys are hashes, not addresses |
 
 ## Rules the database enforces itself
 

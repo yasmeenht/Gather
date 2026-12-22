@@ -14,6 +14,7 @@ variables, with `__` instead of `:` (`Smtp__Host`).
 | `Ai:Groq:Models` | default given | Main model first, then the backup |
 | `Ai:AttemptSeconds`, `Ai:TotalSeconds` | default 8 and 15 | Time limits |
 | `Smtp:*` | outside Development | See below |
+| `MailQuota:Enabled` | recommended | Limits how many emails can be sent. **Off when missing.** See below |
 | `Demo:Password` | demo seeder only | |
 
 ## Email
@@ -25,6 +26,19 @@ variables, with `__` instead of `:` (`Smtp__Host`).
 | Any other environment | Always SMTP. The app refuses to start if a setting is missing |
 
 `Smtp:Host`, `Smtp:Port` (465 = TLS from the start, 587 = STARTTLS; nothing else), `Smtp:Username`, `Smtp:Password`, `Smtp:From`.
+
+**Email limit.** Three kinds: `Invitation`, `Verification`, `Reset`. Each needs `WindowMinutes` (1 to 1440), `Recipient` and `Ip`; `Invitation`
+also needs `Sender`. When the limit is on, a missing or zero number blocks every email of that kind. The numbers below were used in tests;
+they are not an approved choice.
+
+```json
+"MailQuota": {
+  "Enabled": true,
+  "Invitation":   { "WindowMinutes": 60, "Sender": 40, "Recipient": 6, "Ip": 200 },
+  "Verification": { "WindowMinutes": 60, "Recipient": 6, "Ip": 200 },
+  "Reset":        { "WindowMinutes": 60, "Recipient": 6, "Ip": 200 }
+}
+```
 
 **Real delivery has not been tested.** No SMTP account is configured in this project yet.
 

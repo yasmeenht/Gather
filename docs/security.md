@@ -42,7 +42,10 @@ The current rules in one place. Background and G-numbers: [Gather-Security-Audit
 
 - **Votes:** while a round is open the page gets who has voted, never for what. Afterwards only totals.
 - **Budgets:** the group sees the lowest submitted budget, not whose it is. In a room of two people that can still be worked out (open decision).
-- **Photos:** album and partner photos go through controllers that check access.
+- **Photos:** album and partner photos go through controllers that check access. A member's own photo is visible to that member, to people who
+  share a room, and to admins; everyone else gets 404 and the page shows initials.
+- **Starting point:** never shown to the group. The group does see the longest distance to each place, from which a point can be worked
+  out, so the page rounds it to about 1 km before sending ([R17-01](review-claude-on-codex-batch16.md)).
 - **AI:** names, emails, phone numbers and private notes are not sent. For the top 3 only the six group maximums and redacted wish text are sent, without saying who wrote what: no budgets, places or prices. See [ai-features.md](ai-features.md).
 
 ## Secrets

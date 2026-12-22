@@ -5,15 +5,17 @@
 | Topic | Question |
 |---|---|
 | Budget privacy | In a two-person room each person can work out the other's budget from the group limit. Hide it? |
-| Email limit (G-11) | How many emails per hour? The rule exists in Codex's `49fe089`; its numbers are not set |
+| Email limit (G-11) | How many emails per hour? The rule is built but **off** until its numbers are set in the configuration |
+| Colours | White text on coral, green and purple labels has a contrast of 2.8–3.2 (4.5 is recommended). Changing it changes the brand look |
 | "Top 3 ready" notice | Members are told when voting opens, not when the top 3 is ready. Is that enough? |
 
 The full list, with every task: [master-plan-status.md](master-plan-status.md).
 
 ## Not finished
 
-- Zoom meetings and the weekly digest (shown as pending in admin settings).
-- Real SMTP delivery, and moving older photos to private storage.
+- **Required, not built:** Zoom meetings (X06) and the weekly digest (X06). Admin settings show both as "Not active yet".
+- **Required, not configured:** real SMTP delivery (X05). Moving older photos to private storage (Q11).
+- Defects found in the review of Codex's Batch 16: [review-claude-on-codex-batch16.md](review-claude-on-codex-batch16.md).
 - Describe-it search (Q10) is built but switched off.
 - Public deployment has not started.
 
@@ -28,10 +30,10 @@ The full list, with every task: [master-plan-status.md](master-plan-status.md).
 
 ## Planning
 
-- Distance is not measured on this branch. With `49fe089` it is a straight line, never travel time, and only for places with coordinates
-  (the demo data has none). The map on the final page is an illustration with a link to the real one.
-- Until `49fe089` is merged, a place whose stored price is 0 is shown as "From 0 JD per person".
-- Once it is merged, saved options above the lowest budget show "No longer available". Saved results are not changed.
+- Distance is a straight line, never travel time, and needs map coordinates. The imported demo places have none, so a chosen
+  distance filters nothing there. The map on the final page is an illustration with a link to the real one.
+- A preferred area must be written exactly like the place's area to count.
+- Saved options above the lowest budget now show "No longer available". Saved results are not changed.
 - No payment is taken anywhere; subscriptions are activated by an admin.
 
 ## Code

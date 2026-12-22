@@ -1,5 +1,8 @@
 # Demo guide: backend follow-up (about 12 minutes)
 
+> This guide matches the demo that is **running now** (`finish/day-v2`). Before showing the newer version, follow [demo-update.md](demo-update.md):
+> rooms 3 and 4 behave differently there.
+
 Everything below was prepared through the app's real flows in the demo database `GatherBatch12Demo`.
 Passwords are in the private file `C:\Users\user\GatherDemo\DEMO-ACCOUNTS.md` (outside Git).
 How the AI parts work: [ai-features.md](ai-features.md).

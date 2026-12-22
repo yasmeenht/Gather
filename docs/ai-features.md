@@ -21,8 +21,8 @@ How the numbers work: [recommendation-scoring.md](recommendation-scoring.md).
 
 ## Deterministic C# (no AI, always the same answer)
 
-- **Candidate search** (`CandidateService`, SQL): city, budget, opening hours or real sessions on days everyone is free.
-- **Rule scores** (`RuleScorer`): how well each place fits interests, setting and budget.
+- **Candidate search** (`CandidateService`, SQL): city, strict budget with required fees, opening hours or real sessions on days everyone is free, and straight-line distance when a member shares a starting point (`Geography`).
+- **Rule scores** (`RuleScorer`): six checks, 0 to 100 points: [recommendation-scoring.md](recommendation-scoring.md).
 - **Fairness meter** (`FairnessCalculator`): how evenly the choice suits each member. It is served from `/api/ai/...` and shares the AI hourly limit, but it is pure C#.
 - **Conflict finding** (`ConflictFinder`): which preferences clash.
 - **Group limits** (`RoomMaxima`): the group budget limit shown on the preferences page.

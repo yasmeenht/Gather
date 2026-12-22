@@ -126,3 +126,14 @@ Browser checks are automated (Playwright) on separate databases, not Yasmeen's m
 | C14 | A cross for reasons against a place; readable buttons | ad6d8fe | browser |
 | C06, C14 | One- and two-option rooms show distance and unavailable notices | bd6fa96 | browser |
 | C13, C17, X18, X19 | Regression 4, integration steps, updated statuses | (docs) | checked against the code |
+
+## Batch 17 (22 Dec 2026, branch `claude/batch15`)
+
+| Task | Change | Commit | How tested |
+|---|---|---|---|
+| — | Merged Codex `49fe089`: strict budgets with fees, distance, organiser cities, unavailable options, photo privacy, email limit | 23d3514 | 427 unit tests, full browser regression |
+| C14, X06 | Admin pages say when loading failed; settings can no longer be saved from default values | 3238d70 | browser, all admin pages with failing API |
+| C14 | A finished vote keeps its result when only a losing option is unavailable | 3238d70 | browser |
+| C14 | The starting point is rounded to about 1 km | 3238d70 | browser |
+| C12, X07 | Gallery photos open with the keyboard; profile link has a name; darker grey admin text | 3238d70 | browser, 94 views |
+| C11, C13, C16, C17, X18, X19 | Review of Codex's Batch 16, regression 5, second fresh install, manual checklist, demo update, scoring and database guides corrected | (docs) | checked against the code |

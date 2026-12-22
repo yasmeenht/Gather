@@ -1,5 +1,7 @@
 # C13 / C14 browser regression checklist
 
+> **Replaced** by [manual-test-checklist.md](manual-test-checklist.md), which contains every row below. Kept as history.
+
 Run this in the running app (Visual Studio, LocalDB) at **1440, 768 and 375** wide. Use the accounts
 in `docs/test-accounts.md` (never paste passwords into reports). You may create a fresh test room
 called `Regression <time>`. **Do not change Rooms 20, 21 and 22.**

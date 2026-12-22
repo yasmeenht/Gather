@@ -148,10 +148,10 @@
       <span class="who">CandidateService</span></div>
     <p>A place is removed only when the group <b>can't</b> go. Everything else stays and is scored.</p>
     <div class="explain">
-      <b>Price cap:</b> more than 1.5 × the lowest budget (here <span id="capText"></span> JD). Over budget but under the cap only costs points.<br>
+      <b>Strict budget:</b> the price with any required fee is above the lowest budget (here <span id="capText"></span>).<br>
       <b>No shared day:</b> no day where every member is free and the place is open for 2 hours from the shared start time.<br>
       <b>Diet:</b> the place must have every diet any member chose (<span id="dietText"></span>).<br>
-      <b>Distance:</b> <span class="tag t-later">Later</span> places only have an area name ("Amman") and members type their area as free text, so there's nothing to measure yet.
+      <b>Distance:</b> only if a member shares a starting point and a distance in km. Then places further away in a straight line are left out. A place without map coordinates stays, because it cannot be checked. Not simulated here.
     </div>
     <table id="filterTable"></table>
   </section>
@@ -252,7 +252,7 @@
   // ---------- data ----------
   const PARTS = [["dates", "Dates"], ["hours", "Hours"], ["budget", "Budget"], ["city", "City"], ["interests", "Interests"], ["setting", "Setting"]];
   const DEFAULT_MAX = { dates: 20, hours: 20, budget: 15, city: 15, interests: 15, setting: 10 };
-  const BASE = 5, CAP = 1.5, VISIT_H = 2, ROOM_CITY = "Amman", TOTAL = 95, MIN = 5, MAX = 35, INFLUENCE = 10, DONT_CARE = 5, AI_STEP = 5;
+  const BASE = 5, CAP = 1, VISIT_H = 2, ROOM_CITY = "Amman", TOTAL = 95, MIN = 5, MAX = 35, INFLUENCE = 10, DONT_CARE = 5, AI_STEP = 5;
   const DAYS = [["fri", "Fri"], ["sat", "Sat"], ["sun", "Sun"]];
   const DIETS = ["Vegan", "Gluten-free", "Allergy requests"];
   const INTERESTS = ["Levantine", "Grill", "Street food", "Café & dessert", "Vegetarian options", "Quiet", "Lively", "Rooftop", "Garden"];
@@ -386,7 +386,7 @@
     return PLACES.map(p => {
       const slot = commonSlot(p), missing = needs.filter(n => !p.tags.includes(n));
       let out = null;
-      if (p.price > cap) out = `Price ${p.price} JD is over the cap of ${+cap.toFixed(2)} JD`;
+      if (p.price > cap) out = `Price ${p.price} JD is over the lowest budget of ${+cap.toFixed(2)} JD`;
       else if (!slot) out = "No day where everyone is free while it's open";
       else if (missing.length) out = "Missing diet: " + missing.join(", ");
       return { ...p, slot, out };
@@ -396,7 +396,7 @@
   // ---------- 5: RuleScorer ----------
   function budgetFitFor(price, budget) {
     const used = price / budget;
-    return used <= 1 ? 1 - 0.6 * used : Math.max(0, 0.4 * (1 - (used - 1) / 0.5));
+    return Math.max(0, 1 - 0.6 * used); // places above the budget were removed in step 3
   }
   function fitsOf(p) {
     const s = p.slot;
@@ -477,7 +477,7 @@
 
     // 3
     const cap = lowestBudget() * CAP;
-    $("capText").textContent = `${lowestBudget()} × 1.5 = ${+cap.toFixed(2)}`;
+    $("capText").textContent = `${+cap.toFixed(2)} JD`;
     const needs = dietNeeds();
     $("dietText").textContent = needs.length ? needs.join(", ") : "nobody chose one";
     const places = filterPlaces();

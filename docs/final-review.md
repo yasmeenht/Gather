@@ -1,20 +1,21 @@
 # Final review (C17): preparation
 
-**This is not the final review.** It can be done only after Codex's branch is merged and tested together with this one, and after Yasmeen's manual pass.
+**This is not the final review.** Codex's work through `49fe089` is merged and tested here. The review still needs his newer commits, the merge
+into `finish/day-v2`, and Yasmeen's manual pass.
 
 ## Readiness by area (22 Dec 2026, branch `claude/batch15`)
 
 | Area | State | Missing before "ready" |
 |---|---|---|
 | Accounts and security | automated checks pass | real email; manual pass |
-| Planning (create → final plan) | automated checks pass, also with Codex's `49fe089` | that merge; manual pass |
+| Planning (create → final plan) | automated checks pass | defects R17-01 to R17-06; manual pass |
 | Voting | automated checks pass, now with ties and revotes | manual pass |
 | Partners and reservations | automated checks pass, now with a new listing and a restaurant table | manual pass |
-| Events | automated checks pass | merge of `49fe089` (organiser cities) |
+| Events | automated checks pass | manual pass |
 | Memories | automated checks pass | manual pass |
 | Admin | automated checks pass | manual pass |
 | AI | works with fallbacks | rate limit; a new accuracy run |
-| Documentation | complete for this branch | "Why I built it" and "Credits" by Yasmeen; update after the merge |
+| Documentation | complete for this branch | "Why I built it" and "Credits" by Yasmeen |
 | Deployment | not started | see [configuration.md](configuration.md#deployment) |
 
 ## Five biggest demo risks
@@ -29,5 +30,5 @@
 
 ## Order of the remaining work
 
-1. ~~Codex's scoring merged into `claude/batch15` and tested.~~ Done. 2. Join `49fe089`: [integration-batch16.md](integration-batch16.md); decide R3. 3. Merge into `finish/day-v2`, rebuild the demo and rehearse.
-4. Manual pass by Yasmeen. 5. Complete this review.
+1. ~~Codex's scoring merged into `claude/batch15` and tested.~~ Done. 2. ~~Join `49fe089`.~~ Done in Batch 17. 3. Codex fixes the open defects; merge his newer commits and test again.
+3b. Merge into `finish/day-v2`, then update and rehearse the demo: [demo-update.md](demo-update.md). 4. Manual pass by Yasmeen: [manual-test-checklist.md](manual-test-checklist.md). 5. Complete this review.

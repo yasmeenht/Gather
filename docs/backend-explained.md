@@ -55,8 +55,8 @@ The same pattern (member check → stage check → change → small DTO) repeats
 
 ## 4. How the top 3 is chosen ("AI proposes, C# decides")
 
-1. `CandidateService` asks SQL for places that fit the room's **city, budget and opening hours** on
-   days when everyone is free. This filtering is plain C# and SQL, never AI.
+1. `CandidateService` asks SQL for places that fit the room's **city, opening hours and lowest budget** (strict, required fee
+   included) on days when everyone is free, and drops places too far from a shared starting point. This filtering is plain C# and SQL, never AI.
 2. `RuleScorer` gives each candidate a score from the group's preferences (interests, setting, budget fit).
 3. An `IOptionRanker` sets the final weights, scores **all** candidates and keeps the best three (full calculation: [recommendation-scoring.md](recommendation-scoring.md)):
    - if someone wrote a wish, `AiRanker` asks Groq how much each of the six parts should count, with a **main** and a **backup** model, 8 s per attempt and 15 s in total;

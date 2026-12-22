@@ -1,6 +1,6 @@
 # Master Plan V2: where every task stands
 
-22 Dec 2026, branch `claude/batch15` (includes Codex through `98ffffc`; `49fe089` was tested with it but is not merged). This page does not change the tracker
+22 Dec 2026, branch `claude/batch15` (includes Codex through `49fe089`; his newer `14684a9` is not merged or reviewed). This page does not change the tracker
 (`Gather-Master-Plan-V2.html`) or its saved progress.
 
 **How to read it**
@@ -9,6 +9,26 @@
 - **Automated**: *unit* = xUnit tests, *browser* = Playwright script on a separate database. "–" = none.
 - **Yasmeen**: only results written into the tracker file. Progress ticked in your own browser is stored there and
   cannot be read from here, so a "–" may be out of date. Automated results never count as personal verification.
+
+## Summary: the 49 tasks
+
+The 49 are C01–C17, X01–X19 and Q1–Q13. AU1–AU3 (finished audits), M01–M03 (yours) and Q14 (deployment) are listed below but not counted.
+
+| | Count | Share | Tasks |
+|---|---|---|---|
+| **Implementation** done | 43 of 49 | 88% | |
+| partly done | 4 | 8% | X06, X16, X17, Q11 |
+| prepared only | 1 | 2% | C17 |
+| built, off by decision | 1 | 2% | Q10 |
+| **Automated checks** exist and pass | 43 of 49 | 88% | X10 only with simulated answers; X06, X16, X17 and Q11 for the finished part |
+| not applicable (Git, reviews, documents) | 6 | 12% | C01, C11, C17, X13, X18, X19 |
+| **Yasmeen** verified completely | 1 of 49 | 2% | X02 |
+| tested in part | 4 | 8% | C02, C03, C04, X04 |
+| not recorded | 44 | 90% | Use [manual-test-checklist.md](manual-test-checklist.md) |
+
+"Done" means the code exists and its checks pass. It does not mean free of defects: open ones are under X17.
+
+**Required and still open:** real SMTP delivery (X05), Zoom meetings (X06), weekly digest (X06).
 
 ## Planned tasks
 
@@ -38,22 +58,22 @@
 | C09 | Compromise assistant | done | unit, browser | – | |
 | X11 | Partner hub fixes | done | unit, browser | – | |
 | X12 | Messages and notifications | done | browser | – | |
-| C10 | Share message and calendar | done | unit, browser | – | Free and unknown prices need `49fe089` |
+| C10 | Share message and calendar | done | unit, browser | – | |
 | X13 | Codex reviews Claude's AI code | done | – | – | |
 | X14 | Tests for the new rules | done | unit | – | |
-| C11 | Claude reviews Codex's code | done through `98ffffc` | – | – | |
+| C11 | Claude reviews Codex's code | done through `49fe089` ([14 findings](review-claude-on-codex-batch16.md)) | – | – | |
 | C12 | Interface polish | done | browser | – | |
 | X15 | AI health | done | unit, browser with real AI | – | |
-| C13 | Browser regression | done four times, the last with Codex's `49fe089` | browser | – | Your manual pass |
+| C13 | Browser regression | done five times ([latest](regression-5.md)) | browser | – | Your manual pass |
 | X16 | Simplify the code | partial | unit, browser | – | Very large partner view; `partners-store.js` is nearly empty |
-| C14 | Fix frontend bugs | done for bugs found so far (B19–B23 added) | browser | – | |
-| X17 | Fix backend bugs | partial | unit | – | H1, H3, H6 fixed in `49fe089` (not merged here); H5, H7 and five R items open |
+| C14 | Fix frontend bugs | done for bugs found so far (B24–B29 added) | browser | – | |
+| X17 | Fix backend bugs | partial | unit | – | R17-01 to R17-14, H5, H7 and five R items open. H1, H3, H6 fixed |
 | C15 | Accepted simplifications | done for page helpers and unused files | browser | – | The partner view stays as in X16 |
-| C16 | Fresh database install | done | browser | – | |
+| C16 | Fresh database install | done, repeated with 11 migrations | browser | – | Your own walk-through |
 | X18 | README and guides | done except your parts | – | – | "Why I built it", "Credits" |
-| C17 | Final review | **prepared, not done** | – | – | Needs the merge into `finish/day-v2` and your manual pass |
-| X19 | Change log and reports | done through Batch 16 | – | – | |
-| M03 | Rehearsal, backup, tag | yours | – | – | |
+| C17 | Final review | **prepared, not done** | – | – | Needs Codex's fixes, the merge into `finish/day-v2` and your manual pass |
+| X19 | Change log and reports | done through Batch 17 | – | – | |
+| M03 | Rehearsal, backup, tag | yours | – | – | Steps ready: [demo-update.md](demo-update.md) |
 
 ## Optional tasks
 
@@ -69,7 +89,7 @@
 | Q8 | Listing writer | done | unit | – | |
 | Q9 | Report triage | done | unit | – | |
 | Q10 | Describe-it search | off | unit | – | Stays off for this release |
-| Q11 | Photos, avatars, mail quota | screens done; backend in `49fe089` | unit, browser on a trial merge | – | Merge, and email limit numbers |
+| Q11 | Photos, avatars, mail quota | partial: photos and limit work | unit, browser | – | Email limit numbers; moving older photos |
 | Q12 | Vote chips, events workspace | done | browser | – | |
 | Q13 | Profile around planning | done | browser | – | Budget and favourite areas are not shown |
 | Q14 | Public deployment | not started | – | – | See below |
@@ -80,9 +100,10 @@
 2. May a restaurant or guide be asked for a time different from the locked plan (R3)?
 3. Should members be told when the top 3 is ready, not only when voting opens?
 4. How many emails may be sent per hour? The rule is built, but its numbers are not set.
-5. Which rooms should the demo use, now that options above the lowest budget become unavailable?
+5. Demo: replace rooms 3 and 4, or keep room 4 to show an unavailable option? ([demo-update.md](demo-update.md))
+6. May the white text on coral, green and purple labels be darker, for readability?
 
-**Decided, built by Codex in `49fe089`, waiting for the merge:** organiser cities, who sees a member's photo, an email limit,
+**Decided and now merged:** organiser cities, who sees a member's photo, an email limit,
 unavailable options, and the meaning of price 0. **Done:** the seven unused files are deleted.
 
 ## Not ready outside the code
