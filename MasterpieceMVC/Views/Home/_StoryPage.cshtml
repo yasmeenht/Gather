@@ -1,4 +1,8 @@
     <main id="app">
+@if (ViewData["StoryHeading"] is string storyHeading)
+{
+    <h1 class="sr-only">@storyHeading</h1>
+}
     @await Html.PartialAsync("_PublicNavbar")
     
 <div class="page flush">
