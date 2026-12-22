@@ -68,6 +68,7 @@ More: [ai-features.md](ai-features.md).
 | `api.js` | Sends requests with the antiforgery token |
 | `room-actions.js` | Decides the one next action of a room for Dashboard, Rooms and the room page |
 | `plan-waiting.js`, `empty-state.js`, `confirm-dialog.js` | Waiting cards, empty and error cards, the "are you sure?" box |
+| `page-helpers.js` | Shared `GatherPage` helpers: safe text, photos with initials as fallback, prices, unavailable notices |
 | `app-state.js` | Remembers unfinished form drafts in the browser |
 | `providers-store.js`, `providers-ui.js` | Partner data, partner cards, reservation and event-offer screens |
 | `provider-hub.js`, `partner-applications.js` | The partner hub and applications |
@@ -75,6 +76,5 @@ More: [ai-features.md](ai-features.md).
 A page's own folder holds only what that page needs: `wwwroot/pages/vote/vote.js` and `vote.css`.
 Load order in a view: shared CSS first, page CSS after it, so a page can override a shared rule.
 
-**Known debt.** Ten page scripts still carry their own copies of small helpers (avatar, photo, modal,
-toast). `Views/Partners/Index.cshtml` is one very large page with its script inside. Both work; they are
+**Known debt.** `Views/Partners/Index.cshtml` is one very large page with its script inside. It works; it is
 listed in [limitations.md](limitations.md).

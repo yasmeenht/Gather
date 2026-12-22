@@ -114,3 +114,15 @@ Browser checks are automated (Playwright) on separate databases, not Yasmeen's m
 | C06 | Badges and "Why these" for the new method, older results keep their wording; one- and two-option rooms explained | cec7949 | browser, 5 older rooms, 3 widths |
 | X15 | AI health wording for the new method | 2e0cba8 | browser with real AI |
 | C13, C17, X18, X19 | Regression 3, scoring guide and interactive scoring page rewritten | (docs) | interactive page run through every preset |
+
+## Batch 16 (22 Dec 2026, branch `claude/batch15`, needs Codex's `49fe089`)
+
+| Task | Change | Commit | How tested |
+|---|---|---|---|
+| Q5, C15 | Seven unused files deleted | 17f06dd | browser |
+| X16 | Partner page without sample data, fake buttons or a fixed date | 17e60ff | browser |
+| C14, C15 | Shared page helpers; people's names and text can no longer run as code | 16abd05 | injection test on 47 pages |
+| C06, C08, C10, C13, Q9 | Screens for strict budgets, prices and fees, starting point, organiser cities, unavailable options and restarting a vote | a0042a3 | browser, trial merge with `49fe089` |
+| C14 | A cross for reasons against a place; readable buttons | ad6d8fe | browser |
+| C06, C14 | One- and two-option rooms show distance and unavailable notices | bd6fa96 | browser |
+| C13, C17, X18, X19 | Regression 4, integration steps, updated statuses | (docs) | checked against the code |

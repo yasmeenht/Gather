@@ -7,10 +7,10 @@
 | Area | State | Missing before "ready" |
 |---|---|---|
 | Accounts and security | automated checks pass | real email; manual pass |
-| Planning (create → final plan) | automated checks pass | price-0 wording; manual pass |
+| Planning (create → final plan) | automated checks pass, also with Codex's `49fe089` | that merge; manual pass |
 | Voting | automated checks pass, now with ties and revotes | manual pass |
 | Partners and reservations | automated checks pass, now with a new listing and a restaurant table | manual pass |
-| Events | automated checks pass | decision on city scope |
+| Events | automated checks pass | merge of `49fe089` (organiser cities) |
 | Memories | automated checks pass | manual pass |
 | Admin | automated checks pass | manual pass |
 | AI | works with fallbacks | rate limit; a new accuracy run |
@@ -29,5 +29,5 @@
 
 ## Order of the remaining work
 
-1. ~~Codex's scoring merged into `claude/batch15` and tested.~~ Done. 2. Fix H1 and H3, decide R3. 3. Merge into `finish/day-v2`, rebuild the demo and rehearse.
+1. ~~Codex's scoring merged into `claude/batch15` and tested.~~ Done. 2. Join `49fe089`: [integration-batch16.md](integration-batch16.md); decide R3. 3. Merge into `finish/day-v2`, rebuild the demo and rehearse.
 4. Manual pass by Yasmeen. 5. Complete this review.

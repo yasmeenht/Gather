@@ -1,7 +1,7 @@
 # Sample data still in the project (after Day 4)
 
-> **Superseded (Batch 14).** Every reader listed under "What is left" is gone. Four unused files remain and wait for
-> approval to be deleted: see [regression-1.md](regression-1.md#files-waiting-for-approval). Kept as history.
+> **Superseded (Batch 14).** Every reader listed under "What is left" is gone. The last unused files were deleted in
+> Batch 16: see [regression-1.md](regression-1.md#files-waiting-for-approval). Kept as history.
 
 Checked on 6 Dec 2026 in MasterpieceMVC/Views and MasterpieceMVC/wwwroot, excluding wwwroot/lib.
 The audit covered recommendations.json, rooms.json, GatherRoomStore, rooms-store.js, providers-data.js,

@@ -1,6 +1,6 @@
 # Master Plan V2: where every task stands
 
-22 Dec 2026, branch `claude/batch15` (includes Codex through `98ffffc`). This page does not change the tracker
+22 Dec 2026, branch `claude/batch15` (includes Codex through `98ffffc`; `49fe089` was tested with it but is not merged). This page does not change the tracker
 (`Gather-Master-Plan-V2.html`) or its saved progress.
 
 **How to read it**
@@ -38,21 +38,21 @@
 | C09 | Compromise assistant | done | unit, browser | – | |
 | X11 | Partner hub fixes | done | unit, browser | – | |
 | X12 | Messages and notifications | done | browser | – | |
-| C10 | Share message and calendar | done | unit, browser | – | Free places say "0 JD" (H1) |
+| C10 | Share message and calendar | done | unit, browser | – | Free and unknown prices need `49fe089` |
 | X13 | Codex reviews Claude's AI code | done | – | – | |
 | X14 | Tests for the new rules | done | unit | – | |
 | C11 | Claude reviews Codex's code | done through `98ffffc` | – | – | |
 | C12 | Interface polish | done | browser | – | |
 | X15 | AI health | done | unit, browser with real AI | – | |
-| C13 | Browser regression | done three times | browser | – | Your manual pass |
-| X16 | Simplify the code | partial | unit, browser | – | Repeated page helpers, very large partner view |
-| C14 | Fix frontend bugs | done for bugs found so far | browser | – | |
-| X17 | Fix backend bugs | partial | unit | – | H1, H3, H5–H7 |
-| C15 | Accepted simplifications | partial | browser | – | As X16 |
+| C13 | Browser regression | done four times, the last with Codex's `49fe089` | browser | – | Your manual pass |
+| X16 | Simplify the code | partial | unit, browser | – | Very large partner view; `partners-store.js` is nearly empty |
+| C14 | Fix frontend bugs | done for bugs found so far (B19–B23 added) | browser | – | |
+| X17 | Fix backend bugs | partial | unit | – | H1, H3, H6 fixed in `49fe089` (not merged here); H5, H7 and five R items open |
+| C15 | Accepted simplifications | done for page helpers and unused files | browser | – | The partner view stays as in X16 |
 | C16 | Fresh database install | done | browser | – | |
 | X18 | README and guides | done except your parts | – | – | "Why I built it", "Credits" |
 | C17 | Final review | **prepared, not done** | – | – | Needs the merge into `finish/day-v2` and your manual pass |
-| X19 | Change log and reports | done through Batch 15 | – | – | |
+| X19 | Change log and reports | done through Batch 16 | – | – | |
 | M03 | Rehearsal, backup, tag | yours | – | – | |
 
 ## Optional tasks
@@ -63,13 +63,13 @@
 | Q2 | Tie explainer | done | unit, browser | – | |
 | Q3 | Memory recap | done | unit, browser | – | |
 | Q4 | Fairness meter | done | unit, browser | – | |
-| Q5 | Homepage | partial | browser | – | Seven unused files wait for approval (D2) |
+| Q5 | Homepage | done; seven unused files deleted | browser | – | |
 | Q6 | Old preference fields | done | unit | – | |
 | Q7 | Recheck inside the save | done | unit (SQLite cannot test SQL Server locks) | – | |
 | Q8 | Listing writer | done | unit | – | |
 | Q9 | Report triage | done | unit | – | |
 | Q10 | Describe-it search | off | unit | – | Stays off for this release |
-| Q11 | Photos, avatars, mail quota | partial | unit | – | G-10 and G-11 need decisions |
+| Q11 | Photos, avatars, mail quota | screens done; backend in `49fe089` | unit, browser on a trial merge | – | Merge, and email limit numbers |
 | Q12 | Vote chips, events workspace | done | browser | – | |
 | Q13 | Profile around planning | done | browser | – | Budget and favourite areas are not shown |
 | Q14 | Public deployment | not started | – | – | See below |
@@ -77,14 +77,13 @@
 ## Decisions only you can make
 
 1. Two-person rooms: should the group budget limit be hidden, since each can work out the other's budget?
-2. Should an event brief go only to organisers in the room's city?
-3. Who may see a member's picture (G-10)?
-4. How many emails may one person trigger (G-11)?
-5. What happens if a saved option becomes unavailable before locking?
-6. What does a price of 0 mean: free, or unknown (H1)?
-7. May a restaurant or guide be asked for a time different from the locked plan (R3)?
-8. May the seven unused files be deleted (D2)?
-9. Should members be told when the top 3 is ready, not only when voting opens?
+2. May a restaurant or guide be asked for a time different from the locked plan (R3)?
+3. Should members be told when the top 3 is ready, not only when voting opens?
+4. How many emails may be sent per hour? The rule is built, but its numbers are not set.
+5. Which rooms should the demo use, now that options above the lowest budget become unavailable?
+
+**Decided, built by Codex in `49fe089`, waiting for the merge:** organiser cities, who sees a member's photo, an email limit,
+unavailable options, and the meaning of price 0. **Done:** the seven unused files are deleted.
 
 ## Not ready outside the code
 

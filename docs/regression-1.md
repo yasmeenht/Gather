@@ -63,7 +63,9 @@ report reasons come from a fixed list, and restaurants must send a price range. 
 
 ## Files waiting for approval
 
-Not used by any page. Nothing was deleted.
+> **Deleted in Batch 16** (`17f06dd`) with Yasmeen's approval. They stay in Git history.
+
+Not used by any page.
 
 | File in `wwwroot/` | What it holds |
 |---|---|

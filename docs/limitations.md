@@ -5,12 +5,8 @@
 | Topic | Question |
 |---|---|
 | Budget privacy | In a two-person room each person can work out the other's budget from the group limit. Hide it? |
-| Event brief scope | Should a brief go only to organisers in the room's city? |
-| Avatars (G-10) | Who may see a member's picture? |
-| Email quota (G-11) | How many emails may one person trigger? |
-| Unavailable plan | What happens when a saved option becomes unavailable before locking? |
+| Email limit (G-11) | How many emails per hour? The rule exists in Codex's `49fe089`; its numbers are not set |
 | "Top 3 ready" notice | Members are told when voting opens, not when the top 3 is ready. Is that enough? |
-| Old homepage and sample files | May they be deleted? See [regression-1.md](regression-1.md#files-waiting-for-approval) |
 
 The full list, with every task: [master-plan-status.md](master-plan-status.md).
 
@@ -32,13 +28,15 @@ The full list, with every task: [master-plan-status.md](master-plan-status.md).
 
 ## Planning
 
-- No distance or travel time is measured. The map on the final page is an illustration with a link to the real one.
-- A place whose stored price is 0 is shown as "From 0 JD per person".
+- Distance is not measured on this branch. With `49fe089` it is a straight line, never travel time, and only for places with coordinates
+  (the demo data has none). The map on the final page is an illustration with a link to the real one.
+- Until `49fe089` is merged, a place whose stored price is 0 is shown as "From 0 JD per person".
+- Once it is merged, saved options above the lowest budget show "No longer available". Saved results are not changed.
 - No payment is taken anywhere; subscriptions are activated by an admin.
 
 ## Code
 
-- Ten page scripts still have their own copies of small helpers.
+- `partners-store.js` is nearly empty and could be removed later.
 - `Views/Partners/Index.cshtml` is over 3,000 lines with its script inside.
 - `prototype.css` contains rules no page uses.
 - Backend folder names could be clearer: [backend-organization-proposal.md](backend-organization-proposal.md).

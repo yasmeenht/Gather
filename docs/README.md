@@ -27,10 +27,12 @@ a description of today's code.
 
 | Document | Task |
 |---|---|
-| [batch15-scoring-report.md](batch15-scoring-report.md) | Integration of the new scoring: the current checkpoint |
-| [regression-3.md](regression-3.md) | C13: latest browser regression, ranking checks and open backend items |
+| [batch16-report.md](batch16-report.md) | Frontend completion: the current checkpoint |
+| [integration-batch16.md](integration-batch16.md) | Steps to join it with Codex's backend |
+| [regression-4.md](regression-4.md) | C13: latest browser regression |
+| [batch15-scoring-report.md](batch15-scoring-report.md), [regression-3.md](regression-3.md) | The new scoring, ranking checks and open backend items |
 | [batch15-report.md](batch15-report.md), [regression-2.md](regression-2.md) | Batch 15 before the new scoring |
-| [regression-1.md](regression-1.md) | C13: first regression, and the files waiting for approval |
+| [regression-1.md](regression-1.md) | C13: first regression, and the unused files (since deleted) |
 | [review-claude-on-codex.md](review-claude-on-codex.md) | C11: review of Codex's backend work |
 | [final-review.md](final-review.md) | C17: preparation only |
 
