@@ -28,7 +28,7 @@ public static class DemoDataSeeder
         var provider = scope.ServiceProvider;
         var db = provider.GetRequiredService<GatherDbContext>();
         if (!await db.Places.AnyAsync(p => p.Kind == "destination" && p.Status == "live" &&
-            p.PriceFrom != null && p.PriceFrom <= Budget * CandidateService.BudgetCap))
+            p.PriceFrom != null && p.PriceFrom <= Budget))
             throw new InvalidOperationException("Add an eligible live destination before preparing demo rooms.");
 
         var users = provider.GetRequiredService<UserManager<ApplicationUser>>();

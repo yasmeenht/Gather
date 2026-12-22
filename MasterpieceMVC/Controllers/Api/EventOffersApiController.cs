@@ -32,6 +32,16 @@ public sealed class EventOffersApiController(EventOfferService offers) : Control
     public async Task<IActionResult> Change(int roomId, int requestId, EventOfferChangeInput input, CancellationToken token) =>
         Answer(await offers.RequestChangeAsync(roomId, requestId, User.UserId(), input, token));
 
+    [HttpGet("/api/hub/{partnerId:int}/service-cities")]
+    public async Task<IActionResult> ServiceCities(int partnerId, CancellationToken token) =>
+        await offers.GetCoverageAsync(partnerId, User.UserId(), token) is { } ids ? Ok(new { cityIds = ids }) : NotFound();
+
+    [HttpPut("/api/hub/{partnerId:int}/service-cities")]
+    public async Task<IActionResult> SaveServiceCities(int partnerId, ServiceCitiesInput input, CancellationToken token) =>
+        Answer(await offers.SaveCoverageAsync(partnerId, User.UserId(), input.CityIds, token));
+
+    public sealed record ServiceCitiesInput(IReadOnlyList<int>? CityIds);
+
     private IActionResult Answer(RoomResult result) => result.Outcome switch
     {
         RoomOutcome.Ok => NoContent(),

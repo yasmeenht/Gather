@@ -63,11 +63,15 @@ public static class ConflictFinder
         var budgets = group.Facts.Members.Select(m => m.Budget).Where(b => b > 0).ToList();
         if (budgets.Count > 1 && budgets.Min() is var low && budgets.Max() is var high && high > low * SpreadLimit)
         {
-            var cap = low * CandidateService.BudgetCap;
             facts.Add(new ConflictFact("budget", "budgetSpread", "Budgets are far apart",
-                $"Budgets go from {low.ToString("0.##", En)} to {high.ToString("0.##", En)} JD per person. The price limit is {cap.ToString("0.###", En)} JD.",
-                [Whole(low), Whole(high), Whole(cap)], null));
+                $"Budgets go from {low.ToString("0.##", En)} to {high.ToString("0.##", En)} JD per person. The price limit is {low.ToString("0.###", En)} JD.",
+                [Whole(low), Whole(high), Whole(low)], null));
         }
+
+        // A new room is available if the group chooses to change locked requirements.
+        if (safe == 0 && funnel.Priced.Count == 0 && group.Facts.LowestBudget > 0)
+            facts.Add(new ConflictFact("limit", "budgetLimit", "Review the group’s requirements",
+                "If everyone agrees to change the budget or location, start a new Gather with those requirements.", [], null));
 
         // 4. Fewer than three options in the end.
         if (safe < 3)

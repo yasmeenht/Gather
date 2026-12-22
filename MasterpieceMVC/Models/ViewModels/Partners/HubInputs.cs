@@ -18,7 +18,8 @@ public sealed record HubProfileInput(
     decimal? Longitude,
     [StringLength(80)] string? Category,
     [StringLength(20)] string? PriceRange,
-    byte? Experience);
+    byte? Experience,
+    [Range(typeof(decimal), "0", "99999999.99")] decimal? MandatoryFeePerPerson = null);
 
 public sealed record HubCapacityInput(short? MinGroup, short? MaxGroup, short? Seats);
 public sealed record HubHourInput([Range(0, 6)] byte Weekday, bool Closed, TimeOnly? Open, TimeOnly? Close, TimeOnly? RooftopOpen);

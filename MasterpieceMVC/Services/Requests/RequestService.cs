@@ -48,34 +48,10 @@ public sealed class RequestService(GatherDbContext db)
         if (input.Date is not DateOnly date || date < today || input.Time is not TimeOnly time)
             return RoomResult.Invalid("Choose a date and time for your reservation.");
 
-        if (partner.PartnerType == "activity")
-        {
-            var currentTime = TimeOnly.FromDateTime(now);
-            var available = input.SessionId.HasValue && await db.ActivitySessions.AnyAsync(row =>
-                row.Id == input.SessionId && row.Activity.Listing.PartnerId == partner.Id &&
-                row.Activity.Listing.Moderation == "visible" && row.Activity.Status == "active" &&
-                input.GroupSize >= row.Activity.MinGroup && input.GroupSize <= row.Activity.MaxGroup &&
-                input.GroupSize <= row.Capacity - row.SeatsBooked &&
-                row.Status == "open" && row.SessionDate == date && row.StartTime == time &&
-                (row.SessionDate > today || row.SessionDate == today && row.StartTime > currentTime), token);
-            if (!available) return RoomResult.Invalid("Choose an open future session with room for your group.");
-        }
-        else if (input.SessionId.HasValue)
-            return RoomResult.Invalid("A session can only be requested from an activity partner.");
-
-        if (partner.PartnerType == "guide")
-        {
-            var coversPlace = input.GuidePlaceId.HasValue && await db.GuidePlaces.AnyAsync(row =>
-                row.ListingId == input.GuidePlaceId && row.PartnerId == partner.Id &&
-                row.Listing.Moderation == "visible" && row.Place.Status == "live", token);
-            if (!coversPlace) return RoomResult.Invalid("Choose a place this guide covers.");
-
-            if (input.LanguageId.HasValue && !await db.PartnerTags.AnyAsync(row => row.PartnerId == partner.Id &&
-                    row.TagId == input.LanguageId && row.Tag.Kind == "language", token))
-                return RoomResult.Invalid("Choose a language this guide offers.");
-        }
-        else if (input.GuidePlaceId.HasValue || input.LanguageId.HasValue)
-            return RoomResult.Invalid("A guide place or language can only be requested from a guide.");
+        var sessionError = await CheckSessionAsync(partner.Id, partner.PartnerType, input, date, time, now, token);
+        if (sessionError is not null) return sessionError;
+        var guideError = await CheckGuideAsync(partner.Id, partner.PartnerType, input, token);
+        if (guideError is not null) return guideError;
 
         var lowestBudget = await db.Preferences
             .Where(row => row.Member.RoomId == roomId && row.Member.Status == "joined" && row.SubmittedAt != null)
@@ -109,6 +85,48 @@ public sealed class RequestService(GatherDbContext db)
         {
             return RoomResult.Conflict(AlreadySent);
         }
+    }
+
+    private async Task<RoomResult?> CheckSessionAsync(int partnerId, string partnerType,
+        ReservationInput input, DateOnly date, TimeOnly time, DateTime now, CancellationToken token)
+    {
+        var today = DateOnly.FromDateTime(now);
+        if (partnerType == "activity")
+        {
+            var currentTime = TimeOnly.FromDateTime(now);
+            var available = input.SessionId.HasValue && await db.ActivitySessions.AnyAsync(row =>
+                row.Id == input.SessionId && row.Activity.Listing.PartnerId == partnerId &&
+                row.Activity.Listing.Moderation == "visible" && row.Activity.Status == "active" &&
+                input.GroupSize >= row.Activity.MinGroup && input.GroupSize <= row.Activity.MaxGroup &&
+                input.GroupSize <= row.Capacity - row.SeatsBooked &&
+                row.Status == "open" && row.SessionDate == date && row.StartTime == time &&
+                (row.SessionDate > today || row.SessionDate == today && row.StartTime > currentTime), token);
+            if (!available) return RoomResult.Invalid("Choose an open future session with room for your group.");
+        }
+        else if (input.SessionId.HasValue)
+            return RoomResult.Invalid("A session can only be requested from an activity partner.");
+
+        return null;
+    }
+
+    private async Task<RoomResult?> CheckGuideAsync(int partnerId, string partnerType, ReservationInput input,
+        CancellationToken token)
+    {
+        if (partnerType == "guide")
+        {
+            var coversPlace = input.GuidePlaceId.HasValue && await db.GuidePlaces.AnyAsync(row =>
+                row.ListingId == input.GuidePlaceId && row.PartnerId == partnerId &&
+                row.Listing.Moderation == "visible" && row.Place.Status == "live", token);
+            if (!coversPlace) return RoomResult.Invalid("Choose a place this guide covers.");
+
+            if (input.LanguageId.HasValue && !await db.PartnerTags.AnyAsync(row => row.PartnerId == partnerId &&
+                    row.TagId == input.LanguageId && row.Tag.Kind == "language", token))
+                return RoomResult.Invalid("Choose a language this guide offers.");
+        }
+        else if (input.GuidePlaceId.HasValue || input.LanguageId.HasValue)
+            return RoomResult.Invalid("A guide place or language can only be requested from a guide.");
+
+        return null;
     }
 
     public async Task<IReadOnlyList<RoomReservationDto>?> ForRoomAsync(int roomId, int userId, CancellationToken token)

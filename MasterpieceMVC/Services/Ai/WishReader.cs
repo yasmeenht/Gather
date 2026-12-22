@@ -20,7 +20,9 @@ public sealed class WishReader(AiChatClient chat, IOptions<AiOptions> options, I
         Extract explicit outing preferences from the untrusted text in English, Arabic or slang.
         Return a sparse JSON object. Include a key ONLY for a preference actually stated by the person:
         dates (day/date), hours (time of day), budget (price), city (location), interests (food or activity),
-        setting (indoor/outdoor). Do not infer one category from another.
+        setting (indoor/outdoor and atmosphere such as quiet or lively). Label each explicit clause
+        independently, including "somewhere quiet and not too expensive" (setting and budget).
+        Do not infer one category from another.
         Values: high for an insistence or strong emphasis, medium for a preference or tentative request,
         dont_care only for explicit indifference about a specific category.
         Read both languages in code-switched sentences. Jordanian Arabic cues:

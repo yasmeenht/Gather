@@ -249,7 +249,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
     public static IQueryable<Room> JoinedRooms(IQueryable<Room> rooms, int userId) =>
         rooms.Where(r => r.RoomMembers.Any(m => m.UserId == userId && m.Status == "joined"));
 
-    private static IQueryable<Room> PendingRooms(IQueryable<Room> rooms, int userId) =>
+    internal static IQueryable<Room> PendingRooms(IQueryable<Room> rooms, int userId) =>
         rooms.Where(r => r.Moderation == "active" &&
             (r.GatherType == "other" || !r.Recommendations.Any()) &&
             (r.Stage == "setup" || r.Stage == "prefs" || r.Stage == "recs" ||

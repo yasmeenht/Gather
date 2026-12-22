@@ -50,7 +50,7 @@ public class VotingLocalDbFixture : IAsyncLifetime
 
     internal static async Task<VotingRoom> SeedRoomAsync(GatherDbContext db, int optionCount = 2)
     {
-        var date = new DateOnly(2026, 12, 18);
+        var date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(7));
         var key = Guid.NewGuid().ToString("N");
         var users = Enumerable.Range(1, 3).Select(index =>
         {
@@ -64,13 +64,13 @@ public class VotingLocalDbFixture : IAsyncLifetime
                 FullName = $"Voter {index}"
             };
         }).ToArray();
-        var place = new Place { Name = "Test venue", Category = "Restaurant" };
+        var place = new Place { Name = "Test venue", Category = "Park", Kind = "destination", Status = "live", PriceFrom = 10 };
         var room = new Room
         {
             CreatedByUser = users[0],
             JoinCode = key[..16],
             Name = "Voting test",
-            GatherType = "restaurant",
+            GatherType = "tourism",
             Stage = "vote",
             StartDate = date,
             EndDate = date
@@ -81,7 +81,9 @@ public class VotingLocalDbFixture : IAsyncLifetime
             User = user,
             Role = index == 0 ? "manager" : "member",
             Status = "joined",
-            JoinedAt = DateTime.UtcNow
+            JoinedAt = DateTime.UtcNow,
+            Preference = new Preference { Budget = 25, SubmittedAt = DateTime.UtcNow,
+                PreferenceSlots = [new PreferenceSlot { AvailableOn = date, FromHour = 10, ToHour = 20 }] }
         }).ToArray();
         var recommendations = Enumerable.Range(1, 2).Select(rank => new Recommendation
         {
@@ -114,6 +116,8 @@ public class VotingLocalDbFixture : IAsyncLifetime
         await db.VoteRoundOptions.Where(row => row.RoomId == roomId).ExecuteDeleteAsync();
         await db.VoteRounds.Where(row => row.RoomId == roomId).ExecuteDeleteAsync();
         await db.Recommendations.Where(row => row.RoomId == roomId).ExecuteDeleteAsync();
+        await db.PreferenceSlots.Where(row => row.Preference.Member.RoomId == roomId).ExecuteDeleteAsync();
+        await db.Preferences.Where(row => row.Member.RoomId == roomId).ExecuteDeleteAsync();
         await db.RoomMembers.Where(row => row.RoomId == roomId).ExecuteDeleteAsync();
         await db.Rooms.Where(row => row.Id == roomId).ExecuteDeleteAsync();
         await db.Places.Where(row => row.Id == seed.Place.Id).ExecuteDeleteAsync();

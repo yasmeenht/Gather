@@ -19,6 +19,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews(options =>
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 
+builder.Services.AddScoped<MailQuota>();
+
 builder.Services.AddDbContext<GatherDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("Gather")
         ?? throw new InvalidOperationException("Connection string 'Gather' is missing.")));

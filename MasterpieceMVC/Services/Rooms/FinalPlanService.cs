@@ -160,7 +160,7 @@ public class FinalPlanService(GatherDbContext db, RoomQueryService rooms, Voting
 
         var now = DateTime.UtcNow;
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(now, Amman));
-        if (today < plannedDate) return RoomResult.Invalid("You can complete it after the day.");
+        if (today < plannedDate) return RoomResult.Invalid("You can complete it on or after the planned day.");
 
         room.Stage = "done";
         room.CompletedAt = now;

@@ -26,6 +26,7 @@ public class PlaceConfiguration : IEntityTypeConfiguration<Place>
         builder.Property(x => x.Description).HasMaxLength(1000).HasColumnType("nvarchar(1000)");
         builder.Property(x => x.CityId).HasColumnType("int");
         builder.Property(x => x.Area).HasMaxLength(140).HasColumnType("nvarchar(140)");
+        builder.Property(x => x.MandatoryFeePerPerson).HasPrecision(10, 2).HasDefaultValue(0m);
         builder.Property(x => x.Latitude).HasColumnType("decimal(9,6)");
         builder.Property(x => x.Longitude).HasColumnType("decimal(9,6)");
         builder.Property(x => x.PriceLabel).HasMaxLength(60).HasColumnType("nvarchar(60)");

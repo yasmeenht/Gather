@@ -114,11 +114,13 @@ public class PartnerConfiguration : IEntityTypeConfiguration<Partner>
         builder.Property(x => x.Description).HasMaxLength(2000).HasColumnType("nvarchar(2000)");
         builder.Property(x => x.Category).HasMaxLength(80).HasColumnType("nvarchar(80)");
         builder.Property(x => x.PriceRange).HasMaxLength(20).HasColumnType("varchar(20)");
+        builder.Property(x => x.ServiceCityIdsJson).HasMaxLength(500);
         builder.Property(x => x.CityId).HasColumnType("int");
         builder.Property(x => x.Area).HasMaxLength(140).HasColumnType("nvarchar(140)");
         builder.Property(x => x.StreetAddress).HasMaxLength(200).HasColumnType("nvarchar(200)");
         builder.Property(x => x.Landmark).HasMaxLength(140).HasColumnType("nvarchar(140)");
         builder.Property(x => x.MapUrl).HasMaxLength(500).HasColumnType("nvarchar(500)");
+        builder.Property(x => x.MandatoryFeePerPerson).HasPrecision(10, 2).HasDefaultValue(0m);
         builder.Property(x => x.Latitude).HasColumnType("decimal(9,6)");
         builder.Property(x => x.Longitude).HasColumnType("decimal(9,6)");
         builder.Property(x => x.Email).HasMaxLength(254).HasColumnType("nvarchar(254)");

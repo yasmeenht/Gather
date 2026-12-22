@@ -25,7 +25,8 @@ public record RecommendationItemDto(
     int? SessionId,
     RecommendationSessionDto? Session = null, string RankedBy = "rules",
     RecommendationWhyDto? Explain = null, DateOnly? SuggestedDate = null,
-    TimeOnly? SuggestedTime = null, int? DurationMinutes = null, string? City = null);
+    TimeOnly? SuggestedTime = null, int? DurationMinutes = null, string? City = null,
+    bool? Available = null, string? UnavailableReason = null);
 
 /// <summary>C06 "Why these 3": the saved rule numbers next to the final numbers, and what the AI moved.</summary>
 public record RecommendationWhyDto(

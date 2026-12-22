@@ -153,7 +153,14 @@ public class PartnerLifecycleTests
         await s.Db.Rooms.ExecuteUpdateAsync(u => u.SetProperty(r => r.GatherType, "other")
             .SetProperty(r => r.EventBudget, 500m).SetProperty(r => r.GuestCount, (short)10));
         int id = await PartnerAsync(s, "events");
+        var city = new City { Name = "Amman", Region = "central" };
+        s.Db.Cities.Add(city);
+        await s.Db.SaveChangesAsync();
+        int homeCity = city.Id;
+        await s.Db.Partners.Where(p => p.Id == id).ExecuteUpdateAsync(u => u.SetProperty(p => p.CityId, homeCity));
+        await s.Db.Rooms.ExecuteUpdateAsync(u => u.SetProperty(r => r.CityId, homeCity));
         int other = await PartnerAsync(s, "events", Third);
+        await s.Db.Partners.Where(p => p.Id == other).ExecuteUpdateAsync(u => u.SetProperty(p => p.CityId, homeCity));
         int paused = await PartnerAsync(s, "events", Manager);
         await s.Db.Partners.Where(p => p.Id == paused).ExecuteUpdateAsync(u => u.SetProperty(p => p.AcceptGroups, false));
         var service = new EventOfferService(s.Db);
@@ -178,8 +185,13 @@ public class PartnerLifecycleTests
         Assert.True(managerOffer.CanRequestChanges);
         Assert.False(Assert.Single((await service.GetAsync(room, Member, default))!.Offers).CanAccept);
         Task<RoomResult> Accept(int user) => service.AcceptAsync(room, request, user, default);
+        Assert.Equal(RoomResult.Ok, await service.SaveCoverageAsync(id, Member, [], default));
+        Assert.False(Assert.Single((await service.GetAsync(room, Manager, default))!.Offers).CanAccept);
+        Assert.Equal(RoomOutcome.Conflict, (await Accept(Manager)).Outcome);
+        Assert.Equal(RoomResult.Ok, await service.SaveCoverageAsync(id, Member, [homeCity], default));
         Assert.Equal(RoomOutcome.Forbidden, (await Accept(Member)).Outcome);
         await s.Db.Partners.Where(p => p.Id == id).ExecuteUpdateAsync(u => u.SetProperty(p => p.Status, "suspended"));
+        s.Db.ChangeTracker.Clear();
         var blocked = await service.GetAsync(room, Manager, default);
         Assert.False(blocked!.CanRequestChanges);
         Assert.False(Assert.Single(blocked.Offers).CanAccept);
