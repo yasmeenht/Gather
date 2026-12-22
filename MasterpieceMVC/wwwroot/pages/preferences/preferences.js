@@ -689,7 +689,7 @@
     // Distance is checked only from a point the member shares, in a straight line, by the server.
     function originPanel(preference) {
         const text = !preference.origin
-            ? 'Optional. To use your distance, add your starting point. Without one, distance doesn’t filter places.'
+            ? 'Optional. To use your distance, add your starting point. It is rounded to about 1 km. Without one, distance doesn’t filter places.'
             : preference.radius ? `Your starting point is added. Places with a known location further than ${preference.radius} km in a straight line are left out.`
                 : 'Your starting point is added. Choose a distance to use it.';
         return `<div style="background:#ffffff26;border-radius:20px;padding:14px 18px"><p class="sm b" id="originNote" aria-live="polite">${text}</p>
@@ -700,8 +700,9 @@
         const preference = getCurrentPreferences();
         if (!navigator.geolocation) return showToast('This browser can’t share a location.');
         navigator.geolocation.getCurrentPosition(({ coords }) => {
-            // Three decimals is about 100 metres: enough for a distance in km, without an exact address.
-            preference.origin = { latitude: Number(coords.latitude.toFixed(3)), longitude: Number(coords.longitude.toFixed(3)) };
+            // Two decimals is about 1 km. The group sees distances to several places, and from exact ones
+            // someone could work out an address.
+            preference.origin = { latitude: Number(coords.latitude.toFixed(2)), longitude: Number(coords.longitude.toFixed(2)) };
             refreshPage();
         }, () => showToast('Your location wasn’t shared. You can continue without it.'), { timeout: 10000 });
     }

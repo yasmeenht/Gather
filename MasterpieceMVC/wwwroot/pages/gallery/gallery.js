@@ -69,7 +69,7 @@
         const navbar = document.createElement('div');
         navbar.className = 'nav';
         navbar.innerHTML =
-            '<div class="bar"><a class="brand" href="/"><span class="mark"><i></i><i></i><i></i></span>Gather</a><div class="nav-links"><a href="../dashboard/dashboard.html">Dashboard</a><a class="on" aria-current="page" href="../rooms/rooms.html">Rooms</a><a href="../archive/archive.html">Archive</a><a href="../profile/profile.html">Profile</a></div><span style="width:8px"></span><button class="bell" type="button" aria-label="Notifications"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg><s></s></button><a class="btn s" href="../create/create.html"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Gather</a><a href="../profile/profile.html" style="padding:0"><span class="av c0">' + (window.gatherCurrentUser?.initials || '') + '</span></a></div>';
+            '<div class="bar"><a class="brand" href="/"><span class="mark"><i></i><i></i><i></i></span>Gather</a><div class="nav-links"><a href="../dashboard/dashboard.html">Dashboard</a><a class="on" aria-current="page" href="../rooms/rooms.html">Rooms</a><a href="../archive/archive.html">Archive</a><a href="../profile/profile.html">Profile</a></div><span style="width:8px"></span><button class="bell" type="button" aria-label="Notifications"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg><s></s></button><a class="btn s" href="../create/create.html"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Gather</a><a href="../profile/profile.html" aria-label="Your profile" style="padding:0"><span class="av c0">' + (window.gatherCurrentUser?.initials || '') + '</span></a></div>';
         navbar.querySelectorAll('.nav-links a').forEach((link) => {
             const text = link.textContent.trim();
             const active =
@@ -392,7 +392,7 @@
             const photoIndex = album.photos.indexOf(photoRecord);
             photoRecord.id = photoRecord.id || 'g' + photoIndex + Date.now();
             result.push(
-                `<figure class="gi sz-${photoRecord.sz || defaultPhotoSizes[photoIndex % 8]} look-${photoRecord.look || 'none'} ${pageState.gsel === photoRecord.id ? 'sel' : ''}" data-id="${photoRecord.id}" data-act="gtile" draggable="true" style="--r:${photoRecord.rot ?? defaultPhotoRotations[photoIndex % 8]}deg;--ar:${photoAspectRatio(photoRecord)};--n:${index}"><div class="gimg">${renderPhotoImage(photoRecord, { w: 800 })}</div><figcaption class="gcap">${escapeHtml(photoRecord.cap)}</figcaption><span class="tape" style="--r:${photoIndex % 2 ? 5 : -6}deg"></span><span class="pin"></span><button class="gxp" data-act="gexp" aria-label="Open photo">${icon('eye')}</button>${
+                `<figure class="gi sz-${photoRecord.sz || defaultPhotoSizes[photoIndex % 8]} look-${photoRecord.look || 'none'} ${pageState.gsel === photoRecord.id ? 'sel' : ''}" data-id="${photoRecord.id}" data-act="gtile" role="button" tabindex="0" aria-label="${escapeHtml('Photo: ' + (photoRecord.cap || 'untitled'))}" draggable="true" style="--r:${photoRecord.rot ?? defaultPhotoRotations[photoIndex % 8]}deg;--ar:${photoAspectRatio(photoRecord)};--n:${index}"><div class="gimg">${renderPhotoImage(photoRecord, { w: 800 })}</div><figcaption class="gcap">${escapeHtml(photoRecord.cap)}</figcaption><span class="tape" style="--r:${photoIndex % 2 ? 5 : -6}deg"></span><span class="pin"></span><button class="gxp" data-act="gexp" aria-label="Open photo">${icon('eye')}</button>${
                     (photoRecord.people || []).length
                         ? `<div class="ptag">${photoRecord.people
                             .slice(0, 3)
@@ -907,6 +907,13 @@ photoRecord.look || 'none',
                 (event.target.classList && event.target.classList.contains('lbst'))
             )
                 closeLightbox();
+        });
+
+        // Photos are figures, so Enter and Space must open them the way a click does.
+        document.addEventListener('keydown', (event) => {
+            if (!event.target.matches?.('.gi[role=button]') || (event.key !== 'Enter' && event.key !== ' ')) return;
+            event.preventDefault();
+            event.target.click();
         });
 
         document.addEventListener('keydown', (event) => {

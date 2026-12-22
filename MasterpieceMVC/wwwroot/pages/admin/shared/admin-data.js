@@ -4,6 +4,8 @@
     const supports = page => Object.hasOwn(adminFilters, page);
     const endpoint = page => '/admin/api/' + page;
     let request, debounce, dashboard, cities = [];
+    // True when a page's own records did not arrive: the page then says so instead of showing an empty list.
+    const failed = new Set();
     const rows = {users: data => { USERS = data; }, rooms: data => { ROOMS = data; },
         places: data => { APLACES = data; }, reports: data => { REPORTS = data; }};
 
@@ -14,6 +16,7 @@
         if (page === 'settings') initial.push(read(endpoint(page)).then(data => Object.assign(siteSettings, data)));
         if (page === 'places') initial.push(read(endpoint(page) + '/cities').then(data => { cities = data; }));
         const results = await Promise.allSettled(initial);
+        if (page === 'settings' && results.at(-1).status === 'rejected') failed.add(page);
         for (const result of results) {
             if (result.status === 'rejected') toast(result.reason.message);
         }
@@ -52,9 +55,12 @@
             rows[page](result.rows);
             pages[page] = result;
             filter.page = result.page;
+            failed.delete(page);
             return true;
         } catch (error) {
-            if (!controller.signal.aborted) toast(error.message);
+            if (controller.signal.aborted) return false;
+            if (!pages[page]) failed.add(page);
+            toast(error.message);
             return false;
         }
     }
@@ -92,6 +98,8 @@
 
     window.GatherAdminData = {
         start, supports, load, refresh, moderate,
+        failed: page => failed.has(page),
+        markFailed: page => failed.add(page),
         dashboard: () => dashboard,
         cities: () => cities,
         async resolveReport(id, action) {

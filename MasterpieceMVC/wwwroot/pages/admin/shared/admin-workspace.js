@@ -26,7 +26,13 @@
     }
 
     if (document.body.dataset.adminPage === 'partners')
-        document.addEventListener('DOMContentLoaded', () => refreshSubscriptions().catch(error => toast(error.message)));
+        document.addEventListener('DOMContentLoaded', () => refreshSubscriptions().catch(partnersFailed));
+    // Applications and subscriptions share one page, so either missing means the lists would mislead.
+    function partnersFailed(error) {
+        GatherAdminData.markFailed('partners');
+        rerender();
+        toast(error.message);
+    }
     function partnerState() { return GatherProviders.readSnapshot(); }
 
     async function fetchApplicationData(url) {
@@ -40,7 +46,7 @@
         rerender();
     }
     if (document.body.dataset.adminPage === 'partners')
-        document.addEventListener('DOMContentLoaded', () => refreshApplications().catch(error => toast(error.message)));
+        document.addEventListener('DOMContentLoaded', () => refreshApplications().catch(partnersFailed));
 
     function savePartners(snapshot) {
         snapshot.savedAt = new Date().toISOString();
@@ -82,6 +88,11 @@
     admShell = function(tab, title, subtitle, inner, action='') {
         const data = GatherAdminData.dashboard();
         const totals = {pending:data?.pendingApplications || 0, subscriptions:data?.pendingSubscriptions || 0, reports:data?.openReports || 0};
+        if (GatherAdminData.failed(tab)) {
+            subtitle = '';
+            action = '';
+            inner = '<div class="card admin-empty" role="alert"><h2>This page could not load</h2><p>Nothing was changed. Check your connection and try again.</p><button class="btn s mt16" data-act="adminreload">Try again</button></div>';
+        }
         inner = inner.replace(/data-count="([0-9]+)"/g, 'data-admin-value="$1"').replace(/(data-admin-value="([0-9]+)"[^>]*>)0(<\/b>)/g, '$1$2$3');
         return `<div class="adm"><aside id="admin-sidebar" aria-label="Administration"><a class="brand admin-brand" href="#/admin"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="admin-brand-name">Gather</span><span class="admin-label">ADMIN</span></a>
             <p class="admin-nav-label">Workspace</p><nav aria-label="Admin navigation">${ADMIN_NAV.map(([key,label,symbol]) =>
@@ -89,6 +100,7 @@
             <div class="admin-sidebar-bottom"><span class="admin-preview-label"><i></i> Admin workspace</span><a href="#/home">${icon('back')}<span>Public site</span></a><a href="#/login" data-act="adminlogout">${icon('lock')}<span>Log out</span></a></div></aside>
             <main><header class="admin-page-header"><div><div class="admin-eyebrow">GATHER / ADMINISTRATION</div><h1>${esc(title)}</h1><p class="mut mt8">${esc(subtitle)}</p></div><div class="row g8"><button class="admin-menu-toggle" data-act="adminmenu" aria-label="Toggle admin navigation" aria-expanded="false" aria-controls="admin-sidebar">${icon('grid')}</button>${action}</div></header>${inner}</main></div>`;
     };
+    ACT.adminreload = () => location.reload();
     ACT.adminmenu = () => {
         const shell = document.querySelector('.adm');
         shell.classList.toggle('sidebar-open');
