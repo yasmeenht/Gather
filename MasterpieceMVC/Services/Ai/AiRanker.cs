@@ -114,20 +114,7 @@ public sealed class AiRanker(AiChatClient chat, IOptions<AiOptions> options, Rul
             .Where(wish => wish.Length > 0)
             .Select(wish => Short(wish, 240)), Json);
 
-        var slots = group.Facts.MemberSlots;
-        var sharedSlots = slots.Count == 0 ? [] : slots[0].Select(slot =>
-        {
-            var start = slot.FromHour;
-            var end = slot.ToHour;
-            foreach (var member in slots.Skip(1))
-            {
-                var other = member.FirstOrDefault(day => day.Date == slot.Date);
-                if (other is null) return null;
-                start = Math.Max(start, other.FromHour);
-                end = Math.Min(end, other.ToHour);
-            }
-            return start < end ? new Matching.FreeSlot(slot.Date, start, end) : null;
-        }).OfType<Matching.FreeSlot>().OrderBy(slot => slot.Date).ToArray();
+        var sharedSlots = Matching.SharedAvailability.Intersect(group.Facts.MemberSlots);
 
         return JsonSerializer.Serialize(new
         {
