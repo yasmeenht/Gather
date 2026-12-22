@@ -79,7 +79,7 @@
     const profile = navbar.querySelector('.av');
     if (profile) {
       profile.textContent = initials(profileState.me.name);
-      if (profileState.me.avatar) profile.innerHTML = '<img src="' + escapeHtml(profileState.me.avatar) + '" alt="">';
+      if (profileState.me.avatar) profile.innerHTML = window.GatherPage.avatarContent(profileState.me);
     }
     document.querySelector('#dashboardNavbar').replaceChildren(navbar);
   }
@@ -178,19 +178,8 @@
 
   /* ================= GATHER — core ================= */
   // Escape text before inserting it into markup, so captions remain text, not HTML.
-  const escapeHtml = value => String(value ?? '').replace(/[&<>"]/g, character => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;'
-  })[character]);
-  function initials(fullName) {
-    let nameInitials = '';
-    for (const word of fullName.split(' ')) {
-      if (word.length > 0) nameInitials += word[0];
-    }
-    return nameInitials.slice(0, 2).toUpperCase();
-  }
+  const escapeHtml = window.GatherPage.escape;
+  const initials = window.GatherPage.initials;
 
   /* ---------- icons ---------- */
   const iconPaths = window.GatherArt.iconPaths;
@@ -232,10 +221,9 @@
    ${imageMarkup}${options.inner || ''}</div>`;
   }
   function renderAvatar(member, className = '', extraAttributes = '') {
-    let avatarContents = initials(member.name);
-    if (member.id === 'me' && profileState.me.avatar) {
-      avatarContents = '<img src="' + escapeHtml(profileState.me.avatar) + '" alt="">';
-    }
+    const avatarContents = window.GatherPage.avatarContent({
+      name: member.name, avatar: member.id === 'me' ? profileState.me.avatar : null
+    });
     return `<span class="av c${member.c} ${className}" title="${escapeHtml(member.name)}" ${extraAttributes}>${avatarContents}</span>`;
   }
 

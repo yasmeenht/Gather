@@ -1,4 +1,4 @@
-/* Gather planning: catalog data, fixed voting examples, and page rendering are separate. */
+/* Gather planning page: loads the room from the server, then draws it. */
 (() => {
     'use strict';
     const pageMode = 'final';
@@ -28,11 +28,6 @@
             if (!Array.isArray(data.rooms) || !data.people || !data.types || !data.stages) throw Error('Invalid rooms data');
             return data;
         },
-        // Locking and completing are saved by the server in the next step (Exercise 9). Until then nothing is
-        // pretended: the change is refused, so the page never shows a plan the database doesn't have.
-        async save() {
-            throw Error('Locking the plan isn’t connected to the server yet.');
-        },
         // The room's top 3 from recommendations rows (GET reads them; POST finds them once everyone has submitted).
         async recommendations(room, generate = false) {
             const url = '/api/rooms/' + encodeURIComponent(room.id) + '/recommendations';
@@ -56,22 +51,11 @@
             if (!response.ok) throw Error('Request failed (' + response.status + ')');
             room.voting = await response.json();
             return room.voting;
-        },
-        async change(id, mutate) {
-            const found = currentRoom?.id === id ? currentRoom : (await this.load()).rooms.find(room => room.id === id);
-            if (!found) throw Error('Room not found');
-            // A copy, so a refused save leaves the page's room as the server sent it.
-            const room = structuredClone(found);
-            await mutate(room);
-            await this.save(room);
-            return room;
         }
     };
     window.GatherPlanRepository = repository;
     let projectData, people, gatherTypes, rooms;
-    let currentRoom,
-        renderPage,
-        getVotingStatus;
+    let currentRoom, renderPage;
     const pageState = { me: {} };
     const actionHandlers = {},
         pageInitializers = {},
@@ -79,7 +63,6 @@
     const content = document.querySelector('#app');
     // Rendering again must cancel the previous animation timers and frame callbacks.
     let cleanupCallbacks = [],
-        busy = false,
         returnFocus;
     function closeModal() {
         document.querySelector('.scrim')?.remove();
@@ -107,7 +90,7 @@
         const navbar = document.createElement('div');
         navbar.className = 'nav';
         navbar.innerHTML =
-            '<div class="bar"><a class="brand" href="/"><span class="mark"><i></i><i></i><i></i></span>Gather</a><div class="nav-links"><a href="../dashboard/dashboard.html">Dashboard</a><a class="on" aria-current="page" href="../rooms/rooms.html">Rooms</a><a href="../archive/archive.html">Archive</a><a href="../profile/profile.html">Profile</a></div><span style="width:8px"></span><button class="bell" type="button" aria-label="Notifications"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg><s></s></button><a class="btn s" href="../create/create.html"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Gather</a><a href="../profile/profile.html" style="padding:0"><span class="av c0">' + (window.gatherCurrentUser?.initials || 'LH') + '</span></a></div>';
+            '<div class="bar"><a class="brand" href="/"><span class="mark"><i></i><i></i><i></i></span>Gather</a><div class="nav-links"><a href="../dashboard/dashboard.html">Dashboard</a><a class="on" aria-current="page" href="../rooms/rooms.html">Rooms</a><a href="../archive/archive.html">Archive</a><a href="../profile/profile.html">Profile</a></div><span style="width:8px"></span><button class="bell" type="button" aria-label="Notifications"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg><s></s></button><a class="btn s" href="../create/create.html"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Gather</a><a href="../profile/profile.html" style="padding:0"><span class="av c0">' + (window.gatherCurrentUser?.initials || '') + '</span></a></div>';
         document.querySelector('#dashboardNavbar').replaceChildren(navbar);
     }
 
@@ -152,7 +135,6 @@
             configurePageHelpers();
             configureIconPaths();
             configurePhotoCatalog();
-            configureRecommendationFeatures();
             configureFinalPlanFeatures();
             await configurePageRendering();
         } catch (error) {
@@ -162,16 +144,14 @@
         }
     }
     // Page-local values are assigned by startup sections in their original order.
-    let data,
-        queryElement,
-        queryElements;
-    let escapeHtml, initials, clamp, getPageContent;
+    let data;
+    let escapeHtml;
     let iconPaths, icon, photoCatalog, fallbackArtwork;
-    let unsplashUrl, person, renderAvatar, renderAvatarStack;
-    let createMemberRecord, getRoomType, getRoomHost, isRoomManager;
-    let getRoomMembers, sticker, matchBadge, prog;
-    let findRoom, memberId, getCurrentParticipant, summaryChips;
-    let getRoomRecommendations, stageIndex, mapPins;
+    let person, unsplashUrl, renderAvatar, renderAvatarStack;
+    let getRoomType, getRoomHost, isRoomManager;
+    let getRoomMembers, sticker, prog;
+    let findRoom, memberId;
+    let getRoomRecommendations;
 
     function artSvg(kind) {
         return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${fallbackArtwork[kind] || fallbackArtwork.hills}</svg>`;
@@ -233,7 +213,7 @@
         const roomMembers = getRoomMembers(room2).slice(0, 4);
         return `<div class="meet rv"><div class="row sp"><span class="chip mint sm"><span class="dot live"></span>Meet online</span>${icon('video')}</div>
    <h3 style="font-size:1.9rem;margin:14px 0 4px">${escapeHtml(member.date)} · ${escapeHtml(member.time)}</h3><p class="sm" style="opacity:.7">${icon('link')} ${escapeHtml(member.link)}</p>
-   <div class="grid g2 mt16" style="gap:8px">${roomMembers.map((preference, index) => `<div class="vtile ${index === 0 ? 'pulse' : ''}">${renderAvatar(preference, 'lg')}<span class="xs" style="position:absolute;left:10px;bottom:8px;opacity:.8">${preference.name.split(' ')[0]}</span></div>`).join('')}</div>
+   <div class="grid g2 mt16" style="gap:8px">${roomMembers.map((preference, index) => `<div class="vtile ${index === 0 ? 'pulse' : ''}">${renderAvatar(preference, 'lg')}<span class="xs" style="position:absolute;left:10px;bottom:8px;opacity:.8">${escapeHtml(preference.name.split(' ')[0])}</span></div>`).join('')}</div>
    <div class="row sp mt16"><span class="sm" style="opacity:.75">${getRoomMembers(room2).length} invited</span><button class="btn y" data-act="joinmeet">${icon('video')}Join meeting</button></div></div>`;
     }
 
@@ -311,82 +291,6 @@
         confetti(70);
     }
 
-    async function change(mutate) {
-        if (busy) return;
-        busy = true;
-        try {
-            const updated = await repository.change(currentRoom.id, mutate);
-            Object.assign(currentRoom, updated);
-            renderPage();
-            return updated;
-        } catch (error) {
-            console.error(error);
-            showToast(error.message || 'Changes could not be saved');
-        } finally {
-            busy = false;
-        }
-    }
-
-    function getJoinedMembers(room2) {
-        return room2.members.filter((member) => member.joined);
-    }
-
-    // One small POST to /voting/{action}. A refusal shows the server's message. The caller reloads either way:
-    // a 409 means someone else changed the round, so the page should show what is saved now.
-    async function postVoting(action, body = {}) {
-        try {
-            await window.gatherPost('/api/rooms/' + encodeURIComponent(currentRoom.id) + '/voting/' + action, body);
-            return true;
-        } catch (error) {
-            if (error instanceof window.GatherApiError) showToast(error.message);
-            else {
-                console.error(error);
-                showToast('Changes could not be saved');
-            }
-            return false;
-        }
-    }
-
-    // The server's view again: /api/rooms for the voted chips, /voting for the round. Then draw it.
-    async function reloadVoting() {
-        try {
-            const fresh = (await repository.load()).rooms.find((room) => room.id === currentRoom.id);
-            if (fresh) Object.assign(currentRoom, fresh);
-            await repository.voting(currentRoom);
-        } catch (error) {
-            console.error(error);
-            showToast('We couldn’t refresh the vote. Reload the page.');
-        }
-        renderPage();
-    }
-
-    // Runs one voting action at a time, then reloads. Returns whether the server accepted it.
-    async function votingAction(action, body = {}) {
-        if (busy) return false;
-        busy = true;
-        try {
-            const ok = await postVoting(action, body);
-            await reloadVoting();
-            return ok;
-        } finally {
-            busy = false;
-        }
-    }
-
-    async function openGroupVoting2() {
-        if (busy) return;
-        busy = true;
-        try {
-            if (await postVoting('open')) navigateToPage('vote/' + currentRoom.id);
-        } finally {
-            busy = false;
-        }
-    }
-
-    async function restartTiedVote2() {
-        if (await votingAction('revote')) showToast('Revote started — only tied options remain');
-    }
-
     // Opens a map search for the winning place (its name and area), in a new tab.
     function openDirections() {
         const selected = getRoomRecommendations(currentRoom)[currentRoom.winner ?? 0];
@@ -426,26 +330,7 @@
     }
     function configurePageHelpers() {
 /* ================= GATHER — core ================= */
-        queryElement = (selector, rootElement = document) => rootElement.querySelector(selector);
-        queryElements = (selector, rootElement = document) => [...rootElement.querySelectorAll(selector)];
-
-        escapeHtml = (text) =>
-            String(text ?? '').replace(
-                /[&<>"]/g,
-                (color) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[color]
-            );
-
-        initials = (fullName) =>
-            fullName
-                .split(' ')
-                .map((width) => width[0])
-                .join('')
-                .slice(0, 2)
-                .toUpperCase();
-
-        clamp = (value, minimum, maximum) => Math.max(minimum, Math.min(maximum, value));
-
-        getPageContent = () => queryElement('#app');
+        escapeHtml = window.GatherPage.escape;
     }
 
     function configureIconPaths() {
@@ -470,26 +355,9 @@
 
         person = (id) => people[id] || { id, name: id, c: 0 };
 
-        renderAvatar = (member, className = '', extra = '') =>
-            `<span class="av c${member.c} ${className}" title="${escapeHtml(member.name)}" ${extra}>${member.id === 'me' && typeof pageState !== 'undefined' && pageState.me && pageState.me.avatar ? `<img src="${escapeHtml(pageState.me.avatar)}" alt="">` : initials(member.name)}</span>`;
+        renderAvatar = window.GatherPage.avatar;
 
-        renderAvatarStack = (list, className = '', maximumVisible = 6) =>
-            `<span class="stack ${className}">${list
-                .slice(0, maximumVisible)
-                .map((member, index) => renderAvatar(member, '', `style="--i:${index}"`))
-                .join(
-                    ''
-                )}${list.length > maximumVisible ? `<span class="av sm c2" style="margin-left:-9px">+${list.length - maximumVisible}</span>` : ''}</span>`;
-
-        createMemberRecord = (person2, options = {}) => ({
-            id: person2.id,
-            name: person2.name,
-            c: person2.c,
-            prefs: false,
-            voted: false,
-            joined: true,
-                ...options
-        });
+        renderAvatarStack = window.GatherPage.avatarStack;
 
         getRoomType = (room2) => gatherTypes[room2.type] || gatherTypes.other;
 
@@ -505,45 +373,15 @@
         sticker = (text, classes = '', style = '') =>
             `<span class="sticker ${classes}" style="${style}">${text}</span>`;
 
-        matchBadge = (count, className = '') =>
-            `<div class="score ${className}"><div><b data-count="${count}" data-suffix="%">0%</b><small>GROUP MATCH</small></div></div>`;
-
         prog = (preference, className = '') => `<div class="prog ${className}"><i data-w="${preference}"></i></div>`;
 
         findRoom = (id) => rooms.find((room) => room.id === id) || currentRoom;
 
         memberId = projectData.currentUserId || 'me';
 
-        getCurrentParticipant = () =>
-            currentRoom.members.find((member) => member.id === memberId && member.joined);
-
-        summaryChips = (room2) => {
-            const members = room2.members.filter((member) => member.joined),
-                prefs = Object.values(room2.preferences || {});
-            if (!prefs.length)
-                return [members.length + ' people', 'Waiting for preferences'];
-            const caption = Math.min(...prefs.map((preference) => preference.budget));
-            const wishes = [
-                ...new Set(prefs.flatMap((preference) => Object.values(preference.selections || {}).flat()))
-            ];
-            return [members.length + ' people', 'Up to ' + caption + ' JD', ...wishes.slice(0, 3)];
-        };
-
         // Saved rows from the server; an item without a photo uses its room type's photo.
         getRoomRecommendations = (room2) =>
             (room2.recommendations || []).map((item) => ({ ...item, ph: item.ph || getRoomType(room2)?.ph }));
-
-        stageIndex = (key) => projectData.stages.findIndex((stage) => stage.k === key);
-    }
-
-    function configureRecommendationFeatures() {
-
-            /* ================= RECOMMENDATIONS ================= */
-        mapPins = (recs) => [
-            [170, 300, '#FF6A4D', 17, '1'],
-            [420, 200, '#3347FF', 17, '2'],
-            [540, 340, '#3FAE84', 17, '3']
-        ];
     }
 
     function configureFinalPlanFeatures() {
@@ -552,38 +390,6 @@
         pageViews.final = renderFinalPlanPage;
 
         pageInitializers.final = renderFinalPlanPage2;
-
-            // The server's sealed status (GET /voting) in the shape the cards read. Counts stay null until the round closes.
-        getVotingStatus = (room2) => {
-            const recommendations = getRoomRecommendations(room2),
-                server = room2.voting || {},
-                counts = server.counts || null,
-                top = server.top || [];
-            return {
-                R: recommendations,
-                allowed: server.allowed || [],
-                total: server.total ?? getJoinedMembers(room2).length,
-                voted: server.voted || 0,
-                complete: !!server.complete,
-                counts,
-                max: counts && top.length ? counts[top[0]] : 0,
-                top,
-                // A tied revote broken by the best match shows like any decided round.
-                tie: !!server.tie && server.tieBreak !== 'match',
-                winner: server.winner ?? null,
-                mine: server.mine ?? null,
-                // Who took part in this round; never what they chose.
-                votedBy: server.votedBy || [],
-                revote: !!server.revote,
-                managerPicks: !!server.managerPicks,
-                tieBreak: server.tieBreak || null,
-                matchScores: server.matchScores || []
-            };
-        };
-
-        actionHandlers.openvote = openGroupVoting2;
-
-        actionHandlers.revote = restartTiedVote2;
 
         actionHandlers.directions = openDirections;
 
@@ -597,8 +403,6 @@
     async function configurePageRendering() {
 
         renderPage = renderCurrentPlanningPage;
-
-        
 
         content.addEventListener('click', (event) => {
             const button = event.target.closest('[data-act]');
@@ -676,8 +480,7 @@
     }
 
     function updatePlanningControls() {
-        
-        
+
         {
             loadPlanBrief(currentRoom.id);
             const button = content.querySelector('[data-act=complete]');

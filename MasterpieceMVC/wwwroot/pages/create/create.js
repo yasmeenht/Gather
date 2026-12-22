@@ -201,10 +201,10 @@
         }
     }
     // Page-local values are assigned by startup sections in their original order.
-    let response, queryElement, queryElements, escapeHtml;
-    let initials, clamp, getPageContent, iconPaths;
+    let response, escapeHtml;
+    let clamp, iconPaths;
     let icon, photoCatalog, fallbackArtwork, unsplashUrl;
-    let person, renderAvatar, renderAvatarStack, createMemberRecord;
+    let person, renderAvatarStack;
     let sticker;
 
     function artSvg(kind) {
@@ -393,26 +393,9 @@
     }
     function configurePageHelpers() {
 /* ================= GATHER — core ================= */
-        queryElement = (selector, rootElement = document) => rootElement.querySelector(selector);
-        queryElements = (selector, rootElement = document) => [...rootElement.querySelectorAll(selector)];
-
-        escapeHtml = text =>
-            String(text ?? '').replace(
-                /[&<>"]/g,
-                color => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[color]
-            );
-
-        initials = fullName =>
-            fullName
-                .split(' ')
-                .map(width => width[0])
-                .join('')
-                .slice(0, 2)
-                .toUpperCase();
+        escapeHtml = window.GatherPage.escape;
 
         clamp = (value, minimum, maximum) => Math.max(minimum, Math.min(maximum, value));
-
-        getPageContent = () => queryElement('#app');
     }
 
     function configureIconPaths() {
@@ -437,26 +420,7 @@
 
         person = id => people[id] || { id, name: id, c: 0 };
 
-        renderAvatar = (member, className = '', extra = '') =>
-            `<span class="av c${member.c} ${className}" title="${escapeHtml(member.name)}" ${extra}>${member.id === 'me' && typeof pageState !== 'undefined' && pageState.me && pageState.me.avatar ? `<img src="${escapeHtml(pageState.me.avatar)}" alt="">` : initials(member.name)}</span>`;
-
-        renderAvatarStack = (list, className = '', maximumVisible = 6) =>
-            `<span class="stack ${className}">${list
-                .slice(0, maximumVisible)
-                .map((member, index) => renderAvatar(member, '', `style="--i:${index}"`))
-                .join(
-                    ''
-                )}${list.length > maximumVisible ? `<span class="av sm c2" style="margin-left:-9px">+${list.length - maximumVisible}</span>` : ''}</span>`;
-
-        createMemberRecord = (person2, options = {}) => ({
-            id: person2.id,
-            name: person2.name,
-            c: person2.c,
-            prefs: false,
-            voted: false,
-            joined: true,
-                ...options
-        });
+        renderAvatarStack = window.GatherPage.avatarStack;
 
         sticker = (text, className = '', style = '') =>
             `<span class="sticker ${className}" style="${style}">${text}</span>`;

@@ -104,11 +104,11 @@
         await navbarTask;
     }
     // Page-local values are assigned by startup sections in their original order.
-    let queryElement, queryElements, escapeHtml, initials;
-    let clamp, getPageContent, iconPaths, icon;
-    let photoCatalog, fallbackArtwork, unsplashUrl, person;
-    let renderAvatar, renderAvatarStack, createMemberRecord, getRoomType;
-    let getRoomHost, isRoomManager, getRoomMembers, prog;
+    let escapeHtml;
+    let clamp, iconPaths, icon;
+    let photoCatalog, fallbackArtwork, unsplashUrl;
+    let person, renderAvatarStack, getRoomType;
+    let getRoomMembers, prog;
     let observer;
 
     function artSvg(kind){return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${fallbackArtwork[kind]||fallbackArtwork.hills}</svg>`}
@@ -145,16 +145,9 @@
   </div></div>`; }
     function configurePageHelpers() {
 /* ================= GATHER — core ================= */
-        queryElement = (selector,rootElement=document)=>rootElement.querySelector(selector);
-        queryElements = (selector,rootElement=document)=>[...rootElement.querySelectorAll(selector)];
-
-        escapeHtml = text=>String(text??'').replace(/[&<>"]/g,color=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[color]));
-
-        initials = fullName=>fullName.split(' ').map(width=>width[0]).join('').slice(0,2).toUpperCase();
+        escapeHtml = window.GatherPage.escape;
 
         clamp = (value,minimum,maximum)=>Math.max(minimum,Math.min(maximum,value));
-
-        getPageContent = ()=>queryElement('#app');
     }
 
     function configureIconPaths() {
@@ -176,19 +169,11 @@
 
         unsplashUrl = (id,width)=>`https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${width}&q=70`;
 
-        person = id=>people[id]||{id,name:id,c:0};
+        person = (id) => people[id] || { id, name: id, c: 0 };
 
-        renderAvatar = (member,className='',extra='')=>`<span class="av c${member.c} ${className}" title="${escapeHtml(member.name)}" ${extra}>${member.avatar?`<img src="${escapeHtml(member.avatar)}" alt="">`:member.id==='me'&&typeof pageState!=='undefined'&&pageState.me&&pageState.me.avatar?`<img src="${pageState.me.avatar}" alt="">`:initials(member.name)}</span>`;
-
-        renderAvatarStack = (list,className='',maximumVisible=6)=>`<span class="stack ${className}">${list.slice(0,maximumVisible).map((member,index)=>renderAvatar(member,'', `style="--i:${index}"`)).join('')}${list.length>maximumVisible?`<span class="av sm c2" style="margin-left:-9px">+${list.length-maximumVisible}</span>`:''}</span>`;
-
-        createMemberRecord = (person2,options={})=>({id:person2.id,name:person2.name,c:person2.c,prefs:false,voted:false,joined:true,...options});
+        renderAvatarStack = window.GatherPage.avatarStack;
 
         getRoomType = room=>gatherTypes[room.type]||gatherTypes.other;
-
-        getRoomHost = room=>room.members.find(member=>member.host)||room.members[0];
-
-        isRoomManager = room=>{const host=getRoomHost(room);return host&&host.id==='me'};
 
         getRoomMembers = room=>room.members.map(member=>({...person(member.id),...member}));
 

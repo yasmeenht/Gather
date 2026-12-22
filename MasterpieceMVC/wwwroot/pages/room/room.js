@@ -129,13 +129,6 @@
         };
     }
 
-    function memberAvatarImage(member) {
-        const avatar = member.avatar || (member.id === 'me' ? window.gatherCurrentUser?.avatar : null);
-        return avatar
-            ? `<img src="${escapeHtml(avatar)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`
-            : escapeHtml(initials(member.name));
-    }
-
     // SYNC-01: one friendly page for every invitation or link that no longer works (finished room, cancelled or
     // expired invitation, group already planning). It says nothing about the room itself.
     function unavailableView() {
@@ -188,10 +181,10 @@
         }
     }
     // Page-local values are assigned by startup sections in their original order.
-    let queryElement, queryElements, escapeHtml, initials;
-    let clamp, getPageContent, iconPaths, icon;
+    let escapeHtml;
+    let clamp, iconPaths, icon;
     let photoCatalog, fallbackArtwork, unsplashUrl, person;
-    let renderAvatar, renderAvatarStack, createMemberRecord, getRoomType;
+    let renderAvatar, renderAvatarStack, getRoomType;
     let getRoomHost, isRoomManager, getRoomMembers, stageIndex;
     let findRoom, prog;
 
@@ -358,7 +351,7 @@
 
      ${room2.type === 'other' ? '' : `<div class="card rv roomPreferenceCard"><div class="row sp w"><div><h3 style="font-size:1.9rem">Who’s added their preferences</h3><p class="sm mut mt8">${submittedPreferenceCount} of ${joinedCount} submitted${pendingCount ? ' · ' + pendingCount + ' awaiting invitation response' : ''}</p></div><div class="ring" data-p="${percentage}" style="--p:0">${renderAvatar(people.me)}</div></div>
       ${prog(percentage, 'cob mt16')}
-      <div class="roomPreferenceMembers">${roomMembers.map((member) => `<div class="mem"><span class="av c${member.c} ${member.prefs ? '' : 'pend'}">${memberAvatarImage(member)}${member.prefs ? `<span class="atk">${icon('check')}</span>` : ''}</span><div class="roomPreferenceName"><b>${escapeHtml(member.name.split(' ')[0])}</b>${member.host ? ' <span class="chip sm but">host</span>' : ''}<div class="xs mut">${member.prefs ? 'Submitted' : member.joined ? 'Preferences pending' : 'Invitation pending'}</div></div>${canRemind && !member.prefs && member.id.startsWith('u') && member.membershipId ? `<button class="chip sm line" data-act="nudge" data-member="${member.membershipId}" aria-label="Remind ${escapeHtml(member.name)}">Remind</button>` : ''}${member.id === 'me' && !member.prefs ? `<a class="btn s y" href="#/prefs/${room2.id}/1">Add yours</a>` : ''}</div>`).join('')}</div>
+      <div class="roomPreferenceMembers">${roomMembers.map((member) => `<div class="mem"><span class="av c${member.c} ${member.prefs ? '' : 'pend'}">${window.GatherPage.avatarContent(member)}${member.prefs ? `<span class="atk">${icon('check')}</span>` : ''}</span><div class="roomPreferenceName"><b>${escapeHtml(member.name.split(' ')[0])}</b>${member.host ? ' <span class="chip sm but">host</span>' : ''}<div class="xs mut">${member.prefs ? 'Submitted' : member.joined ? 'Preferences pending' : 'Invitation pending'}</div></div>${canRemind && !member.prefs && member.id.startsWith('u') && member.membershipId ? `<button class="chip sm line" data-act="nudge" data-member="${member.membershipId}" aria-label="Remind ${escapeHtml(member.name)}">Remind</button>` : ''}${member.id === 'me' && !member.prefs ? `<a class="btn s y" href="#/prefs/${room2.id}/1">Add yours</a>` : ''}</div>`).join('')}</div>
      </div>
 
      <div class="constraint rv"><div class="row sp"><h3 style="font-size:1.6rem">What the group has so far</h3><span class="chip sm ink">${submittedPreferenceCount} of ${joinedCount} counted</span></div><p class="sm mut mt8">Gather combines these into hard limits and soft wishes.</p><div class="mt16">${constraintsFor(
@@ -397,7 +390,7 @@
         const roomMembers = getRoomMembers(room2).slice(0, 4);
         return `<div class="meet rv"><div class="row sp"><span class="chip mint sm"><span class="dot live"></span>Meet online</span><button data-act="addmeet" data-r="${room2.id}" aria-label="Edit meeting">${icon('video')}</button></div>
    <h3 style="font-size:1.9rem;margin:14px 0 4px">${escapeHtml(member.date)} · ${escapeHtml(member.time)}</h3><p class="sm" style="opacity:.7">${icon('link')} ${escapeHtml(member.link)}</p>
-   <div class="grid g2 mt16" style="gap:8px">${roomMembers.map((preference, index) => `<div class="vtile ${index === 0 ? 'pulse' : ''}">${renderAvatar(preference, 'lg')}<span class="xs" style="position:absolute;left:10px;bottom:8px;opacity:.8">${preference.name.split(' ')[0]}</span></div>`).join('')}</div>
+   <div class="grid g2 mt16" style="gap:8px">${roomMembers.map((preference, index) => `<div class="vtile ${index === 0 ? 'pulse' : ''}">${renderAvatar(preference, 'lg')}<span class="xs" style="position:absolute;left:10px;bottom:8px;opacity:.8">${escapeHtml(preference.name.split(' ')[0])}</span></div>`).join('')}</div>
    <div class="row sp mt16"><span class="sm" style="opacity:.75">${getRoomMembers(room2).length} invited</span><button class="btn y" data-act="joinmeet">${icon('video')}Join meeting</button></div></div>`;
     }
 
@@ -480,26 +473,9 @@
 
     function configurePageHelpers() {
 /* ================= GATHER — core ================= */
-        queryElement = (selector, rootElement = document) => rootElement.querySelector(selector);
-        queryElements = (selector, rootElement = document) => [...rootElement.querySelectorAll(selector)];
-
-        escapeHtml = (text) =>
-            String(text ?? '').replace(
-                /[&<>"]/g,
-                (color) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[color]
-            );
-
-        initials = (fullName) =>
-            fullName
-                .split(' ')
-                .map((width) => width[0])
-                .join('')
-                .slice(0, 2)
-                .toUpperCase();
+        escapeHtml = window.GatherPage.escape;
 
         clamp = (value, minimum, maximum) => Math.max(minimum, Math.min(maximum, value));
-
-        getPageContent = () => queryElement('#app');
     }
 
     function configureIconPaths() {
@@ -524,26 +500,9 @@
 
         person = (id) => people[id] || { id, name: id, c: 0 };
 
-        renderAvatar = (member, className = '', extra = '') =>
-            `<span class="av c${member.c} ${className}" title="${escapeHtml(member.name)}" ${extra}>${memberAvatarImage(member)}</span>`;
+        renderAvatar = window.GatherPage.avatar;
 
-        renderAvatarStack = (list, className = '', maximumVisible = 6) =>
-            `<span class="stack ${className}">${list
-                .slice(0, maximumVisible)
-                .map((member, index) => renderAvatar(member, '', `style="--i:${index}"`))
-                .join(
-                    ''
-                )}${list.length > maximumVisible ? `<span class="av sm c2" style="margin-left:-9px">+${list.length - maximumVisible}</span>` : ''}</span>`;
-
-        createMemberRecord = (person2, options = {}) => ({
-            id: person2.id,
-            name: person2.name,
-            c: person2.c,
-            prefs: false,
-            voted: false,
-            joined: true,
-                ...options
-        });
+        renderAvatarStack = window.GatherPage.avatarStack;
 
         getRoomType = (room2) => gatherTypes[room2.type] || gatherTypes.other;
 
@@ -658,8 +617,6 @@
         actions.copylink = handleCopylink;
 
         actions.nudge = nudgeMember;
-
-
 
         renderPage();
     }

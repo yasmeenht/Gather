@@ -1,4 +1,4 @@
-/* Gather planning: catalog data, fixed voting examples, and page rendering are separate. */
+/* Gather planning page: loads the room from the server, then draws it. */
 (() => {
     'use strict';
     const pageMode = 'combine';
@@ -28,10 +28,6 @@
             if (!Array.isArray(data.rooms) || !data.people || !data.types || !data.stages) throw Error('Invalid rooms data');
             return data;
         },
-        // Moving the room on (stage, top 3) is saved by the server in step 6; until then changes stay on this page.
-        async save(room) {
-            return room;
-        },
         // The room's saved shortlist. GET only reads; POST { generate: true } is the manager's Find the top 3 (D9).
         async recommendations(room, generate = false) {
             const url = '/api/rooms/' + encodeURIComponent(room.id) + '/recommendations';
@@ -48,13 +44,6 @@
             // waiting, ready, saved, noCandidates or event.
             room.recommendationState = payload.state || 'saved';
             return room.recommendations;
-        },
-        async change(id, mutate) {
-            const room = currentRoom?.id === id ? currentRoom : (await this.load()).rooms.find(room => room.id === id);
-            if (!room) throw Error('Room not found');
-            await mutate(room);
-            await this.save(room);
-            return room;
         }
     };
     window.GatherPlanRepository = repository;
@@ -68,7 +57,6 @@
     const content = document.querySelector('#app');
     // Rendering again must cancel the previous animation timers and frame callbacks.
     let cleanupCallbacks = [],
-        busy = false,
         returnFocus;
     const registerCleanup = (callback) => cleanupCallbacks.push(callback);
     function closeModal() {
@@ -97,7 +85,7 @@
         const navbar = document.createElement('div');
         navbar.className = 'nav';
         navbar.innerHTML =
-            '<div class="bar"><a class="brand" href="/"><span class="mark"><i></i><i></i><i></i></span>Gather</a><div class="nav-links"><a href="../dashboard/dashboard.html">Dashboard</a><a class="on" aria-current="page" href="../rooms/rooms.html">Rooms</a><a href="../archive/archive.html">Archive</a><a href="../profile/profile.html">Profile</a></div><span style="width:8px"></span><button class="bell" type="button" aria-label="Notifications"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg><s></s></button><a class="btn s" href="../create/create.html"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Gather</a><a href="../profile/profile.html" style="padding:0"><span class="av c0">' + (window.gatherCurrentUser?.initials || 'LH') + '</span></a></div>';
+            '<div class="bar"><a class="brand" href="/"><span class="mark"><i></i><i></i><i></i></span>Gather</a><div class="nav-links"><a href="../dashboard/dashboard.html">Dashboard</a><a class="on" aria-current="page" href="../rooms/rooms.html">Rooms</a><a href="../archive/archive.html">Archive</a><a href="../profile/profile.html">Profile</a></div><span style="width:8px"></span><button class="bell" type="button" aria-label="Notifications"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg><s></s></button><a class="btn s" href="../create/create.html"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Gather</a><a href="../profile/profile.html" style="padding:0"><span class="av c0">' + (window.gatherCurrentUser?.initials || '') + '</span></a></div>';
         document.querySelector('#dashboardNavbar').replaceChildren(navbar);
     }
 
@@ -141,7 +129,6 @@
             configureIconPaths();
             configurePhotoCatalog();
             configureCombinationFeatures();
-            configureRecommendationFeatures();
             configureFinalPlanFeatures();
             await configurePageRendering();
         } catch (error) {
@@ -154,13 +141,13 @@
     let data,
         queryElement,
         queryElements;
-    let escapeHtml, initials, clamp, getPageContent;
+    let escapeHtml, clamp;
     let iconPaths, icon, photoCatalog, fallbackArtwork;
-    let unsplashUrl, person, renderAvatar, renderAvatarStack;
-    let createMemberRecord, getRoomType, getRoomHost, isRoomManager;
-    let getRoomMembers, sticker, matchBadge, prog;
-    let findRoom, memberId, getCurrentParticipant, summaryChips;
-    let getRoomRecommendations, stageIndex, mapPins;
+    let person, unsplashUrl, renderAvatar;
+    let getRoomType;
+    let getRoomMembers, sticker, prog;
+    let findRoom, memberId;
+    let getRoomRecommendations;
 
     function artSvg(kind) {
         return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${fallbackArtwork[kind] || fallbackArtwork.hills}</svg>`;
@@ -188,10 +175,6 @@
     }
 
     function confetti(count) { window.GatherMotion.confetti(count); }
-
-    function navigateToPage(route) {
-        window.GatherMotion.navigate(destination('#/' + route));
-    }
 
             /* ================= COMBINE ================= */
     // Real numbers for the combine animation: joined members, the group's lowest budget and its first wish.
@@ -235,7 +218,7 @@
             [String(getRoomRecommendations(room2).length), 'best matches']
         ];
         return `<div class="comb"><a class="chip" href="#/room/${room2.id}" style="position:absolute;left:24px;top:22px;background:#ffffff1f;color:#fff;z-index:9">${icon('back')}Room</a>
-   <div class="core">${roomMembers.map((member, index) => `<div class="pc" style="--sx:${pos[index][0]}px;--sy:${pos[index][1]}px;--sr:${pos[index][2]}deg" data-pc>${renderAvatar(member, 'sm')}<div><b>${member.name.split(' ')[0]}</b><small>${member.prefs ? 'Submitted ✓' : 'Waiting'}</small></div></div>`).join('')}
+   <div class="core">${roomMembers.map((member, index) => `<div class="pc" style="--sx:${pos[index][0]}px;--sy:${pos[index][1]}px;--sr:${pos[index][2]}deg" data-pc>${renderAvatar(member, 'sm')}<div><b>${escapeHtml(member.name.split(' ')[0])}</b><small>${member.prefs ? 'Submitted ✓' : 'Waiting'}</small></div></div>`).join('')}
     <div class="orb" id="orb"></div><div class="stat"><div class="cap" style="opacity:.7" id="clab">Combining ${roomMembers.length} people</div><div class="n" id="cnum">${facts.people}</div></div></div>
    <div style="position:relative;z-index:3;text-align:center;margin-top:-30px"><h2 style="font-size:clamp(2rem,4vw,3.4rem)" id="chead" aria-level="1">Gather is combining your group…</h2></div>
    <div class="funnel" id="funnel">${rows.map((item, index) => `<div class="fr" data-fr="${index}"><i>${icon('check')}</i><b>${item[0]}</b><span>${item[1]}</span></div>`).join('')}</div>
@@ -302,16 +285,6 @@
         });
     }
 
-    function openGroupVoting(button) {
-        const room2 = findRoom(button.dataset.r);
-        room2.stage = 'vote';
-        if (!room2.votes || room2.stage !== 'vote' || true) {
-            room2.votes = room2.votes || {};
-        }
-        confetti(30);
-        navigateToPage('vote/' + room2.id);
-    }
-
             /* ================= VOTING ================= */
     function getVotingStatus(room2) {
         const recommendations = getRoomRecommendations(room2),
@@ -334,71 +307,18 @@
         return { R: recommendations, allowed, total, voted, complete, counts, max: maximumVisible, top: leadingOptions, tie: isTie, winner };
     }
 
-    async function change(mutate) {
-        if (busy) return;
-        busy = true;
-        try {
-            const updated = await repository.change(currentRoom.id, mutate);
-            Object.assign(currentRoom, updated);
-            renderPage();
-            return updated;
-        } catch (error) {
-            console.error(error);
-            showToast(error.message || 'Changes could not be saved');
-        } finally {
-            busy = false;
-        }
-    }
-
-    function requireRoomManager(room2) {
-        if (!room2.members.some((member) => member.id === memberId && member.host))
-            throw Error('Only the room manager can do this');
-    }
-
     function getJoinedMembers(room2) {
         return room2.members.filter((member) => member.joined);
     }
 
-    async function openGroupVoting2() {
-        const updated = await change((room2) => {
-            requireRoomManager(room2);
-            if (getJoinedMembers(room2).some((member) => !member.prefs))
-                throw Error('Everyone must submit preferences before voting starts');
-            if (['final', 'done'].includes(room2.stage))
-                throw Error('This plan is already locked');
-            const shortlist = getRoomRecommendations(room2);
-            if (!shortlist.length) throw Error('Wait for at least one submitted offer before voting.');
-            room2.recommendations = structuredClone(shortlist);
-            room2.stage = 'vote';
-            room2.votes = room2.votes || {};
-        });
-        if (updated) {
-            confetti(30);
-            navigateToPage('vote/' + currentRoom.id);
-        }
-    }
     function configurePageHelpers() {
 /* ================= GATHER — core ================= */
         queryElement = (selector, rootElement = document) => rootElement.querySelector(selector);
         queryElements = (selector, rootElement = document) => [...rootElement.querySelectorAll(selector)];
 
-        escapeHtml = (text) =>
-            String(text ?? '').replace(
-                /[&<>"]/g,
-                (color) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[color]
-            );
-
-        initials = (fullName) =>
-            fullName
-                .split(' ')
-                .map((width) => width[0])
-                .join('')
-                .slice(0, 2)
-                .toUpperCase();
+        escapeHtml = window.GatherPage.escape;
 
         clamp = (value, minimum, maximum) => Math.max(minimum, Math.min(maximum, value));
-
-        getPageContent = () => queryElement('#app');
     }
 
     function configureIconPaths() {
@@ -423,43 +343,14 @@
 
         person = (id) => people[id] || { id, name: id, c: 0 };
 
-        renderAvatar = (member, className = '', extra = '') =>
-            `<span class="av c${member.c} ${className}" title="${escapeHtml(member.name)}" ${extra}>${member.id === 'me' && typeof pageState !== 'undefined' && pageState.me && pageState.me.avatar ? `<img src="${escapeHtml(pageState.me.avatar)}" alt="">` : initials(member.name)}</span>`;
-
-        renderAvatarStack = (list, className = '', maximumVisible = 6) =>
-            `<span class="stack ${className}">${list
-                .slice(0, maximumVisible)
-                .map((member, index) => renderAvatar(member, '', `style="--i:${index}"`))
-                .join(
-                    ''
-                )}${list.length > maximumVisible ? `<span class="av sm c2" style="margin-left:-9px">+${list.length - maximumVisible}</span>` : ''}</span>`;
-
-        createMemberRecord = (person2, options = {}) => ({
-            id: person2.id,
-            name: person2.name,
-            c: person2.c,
-            prefs: false,
-            voted: false,
-            joined: true,
-                ...options
-        });
+        renderAvatar = window.GatherPage.avatar;
 
         getRoomType = (room2) => gatherTypes[room2.type] || gatherTypes.other;
-
-        getRoomHost = (room2) => room2.members.find((member) => member.host) || room2.members[0];
-
-        isRoomManager = (room2) => {
-            const host = getRoomHost(room2);
-            return host && host.id === 'me';
-        };
 
         getRoomMembers = (room2) => room2.members.map((member) => ({ ...person(member.id), ...member }));
 
         sticker = (text, classes = '', style = '') =>
             `<span class="sticker ${classes}" style="${style}">${text}</span>`;
-
-        matchBadge = (count, className = '') =>
-            `<div class="score ${className}"><div><b data-count="${count}" data-suffix="%">0%</b><small>GROUP MATCH</small></div></div>`;
 
         prog = (preference, className = '') => `<div class="prog ${className}"><i data-w="${preference}"></i></div>`;
 
@@ -467,26 +358,9 @@
 
         memberId = projectData.currentUserId || 'me';
 
-        getCurrentParticipant = () =>
-            currentRoom.members.find((member) => member.id === memberId && member.joined);
-
-        summaryChips = (room2) => {
-            const members = room2.members.filter((member) => member.joined),
-                prefs = Object.values(room2.preferences || {});
-            if (!prefs.length)
-                return [members.length + ' people', 'Waiting for preferences'];
-            const caption = Math.min(...prefs.map((preference) => preference.budget));
-            const wishes = [
-                ...new Set(prefs.flatMap((preference) => Object.values(preference.selections || {}).flat()))
-            ];
-            return [members.length + ' people', 'Up to ' + caption + ' JD', ...wishes.slice(0, 3)];
-        };
-
         // Saved rows from the server; an item without a photo uses its room type's photo.
         getRoomRecommendations = (room2) =>
             (room2.recommendations || []).map((item) => ({ ...item, ph: item.ph || getRoomType(room2)?.ph }));
-
-        stageIndex = (key) => projectData.stages.findIndex((stage) => stage.k === key);
     }
 
     function configureCombinationFeatures() {
@@ -495,18 +369,6 @@
         pageViews.combine = renderCombinationPage;
 
         pageInitializers.combine = initializeCombinationProgressAnimation;
-    }
-
-    function configureRecommendationFeatures() {
-
-            /* ================= RECOMMENDATIONS ================= */
-        mapPins = (recs) => [
-            [170, 300, '#FF6A4D', 17, '1'],
-            [420, 200, '#3347FF', 17, '2'],
-            [540, 340, '#3FAE84', 17, '3']
-        ];
-
-        actionHandlers.openvote = openGroupVoting;
     }
 
     function configureFinalPlanFeatures() {
@@ -531,8 +393,6 @@
                 winner = complete && !isTie ? leadingOptions[0] : null;
             return { R: recommendations, allowed, total, voted, complete, counts, max: maximumVisible, top: leadingOptions, tie: isTie, winner };
         };
-
-        actionHandlers.openvote = openGroupVoting2;
 
         // Find the top 3, Continue without pending invitees, Try again and Check again (assets/plan-waiting.js).
         actionHandlers.plan = (button) => window.GatherPlanWaiting.handle(button, currentRoom, reloadPlanningRoom);
@@ -623,9 +483,6 @@
     }
 
     function updatePlanningControls() {
-        
-        
-        
     }
 
     function initializeCombinationProgress() {

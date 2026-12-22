@@ -1,4 +1,4 @@
-/* Gather planning: catalog data, fixed voting examples, and page rendering are separate. */
+/* Gather planning page: loads the room from the server, then draws it. */
 (() => {
     'use strict';
     const pageMode = 'vote';
@@ -28,11 +28,6 @@
             if (!Array.isArray(data.rooms) || !data.people || !data.types || !data.stages) throw Error('Invalid rooms data');
             return data;
         },
-        // Locking and completing are saved by the server in the next step (Exercise 9). Until then nothing is
-        // pretended: the change is refused, so the page never shows a plan the database doesn't have.
-        async save() {
-            throw Error('Locking the plan isn’t connected to the server yet.');
-        },
         // The room's top 3 from recommendations rows (GET reads them; POST finds them once everyone has submitted).
         async recommendations(room, generate = false) {
             const url = '/api/rooms/' + encodeURIComponent(room.id) + '/recommendations';
@@ -56,15 +51,6 @@
             if (!response.ok) throw Error('Request failed (' + response.status + ')');
             room.voting = await response.json();
             return room.voting;
-        },
-        async change(id, mutate) {
-            const found = currentRoom?.id === id ? currentRoom : (await this.load()).rooms.find(room => room.id === id);
-            if (!found) throw Error('Room not found');
-            // A copy, so a refused save leaves the page's room as the server sent it.
-            const room = structuredClone(found);
-            await mutate(room);
-            await this.save(room);
-            return room;
         }
     };
     window.GatherPlanRepository = repository;
@@ -106,7 +92,7 @@
         const navbar = document.createElement('div');
         navbar.className = 'nav';
         navbar.innerHTML =
-            '<div class="bar"><a class="brand" href="/"><span class="mark"><i></i><i></i><i></i></span>Gather</a><div class="nav-links"><a href="../dashboard/dashboard.html">Dashboard</a><a class="on" aria-current="page" href="../rooms/rooms.html">Rooms</a><a href="../archive/archive.html">Archive</a><a href="../profile/profile.html">Profile</a></div><span style="width:8px"></span><button class="bell" type="button" aria-label="Notifications"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg><s></s></button><a class="btn s" href="../create/create.html"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Gather</a><a href="../profile/profile.html" style="padding:0"><span class="av c0">' + (window.gatherCurrentUser?.initials || 'LH') + '</span></a></div>';
+            '<div class="bar"><a class="brand" href="/"><span class="mark"><i></i><i></i><i></i></span>Gather</a><div class="nav-links"><a href="../dashboard/dashboard.html">Dashboard</a><a class="on" aria-current="page" href="../rooms/rooms.html">Rooms</a><a href="../archive/archive.html">Archive</a><a href="../profile/profile.html">Profile</a></div><span style="width:8px"></span><button class="bell" type="button" aria-label="Notifications"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg><s></s></button><a class="btn s" href="../create/create.html"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Gather</a><a href="../profile/profile.html" style="padding:0"><span class="av c0">' + (window.gatherCurrentUser?.initials || '') + '</span></a></div>';
         document.querySelector('#dashboardNavbar').replaceChildren(navbar);
     }
 
@@ -149,7 +135,6 @@
             configurePageHelpers();
             configureIconPaths();
             configurePhotoCatalog();
-            configureRecommendationFeatures();
             configureVotingFeatures();
             configureFinalPlanFeatures();
             await configurePageRendering();
@@ -160,16 +145,14 @@
         }
     }
     // Page-local values are assigned by startup sections in their original order.
-    let data,
-        queryElement,
-        queryElements;
-    let escapeHtml, initials, clamp, getPageContent;
+    let data;
+    let escapeHtml, initials, clamp;
     let iconPaths, icon, photoCatalog, fallbackArtwork;
-    let unsplashUrl, person, renderAvatar, renderAvatarStack;
-    let createMemberRecord, getRoomType, getRoomHost, isRoomManager;
-    let getRoomMembers, sticker, matchBadge, prog;
-    let findRoom, memberId, getCurrentParticipant, summaryChips;
-    let getRoomRecommendations, stageIndex, mapPins;
+    let unsplashUrl, person, renderAvatar;
+    let getRoomType, getRoomHost, isRoomManager;
+    let getRoomMembers, sticker, prog;
+    let findRoom, memberId, getCurrentParticipant;
+    let getRoomRecommendations;
 
     function artSvg(kind) {
         return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${fallbackArtwork[kind] || fallbackArtwork.hills}</svg>`;
@@ -311,22 +294,6 @@
   </div></div>`;
     }
 
-    async function change(mutate) {
-        if (busy) return;
-        busy = true;
-        try {
-            const updated = await repository.change(currentRoom.id, mutate);
-            Object.assign(currentRoom, updated);
-            renderPage();
-            return updated;
-        } catch (error) {
-            console.error(error);
-            showToast(error.message || 'Changes could not be saved');
-        } finally {
-            busy = false;
-        }
-    }
-
     function getJoinedMembers(room2) {
         return room2.members.filter((member) => member.joined);
     }
@@ -417,16 +384,6 @@
         }
     }
 
-    async function openGroupVoting2() {
-        if (busy) return;
-        busy = true;
-        try {
-            if (await postVoting('open')) navigateToPage('vote/' + currentRoom.id);
-        } finally {
-            busy = false;
-        }
-    }
-
     async function castMemberVote2(button) {
         const item = getRoomRecommendations(currentRoom)[Number(button.dataset.i)];
         if (!item) return;
@@ -453,26 +410,11 @@
     }
     function configurePageHelpers() {
 /* ================= GATHER — core ================= */
-        queryElement = (selector, rootElement = document) => rootElement.querySelector(selector);
-        queryElements = (selector, rootElement = document) => [...rootElement.querySelectorAll(selector)];
+        escapeHtml = window.GatherPage.escape;
 
-        escapeHtml = (text) =>
-            String(text ?? '').replace(
-                /[&<>"]/g,
-                (color) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[color]
-            );
-
-        initials = (fullName) =>
-            fullName
-                .split(' ')
-                .map((width) => width[0])
-                .join('')
-                .slice(0, 2)
-                .toUpperCase();
+        initials = window.GatherPage.initials;
 
         clamp = (value, minimum, maximum) => Math.max(minimum, Math.min(maximum, value));
-
-        getPageContent = () => queryElement('#app');
     }
 
     function configureIconPaths() {
@@ -497,26 +439,7 @@
 
         person = (id) => people[id] || { id, name: id, c: 0 };
 
-        renderAvatar = (member, className = '', extra = '') =>
-            `<span class="av c${member.c} ${className}" title="${escapeHtml(member.name)}" ${extra}>${member.id === 'me' && typeof pageState !== 'undefined' && pageState.me && pageState.me.avatar ? `<img src="${escapeHtml(pageState.me.avatar)}" alt="">` : initials(member.name)}</span>`;
-
-        renderAvatarStack = (list, className = '', maximumVisible = 6) =>
-            `<span class="stack ${className}">${list
-                .slice(0, maximumVisible)
-                .map((member, index) => renderAvatar(member, '', `style="--i:${index}"`))
-                .join(
-                    ''
-                )}${list.length > maximumVisible ? `<span class="av sm c2" style="margin-left:-9px">+${list.length - maximumVisible}</span>` : ''}</span>`;
-
-        createMemberRecord = (person2, options = {}) => ({
-            id: person2.id,
-            name: person2.name,
-            c: person2.c,
-            prefs: false,
-            voted: false,
-            joined: true,
-                ...options
-        });
+        renderAvatar = window.GatherPage.avatar;
 
         getRoomType = (room2) => gatherTypes[room2.type] || gatherTypes.other;
 
@@ -532,9 +455,6 @@
         sticker = (text, classes = '', style = '') =>
             `<span class="sticker ${classes}" style="${style}">${text}</span>`;
 
-        matchBadge = (count, className = '') =>
-            `<div class="score ${className}"><div><b data-count="${count}" data-suffix="%">0%</b><small>GROUP MATCH</small></div></div>`;
-
         prog = (preference, className = '') => `<div class="prog ${className}"><i data-w="${preference}"></i></div>`;
 
         findRoom = (id) => rooms.find((room) => room.id === id) || currentRoom;
@@ -544,33 +464,9 @@
         getCurrentParticipant = () =>
             currentRoom.members.find((member) => member.id === memberId && member.joined);
 
-        summaryChips = (room2) => {
-            const members = room2.members.filter((member) => member.joined),
-                prefs = Object.values(room2.preferences || {});
-            if (!prefs.length)
-                return [members.length + ' people', 'Waiting for preferences'];
-            const caption = Math.min(...prefs.map((preference) => preference.budget));
-            const wishes = [
-                ...new Set(prefs.flatMap((preference) => Object.values(preference.selections || {}).flat()))
-            ];
-            return [members.length + ' people', 'Up to ' + caption + ' JD', ...wishes.slice(0, 3)];
-        };
-
         // Saved rows from the server; an item without a photo uses its room type's photo.
         getRoomRecommendations = (room2) =>
             (room2.recommendations || []).map((item) => ({ ...item, ph: item.ph || getRoomType(room2)?.ph }));
-
-        stageIndex = (key) => projectData.stages.findIndex((stage) => stage.k === key);
-    }
-
-    function configureRecommendationFeatures() {
-
-            /* ================= RECOMMENDATIONS ================= */
-        mapPins = (recs) => [
-            [170, 300, '#FF6A4D', 17, '1'],
-            [420, 200, '#3347FF', 17, '2'],
-            [540, 340, '#3FAE84', 17, '3']
-        ];
     }
 
     function configureVotingFeatures() {
@@ -608,21 +504,16 @@
             };
         };
 
-        actionHandlers.openvote = openGroupVoting2;
-
         actionHandlers.castvote = castMemberVote2;
 
         actionHandlers.revote = restartTiedVote2;
 
         actionHandlers.lockplan = lockFinalPlan2;
-
     }
 
     async function configurePageRendering() {
 
         renderPage = renderCurrentPlanningPage;
-
-        
 
         content.addEventListener('click', (event) => {
             const button = event.target.closest('[data-act]');
@@ -706,8 +597,6 @@
                     )
                     // Only the manager can revote or lock; members just see the result.
                     .forEach((button) => (button.hidden = true));
-        
-        
     }
 
     function initializeCombinationProgress() {

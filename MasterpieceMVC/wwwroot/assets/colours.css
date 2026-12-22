@@ -55,3 +55,6 @@
     --sh: 0 14px 40px #0e16301a;
     --sh2: 0 30px 70px #0e163033;
 }
+
+/* A photo that could not be loaded (page-helpers.js). */
+.photoMissing { display: grid; place-items: center; min-height: 140px; padding: 16px; color: var(--mut); font-size: 13px; text-align: center; }

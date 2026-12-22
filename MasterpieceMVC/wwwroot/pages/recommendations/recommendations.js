@@ -1,4 +1,4 @@
-/* Gather planning: catalog data, fixed voting examples, and page rendering are separate. */
+/* Gather planning page: loads the room from the server, then draws it. */
 (() => {
     'use strict';
     const pageMode = 'recs';
@@ -28,10 +28,6 @@
             if (!Array.isArray(data.rooms) || !data.people || !data.types || !data.stages) throw Error('Invalid rooms data');
             return data;
         },
-        // Voting is saved by the server on Day 4; until then changes stay on this page.
-        async save(room) {
-            return room;
-        },
         // The room's saved shortlist. GET only reads; POST { generate: true } is the manager's Find the top 3 (D9).
         async recommendations(room, generate = false) {
             const url = '/api/rooms/' + encodeURIComponent(room.id) + '/recommendations';
@@ -49,13 +45,6 @@
             room.recommendationState = payload.state || 'saved';
             room.wishSummary = payload.wishSummary || [];
             return room.recommendations;
-        },
-        async change(id, mutate) {
-            const room = currentRoom?.id === id ? currentRoom : (await this.load()).rooms.find(room => room.id === id);
-            if (!room) throw Error('Room not found');
-            await mutate(room);
-            await this.save(room);
-            return room;
         }
     };
     window.GatherPlanRepository = repository;
@@ -96,7 +85,7 @@
         const navbar = document.createElement('div');
         navbar.className = 'nav';
         navbar.innerHTML =
-            '<div class="bar"><a class="brand" href="/"><span class="mark"><i></i><i></i><i></i></span>Gather</a><div class="nav-links"><a href="../dashboard/dashboard.html">Dashboard</a><a class="on" aria-current="page" href="../rooms/rooms.html">Rooms</a><a href="../archive/archive.html">Archive</a><a href="../profile/profile.html">Profile</a></div><span style="width:8px"></span><button class="bell" type="button" aria-label="Notifications"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg><s></s></button><a class="btn s" href="../create/create.html"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Gather</a><a href="../profile/profile.html" style="padding:0"><span class="av c0">' + (window.gatherCurrentUser?.initials || 'LH') + '</span></a></div>';
+            '<div class="bar"><a class="brand" href="/"><span class="mark"><i></i><i></i><i></i></span>Gather</a><div class="nav-links"><a href="../dashboard/dashboard.html">Dashboard</a><a class="on" aria-current="page" href="../rooms/rooms.html">Rooms</a><a href="../archive/archive.html">Archive</a><a href="../profile/profile.html">Profile</a></div><span style="width:8px"></span><button class="bell" type="button" aria-label="Notifications"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg><s></s></button><a class="btn s" href="../create/create.html"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Gather</a><a href="../profile/profile.html" style="padding:0"><span class="av c0">' + (window.gatherCurrentUser?.initials || '') + '</span></a></div>';
         document.querySelector('#dashboardNavbar').replaceChildren(navbar);
     }
 
@@ -150,16 +139,14 @@
         }
     }
     // Page-local values are assigned by startup sections in their original order.
-    let data,
-        queryElement,
-        queryElements;
-    let escapeHtml, initials, clamp, getPageContent;
+    let data;
+    let escapeHtml, clamp;
     let iconPaths, icon, photoCatalog, fallbackArtwork;
-    let unsplashUrl, person, renderAvatar, renderAvatarStack;
-    let createMemberRecord, getRoomType, getRoomHost, isRoomManager;
-    let getRoomMembers, sticker, matchBadge, prog;
-    let findRoom, memberId, getCurrentParticipant, summaryChips;
-    let getRoomRecommendations, stageIndex, mapPins;
+    let unsplashUrl;
+    let getRoomType, getRoomHost, isRoomManager;
+    let sticker, matchBadge, prog;
+    let findRoom, memberId, summaryChips;
+    let getRoomRecommendations, mapPins;
 
     function artSvg(kind) {
         return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${fallbackArtwork[kind] || fallbackArtwork.hills}</svg>`;
@@ -315,7 +302,7 @@
         return `<div class="page" style="background:linear-gradient(180deg,var(--cob) 0,var(--cob) 430px,var(--fog) 430px)"><div class="wide recs-wrap">
    <div class="row sp w g24" style="color:#fff;align-items:flex-end"><div><a class="chip" href="#/room/${room2.id}" style="background:#ffffff26;color:#fff">${icon('back')}${escapeHtml(room2.name)}</a><h1 class="rv mt24" style="font-size:clamp(3rem,7vw,6.4rem)">${topHeading(recommendations.length)}</h1><p class="rv mt16" style="--i:1;font-size:1.2rem;max-width:46ch;opacity:.9">Matched against your group’s dates, available places, budget and preferences.</p></div>
     <div class="row g8 w rv" style="--i:2">${summaryChips(room2)
-            .map((item) => `<span class="chip sm" style="background:#ffffff26;color:#fff">${item}</span>`)
+            .map((item) => `<span class="chip sm" style="background:#ffffff26;color:#fff">${escapeHtml(item)}</span>`)
             .join('')}</div></div>
 
    <article class="rec1 mt32 rv z"><span class="chip ov" style="left:26px;top:26px;z-index:6;background:var(--but)">★ Best match for your group</span>${photo(firstItem.ph, { w: 1600, provider: firstItem, attr: window.GatherProviderUI.imageAttributes(firstItem) })}${badge(firstItem.match)}
@@ -324,18 +311,19 @@
 ['clock', firstItem.hours],
 ['wallet', firstItem.price],
 ['compass', window.GatherOptionText.city(firstItem) || null],
+['map', window.GatherOptionText.distance(firstItem) || null],
 ['star', firstItem.rating == null ? null : firstItem.rating + ' (' + firstItem.reviews + ')']
 ].filter((value) => value[1])
     .map((value) => `<span class="st">${icon(value[0])}${escapeHtml(value[1])}</span>`)
     .join(
     ''
-)}</div><div class="row g8 w mt16">${firstItem.tags.map((item) => `<span class="chip sm" style="background:#ffffff26;color:#fff">${item}</span>`).join('')}</div></div>
+)}</div><div class="row g8 w mt16">${firstItem.tags.map((item) => `<span class="chip sm" style="background:#ffffff26;color:#fff">${escapeHtml(item)}</span>`).join('')}</div></div>
      <div><ul class="why" style="padding:0">${firstItem.why.map((width) => `<li>${escapeHtml(width)}</li>`).join('')}</ul></div></div></article>
 
    <div class="grid mt32" style="grid-template-columns:1fr 1fr;gap:30px;align-items:start">${[secondItem, color].filter(Boolean)
         .map(
    (item, index) =>
-       `<article class="rec2 rv ${index ? 'r' : 'l'}" style="--i:${index};--hr:${index ? 1 : -1}deg;margin-top:${index ? 44 : 0}px"><div style="position:relative;min-height:300px">${photo(item.ph, { cls: 'zoom', w: 700, provider: item, style: 'position:absolute;inset:0', inner: `<div class="ov" style="left:14px;top:14px;z-index:5">${sticker('#' + (index + 2), '', 'background:#fff;color:var(--ink);--r:-6deg')}</div>` })}</div><div class="tx"><div class="row sp"><span class="cap mut" style="font-size:10px">${escapeHtml(window.GatherOptionText.cat(item))}</span>${badge(item.match, 'sm')}</div><h3 style="font-size:1.8rem;margin:8px 0">${escapeHtml(item.name)}</h3>${window.GatherProviderUI.detailsButton(item)}<div class="sm mut">${icon('pin')} ${escapeHtml(window.GatherOptionText.place(item))}</div>${item.hours ? `<div class="sm mut mt8 optionWhen">${icon('clock')} ${escapeHtml(item.hours)}</div>` : ''}<div class="sm b mt8">${escapeHtml(item.price)}</div><ul class="why mt16" style="padding:0;font-size:14px">${item.why
+       `<article class="rec2 rv ${index ? 'r' : 'l'}" style="--i:${index};--hr:${index ? 1 : -1}deg;margin-top:${index ? 44 : 0}px"><div style="position:relative;min-height:300px">${photo(item.ph, { cls: 'zoom', w: 700, provider: item, style: 'position:absolute;inset:0', inner: `<div class="ov" style="left:14px;top:14px;z-index:5">${sticker('#' + (index + 2), '', 'background:#fff;color:var(--ink);--r:-6deg')}</div>` })}</div><div class="tx"><div class="row sp"><span class="cap mut" style="font-size:10px">${escapeHtml(window.GatherOptionText.cat(item))}</span>${badge(item.match, 'sm')}</div><h3 style="font-size:1.8rem;margin:8px 0">${escapeHtml(item.name)}</h3>${window.GatherProviderUI.detailsButton(item)}<div class="sm mut">${icon('pin')} ${escapeHtml([window.GatherOptionText.place(item), window.GatherOptionText.distance(item)].filter(Boolean).join(' · '))}</div>${item.hours ? `<div class="sm mut mt8 optionWhen">${icon('clock')} ${escapeHtml(item.hours)}</div>` : ''}<div class="sm b mt8">${escapeHtml(item.price)}</div><ul class="why mt16" style="padding:0;font-size:14px">${item.why
            .slice(0, 3)
            .map(
                (width) =>
@@ -353,7 +341,7 @@ h: 520,
 pins: mapPins(recommendations),
 // Batch 10: a schematic, not a map. Each pin is labelled with that option's own area; no invented streets or route.
 labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], index) =>
-    [escapeHtml(String(recommendations[index].area || recommendations[index].dist || '').split(',')[0].toUpperCase().slice(0, 24)), Math.max(12, x - 70), y + 40])
+    [escapeHtml(String(recommendations[index].area || '').split(',')[0].toUpperCase().slice(0, 24)), Math.max(12, x - 70), y + 40])
 })}<div class="hud" style="left:16px;top:16px">${sticker(icon('pin') + ' Where they are · not to scale', '', 'background:#fff;color:var(--ink)')}</div></div></div>
 
    ${whyPanel(room2, recommendations, sameScore)}${isRoomManager(room2) ? '<section class="card mt24 fairPanel" id="fairPanel" hidden aria-live="polite"></section>' : ''}
@@ -384,22 +372,6 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
         return { R: recommendations, allowed, total, voted, complete, counts, max: maximumVisible, top: leadingOptions, tie: isTie, winner };
     }
 
-    async function change(mutate) {
-        if (busy) return;
-        busy = true;
-        try {
-            const updated = await repository.change(currentRoom.id, mutate);
-            Object.assign(currentRoom, updated);
-            renderPage();
-            return updated;
-        } catch (error) {
-            console.error(error);
-            showToast(error.message || 'Changes could not be saved');
-        } finally {
-            busy = false;
-        }
-    }
-
     // The manager opens voting on the server (round 1 with the saved top 3), then goes to the vote page.
     async function openGroupVoting2() {
         if (busy) return;
@@ -419,26 +391,9 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
     }
     function configurePageHelpers() {
 /* ================= GATHER — core ================= */
-        queryElement = (selector, rootElement = document) => rootElement.querySelector(selector);
-        queryElements = (selector, rootElement = document) => [...rootElement.querySelectorAll(selector)];
-
-        escapeHtml = (text) =>
-            String(text ?? '').replace(
-                /[&<>"]/g,
-                (color) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[color]
-            );
-
-        initials = (fullName) =>
-            fullName
-                .split(' ')
-                .map((width) => width[0])
-                .join('')
-                .slice(0, 2)
-                .toUpperCase();
+        escapeHtml = window.GatherPage.escape;
 
         clamp = (value, minimum, maximum) => Math.max(minimum, Math.min(maximum, value));
-
-        getPageContent = () => queryElement('#app');
     }
 
     function configureIconPaths() {
@@ -461,29 +416,6 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
         unsplashUrl = (id, width) =>
             `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${width}&q=70`;
 
-        person = (id) => people[id] || { id, name: id, c: 0 };
-
-        renderAvatar = (member, className = '', extra = '') =>
-            `<span class="av c${member.c} ${className}" title="${escapeHtml(member.name)}" ${extra}>${member.id === 'me' && typeof pageState !== 'undefined' && pageState.me && pageState.me.avatar ? `<img src="${escapeHtml(pageState.me.avatar)}" alt="">` : initials(member.name)}</span>`;
-
-        renderAvatarStack = (list, className = '', maximumVisible = 6) =>
-            `<span class="stack ${className}">${list
-                .slice(0, maximumVisible)
-                .map((member, index) => renderAvatar(member, '', `style="--i:${index}"`))
-                .join(
-                    ''
-                )}${list.length > maximumVisible ? `<span class="av sm c2" style="margin-left:-9px">+${list.length - maximumVisible}</span>` : ''}</span>`;
-
-        createMemberRecord = (person2, options = {}) => ({
-            id: person2.id,
-            name: person2.name,
-            c: person2.c,
-            prefs: false,
-            voted: false,
-            joined: true,
-                ...options
-        });
-
         getRoomType = (room2) => gatherTypes[room2.type] || gatherTypes.other;
 
         getRoomHost = (room2) => room2.members.find((member) => member.host) || room2.members[0];
@@ -492,8 +424,6 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
             const host = getRoomHost(room2);
             return host && host.id === 'me';
         };
-
-        getRoomMembers = (room2) => room2.members.map((member) => ({ ...person(member.id), ...member }));
 
         sticker = (text, classes = '', style = '') =>
             `<span class="sticker ${classes}" style="${style}">${text}</span>`;
@@ -506,9 +436,6 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
         findRoom = (id) => rooms.find((room) => room.id === id) || currentRoom;
 
         memberId = projectData.currentUserId || 'me';
-
-        getCurrentParticipant = () =>
-            currentRoom.members.find((member) => member.id === memberId && member.joined);
 
         summaryChips = (room2) => {
             const members = room2.members.filter((member) => member.joined),
@@ -525,8 +452,6 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
         // Saved rows from the server; an item without a photo uses its room type's photo.
         getRoomRecommendations = (room2) =>
             (room2.recommendations || []).map((item) => ({ ...item, ph: item.ph || getRoomType(room2)?.ph }));
-
-        stageIndex = (key) => projectData.stages.findIndex((stage) => stage.k === key);
     }
 
     function configureRecommendationFeatures() {
@@ -587,8 +512,6 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
     async function configurePageRendering() {
 
         renderPage = renderCurrentPlanningPage;
-
-        
 
         content.addEventListener('click', (event) => {
             const button = event.target.closest('[data-act]');

@@ -34,8 +34,8 @@
     }
 
     function previewImage(photo, caption = '') {
-        const url = String(photo?.url || '');
-        if (!url || /^(javascript|vbscript|data:text|data:image\/svg)/i.test(url)) return '';
+        const url = window.GatherPage.imageUrl(photo?.url);
+        if (!url) return '';
         return `<figure class="provider-photo"><img src="${escape(url)}" alt="${escape(photo.caption || caption)}" loading="lazy"><figcaption>${escape(photo.caption || caption)}</figcaption></figure>`;
     }
 
@@ -68,7 +68,7 @@
         dialog.querySelector('[data-provider-menu-count]').textContent = items.length + (items.length === 1 ? ' menu item' : ' menu items');
         result.innerHTML = items.map(item => `<article class="provider-dish">
             ${previewImage({ url: item.url, caption: item.name })}<div><h3>${escape(item.name)}</h3><p>${escape(item.desc)}</p>
-            <div class="provider-dish-price"><b>${escape(item.price)} JD</b>${item.soldOut ? '<span>Currently sold out</span>' : ''}</div></div></article>`).join('') || '<p>No dishes match. Try another category or search.</p>';
+            <div class="provider-dish-price"><b>${window.GatherPage.money(item.price)}</b>${item.soldOut ? '<span>Currently sold out</span>' : ''}</div></div></article>`).join('') || '<p>No dishes match. Try another category or search.</p>';
     }
 
     function openDialog(dialog) {
@@ -448,11 +448,11 @@
             ${offers.map(offer => `<details class="card mt32" id="offer-${offer.requestId}"${open === offer.requestId ? ' open' : ''}>
                 <summary>${escape(offer.partnerName)} · Version ${offer.version}</summary>
                 <div class="provider-gallery mt16">${offer.photos.map(photo => eventOfferPhoto(photo, offer.partnerName)).join('')}</div>
-                <ul class="mt16">${offer.lines.map(line => `<li>${escape(line.label)} × ${line.quantity} · ${line.lineTotal} JD${line.note ? ' · ' + escape(line.note) : ''}
+                <ul class="mt16">${offer.lines.map(line => `<li>${escape(line.label)} × ${line.quantity} · ${window.GatherPage.money(line.lineTotal)}${line.note ? ' · ' + escape(line.note) : ''}
                     ${offer.canRequestChanges && line.kind === 'feature' ? `<button class="provider-open" type="button" data-offer-action="remove" data-request="${offer.requestId}" data-item="${line.id}">Ask to remove</button>` : ''}</li>`).join('')}</ul>
                 ${offer.canAccept ? `<button class="btn s mt16" type="button" data-offer-action="accept" data-request="${offer.requestId}" data-version="${offer.version}">Accept version ${offer.version} · ${offer.total} JD →</button>` : ''}
                 ${offer.canRequestChanges && offer.features.length ? `<label class="field mt16"><span>Optional extra</span>
-                    <select class="in" data-offer-feature>${offer.features.map(feature => `<option value="${feature.id}">${escape(feature.name)} · ${feature.price} JD</option>`).join('')}</select></label>
+                    <select class="in" data-offer-feature>${offer.features.map(feature => `<option value="${feature.id}">${escape(feature.name)} · ${window.GatherPage.money(feature.price)}</option>`).join('')}</select></label>
                     <button class="btn s mt16" type="button" data-offer-action="add" data-request="${offer.requestId}">Ask to add</button>` : ''}
                 <p class="sm mt16" data-offer-feedback role="status"></p></details>`).join('')}
             ${['final','done'].includes(room.stage) ? `<a class="btn mt24" href="/pages/final/final.html?room=${id}">Open final plan →</a>` : ''}

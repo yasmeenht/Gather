@@ -171,9 +171,11 @@ window.GatherOptionText = {
     },
     // The city, unless the area already names it.
     city(item) {
-        const area = String(item?.area || '').toLowerCase(), city = String(item?.city || item?.dist || '').trim();
+        const area = String(item?.area || '').toLowerCase(), city = String(item?.city || '').trim();
         return city && !area.includes(city.toLowerCase()) ? city : '';
     },
+    // Only a distance the server measured. Empty means nobody measured it, so nothing is shown.
+    distance(item) { return String(item?.dist || '').trim(); },
     place(item) {
         return [String(item?.area || '').trim(), this.city(item)].filter(Boolean).join(' · ');
     }

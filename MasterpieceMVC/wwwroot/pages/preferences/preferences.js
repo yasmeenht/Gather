@@ -300,10 +300,10 @@
         ]));
     }
 
-    let queryElements, escapeHtml, initials, clamp;
-    let getPageContent, iconPaths, icon, photoCatalog;
-    let fallbackArtwork, unsplashUrl, person, renderAvatar;
-    let renderAvatarStack, createMemberRecord, sticker, getRoomType;
+    let queryElements, escapeHtml, clamp;
+    let iconPaths, icon, photoCatalog;
+    let fallbackArtwork, unsplashUrl, person;
+    let sticker, getRoomType;
     let findRoom, pageViews, PF_STEPS;
     let dateLabel, hfmt, hshort, minimumHour;
     let maximumHour, PFBG, PCFG;
@@ -702,7 +702,6 @@
         refreshPage();
     }
 
-            // This is the existing local keyword parser; it does not call an AI service.
     function pfWishes(room, preference) {
         const wish = preference.wish || '';
         return `<div class="cap">Step 5 of 6</div><h1 class="pfq">What matters most this time?</h1>
@@ -829,23 +828,9 @@
         queryElement = (selector, rootElement = document) => rootElement.querySelector(selector);
         queryElements = (selector, rootElement = document) => [...rootElement.querySelectorAll(selector)];
 
-        escapeHtml = (text) =>
-            String(text ?? '').replace(
-                /[&<>"]/g,
-                (color) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[color]
-            );
-
-        initials = (fullName) =>
-            fullName
-                .split(' ')
-                .map((width) => width[0])
-                .join('')
-                .slice(0, 2)
-                .toUpperCase();
+        escapeHtml = window.GatherPage.escape;
 
         clamp = (value, minimum, maximum) => Math.max(minimum, Math.min(maximum, value));
-
-        getPageContent = () => queryElement('#app');
     }
 
     function configureIconPaths() {
@@ -869,27 +854,6 @@
             `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${width}&q=70`;
 
         person = (id) => people[id] || { id, name: id, c: 0 };
-
-        renderAvatar = (member, className = '', extra = '') =>
-            `<span class="av c${member.c} ${className}" title="${escapeHtml(member.name)}" ${extra}>${member.id === 'me' && typeof pageState !== 'undefined' && pageState.me && pageState.me.avatar ? `<img src="${escapeHtml(pageState.me.avatar)}" alt="">` : initials(member.name)}</span>`;
-
-        renderAvatarStack = (list, className = '', maximumVisible = 6) =>
-            `<span class="stack ${className}">${list
-                .slice(0, maximumVisible)
-                .map((member, index) => renderAvatar(member, '', `style="--i:${index}"`))
-                .join(
-                    ''
-                )}${list.length > maximumVisible ? `<span class="av sm c2" style="margin-left:-9px">+${list.length - maximumVisible}</span>` : ''}</span>`;
-
-        createMemberRecord = (person2, options = {}) => ({
-            id: person2.id,
-            name: person2.name,
-            c: person2.c,
-            prefs: false,
-            voted: false,
-            joined: true,
-                ...options
-        });
 
         sticker = (text, classes = '', style = '') =>
             `<span class="sticker ${classes}" style="${style}">${text}</span>`;

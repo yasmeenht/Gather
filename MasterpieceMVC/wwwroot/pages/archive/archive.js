@@ -60,7 +60,7 @@
         const navbar = document.createElement('div');
         navbar.className = 'nav';
         navbar.innerHTML =
-            '<div class="bar"><a class="brand" href="/"><span class="mark"><i></i><i></i><i></i></span>Gather</a><div class="nav-links"><a href="../dashboard/dashboard.html">Dashboard</a><a class="on" aria-current="page" href="../rooms/rooms.html">Rooms</a><a href="../archive/archive.html">Archive</a><a href="../profile/profile.html">Profile</a></div><span style="width:8px"></span><button class="bell" type="button" aria-label="Notifications"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg><s></s></button><a class="btn s" href="../create/create.html"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Gather</a><a href="../profile/profile.html" style="padding:0"><span class="av c0">' + (window.gatherCurrentUser?.initials || 'LH') + '</span></a></div>';
+            '<div class="bar"><a class="brand" href="/"><span class="mark"><i></i><i></i><i></i></span>Gather</a><div class="nav-links"><a href="../dashboard/dashboard.html">Dashboard</a><a class="on" aria-current="page" href="../rooms/rooms.html">Rooms</a><a href="../archive/archive.html">Archive</a><a href="../profile/profile.html">Profile</a></div><span style="width:8px"></span><button class="bell" type="button" aria-label="Notifications"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg><s></s></button><a class="btn s" href="../create/create.html"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Gather</a><a href="../profile/profile.html" style="padding:0"><span class="av c0">' + (window.gatherCurrentUser?.initials || '') + '</span></a></div>';
         navbar.querySelectorAll('.nav-links a').forEach((link) => {
             const text = link.textContent.trim();
             const active =
@@ -72,12 +72,8 @@
         });
         const profile = navbar.querySelector('.av');
         if (profile) {
-            profile.textContent = (window.gatherCurrentUser?.name || pageState.me.name || 'Lina Haddad')
-                .split(' ')
-                .map((word) => word[0])
-                .join('')
-                .slice(0, 2);
-            if (pageState.me.avatar) profile.innerHTML = '<img src="' + escapeHtml(pageState.me.avatar) + '" alt="">';
+            // api.js adds the profile picture.
+            profile.textContent = window.gatherCurrentUser?.initials || '';
         }
         document.querySelector('#dashboardNavbar').replaceChildren(navbar);
     }
@@ -113,13 +109,11 @@
         }
     }
     // Page-local values are assigned by startup sections in their original order.
-    let queryElement,
-        queryElements,
-        escapeHtml;
-    let initials, clamp, getPageContent, iconPaths;
+    let escapeHtml;
+    let iconPaths;
     let icon, photoCatalog, fallbackArtwork, unsplashUrl;
-    let person, renderAvatar, renderAvatarStack, createMemberRecord;
-    let findAlbum, brand, polaroid, albumTypeLabels;
+    let person, renderAvatarStack;
+    let brand, polaroid, albumTypeLabels;
     let albumMembers;
 
     function artSvg(kind) {
@@ -252,26 +246,7 @@
     }
     function configurePageHelpers() {
 /* ================= GATHER — core ================= */
-        queryElement = (selector, rootElement = document) => rootElement.querySelector(selector);
-        queryElements = (selector, rootElement = document) => [...rootElement.querySelectorAll(selector)];
-
-        escapeHtml = (text) =>
-            String(text ?? '').replace(
-                /[&<>"]/g,
-                (color) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[color]
-            );
-
-        initials = (fullName) =>
-            fullName
-                .split(' ')
-                .map((width) => width[0])
-                .join('')
-                .slice(0, 2)
-                .toUpperCase();
-
-        clamp = (value, minimum, maximum) => Math.max(minimum, Math.min(maximum, value));
-
-        getPageContent = () => queryElement('#app');
+        escapeHtml = window.GatherPage.escape;
     }
 
     function configureIconPaths() {
@@ -296,35 +271,13 @@
 
         person = (id) => people[id] || { id, name: id, c: 0 };
 
-        renderAvatar = (member, className = '', extra = '') =>
-            `<span class="av c${member.c} ${className}" title="${escapeHtml(member.name)}" ${extra}>${member.id === 'me' && typeof pageState !== 'undefined' && pageState.me && pageState.me.avatar ? `<img src="${escapeHtml(pageState.me.avatar)}" alt="">` : initials(member.name)}</span>`;
-
-        renderAvatarStack = (list, className = '', maximumVisible = 6) =>
-            `<span class="stack ${className}">${list
-                .slice(0, maximumVisible)
-                .map((member, index) => renderAvatar(member, '', `style="--i:${index}"`))
-                .join(
-                    ''
-                )}${list.length > maximumVisible ? `<span class="av sm c2" style="margin-left:-9px">+${list.length - maximumVisible}</span>` : ''}</span>`;
-
-        createMemberRecord = (person2, options = {}) => ({
-            id: person2.id,
-            name: person2.name,
-            c: person2.c,
-            prefs: false,
-            voted: false,
-            joined: true,
-                ...options
-        });
-
-        findAlbum = (id) => albums.find((album) => album.id === id);
+        renderAvatarStack = window.GatherPage.avatarStack;
 
         brand = (route = '') =>
             `<a class="brand" href="/"><span class="mark"><i></i><i></i><i></i></span>Gather</a>`;
 
         polaroid = (key, caption, options = {}) =>
             `<div class="polaroid ${options.cls || ''}" style="${options.style || ''}">${photo(key, { w: options.w || 500 })}<span class="cp">${caption}</span></div>`;
-
     }
 
     function configureAlbumMetadata() {
