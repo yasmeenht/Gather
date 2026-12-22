@@ -215,7 +215,7 @@
         const summary = [
             ['Planning window', room2.window, 'cal'],
             ['Times everyone is free', text.freeDays(room2), 'clock'],
-            ['Lowest submitted budget', text.budget(room2), 'wallet'],
+            ['Budgets', text.budget(room2), 'wallet'],
             ['Area', text.area(room2), 'pin']
         ].filter(([, value]) => value);
         const groups = room2.type === 'other' ? [['Occasion','occasion','gift'],['Space','space','home'],['Planning help','support','spark']] :

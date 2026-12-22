@@ -1,17 +1,7 @@
 /* Rules only the recommendations page needs. */
 /* C06 "Why these 3" panel. */
 .whyPanel ul { padding-left: 1.2em; }
-.whyOption { border-top: 2px solid var(--fog2, #eee); padding-top: 12px; }
-.whyOption summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 6px; }
-.whyOption summary:focus-visible { outline: 3px solid var(--cob, #3347ff); outline-offset: 2px; border-radius: 8px; }
-.whyTable { width: 100%; max-width: 520px; border-collapse: collapse; font-size: 14px; }
-.whyTable th, .whyTable td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--fog2, #eee); }
-.whyTable td { font-variant-numeric: tabular-nums; }
-.whyTable .whyTotal th, .whyTable .whyTotal td { font-weight: 800; border-bottom: 0; }
 
 /* C09 compromise panel (combine uses the shared card styles). */
 .compromise .compromiseList { padding-left: 1.2em; display: grid; gap: 14px; }
 .compromise .compromiseList .btn { margin-top: 8px; min-height: 44px; }
-
-/* Q4 fairness table scrolls on small screens. */
-.whyTableWrap { overflow-x: auto; }

@@ -40,7 +40,6 @@
             }
             room.recommendations = payload.items || [];
             room.recommendationMessage = payload.message || '';
-            room.candidateCount = payload.candidates;
             // waiting, ready, saved, noCandidates or event.
             room.recommendationState = payload.state || 'saved';
             room.wishSummary = payload.wishSummary || [];
@@ -51,7 +50,6 @@
     let projectData, people, gatherTypes, rooms;
     let currentRoom,
         renderPage;
-    const pageState = { me: {} };
     const actionHandlers = {},
         pageViews = {};
     const content = document.querySelector('#app');
@@ -144,7 +142,7 @@
     let iconPaths, icon, photoCatalog, fallbackArtwork;
     let unsplashUrl;
     let getRoomType, getRoomHost, isRoomManager;
-    let sticker, matchBadge, prog;
+    let sticker, prog;
     let findRoom, memberId, summaryChips;
     let getRoomRecommendations, mapPins;
 
@@ -199,20 +197,13 @@
         window.GatherMotion.navigate(destination('#/' + route));
     }
 
-    // Since Batch 15 Gather calculates every score and orders by it; the AI may only adjust how much each part counts.
-    // Older saved results have no scoringMethod: there the AI gave the points and chose the order, so they keep their old words.
-    const isCalculated = (item) => item?.explain?.scoringMethod === 'deterministic';
-
     // Honest source label (C05/F3): only a live model answer mentions the AI.
     function rankingBadge(item) {
         if (item?.rankedBy === 'fake') return 'Demo ranking (offline)';
-        if (item?.rankedBy !== 'groq') return 'Rule ranked';
-        if (!isCalculated(item)) return 'AI ranked';
-        return item.explain.moved.length ? 'Priorities adjusted by AI' : 'Priorities checked by AI';
+        return item?.rankedBy === 'groq' ? 'Ranked with AI help' : 'Ranked by Gather’s rules';
     }
 
-    // C06 "Why these 3": the saved rule numbers next to the final numbers. Collapsed by default (details/summary).
-    // Q4: manager-only fairness meter. Numbers from Gather's checks; nobody is named.
+    // Q4: manager-only fairness note, in words. The fit numbers include a budget check, so they are not shown.
     const fairness = new Map();
     async function loadFairness(roomId) {
         if (!fairness.has(roomId)) {
@@ -223,67 +214,24 @@
         const host = content.querySelector('#fairPanel');
         if (!host || !data?.options?.length) return;
         host.innerHTML = `<div class="row sp w g8"><h2 style="font-size:1.6rem">How fair are these?</h2><span class="chip sm">Only you see this</span></div>
-            <p class="sm mt8">${escapeHtml(data.sentence)}</p>
-            <div class="whyTableWrap"><table class="whyTable mt16"><thead><tr><th scope="col">Option</th><th scope="col">Average fit</th><th scope="col">Lowest fit</th></tr></thead><tbody>
-            ${data.options.map((o) => `<tr><th scope="row">${escapeHtml(o.title)}</th><td>${Number(o.average)}%</td><td>${Number(o.lowest)}%</td></tr>`).join('')}</tbody></table></div>
-            <p class="xs mut mt8">Fit = how many of four checks pass for each person: free then, within their budget, one of their interests, their setting.</p>`;
+            <p class="sm mt8">${escapeHtml(data.sentence)}</p>`;
         host.hidden = false;
     }
 
-    // The saved note is technical ("main: HTTP 429 · backup: timeout"). Members get the meaning; admins see the note in AI health.
-    function rankingNote(item) {
-        const note = item.explain?.note;
-        if (!note) return '';
-        if (item.rankedBy === 'fake') return 'Offline demo: no AI was called.';
-        if (item.rankedBy === 'groq') {
-            if (!note.includes('backup model')) return '';
-            return `Gather’s second AI model ${isCalculated(item) ? 'answered' : 'made this ranking'} because the first was not available.`;
-        }
-        if (/AI ranking is off/.test(note)) return isCalculated(item) ? 'The AI was off, so the priorities were not adjusted.' : 'AI ranking was off.';
-        return isCalculated(item) ? 'The AI was not available, so the priorities were not adjusted.' : 'The AI was not available, so Gather’s rules chose the order.';
-    }
-
-    // What decided these results, in one paragraph.
-    function methodText(item) {
-        const checks = 'Gather’s rules check every place against your group’s dates, hours, budget, city, interests and setting. ';
-        if (item.rankedBy === 'groq' && !isCalculated(item)) return checks + 'The AI then chose the order and gave its own points for each part, so the match percentage comes from the AI. Gather checked that every part stayed within its limit. The rules decided which places were allowed and wrote the short reasons.';
-        if (!isCalculated(item)) return checks + 'No AI changed these numbers.';
-        const scored = 'Gather calculated every score and put the highest first. ';
-        if (item.rankedBy !== 'groq') return checks + scored + 'No AI adjusted the points.';
-        return checks + scored + (item.explain.moved.length
-            ? 'From the group’s wishes, the AI adjusted how much each part counts, by 5 points at most and equally for every place. It did not score or choose any place.'
-            : 'The AI read the group’s wishes and left the importance of each part as it was. It did not score or choose any place.');
-    }
-
-    function whyPanel(room2, recommendations, sameScore) {
-        if (!recommendations.some((item) => item.explain)) return '';
-        const count = recommendations.length;
+    // C06 "Why these": how the options were chosen, in words. The scores themselves are private.
+    function whyPanel(room2, recommendations) {
         const first = recommendations[0];
-        const calculated = isCalculated(first);
-        const aiUsed = first.rankedBy === 'groq';
-        const note = rankingNote(first);
-        const hasTie = !sameScore && calculated && recommendations.some((item, index) => index && item.match === recommendations[index - 1].match);
-        const finalHeading = aiUsed ? (calculated ? 'After AI priorities' : 'AI') : 'Final';
+        const count = recommendations.length;
         const wishes = room2.wishSummary || [];
-        const differs = sameScore
-            ? `<p class="mt16"><b>${count === 2 ? 'Both' : `All ${count}`} options score the same.</b> They differ in place, price and time: compare the cards above.${calculated ? ' Equal scores are ordered by earliest date, then time, then name.' : ''}</p>`
-            : hasTie ? '<p class="sm mut mt16">Equal scores are ordered by earliest date, then time, then name.</p>' : '';
-        const option = (item, index) => {
-            const why = item.explain;
-            if (!why) return '';
-            const rows = why.parts.map((part) => `<tr><th scope="row">${escapeHtml(part.label)}</th><td>${part.rule} / ${part.ruleMax}</td><td>${part.final} / ${part.finalMax}</td></tr>`).join('');
-            const moved = why.moved.length
-                ? `<p class="sm b mt16">${calculated ? 'What the AI adjusted, for every place' : 'How much each part could count'}</p><ul class="sm mt8">${why.moved.map((move) => `<li>${escapeHtml(move.label)}: ${move.from} → ${move.to} points · ${escapeHtml(move.reason)}</li>`).join('')}</ul>`
-                : '';
-            return `<details class="whyOption mt16"><summary><b>#${index + 1} ${escapeHtml(item.name)}</b>${sameScore ? '' : ` · ${item.match}%`}</summary>
-                <table class="whyTable mt16"><thead><tr><th scope="col">Part</th><th scope="col">Rules</th><th scope="col">${finalHeading}</th></tr></thead>
-                <tbody>${rows}<tr><th scope="row">Base</th><td>${why.basePoints}</td><td>${why.basePoints}</td></tr><tr class="whyTotal"><th scope="row">Total</th><td>${why.ruleTotal}</td><td>${item.match}</td></tr></tbody></table>${moved}</details>`;
-        };
-        return `<section class="card mt48 rv whyPanel" aria-labelledby="whyHeading"><div class="row sp w g16"><h3 id="whyHeading" style="font-size:1.8rem">${count === 1 ? 'Why this one' : `Why these ${count}`}</h3><span class="chip sm lil">${rankingBadge(first)}</span></div>
-            <p class="sm mut mt8">${methodText(first)}</p>
-            ${note ? `<p class="sm mut mt8">${escapeHtml(note)}</p>` : ''}
+        const order = first.rankedBy === 'groq' ? 'The AI read the group’s wishes and helped with the order. It could not add a place that breaks a rule.'
+            : first.rankedBy === 'fake' ? 'This is an offline demo, so no AI was used.'
+                : 'No AI was used for this order.';
+        return `<section class="card mt48 rv whyPanel" aria-labelledby="whyHeading"><div class="row sp w g16"><h2 id="whyHeading" style="font-size:1.8rem">${count === 1 ? 'Why this one' : `Why these ${count}`}</h2><span class="chip sm lil">${rankingBadge(first)}</span></div>
+            <ol class="sm mt16"><li><b>Rules first.</b> Gather kept only places that suit your group’s free times, price limits, size and dietary needs.</li>
+            <li><b>Then the order.</b> Dates, hours, price, location, interests and setting decide what comes first. ${order}</li>
+            <li><b>Then you.</b> The group votes, and the most votes win.</li></ol>
             ${wishes.length ? `<p class="sm b mt16">How we read the wishes</p><ul class="sm mt8">${wishes.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>` : ''}
-            ${differs}${recommendations.map(option).join('')}</section>`;
+            <p class="sm mut mt16">Gather doesn’t show scores, because they could reveal someone’s budget or answers.</p></section>`;
     }
 
     // The heading uses the real number of saved options (C06).
@@ -295,9 +243,8 @@
         const room2 = findRoom(id);
         const recommendations = getRoomRecommendations(room2);
         const [firstItem, secondItem, color] = recommendations;
-        // C06: when every option scores the same, a % says nothing; the panel says what differs instead.
-        const sameScore = recommendations.length > 1 && recommendations.every((item) => item.match === firstItem.match);
-        const badge = (value, cls) => sameScore ? '' : matchBadge(value, cls);
+        const facts = window.GatherOptionFacts;
+        const reasonList = (item) => window.GatherPage.reasons(facts.reasons(room2, item, recommendations));
         const target = getRoomType(room2);
         return `<div class="page" style="background:linear-gradient(180deg,var(--cob) 0,var(--cob) 430px,var(--fog) 430px)"><div class="wide recs-wrap">
    <div class="row sp w g24" style="color:#fff;align-items:flex-end"><div><a class="chip" href="#/room/${room2.id}" style="background:#ffffff26;color:#fff">${icon('back')}${escapeHtml(room2.name)}</a><h1 class="rv mt24" style="font-size:clamp(3rem,7vw,6.4rem)">${topHeading(recommendations.length)}</h1><p class="rv mt16" style="--i:1;font-size:1.2rem;max-width:46ch;opacity:.9">Matched against your group’s dates, available places, budget and preferences.</p></div>
@@ -305,30 +252,29 @@
             .map((item) => `<span class="chip sm" style="background:#ffffff26;color:#fff">${escapeHtml(item)}</span>`)
             .join('')}</div></div>
 
-   <article class="rec1 mt32 rv z"><span class="chip ov" style="left:26px;top:26px;z-index:6;background:var(--but);color:var(--ink)">★ Best match for your group</span>${photo(firstItem.ph, { w: 1600, provider: firstItem, attr: window.GatherProviderUI.imageAttributes(firstItem) })}${badge(firstItem.match)}
-    <div class="rin"><div><span class="cap" style="opacity:.8">${escapeHtml(window.GatherOptionText.cat(firstItem))}</span><h2 style="font-size:clamp(2.6rem,5.6vw,5rem);margin:12px 0 16px">${escapeHtml(firstItem.name)}</h2>${window.GatherPage.unavailable(firstItem)}${window.GatherProviderUI.detailsButton(firstItem)}<div class="statrow">${[
+   <article class="rec1 mt32 rv z"><span class="chip ov" style="left:26px;top:26px;z-index:6;background:var(--but);color:var(--ink)">★ Best match for your group</span>${photo(firstItem.ph, { w: 1600, provider: firstItem, attr: window.GatherProviderUI.imageAttributes(firstItem) })}
+    <div class="rin"><div><span class="cap" style="opacity:.8">${escapeHtml(window.GatherOptionText.cat(firstItem))}</span><h2 style="font-size:clamp(2.6rem,5.6vw,5rem);margin:12px 0 16px">${escapeHtml(firstItem.name)}</h2>${window.GatherPage.unavailable(firstItem)}${facts.priceNote(firstItem)}${window.GatherProviderUI.detailsButton(firstItem)}<div class="statrow">${[
 ['pin', firstItem.area],
 ['clock', firstItem.hours],
 ['wallet', firstItem.price],
 ['compass', window.GatherOptionText.city(firstItem) || null],
-['map', window.GatherOptionText.distance(firstItem) || null],
 ['star', firstItem.rating == null ? null : firstItem.rating + ' (' + firstItem.reviews + ')']
 ].filter((value) => value[1])
     .map((value) => `<span class="st">${icon(value[0])}${escapeHtml(value[1])}</span>`)
     .join(
     ''
 )}</div><div class="row g8 w mt16">${firstItem.tags.map((item) => `<span class="chip sm" style="background:#ffffff26;color:#fff">${escapeHtml(item)}</span>`).join('')}</div></div>
-     <div><ul class="why" style="padding:0">${window.GatherPage.reasons(firstItem.why)}</ul></div></div></article>
+     <div><ul class="why" style="padding:0">${reasonList(firstItem)}</ul></div></div></article>
 
    <div class="grid mt32" style="grid-template-columns:1fr 1fr;gap:30px;align-items:start">${[secondItem, color].filter(Boolean)
         .map(
    (item, index) =>
-       `<article class="rec2 rv ${index ? 'r' : 'l'}" style="--i:${index};--hr:${index ? 1 : -1}deg;margin-top:${index ? 44 : 0}px"><div style="position:relative;min-height:300px">${photo(item.ph, { cls: 'zoom', w: 700, provider: item, style: 'position:absolute;inset:0', inner: `<div class="ov" style="left:14px;top:14px;z-index:5">${sticker('#' + (index + 2), '', 'background:#fff;color:var(--ink);--r:-6deg')}</div>` })}</div><div class="tx"><div class="row sp"><span class="cap mut" style="font-size:10px">${escapeHtml(window.GatherOptionText.cat(item))}</span>${badge(item.match, 'sm')}</div><h3 style="font-size:1.8rem;margin:8px 0">${escapeHtml(item.name)}</h3>${window.GatherPage.unavailable(item)}${window.GatherProviderUI.detailsButton(item)}<div class="sm mut">${icon('pin')} ${escapeHtml([window.GatherOptionText.place(item), window.GatherOptionText.distance(item)].filter(Boolean).join(' · '))}</div>${item.hours ? `<div class="sm mut mt8 optionWhen">${icon('clock')} ${escapeHtml(item.hours)}</div>` : ''}<div class="sm b mt8">${escapeHtml(item.price)}</div><ul class="why mt16" style="padding:0;font-size:14px">${window.GatherPage.reasons(item.why.slice(0, 3))}</ul></div></article>`
+       `<article class="rec2 rv ${index ? 'r' : 'l'}" style="--i:${index};--hr:${index ? 1 : -1}deg;margin-top:${index ? 44 : 0}px"><div style="position:relative;min-height:300px">${photo(item.ph, { cls: 'zoom', w: 700, provider: item, style: 'position:absolute;inset:0', inner: `<div class="ov" style="left:14px;top:14px;z-index:5">${sticker('#' + (index + 2), '', 'background:#fff;color:var(--ink);--r:-6deg')}</div>` })}</div><div class="tx"><div class="row sp"><span class="cap mut" style="font-size:10px">${escapeHtml(window.GatherOptionText.cat(item))}</span></div><h3 style="font-size:1.8rem;margin:8px 0">${escapeHtml(item.name)}</h3>${window.GatherPage.unavailable(item)}${facts.priceNote(item)}${window.GatherProviderUI.detailsButton(item)}<div class="sm mut">${icon('pin')} ${escapeHtml(window.GatherOptionText.place(item))}</div>${item.hours ? `<div class="sm mut mt8 optionWhen">${icon('clock')} ${escapeHtml(item.hours)}</div>` : ''}<div class="sm b mt8">${escapeHtml(item.price)}</div><ul class="why mt16" style="padding:0;font-size:14px">${reasonList(item)}</ul></div></article>`
 )
                        .join('')}</div>
 
    <div class="grid mt48" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:stretch">
-    <div class="card rv l"><div class="row sp"><h3 style="font-size:1.8rem">Side by side</h3><span class="chip sm lil">${rankingBadge(recommendations[0])}</span></div><div class="cmp mt24">${recommendations.map((item, index) => `<div><div class="row g8 b" style="margin-bottom:8px"><span style="width:12px;height:12px;border-radius:50%;background:${['var(--coral)', 'var(--cob)', 'var(--mint-d)'][index]}"></span>${escapeHtml(item.name)}</div>${item.scores.map((value) => `<div class="cr"><span>${value[0]}</span><div class="meter"><i data-w="${value[1]}" data-delay="${300 + index * 150}" style="background:${['var(--coral)', 'var(--cob)', 'var(--mint-d)'][index]}"></i></div><b>${value[1]}</b></div>`).join('')}</div>`).join('<div style="height:10px"></div>')}</div></div>
+    <div class="card rv l"><h2 style="font-size:1.8rem">Side by side</h2>${facts.table(room2, recommendations)}</div>
     <div class="mapbox rv r" style="min-height:420px">${mapSvg({
 w: 700,
 h: 520,
@@ -338,32 +284,10 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
     [escapeHtml(String(recommendations[index].area || '').split(',')[0].toUpperCase().slice(0, 24)), Math.max(12, x - 70), y + 40])
 })}<div class="hud" style="left:16px;top:16px">${sticker(icon('pin') + ' Where they are · not to scale', '', 'background:#fff;color:var(--ink)')}</div></div></div>
 
-   ${whyPanel(room2, recommendations, sameScore)}${isRoomManager(room2) ? '<section class="card mt24 fairPanel" id="fairPanel" hidden aria-live="polite"></section>' : ''}
+   ${whyPanel(room2, recommendations)}${isRoomManager(room2) ? '<section class="card mt24 fairPanel" id="fairPanel" hidden aria-live="polite"></section>' : ''}
 
    <div class="card ink mt48 rv" style="padding:36px"><div class="row sp w g24"><div><h2 style="font-size:2.4rem">${recommendations.length === 3 ? 'Happy with these three?' : 'Happy with the shortlist?'}</h2><p class="mt8" style="opacity:.8">${isRoomManager(room2) ? 'Send them to the group. Everyone gets one vote, results stay sealed until the last one lands.' : 'The host will open voting once they’re happy with the shortlist.'}</p></div><div class="row g16 w"><button class="btn y l" data-act="openvote" data-r="${room2.id}">Start voting ${icon('arrow')}</button></div></div></div>
   </div></div>`;
-    }
-
-            /* ================= VOTING ================= */
-    function getVotingStatus(room2) {
-        const recommendations = getRoomRecommendations(room2),
-            allowed = room2.revote || recommendations.map((_,index)=>index);
-        const total = room2.members.length,
-            entries = Object.entries(room2.votes || {});
-        const voted = entries.length,
-            complete = voted === total;
-        const counts = recommendations.map(()=>0);
-        entries.forEach(([, value]) => counts[value]++);
-        const maximumVisible = Math.max(...counts);
-        const leadingOptions = counts.map((color, index) => (color === maximumVisible ? index : -1)).filter((index) => index >= 0);
-        const isTie = complete && leadingOptions.length > 1;
-        let winner;
-        if (complete && !isTie) {
-            winner = leadingOptions[0];
-        } else {
-            winner = null;
-        }
-        return { R: recommendations, allowed, total, voted, complete, counts, max: maximumVisible, top: leadingOptions, tie: isTie, winner };
     }
 
     // The manager opens voting on the server (round 1 with the saved top 3), then goes to the vote page.
@@ -422,9 +346,6 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
         sticker = (text, classes = '', style = '') =>
             `<span class="sticker ${classes}" style="${style}">${text}</span>`;
 
-        matchBadge = (count, className = '') =>
-            `<div class="score ${className}"><div><b data-count="${count}" data-suffix="%">0%</b><small>GROUP MATCH</small></div></div>`;
-
         prog = (preference, className = '') => `<div class="prog ${className}"><i data-w="${preference}"></i></div>`;
 
         findRoom = (id) => rooms.find((room) => room.id === id) || currentRoom;
@@ -436,11 +357,10 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
                 prefs = Object.values(room2.preferences || {});
             if (!prefs.length)
                 return [members.length + ' people', 'Waiting for preferences'];
-            const caption = Math.min(...prefs.map((preference) => preference.budget));
             const wishes = [
                 ...new Set(prefs.flatMap((preference) => Object.values(preference.selections || {}).flat()))
             ];
-            return [members.length + ' people', 'Up to ' + caption + ' JD', ...wishes.slice(0, 3)];
+            return [members.length + ' people', ...wishes.slice(0, 4)];
         };
 
         // Saved rows from the server; an item without a photo uses its room type's photo.
@@ -461,27 +381,6 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
     }
 
     function configureFinalPlanFeatures() {
-
-            // Count eligible members and allowed options only; ties remain sealed until complete.
-        getVotingStatus = (room2) => {
-            const recommendations = getRoomRecommendations(room2),
-                allowed = room2.revote || recommendations.map((_,index)=>index),
-                getJoinedMembers2 = room2.members.filter((member) => member.joined),
-                recordIds = new Set(getJoinedMembers2.map((member) => member.id));
-            const entries = Object.entries(room2.votes || {}).filter(
-                ([id, value]) => recordIds.has(id) && allowed.includes(value)
-            );
-            const total = getJoinedMembers2.length,
-                voted = entries.length,
-                complete = total > 0 && voted === total,
-                counts = [0, 0, 0];
-            entries.forEach(([, value]) => counts[value]++);
-            const maximumVisible = Math.max(...allowed.map((index) => counts[index])),
-                leadingOptions = allowed.filter((index) => counts[index] === maximumVisible),
-                isTie = complete && leadingOptions.length > 1,
-                winner = complete && !isTie ? leadingOptions[0] : null;
-            return { R: recommendations, allowed, total, voted, complete, counts, max: maximumVisible, top: leadingOptions, tie: isTie, winner };
-        };
 
         actionHandlers.openvote = openGroupVoting2;
 
@@ -512,9 +411,6 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
             if (button && !button.disabled) actionHandlers[button.dataset.act]?.(button);
         });
 
-        window.addEventListener('storage', event => {
-            if (event.key === window.GatherProviders.STORAGE_KEY) renderPage();
-        });
         window.addEventListener('storage', async (event) => {
             if (event.key === 'gather.rooms.created.v1') {
                 const updated = (await repository.load()).rooms.find(
@@ -546,8 +442,7 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
         if (waiting) { content.innerHTML = window.GatherPlanWaiting.view(currentRoom, waiting); return; }
         if (!matching.length || matching.length < 3) {
             content.innerHTML = window.GatherProviderUI.matchingFallback(currentRoom,matching,currentRoom.recommendationMessage);
-            const sameScore = matching.length > 1 && matching.every((item) => item.match === matching[0].match);
-            if (matching.length) content.querySelector('.page').insertAdjacentHTML('beforeend', whyPanel(currentRoom, matching, sameScore));
+            if (matching.length) content.querySelector('.page').insertAdjacentHTML('beforeend', whyPanel(currentRoom, matching));
             // Advice for a stuck group makes no sense once the group is voting or finished.
             if (isRoomManager(currentRoom) && !['vote', 'final', 'done'].includes(currentRoom.stage)) window.GatherCompromise?.mount(content, currentRoom.id);
             initializePlanningMarkup(); return;

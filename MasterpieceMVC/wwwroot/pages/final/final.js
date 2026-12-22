@@ -40,7 +40,6 @@
             }
             room.recommendations = payload.items || [];
             room.recommendationMessage = payload.message || '';
-            room.candidateCount = payload.candidates;
             return room.recommendations;
         },
         // The latest voting round, sealed by the server: counts and others' choices only after it closes.
@@ -56,7 +55,6 @@
     window.GatherPlanRepository = repository;
     let projectData, people, gatherTypes, rooms;
     let currentRoom, renderPage;
-    const pageState = { me: {} };
     const actionHandlers = {},
         pageInitializers = {},
         pageViews = {};
@@ -244,7 +242,7 @@
    <div class="wrap" style="padding-bottom:100px"><div class="bigticket rv z"><div><div class="cap mut">Date</div><div class="v">${escapeHtml(room2.date)}</div></div><div><div class="cap mut">Time</div><div class="v">${escapeHtml(room2.time || (eventPlan ? 'To be arranged' : ''))}</div></div><div><div class="cap mut">Place</div><div class="v" style="font-size:1.45rem">${escapeHtml(item.name)}</div></div><div><div class="cap mut">Typical spend</div><div class="v">${escapeHtml(item.price)}</div></div></div>
    ${eventPlan ? window.GatherEventRsvp.card(room2) : window.GatherProviderUI.planServices(room2)}
     <div class="grid mt32" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:26px;align-items:start">
-     <div class="col" style="gap:26px"><div class="card rv"><div class="row sp"><h3 style="font-size:1.9rem">${eventPlan ? 'What the offer includes' : 'Why the group landed here'}</h3>${eventPlan ? '' : `<div class="score sm" style="rotate:8deg"><div><b>${item.match}</b><small>MATCH</small></div></div>`}</div><ul class="why mt16" style="padding:0">${eventPlan ? item.why.map((target) => `<li>${escapeHtml(target)}</li>`).join('') : window.GatherPage.reasons(item.why)}</ul><div class="row g8 w mt16">${[item.cat, item.hours, ...item.tags].filter(Boolean).map((target) => `<span class="chip sm lil">${escapeHtml(target)}</span>`).join('')}</div></div>
+     <div class="col" style="gap:26px"><div class="card rv"><div class="row sp"><h3 style="font-size:1.9rem">${eventPlan ? 'What the offer includes' : 'Why the group landed here'}</h3></div><ul class="why mt16" style="padding:0">${eventPlan ? item.why.map((target) => `<li>${escapeHtml(target)}</li>`).join('') : window.GatherPage.reasons([decision, ...window.GatherOptionFacts.reasons(room2, item, recommendations)])}</ul><div class="row g8 w mt16">${[item.cat, item.hours, ...item.tags].filter(Boolean).map((target) => `<span class="chip sm lil">${escapeHtml(target)}</span>`).join('')}</div></div>
       ${eventPlan ? '' : `<div class="card rv" style="padding:20px"><h3 style="font-size:1.9rem;padding:6px 8px 14px">Getting there</h3><div class="mapbox" style="height:300px;box-shadow:none">${mapSvg({ w: 700, h: 360, pins: [[420, 190, '#FF6A4D', 17, '★']] })}</div><p class="xs mut mt8" style="padding:0 8px">Illustration only. Open directions for the real map and route.</p><div class="row g8 w mt16" style="padding:0 8px"><button class="btn" data-act="directions">${icon('map')}Open directions</button>${window.GatherProviderUI.reservationButton(item, room2)}</div><p class="xs mut mt16" style="padding:0 8px">Send your plan to the provider. They confirm availability before your reservation is agreed. No payment is taken.</p></div>`}</div>
      <div class="col" style="gap:26px"><div class="card rv"><h3 style="font-size:1.9rem">${eventPlan ? 'Room members' : 'Who’s coming'}</h3><div class="mt16 col" style="gap:2px">${roomMembers.map((member) => `<div class="mem">${renderAvatar(member)}<b style="flex:1">${escapeHtml(member.name)}</b>${eventPlan ? '' : '<span class="chip sm mint">Going</span>'}</div>`).join('')}</div></div>
       ${room2.meet && room2.meet.on ? meetCard(room2) : ''}
@@ -304,7 +302,7 @@
     function joinOnlineMeeting() {
         const value = currentRoom.meet?.link;
         if (!value || value.includes('meet.gather.app'))
-            return showToast('This is a demo meeting link. Edit it in your Gather room.');
+            return showToast('This plan has no meeting link yet. Add one in your Gather room.');
         try {
             const link = new URL(value);
             if (link.protocol === 'https:')
@@ -409,9 +407,6 @@
             if (button && !button.disabled) actionHandlers[button.dataset.act]?.(button);
         });
 
-        window.addEventListener('storage', event => {
-            if (event.key === window.GatherProviders.STORAGE_KEY) renderPage();
-        });
         window.addEventListener('storage', async (event) => {
             if (event.key === 'gather.rooms.created.v1') {
                 const updated = (await repository.load()).rooms.find(

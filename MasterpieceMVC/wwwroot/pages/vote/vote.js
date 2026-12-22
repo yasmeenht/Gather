@@ -40,7 +40,6 @@
             }
             room.recommendations = payload.items || [];
             room.recommendationMessage = payload.message || '';
-            room.candidateCount = payload.candidates;
             return room.recommendations;
         },
         // The latest voting round, sealed by the server: counts and others' choices only after it closes.
@@ -58,7 +57,6 @@
     let currentRoom,
         renderPage,
         getVotingStatus;
-    const pageState = { me: {} };
     const actionHandlers = {},
         pageViews = {};
     const content = document.querySelector('#app');
@@ -219,12 +217,12 @@
             sealedNote = '';
         }
 
-        // A tie: the manager runs a revote; after a tied revote with equal match scores too, the manager picks.
+        // A tie: the manager runs a revote; after a second tie the manager picks.
         let tieCard = '';
         if (value.tie && value.managerPicks) {
             tieCard = isRoomManager(room2)
-                ? `<div class="card but mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div class="row g16"><span style="font-size:44px">⚖️</span><div><h3>It’s a tie!</h3><p class="sm">${leaderNames} each have ${value.max} votes and the same match score. You choose.</p></div></div><div class="row g8 w">${value.top.map((index) => `<button class="btn k" data-act="lockplan" data-r="${room2.id}" data-w="${index}">${icon('check')}Lock this one: ${escapeHtml(value.R[index]?.name)}</button>`).join('')}</div></div>`
-                : `<div class="card but mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div class="row g16"><span style="font-size:44px">⚖️</span><div><h3>It’s a tie!</h3><p class="sm">Still tied, same match score: the manager is choosing between ${leaderNames}.</p></div></div></div>`;
+                ? `<div class="card but mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div class="row g16"><span style="font-size:44px">⚖️</span><div><h3>It’s a tie!</h3><p class="sm">${leaderNames} each have ${value.max} votes, and both match your group equally well. You choose.</p></div></div><div class="row g8 w">${value.top.map((index) => `<button class="btn k" data-act="lockplan" data-r="${room2.id}" data-w="${index}">${icon('check')}Lock this one: ${escapeHtml(value.R[index]?.name)}</button>`).join('')}</div></div>`
+                : `<div class="card but mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div class="row g16"><span style="font-size:44px">⚖️</span><div><h3>It’s a tie!</h3><p class="sm">Still tied, and equally good matches: the manager is choosing between ${leaderNames}.</p></div></div></div>`;
         } else if (value.tie) {
             tieCard = `<div class="card but mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div class="row g16"><span style="font-size:44px">⚖️</span><div><h3>It’s a tie!</h3><p class="sm">${leaderNames} each have ${value.max} votes. ${isRoomManager(room2) ? 'Run a quick revote between them.' : 'The manager will start a quick revote between them.'}</p></div></div><button class="btn k" data-act="revote" data-r="${room2.id}" data-top="${value.top.join(',')}">${icon('shuffle')}Revote between tied options</button></div>`;
         }
@@ -246,28 +244,24 @@
             recoveryCard = `<div class="card but mt32 rv recoveryCard" role="status"><div><h3>${names} can no longer be booked</h3><p class="sm">${next}</p></div>${left && isRoomManager(room2) ? '<button class="btn k" data-act="recovervote">Restart the vote</button>' : ''}</div>`;
         }
 
-        // Q2: on a tie, compare the tied options part by part from their saved points. C# already decided the rule.
+        // Q2: on a tie, compare the tied options by the facts everyone may see. C# already decided the rule.
         let headToHead = '';
         if ((value.tie || value.tieBreak === 'match') && value.top.length >= 2) {
             const tied = value.top.map((index) => value.R[index]).filter(Boolean);
-            const parts = tied[0]?.explain?.parts || [];
             const sentence = value.tieBreak === 'match'
-                ? 'Same votes again, so the better match wins.'
+                ? 'Same votes again, so the better match for your group wins.'
                 : value.managerPicks
-                    ? 'Same votes and the same match score, so the manager picks.'
-                    : 'Same votes. If the revote ties too, the better match wins; if the match scores are equal as well, the manager picks.';
+                    ? 'Same votes, and equally good matches, so the manager picks.'
+                    : 'Same votes. If the revote ties too, the better match for your group wins. If they match equally well, the manager picks.';
             headToHead = `<details class="card mt24 rv tieCompare"><summary><b>Compare the tied options</b></summary><p class="sm mt8">${sentence}</p>
-              <div class="tieTableWrap"><table class="tieTable"><thead><tr><th scope="col">Part</th>${tied.map((item) => `<th scope="col">${escapeHtml(item.name)}</th>`).join('')}</tr></thead><tbody>
-              ${parts.map((part) => `<tr><th scope="row">${escapeHtml(part.label)}</th>${tied.map((item) => { const mine = item.explain?.parts?.find((p) => p.part === part.part); return `<td>${mine ? `${mine.final} / ${mine.finalMax}` : '—'}</td>`; }).join('')}</tr>`).join('')}
-              <tr class="tieTotal"><th scope="row">Match score</th>${tied.map((item) => `<td>${Number(item.match) || 0}</td>`).join('')}</tr></tbody></table></div></details>`;
+              ${window.GatherOptionFacts.table(room2, tied)}</details>`;
         }
 
         // A tied revote broken by the best match: one line under the winner.
         let tieBreakLine = '';
         if (value.tieBreak === 'match' && value.winner !== null) {
-            const scoreOf = (index) => value.matchScores[value.top.indexOf(index)];
             const others = value.top.filter((index) => index !== value.winner);
-            tieBreakLine = `<p class="sm">Tie broken by best match: ${escapeHtml(value.R[value.winner]?.name)} (${scoreOf(value.winner)}) over ${others.map((index) => `${escapeHtml(value.R[index]?.name)} (${scoreOf(index)})`).join(' and ')}.</p>`;
+            tieBreakLine = `<p class="sm">The votes were tied twice. ${escapeHtml(value.R[value.winner]?.name)} matches your group better than ${others.map((index) => escapeHtml(value.R[index]?.name)).join(' and ')}.</p>`;
         }
 
         return `<div class="page" style="background:linear-gradient(180deg,var(--lil) 0,var(--fog) 560px)"><div class="wide">
@@ -288,7 +282,7 @@
             const result = !value.allowed.includes(index);
             const mine = me === index;
             const winningOption = value.winner === index;
-            return `<article class="vcard rv z ${mine ? 'mine' : ''} ${result ? 'out' : ''} ${winningOption ? 'win' : ''}" style="--i:${index}">${photo(item.ph, { cls: 'zoom', w: 800, provider: item, attr: window.GatherProviderUI.imageAttributes(item), inner: `<span class="chip sm ov" style="left:16px;top:16px;background:#0e1630;color:#fff">${item.match}% match</span>${winningOption ? `<span class="ov" style="right:16px;top:16px">${sticker('👑 winner', '', 'background:var(--but);color:var(--ink)')}</span>` : ''}` })}
+            return `<article class="vcard rv z ${mine ? 'mine' : ''} ${result ? 'out' : ''} ${winningOption ? 'win' : ''}" style="--i:${index}">${photo(item.ph, { cls: 'zoom', w: 800, provider: item, attr: window.GatherProviderUI.imageAttributes(item), inner: `<span class="chip sm ov" style="left:16px;top:16px;background:#0e1630;color:#fff">${window.GatherOptionFacts.place(index)}</span>${winningOption ? `<span class="ov" style="right:16px;top:16px">${sticker('👑 winner', '', 'background:var(--but);color:var(--ink)')}</span>` : ''}` })}
       <div class="slots">${
                value.complete
                    ? ''
@@ -299,8 +293,8 @@
                          )
                                      .join('')
            }</div>
-      <div class="bd" style="padding-top:34px"><h3 style="font-size:1.7rem">${escapeHtml(item.name)}</h3>${window.GatherPage.unavailable(item)}${window.GatherProviderUI.detailsButton(item)}<div class="sm mut mt8">${icon('pin')} ${escapeHtml(item.area)}${item.rating == null ? '' : ' · ★ ' + item.rating} · ${escapeHtml(item.price)}</div>
-       <ul class="why mt16" style="padding:0;font-size:14px">${window.GatherPage.reasons(item.why.slice(0, 2))}</ul>
+      <div class="bd" style="padding-top:34px"><h3 style="font-size:1.7rem">${escapeHtml(item.name)}</h3>${window.GatherPage.unavailable(item)}${window.GatherOptionFacts.priceNote(item)}${window.GatherProviderUI.detailsButton(item)}<div class="sm mut mt8">${icon('pin')} ${escapeHtml(item.area)}${item.rating == null ? '' : ' · ★ ' + item.rating} · ${escapeHtml(item.price)}</div>
+       <ul class="why mt16" style="padding:0;font-size:14px">${window.GatherPage.reasons(window.GatherOptionFacts.reasons(room2, item, value.R))}</ul>
        <div class="mt16"><div class="row sp sm b"><span>${value.complete ? 'Final result' : 'Votes'}</span><span class="${value.complete ? '' : 'mut'}">${value.complete ? `${value.counts[index]} · ${Math.round((value.counts[index] / value.total) * 100)}%` : 'Hidden until everyone votes'}</span></div><div class="vb mt8 ${value.complete ? '' : 'sealed'}"><i ${value.complete ? `data-w="${(value.counts[index] / value.total) * 100}" data-delay="${300 + index * 200}"` : ''}></i></div></div>
        <button class="btn blk mt16 ${mine ? 'm' : 'k'}" data-act="castvote" data-r="${room2.id}" data-i="${index}" ${value.complete || result || isGone(index) ? 'disabled' : ''}>${mine ? icon('check') + ' Your vote' : 'Vote for this'}</button></div></article>`;
         }).join('')}</div>
@@ -529,8 +523,7 @@
                 votedBy: server.votedBy || [],
                 revote: !!server.revote,
                 managerPicks: !!server.managerPicks,
-                tieBreak: server.tieBreak || null,
-                matchScores: server.matchScores || []
+                tieBreak: server.tieBreak || null
             };
         };
 
@@ -552,9 +545,6 @@
             if (button && !button.disabled) actionHandlers[button.dataset.act]?.(button);
         });
 
-        window.addEventListener('storage', event => {
-            if (event.key === window.GatherProviders.STORAGE_KEY) renderPage();
-        });
         window.addEventListener('storage', async (event) => {
             if (event.key === 'gather.rooms.created.v1') {
                 const updated = (await repository.load()).rooms.find(

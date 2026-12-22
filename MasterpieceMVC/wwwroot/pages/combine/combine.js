@@ -40,7 +40,6 @@
             }
             room.recommendations = payload.items || [];
             room.recommendationMessage = payload.message || '';
-            room.candidateCount = payload.candidates;
             // waiting, ready, saved, noCandidates or event.
             room.recommendationState = payload.state || 'saved';
             return room.recommendations;
@@ -50,7 +49,6 @@
     let projectData, people, gatherTypes, rooms;
     let currentRoom,
         renderPage;
-    const pageState = { me: {} };
     const actionHandlers = {},
         pageInitializers = {},
         pageViews = {};
@@ -164,27 +162,16 @@
    ${local ? '' : `<img src="${unsplashUrl(id, width)}" alt="${escapeHtml(options.alt || '')}" loading="lazy" onload="this.classList.add('ok')" onerror="this.remove()">`}${options.inner || ''}</div>`;
     }
 
-    function showToast(message) {
-        document.querySelector('.toast')?.remove();
-        const node = document.createElement('div');
-        node.className = 'toast';
-        node.role = 'status';
-        node.textContent = message;
-        document.body.append(node);
-        setTimeout(() => node.remove(), 3000);
-    }
-
     function confetti(count) { window.GatherMotion.confetti(count); }
 
             /* ================= COMBINE ================= */
-    // Real numbers for the combine animation: joined members, the group's lowest budget and its first wish.
-    // "Free on", "places still possible" and "best matches" come with the top 3 (step 6).
+    // Real numbers for the combine animation: joined members, shared free days, the first wish and the saved options.
+    // Budgets and the number of places that were filtered out stay private.
     function combineFacts(room2) {
         const group = room2.preferences?.group;
         const wish = Object.values(group?.selections || {}).flat()[0];
         return {
             people: String(getJoinedMembers(room2).length),
-            budget: group ? '≤' + Number(group.budget) : '—',
             // Batch 11: days on which every member is free, computed by the server once everyone has answered.
             days: String(window.GatherGroupText.freeDayCount(room2) ?? '—'),
             wish: wish || '—',
@@ -212,9 +199,9 @@
         const rows = [
             [facts.people, 'people in the room'],
             [facts.days, facts.days === '1' ? 'day everyone is free' : 'days everyone is free'],
-            [facts.budget, 'JD common budget'],
+            ['✓', 'everyone’s price limit kept'],
             [facts.wish, 'a group wish'],
-            [String(room2.candidateCount ?? getRoomRecommendations(room2).length), 'places still possible'],
+            ['✓', 'real places checked'],
             [String(getRoomRecommendations(room2).length), 'best matches']
         ];
         return `<div class="comb"><a class="chip" href="#/room/${room2.id}" style="position:absolute;left:24px;top:22px;background:#ffffff1f;color:#fff;z-index:9">${icon('back')}Room</a>
@@ -232,19 +219,19 @@
         const scheduleAnimationStep = (durationMs, onAnimationStep) => animationTimers.push(setTimeout(onAnimationStep, durationMs));
         registerCleanup(() => animationTimers.forEach(clearTimeout));
         const facts = combineFacts(room2);
-        const progressValues = [facts.people, facts.days, facts.budget, facts.wish, String(room2.candidateCount ?? getRoomRecommendations(room2).length), String(getRoomRecommendations(room2).length)],
+        const progressValues = [facts.people, facts.days, '✓', facts.wish, '✓', String(getRoomRecommendations(room2).length)],
             progressLabels = [
                 'Combining ' + facts.people + ' people',
                 'Days everyone is free',
-                'Common budget (JD)',
+                'Everyone’s price limit',
                 'Group wish',
-                'Places still possible',
+                'Real places checked',
                 'Best matches'
             ],
             progressHeadings = [
                 'Gather is combining your group…',
                 'Finding the day everyone is free…',
-                'Using the lowest budget as the limit…',
+                'Keeping to everyone’s price limit…',
                 'Adding what most people wished for…',
                 'Checking real places against it…',
                 facts.ready
@@ -283,28 +270,6 @@
                 }
             });
         });
-    }
-
-            /* ================= VOTING ================= */
-    function getVotingStatus(room2) {
-        const recommendations = getRoomRecommendations(room2),
-            allowed = room2.revote || recommendations.map((_,index)=>index);
-        const total = room2.members.length,
-            entries = Object.entries(room2.votes || {});
-        const voted = entries.length,
-            complete = voted === total;
-        const counts = recommendations.map(()=>0);
-        entries.forEach(([, value]) => counts[value]++);
-        const maximumVisible = Math.max(...counts);
-        const leadingOptions = counts.map((color, index) => (color === maximumVisible ? index : -1)).filter((index) => index >= 0);
-        const isTie = complete && leadingOptions.length > 1;
-        let winner;
-        if (complete && !isTie) {
-            winner = leadingOptions[0];
-        } else {
-            winner = null;
-        }
-        return { R: recommendations, allowed, total, voted, complete, counts, max: maximumVisible, top: leadingOptions, tie: isTie, winner };
     }
 
     function getJoinedMembers(room2) {
@@ -372,27 +337,6 @@
     }
 
     function configureFinalPlanFeatures() {
-
-            // Count eligible members and allowed options only; ties remain sealed until complete.
-        getVotingStatus = (room2) => {
-            const recommendations = getRoomRecommendations(room2),
-                allowed = room2.revote || recommendations.map((_,index)=>index),
-                getJoinedMembers2 = room2.members.filter((member) => member.joined),
-                recordIds = new Set(getJoinedMembers2.map((member) => member.id));
-            const entries = Object.entries(room2.votes || {}).filter(
-                ([id, value]) => recordIds.has(id) && allowed.includes(value)
-            );
-            const total = getJoinedMembers2.length,
-                voted = entries.length,
-                complete = total > 0 && voted === total,
-                counts = [0, 0, 0];
-            entries.forEach(([, value]) => counts[value]++);
-            const maximumVisible = Math.max(...allowed.map((index) => counts[index])),
-                leadingOptions = allowed.filter((index) => counts[index] === maximumVisible),
-                isTie = complete && leadingOptions.length > 1,
-                winner = complete && !isTie ? leadingOptions[0] : null;
-            return { R: recommendations, allowed, total, voted, complete, counts, max: maximumVisible, top: leadingOptions, tie: isTie, winner };
-        };
 
         // Find the top 3, Continue without pending invitees, Try again and Check again (assets/plan-waiting.js).
         actionHandlers.plan = (button) => window.GatherPlanWaiting.handle(button, currentRoom, reloadPlanningRoom);

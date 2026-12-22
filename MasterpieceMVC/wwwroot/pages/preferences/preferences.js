@@ -497,7 +497,6 @@
     function pfAvail(room2, preference) {
         const selected = Object.keys(preference.av).sort();
         const days = [];
-        const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Amman' }).format(new Date());
         for (let index = 0; index < calendar.blanks; index++)
             days.push('<button class="off" disabled aria-hidden="true"></button>');
         for (let day = 1; day <= calendar.days; day++) {
@@ -608,30 +607,16 @@
     }
 
             /* ---------- 2 · budget ---------- */
-    // Batch 12: other members' budgets are private. Only the server's group summary (the lowest *submitted* budget)
-    // is shown, with how many have answered. No made-up numbers and no static demo places.
-    function groupBudgetCap(room2, mine) {
-        const group = room2.preferences?.group;
-        return group && Number(group.budget) > 0 ? Math.min(mine, Number(group.budget)) : mine;
-    }
-
-    function groupBudgetNote(room2) {
-        const group = room2.preferences?.group;
-        if (!group || !(Number(group.budget) > 0)) return 'No one has submitted a budget yet.';
-        return `Lowest submitted budget so far: ${Number(group.budget)} JD (${group.submitted} of ${group.joined} answered).`;
-    }
-
     function pfBudget(room2, preference) {
         const others = room2.members.filter(member => member.id !== 'me' && member.joined);
-        const caption = groupBudgetCap(room2, preference.budget);
         return `<div class="cap" style="opacity:.7">Step 2 of 6</div><h1 class="pfq">What’s your budget?</h1><p class="pfsub">The most you’d happily spend, per person. Your own number stays private.</p>
    <div class="grid mt32" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:34px;align-items:center">
     <div><div class="cap" style="opacity:.7">Up to</div><div class="bignum"><span id="bnum">${preference.budget}</span><small>JD<br>per person</small></div>
      <input class="rangebig mt24" id="brange" type="range" min="5" max="60" step="1" value="${preference.budget}" style="--v:${((preference.budget - 5) / 55) * 100}%"><div class="ticks" style="color:var(--ink);opacity:.7"><span>5 JD</span><span>20</span><span>40</span><span>60 JD</span></div>
      <div class="row g8 mt24" style="background:#ffffffcc;border-radius:20px;padding:14px 18px">${icon('lock')}<span class="sm b" style="color:var(--ink)">This is a strict maximum. The lowest budget in the group is the limit, and nothing above it is suggested.</span></div></div>
-    <div class="card" style="color:var(--ink);rotate:1.5deg"><div class="row sp"><b class="d" style="font-size:1.4rem">Group limit</b><span class="chip but">up to <b id="gcap">${caption}</b> JD</span></div>
+    <div class="card" style="color:var(--ink);rotate:1.5deg"><div class="row sp"><b class="d" style="font-size:1.4rem">Your group</b><span class="chip but">amounts stay private</span></div>
       <div class="dots mt16" id="bdots">${others.map((member) => `<div class="d" title="${escapeHtml(member.name)}" style="background:var(--lil);display:grid;place-items:center;font:800 15px var(--disp)">${escapeHtml(member.name.split(' ')[0][0] || '?')}<span style="position:absolute;bottom:-18px;font:600 10px var(--body)">${member.prefs ? 'answered' : 'waiting'}</span></div>`).join('')}<div class="d" style="background:var(--ink);color:#fff;display:grid;place-items:center;font:800 15px var(--disp)">You<span id="mybud" style="position:absolute;bottom:-18px;font:600 10px var(--body);color:var(--ink)">${preference.budget}</span></div></div>
-      <p class="sm mut" id="gnote" style="margin-top:40px">${escapeHtml(groupBudgetNote(room2))} Other people’s budgets are never shown.</p></div></div>`;
+      <p class="sm mut" id="gnote" style="margin-top:40px">Gather suggests only places that fit everyone’s limit. Nobody sees another person’s amount.</p></div></div>`;
     }
 
             /* ---------- 3 · what do you want ---------- */
@@ -700,8 +685,7 @@
         const preference = getCurrentPreferences();
         if (!navigator.geolocation) return showToast('This browser can’t share a location.');
         navigator.geolocation.getCurrentPosition(({ coords }) => {
-            // Two decimals is about 1 km. The group sees distances to several places, and from exact ones
-            // someone could work out an address.
+            // Two decimals is about 1 km: enough for distances, and it does not store an address.
             preference.origin = { latitude: Number(coords.latitude.toFixed(2)), longitude: Number(coords.longitude.toFixed(2)) };
             refreshPage();
         }, () => showToast('Your location wasn’t shared. You can continue without it.'), { timeout: 10000 });
@@ -1110,7 +1094,6 @@
                 event.target.style.setProperty('--v', ((preference.budget - 5) / 55) * 100 + '%');
                 queryElement('#bnum').textContent = preference.budget;
                 queryElement('#mybud').textContent = preference.budget;
-                queryElement('#gcap').textContent = groupBudgetCap(currentRoom, preference.budget);
             }
             if (event.target.id === 'rrange') {
                 const preference = getCurrentPreferences();

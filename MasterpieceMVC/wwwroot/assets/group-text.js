@@ -26,15 +26,13 @@ window.GatherGroupText = {
     budget(room) {
         const group = this.group(room), left = this.waitingCount(group);
         if (!group) return 'Waiting for preferences';
-        return `${Number(group.budget)} JD each` + (left > 0 ? ` (${group.submitted} of ${group.joined} answered)` : '');
+        return left > 0 ? `${group.submitted} of ${group.joined} set · amounts stay private` : 'Everyone’s limit is set · amounts stay private';
     },
     area(room) {
         const group = this.group(room);
         const anywhere = room?.type === 'tourism' ? room.region || 'Anywhere in Jordan' : room?.city ? 'Anywhere in ' + room.city : 'No area set';
         if (room?.area) return room.area;
         if (!group || group.areaStatus === 'waiting') return anywhere;
-        if (group.areaStatus === 'shared' && group.area) return group.area + ' (everyone chose it)';
-        if (group.areaStatus === 'mixed') return 'Members chose different areas';
         return anywhere;
     },
     diet(room, chosen) {
