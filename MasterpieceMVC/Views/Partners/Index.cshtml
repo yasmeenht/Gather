@@ -1408,23 +1408,7 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
             proof: [{ key: 'registration', label: 'Business registration', document: true }, { key: 'portfolio', label: 'Portfolio link', ph: 'instagram.com/yourstudio' }] }
     };
 
-    // Applications already in the admin inbox when the demo starts.
-    function seed(id, typeId, status, business, owner, city, details, proof, submitted, reason) {
-        return { id, typeId, status, business, owner, city, area: 'Downtown', email: owner.split(' ')[0].toLowerCase() + '@@example.com', phone: '07 9' + (1000000 + id.length * 111111), details, proof, submitted, reason };
-    }
-    const seedRequests = [
-        seed('s1', 'activity', 'pending', 'Cedar Escape Rooms', 'Rami Sweis', 'Irbid', { category: 'Escape room', groupSize: '7–15' }, { license: 'BL-55102', insurance: 'Jordan Insurance' }, '2 hours ago'),
-        seed('s2', 'guide', 'pending', 'Hana Qasem · Licensed Guide', 'Hana Qasem', 'Jerash', { languages: ['Arabic', 'English', 'French'], expertise: ['History', 'Religious sites'] }, { license: 'TG-20871', authority: 'Ministry of Tourism' }, 'Yesterday'),
-        seed('s3', 'events', 'pending', 'Moments Event Studio', 'Layla Haddad', 'Amman', { eventTypes: ['Birthdays', 'Graduations'], guests: '30–80' }, { registration: '2087431', portfolio: 'instagram.com/momentsjo' }, 'Yesterday'),
-        seed('s4', 'restaurant', 'approved', 'Olive & Ember Grill', 'Khaled Mansour', 'Amman', { cuisine: ['Levantine', 'Grill'], price: '$$ · 8–18 JD' }, { registration: '1198204', permit: 'HP-2024-044' }, '3 days ago'),
-        seed('s5', 'activity', 'approved', 'Strike Bowling Lounge', 'Nour Abbadi', 'Amman', { category: 'Bowling', groupSize: '16+' }, { license: 'BL-30871', insurance: 'Arab Orient' }, 'Last week'),
-        seed('s6', 'guide', 'rejected', 'Old Town Walks', 'Faris Odeh', 'Salt', { languages: ['Arabic'], expertise: ['History'] }, { license: 'TG-00000', authority: 'Unknown' }, 'Last week', 'The tourism license number could not be verified. Please resubmit a clear license number.'),
-        seed('s7', 'guide', 'approved', 'Wadi Rum Trails · Sami Hijazi', 'Sami Hijazi', 'Wadi Musa (Petra)', { languages: ['Arabic', 'English', 'German'], expertise: ['Desert', 'Hiking', 'History'] }, { license: 'TG-10442', authority: 'Ministry of Tourism' }, '2 weeks ago'),
-        seed('s8', 'events', 'approved', 'Spark Events Amman', 'Dina Khoury', 'Amman', { eventTypes: ['Birthdays', 'Private parties'], guests: '30–80' }, { registration: '2043318', portfolio: 'instagram.com/sparkevents.jo' }, '3 weeks ago')
-    ];
-    // The four demo provider accounts the account switcher opens (each is an approved application above).
-    const accounts = [['s4', 'restaurant'], ['s5', 'activity'], ['s7', 'guide'], ['s8', 'events']];
-    window.HubData = { cities, types, seedRequests, accounts };
+    window.HubData = { cities, types };
 })();
 
 
@@ -1438,7 +1422,7 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
     const listeners = [];
     const state = {
         role: 'applicant', view: 'landing', typeId: null, step: 0, enter: true, errors: [],
-        draft: {}, applicationId: null, myApplicationIds: [], editingId: null, requests: structuredClone(HubData.seedRequests),
+        draft: {}, applicationId: null, myApplicationIds: [], editingId: null, requests: [],
         wsId: null, workspaces: {}, reports: [], promos: [], wsTab: 'profile', adminTab: 'requests', filter: 'pending', category: 'all', openId: null, rejecting: false
     };
     // state.workspace always points at the workspace of the current account (state.wsId).
@@ -1588,20 +1572,14 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
    (completion checklist, offer status, match score). Replace the seed with backend data later. */
 (() => {
     'use strict';
-    const TODAY = '2026-10-16'; // fixed demo date so offers show predictable statuses
+    const TODAY = [new Date()].map(d => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'))[0];
     const uid = prefix => prefix + Math.random().toString(36).slice(2, 7);
     const palettes = HUB_ART_PALETTES;
     const jd = amount => `${Number(amount).toFixed(2)} JD`;
 
     function offerStatus(offer) { return GatherProviders.offerStatus(offer); }
     function offerLabel(offer) { return offer.kind === 'percent' ? `${offer.value}% off` : offer.kind === 'free' ? `Free ${offer.value}` : `${jd(offer.value)} per person`; }
-    const bestOffer = ws => ws.offers.filter(offer => offerStatus(offer) === 'active' && !(offer.mod && offer.mod.status === 'hidden'))[0];
 
-    // What a person would roughly spend on a starter, a main and a drink.
-    function estimatedSpend(ws) {
-        const prices = ws.menu.items.map(item => item.price);
-        return prices.length ? Math.round((prices.reduce((sum, p) => sum + p, 0) / prices.length) * 1.7) : 0;
-    }
     function hoursSummary(ws) {
         const open = ws.profile.hours.filter(day => !day.closed);
         return open.length ? `Open ${open.length} days · ${open[0].open}–${open[0].close}` : 'Hours not set';
@@ -1621,20 +1599,7 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
         return { items, doneCount, percent: Math.round((doneCount / items.length) * 100), missing: items.filter(item => item.required && !item.done) };
     }
 
-    // A transparent, explainable match score for a sample group. No AI: just points.
-    function computeMatch(ws, group) {
-        const spend = estimatedSpend(ws), cap = ws.profile.capacity, offer = bestOffer(ws);
-        const parts = [
-            { label: 'Budget fit', max: 35, points: Math.max(0, spend <= group.budget ? 35 : 35 - (spend - group.budget) * 6), note: `~${spend} JD per person vs ${group.budget} JD budget` },
-            { label: 'Group fits', max: 25, points: group.size <= cap.maxGroup && group.size >= cap.minGroup ? 25 : group.size <= cap.maxGroup ? 15 : 0, note: `Hosts ${cap.minGroup}–${cap.maxGroup} guests; group is ${group.size}` },
-            { label: 'Taste match', max: 25, points: ws.profile.cuisine.includes(group.craving) ? 25 : 8, note: `Group craves ${group.craving}` },
-            { label: 'Group offer', max: 10, points: offer ? 10 : 0, note: offer ? `${offerLabel(offer)}` : 'No live offer' }
-        ];
-        const total = Math.min(99, 5 + Math.round(parts.reduce((sum, part) => sum + part.points, 0)));
-        return { total, parts, spend };
-    }
-
-    // Starting content for an approved restaurant: the applicant's own answers plus realistic sample content.
+    // Starting content for an approved restaurant: the applicant's own answers. HubSetup.fresh clears the example content before anyone sees it.
     function createWorkspace(application) {
         const scene = (kind, palette) => ({ kind, palette });
         const item = (cat, name, desc, price, art, extra = {}) => ({ id: uid('i'), cat, name, desc, price, art, veg: false, popular: false, soldOut: false, ...extra });
@@ -1671,7 +1636,7 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
             settings: { emailAlerts: true, autoReply: false, showPrices: true, acceptGroups: true, bookingLink: '' }
         };
     }
-    window.HubWS = { TODAY, uid, palettes, jd, offerStatus, offerLabel, bestOffer, estimatedSpend, hoursSummary, completion, computeMatch, createWorkspace };
+    window.HubWS = { TODAY, uid, palettes, jd, offerStatus, offerLabel, hoursSummary, completion, createWorkspace };
 })();
 
 
@@ -1959,8 +1924,7 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
         let headline, text, extra;
         if (request.status === 'pending') {
             headline = 'Application in review'; text = `Thanks, ${esc(request.owner.split(' ')[0])}! The Gather team is checking your details for ${esc(request.business)}.`;
-            extra = `<div class="h-note"><b>What happens next</b><ol><li>We verify your private details (admins only).</li><li>You get a decision here.</li><li>Approved partners unlock their workspace.</li></ol></div>
-                <a class="btn y" href="../admin/partners/partners.html">Review in demo admin →</a>`;
+            extra = `<div class="h-note"><b>What happens next</b><ol><li>We verify your private details (admins only).</li><li>You get a decision here.</li><li>Approved partners unlock their workspace.</li></ol></div>`;
         } else if (request.status === 'approved') {
             headline = 'Application approved'; text = `${esc(request.business)} is now a Gather partner. Here is your setup checklist.`;
             const workspace = store.state.workspaces[request.id];
@@ -2357,81 +2321,6 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
 
 </script>
     <script>
-// hub-ws-preview.js
-/* Preview on Gather: the restaurant's data shown in Gather's own recommendation card (rec1 / rec2),
-   plus a "data sources" overlay and a sample-group slider that shows how matching works. */
-(() => {
-    'use strict';
-    const { esc } = HubVisuals, W = HubWS, WS = HubWorkspace, store = HubStore;
-    const cravings = ['Levantine', 'Italian', 'Burgers', 'Seafood', 'Grill'];
-    const pvState = s => (s.pv = s.pv || { size: 6, budget: 15, craving: 'Levantine', card: 'best', sources: false });
-    // Wraps a field so the "Show data sources" overlay can label where it comes from.
-    const src = (kind, tip, html) => `<span class="src ${html.trim().startsWith('<') ? 'wrap' : 'txt'}" data-src="${kind}" title="${tip}">${html}</span>`;
-
-    function photoBackground(ws) {
-        const cover = ws.gallery.find(p => p.cover) || ws.gallery[0];
-        if (!cover) return `<div class="ph" style="--g1:#3347FF;--g2:#8E9BFF"></div>`;
-        const [from, to] = W.palettes[cover.palette] || W.palettes.ocean;
-        return cover.url ? `<div class="ph" style="--g1:${from};--g2:${to}"><img src="${cover.url}" class="ok" alt=""></div>` : `<div class="ph" style="--g1:${from};--g2:${to}"><div class="art"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART[cover.kind] || ART.table}</svg></div></div>`;
-    }
-    function why(ws, group, match) {
-        const [budget, fit, taste, offerPart] = match.parts, offer = W.bestOffer(ws), list = [];
-        list.push([budget.points === budget.max, budget.points === budget.max ? `Fits your ${group.budget} JD budget (~${match.spend} JD each)` : `~${match.spend} JD each is above your ${group.budget} JD budget`]);
-        list.push([fit.points > 0, fit.points > 0 ? `Hosts groups of ${ws.profile.capacity.minGroup}–${ws.profile.capacity.maxGroup}` : `Not set up for a group of ${group.size}`]);
-        list.push([taste.points === taste.max, taste.points === taste.max ? `Serves ${group.craving}, which your group wants` : `Not a ${group.craving} specialist`]);
-        if (offerPart.points) list.push([true, `${W.offerLabel(offer)}`]);
-        return list.map(([good, text]) => `<li class="${good ? '' : 'no'}">${esc(text)}</li>`).join('');
-    }
-
-    function stage(ws, s) {
-        const pv = pvState(s), group = { size: pv.size, budget: pv.budget, craving: pv.craving }, match = W.computeMatch(ws, group), p = ws.profile, offer = W.bestOffer(ws);
-        const cat = p.cuisine.join(' · ') || 'Restaurant';
-        const tags = [...p.cuisine, ...(ws.menu.items.some(i => i.veg) ? ['Vegetarian options'] : [])];
-        const chips = tags.map(t => `<span class="chip sm" style="background:#ffffff26;color:#fff">${esc(t)}</span>`).join('') + (offer ? src('provider', 'Your offer', `<span class="chip sm" style="background:var(--but);color:var(--ink)">🎟 ${esc(W.offerLabel(offer))}</span>`) : '');
-        const stats = [['pin', src('provider', 'Your address', esc(p.area + ', ' + p.city))], ['clock', src('provider', 'Your hours', esc(W.hoursSummary(ws)))], ['wallet', src('match', 'Used for matching', esc(p.price.split(' · ')[0] + ' · ~' + match.spend + ' JD'))],
-            ['compass', src('places', 'Google Places (sample)', '1.8 km away')], ['star', src('places', 'Google Places (sample)', '4.6 (128)')]].map(([name, html]) => `<span class="st">${icon(name)}${html}</span>`).join('');
-        const badge = `<div class="score"><div><b>${match.total}%</b><small>GROUP MATCH</small></div></div>`;
-        const card = pv.card === 'best' ? `<article class="rec1"><span class="chip ov" style="left:26px;top:26px;z-index:6;background:var(--but)">★ Best match for your group</span>${src('provider', 'Your cover photo', photoBackground(ws))}${src('match', 'Calculated from your data', badge)}
-            <div class="rin"><div><span class="cap" style="opacity:.8">${src('match', 'Cuisine tags', esc(cat))}</span><h2 style="font-size:clamp(2.2rem,5vw,4.4rem);margin:12px 0 16px">${src('provider', 'Your name', esc(p.name))}</h2><div class="statrow">${stats}</div><div class="row g8 w mt16">${chips}</div></div>
-            <div>${src('match', 'Generated from matching data', `<ul class="why" style="padding:0">${why(ws, group, match)}</ul>`)}</div></div></article>`
-            : `<div class="h-rec2-wrap"><article class="rec2 l" style="--hr:-1deg"><div style="position:relative;min-height:300px">${photoBackground(ws).replace('class="ph"', 'class="ph zoom" style="position:absolute;inset:0;')}</div><div class="tx"><div class="row sp"><span class="cap mut" style="font-size:10px">${esc(cat)}</span>${badge.replace('class="score"', 'class="score sm"')}</div>
-            <h3 style="font-size:1.8rem;margin:8px 0">${esc(p.name)}</h3><div class="sm mut">${icon('pin')} ${esc(p.area)} · 1.8 km</div><div class="sm b mt8">${esc(p.price.split(' · ')[0])} · ~${match.spend} JD each</div><ul class="why mt16" style="padding:0;font-size:14px">${why(ws, group, match)}</ul></div></article></div>`;
-        return { card, match };
-    }
-
-    function breakdown(match) { return match.parts.map(part => `<div class="h-pt"><span>${part.label}</span><div><i style="width:${(part.points / part.max) * 100}%"></i></div><b>${Math.round(part.points)}/${part.max}</b><small>${esc(part.note)}</small></div>`).join(''); }
-    const masked = value => '••••' + String(value).slice(-3);
-
-    WS.sections.preview = (ws, s) => {
-        const pv = pvState(s), { card, match } = stage(ws, s), proof = store.currentRequest().proof;
-        const craveChips = cravings.map(name => `<button class="h-pick-chip ${pv.craving === name ? 'on' : ''}" data-ws="pv-craving" data-value="${name}">${name}</button>`).join('');
-        return `${WS.sectionHead('through their eyes', 'Preview on Gather', 'This is your card in the real recommendation design. Edit anything and it updates here.')}
-            <div class="h-pv-bar ${ws.published ? 'live' : ''}"><span>${ws.published ? '● Live: groups can see this card' : '○ Draft: only you can see this card'}</span><button class="btn small ${ws.published ? 'ghost' : 'y'}" data-ws="publish">${ws.published ? 'Unpublish' : 'Publish'}</button></div>
-            <div class="h-pv-controls"><div><span class="hand">sample group</span><label>Group size: <b id="pvSizeText">${pv.size}</b><input type="range" min="2" max="30" value="${pv.size}" data-wsinput="pv-size"></label><label>Budget each: <b id="pvBudgetText">${pv.budget} JD</b><input type="range" min="5" max="30" value="${pv.budget}" data-wsinput="pv-budget"></label></div>
-                <div><span class="hand">they crave</span><div class="h-chips">${craveChips}</div></div>
-                <div class="h-chips"><button class="h-pick-chip ${pv.card === 'best' ? 'on' : ''}" data-ws="pv-card" data-card="best">Best match card</button><button class="h-pick-chip ${pv.card === 'runner' ? 'on' : ''}" data-ws="pv-card" data-card="runner">List card</button><button class="h-pick-chip ${pv.sources ? 'on' : ''}" data-ws="pv-sources">🔍 Show data sources</button></div></div>
-            <div class="h-pv-stage ${pv.sources ? 'h-sources' : ''}" id="pvStage">${card}</div>
-            <div class="h-legend"><span class="lg provider">Provider-entered</span><span class="lg places">Google Places (future, sample)</span><span class="lg match">Used for matching</span><span class="lg public">Public: what users see</span><span class="lg private">Private: admin only</span></div>
-            <div class="h-two"><div class="h-panel"><h2>How matching sees you</h2><p class="mut">Structured data, explained in points. No hidden boost for partners.</p><div id="pvBreak">${breakdown(match)}</div></div>
-            <div class="h-panel"><h2>Who sees what</h2><ul class="h-vis"><li><b class="dot provider"></b>Provider-entered: name, cuisine, price range, hours, capacity, photos, offers, menu.</li><li><b class="dot places"></b>Google Places (sample): rating 4.6 from 128 reviews, distance, map pin, popular times.</li><li><b class="dot match"></b>Matching: price band, ~${match.spend} JD spend, capacity ${ws.profile.capacity.minGroup}–${ws.profile.capacity.maxGroup}, cuisine tags, live offer.</li><li><b class="dot public"></b>Public: everything on the card above.</li><li><b class="dot private"></b>🔒 Admin only: registration ${masked(proof.registration)}, health permit ${masked(proof.permit)}. Never shown to users.</li></ul></div></div>`;
-    };
-
-    function redraw() { const s = store.state, out = stage(s.workspace, s); document.querySelector('#pvStage').innerHTML = out.card; document.querySelector('#pvBreak').innerHTML = breakdown(out.match); }
-    document.addEventListener('input', event => {
-        const name = event.target.dataset.wsinput, pv = pvState(store.state);
-        if (name !== 'pv-size' && name !== 'pv-budget') return;
-        if (name === 'pv-size') { pv.size = +event.target.value; document.querySelector('#pvSizeText').textContent = pv.size; }
-        else { pv.budget = +event.target.value; document.querySelector('#pvBudgetText').textContent = pv.budget + ' JD'; }
-        redraw();
-    });
-    WS.actions['pv-craving'] = (target, ws, s) => { pvState(s).craving = target.dataset.value; WS.refresh(); };
-    WS.actions['pv-card'] = (target, ws, s) => { pvState(s).card = target.dataset.card; WS.refresh(); };
-    WS.actions['pv-sources'] = (target, ws, s) => { pvState(s).sources = !pvState(s).sources; WS.refresh(); };
-})();
-
-
-</script>
-    <script>
 // hub-ws-promo.js
 /* Promotions (provider side) and moderation notes on listings.
    A provider asks to promote a listing; the admin reviews it in Promotions. Status changes show up here. */
@@ -2506,52 +2395,6 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
         <label class="h-consent"><input type="checkbox" data-hr="${index}:open" ${day.closed ? '' : 'checked'}> ${day.closed ? 'Closed' : 'Open'}</label>
         <input class="in" type="time" data-hr="${index}:from" value="${day.open}" ${day.closed ? 'disabled' : ''} aria-label="${day.day} opens"><span>to</span><input class="in" type="time" data-hr="${index}:to" value="${day.close}" ${day.closed ? 'disabled' : ''} aria-label="${day.day} closes">${ws.type === 'restaurant' ? `<label class="workspace-rooftop">Rooftop opens <input class="in" type="time" data-hr="${index}:roof" value="${esc(day.rooftopOpen || '')}" ${day.closed ? 'disabled' : ''}></label>` : ''}</div>`).join('')}</div>`;
     WS.defaultHours = (open = '10:00', close = '23:00') => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => ({ day, open, close: day === 'Fri' || day === 'Sat' ? '00:30' : close, closed: false }));
-})();
-
-</script>
-    <script>
-// hub-ws-preview2.js
-/* "Preview on Gather" for activity, guide and event workspaces.
-   Each kind supplies preview = { controls, model(ws, group) }. The model returns what the card shows and an explainable match score
-   (plain points, no hidden boost for partners), exactly like the restaurant preview. */
-(() => {
-    'use strict';
-    const { esc } = HubVisuals, W = HubWS, WS = HubWorkspace, store = HubStore;
-    const group = (ws, s) => (s.pv2 = s.pv2 || {})[ws.type] || (s.pv2[ws.type] = { ...W.kind(ws).preview.defaults });
-
-    function controlsHtml(ws, pv) {
-        return W.kind(ws).preview.controls.map(c => c.type === 'range'
-            ? `<label>${c.label}: <b id="pv2-${c.key}">${c.fmt ? c.fmt(pv[c.key]) : pv[c.key]}</b><input type="range" min="${c.min}" max="${c.max}" step="${c.step || 1}" value="${pv[c.key]}" data-wsinput="pv2" data-key="${c.key}"></label>`
-            : `<div><span class="hand">${c.label}</span><div class="h-chips">${c.options.map(o => `<button class="h-pick-chip ${pv[c.key] === o ? 'on' : ''}" data-ws="pv2-pick" data-key="${c.key}" data-value="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`).join('');
-    }
-    function stage(ws, pv) {
-        const m = W.kind(ws).preview.model(ws, pv), type = HubData.types[ws.type];
-        const bar = m.parts.map(part => `<div class="h-pt"><span>${part.label}</span><div><i style="width:${(part.points / part.max) * 100}%"></i></div><b>${Math.round(part.points)}/${part.max}</b><small>${esc(part.note)}</small></div>`).join('');
-        const card = `<article class="h-pvc"><div class="h-pvc-photo">${m.cover}<span class="chip but pvc-badge">${esc(m.badge)}</span><div class="score"><div><b>${m.total}%</b><small>GROUP MATCH</small></div></div></div>
-            <div class="h-pvc-body"><div class="h-tags">${m.tags.map(t => `<span class="chip sm lil">${esc(t)}</span>`).join('')}</div><h2>${esc(m.name)}</h2><p class="mut">${esc(m.tagline)}</p>
-            <div class="h-pvc-stats">${m.stats.map(s => `<span class="st">${esc(s)}</span>`).join('')}</div>
-            <ul class="why" style="padding:0">${m.why.map(([ok, text]) => `<li class="${ok ? '' : 'no'}">${esc(text)}</li>`).join('')}</ul>
-            <div class="h-pvc-items">${m.items}</div></div></article>`;
-        return { card, bar };
-    }
-    function section(ws, s) {
-        const pv = group(ws, s), out = stage(ws, pv), k = W.kind(ws);
-        return `${WS.sectionHead('through their eyes', 'Preview on Gather', 'This is what a group sees when your listing is suggested. Edit anything and it updates here.')}
-            <div class="h-pv-bar ${ws.published ? 'live' : ''}"><span>${ws.published ? '● Live: groups can see this card' : '○ Draft: only you can see this card'}</span><button class="btn small ${ws.published ? 'ghost' : 'y'}" data-ws="publish">${ws.published ? 'Unpublish' : 'Publish now'}</button></div>
-            <div class="h-pv-controls"><div><span class="hand">sample group</span>${controlsHtml(ws, pv)}</div><div class="mut" style="align-self:center">${esc(k.preview.hint)}</div></div>
-            <div class="h-pv-stage" id="pv2Stage">${out.card}</div>
-            <div class="h-two" style="margin-top:18px"><div class="h-panel"><h2>How matching sees you</h2><p class="mut">Structured data, explained in points. No hidden boost for partners.</p><div id="pv2Break">${out.bar}</div></div>
-            <div class="h-panel"><h2>Who sees what</h2><ul class="h-vis"><li><b class="dot provider"></b>Provider-entered: everything on this card comes from your workspace.</li><li><b class="dot match"></b>Used for matching: the points on the left, computed from your listings and live availability.</li><li><b class="dot public"></b>Hidden or paused listings, and listings removed by moderation, never appear here.</li></ul></div></div>`;
-    }
-    ['activity', 'guide', 'events'].forEach(type => { WS.sections[type + '.preview'] = section; });
-    document.addEventListener('input', event => {
-        if (event.target.dataset.wsinput !== 'pv2') return;
-        const s = store.state, ws = s.workspace, pv = group(ws, s), key = event.target.dataset.key, c = W.kind(ws).preview.controls.find(x => x.key === key);
-        pv[key] = +event.target.value; document.querySelector('#pv2-' + key).textContent = c.fmt ? c.fmt(pv[key]) : pv[key];
-        const out = stage(ws, pv); document.querySelector('#pv2Stage').innerHTML = out.card; document.querySelector('#pv2Break').innerHTML = out.bar;
-    });
-    WS.actions['pv2-pick'] = (target, ws, s) => { group(ws, s)[target.dataset.key] = target.dataset.value; WS.refresh(); };
-    W.matchTotal = parts => Math.min(99, 5 + Math.round(parts.reduce((sum, p) => sum + p.points, 0)));
 })();
 
 </script>
@@ -2634,28 +2477,7 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
             <div class="h-cap" style="max-width:420px">${h.input('Smallest group', 'minGroup', ws.profile.minGroup, 'type="number" min="1"')}${h.input('Biggest group', 'maxGroup', ws.profile.maxGroup, 'type="number" min="1"')}</div>
             <h3 style="margin:18px 0 10px">Opening hours</h3>${WS.hoursPanel(ws)}`,
         settingRows: [['emailAlerts', 'Email me about new requests', 'Get a note whenever a group asks for a session.'], ['autoReply', 'Send an auto-reply', 'Groups instantly get a friendly “we got it!” message.'], ['showPrices', 'Show prices publicly', 'Turn off to show “ask us” instead.'], ['acceptGroups', 'Accept group requests', 'Pause this when you are fully booked.']],
-        preview: { defaults: { size: 8, budget: 10 }, hint: 'Move the sliders to see how your activities, sessions and packages match a group.',
-            controls: [{ type: 'range', key: 'size', label: 'Group size', min: 2, max: 30 }, { type: 'range', key: 'budget', label: 'Budget each', min: 3, max: 30, fmt: v => v + ' JD' }], model: previewModel }
     };
-
-    function previewModel(ws, g) {
-        const acts = activeActs(ws), fits = acts.filter(a => g.size >= a.minGroup && g.size <= a.maxGroup), pool = fits.length ? fits : acts;
-        const cheapest = pool.length ? Math.min(...pool.map(a => a.price)) : 0, pkg = ws.packages.filter(p => p.active && W.visible(p) && p.minGroup <= g.size).sort((a, b) => a.price - b.price)[0];
-        const sess = upcoming(ws).filter(s => fits.some(a => a.id === s.activityId) && W.left(s.capacity, s.booked) >= g.size).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-        const anySess = upcoming(ws).length;
-        const parts = [{ label: 'Budget fit', max: 35, points: !pool.length ? 0 : Math.max(0, cheapest <= g.budget ? 35 : 35 - (cheapest - g.budget) * 8), note: pool.length ? `From ${jd(cheapest)} each vs ${g.budget} JD budget` : 'No active activities' },
-            { label: 'Group fits', max: 25, points: fits.length ? 25 : acts.length ? 8 : 0, note: fits.length ? `${fits.length} activit${fits.length > 1 ? 'ies' : 'y'} host ${g.size} people` : `No activity is set up for ${g.size} people` },
-            { label: 'Spots left', max: 25, points: sess.length ? 25 : anySess ? 6 : 0, note: sess.length ? `Next fit ${when(sess[0])}, ${W.left(sess[0].capacity, sess[0].booked)} left` : 'No upcoming session has room for this group' },
-            { label: 'Group package', max: 15, points: pkg ? 15 : 0, note: pkg ? `${pkg.name} from ${pkg.minGroup} people` : 'No package for this size' }];
-        const total = W.matchTotal(parts), cover = ws.gallery.find(p => p.cover) || ws.gallery[0], p = ws.profile;
-        const why = [[parts[0].points === 35, parts[0].points === 35 ? `Fits your ${g.budget} JD budget (from ${jd(cheapest)})` : `From ${jd(cheapest)} each is above your ${g.budget} JD budget`],
-            [fits.length > 0, fits.length ? `Hosts groups of ${g.size}: ${fits.map(a => a.name).join(', ')}` : `Not set up for a group of ${g.size}`],
-            [sess.length > 0, sess.length ? `${W.left(sess[0].capacity, sess[0].booked)} spots left on ${when(sess[0])}` : 'No session with enough spots yet']];
-        if (pkg) why.push([true, `${pkg.name}: ${jd(pkg.price)} per person for ${pkg.minGroup}+`]);
-        const items = `<h4>Book a spot</h4>${sess.slice(0, 3).map(s => { const [c, label] = W.fill(s.capacity, s.booked); return `<div class="h-pvc-row"><b>${W.dayLabel(s.date)} · ${s.time}</b><span>${esc(actName(ws, s.activityId))}</span><span class="chip ${c} sm">${label}</span></div>`; }).join('') || '<div class="h-pvc-row mut">No sessions with room for this group</div>'}`;
-        return { total, parts, why, items, cover: cover ? WS.photoTile(cover) : '', badge: total >= 70 ? '★ Best match for your group' : 'Suggested activity', name: p.name, tagline: p.tagline,
-            tags: [p.category, ...(pkg ? [pkg.name] : [])], stats: [`${p.area}, ${p.city}`, `From ${jd(cheapest)}`, `${p.minGroup}–${p.maxGroup} people`] };
-    }
 
     // ---------- Activities ----------
     const nextSession = (ws, a) => upcoming(ws).filter(s => s.activityId === a.id).sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time))[0];
@@ -2797,7 +2619,6 @@ for(const type of ['guide','events']){
  profileTitle:guide?'Guide profile':'Organizer profile',profilePanelTitle:guide?'Languages and experience':'Planning experience',
  profilePanel:(ws,h)=>h.input(guide?'Years of experience':'Years hosting','experience',ws.profile.experience,'type="number" min="0"')+`<div class="field"><span>Languages</span><div class="h-chips">${h.chips('languages',['Arabic','English','French','Spanish'],true)}</div></div>`+h.input('Smallest group','minGroup',ws.profile.minGroup,'type="number" min="1"')+h.input('Largest group','maxGroup',ws.profile.maxGroup,'type="number" min="1"'),
  settingRows:[['emailAlerts','Email about requests','Simulated notification preference.'],['acceptGroups','Accept group requests','Pause new requests when fully booked.'],['showPrices','Show prices publicly','Display prices on your public preview.']],
- preview:{defaults:{size:6,budget:40},hint:'Explore how price, group size and available places affect your match.',controls:[{type:'range',key:'size',label:'Group size',min:2,max:30},{type:'range',key:'budget',label:'Budget each (JD)',min:5,max:100}],model(ws,g){const fits=available(ws).filter(p=>p.minGroup<=g.size&&p.maxGroup>=g.size),dates=upcoming(ws).filter(d=>fits.some(p=>p.id===d.programId)&&W.left(d.capacity,d.booked)>=g.size),price=fits.length?Math.min(...fits.map(p=>p.price)):0;const parts=[{label:'Budget',max:40,points:fits.length?Math.max(0,40-Math.max(0,price-g.budget)*3):0,note:fits.length?'From '+W.jd(price):'No matching listing'},{label:'Group size',max:30,points:fits.length?30:0,note:fits.length+' listings fit'},{label:'Availability',max:30,points:dates.length?30:0,note:dates.length+' dates with room'}];return {total:W.matchTotal(parts),parts,cover:ws.gallery[0]?WS.photoTile(ws.gallery.find(p=>p.cover)||ws.gallery[0]):'',badge:'Suggested '+noun,name:ws.profile.name,tagline:ws.profile.tagline,tags:ws.profile.languages,stats:[ws.profile.city,ws.settings.showPrices?(price?W.jd(price)+' each':'Ask for price'):'Ask for price'],why:parts.map(p=>[p.points===p.max,p.note]),items:dates.slice(0,3).map(d=>`<div class="h-pvc-row"><b>${E(title(ws,d.programId))}</b><span>${W.dayLabel(d.date)} · ${d.time}</span><span>${W.left(d.capacity,d.booked)} places left</span></div>`).join('')||'<p>No available dates for this group.</p>'};}}
  };
  const action=(label,id,extra='')=>`<button data-ws="${type}-${id}" ${extra}>${label}</button>`;
  WS.sections[type+'.programs']=ws=>WS.sectionHead('make memories',plural,'Manage your listings, itinerary, inclusions and cancellation policy.',`<button class="btn" data-ws="${type}-add">+ Add ${noun}</button>`)+`<div class="h-dishes">${ws.programs.map(p=>`<article class="h-dish">${WS.photoTile(p.art)}<div class="h-dish-body"><h3>${E(p.name)}</h3><p>${E(p.desc)}</p><div class="h-tags"><span class="chip">${W.jd(p.price)} each</span><span class="chip">${p.duration} hours</span><span class="chip">${p.minGroup}–${p.maxGroup} people</span><span class="chip">${p.active?'Active':'Paused'}</span></div><p><b>${guide?'Route':'Schedule'}</b></p><ol>${W.lines(p.itinerary).map(t=>`<li>${E(t)}</li>`).join('')}</ol><p>Includes: ${E(p.includes)}</p><p>Excludes: ${E(p.excludes)}</p><p>${E(p.policy)}</p>${WS.itemNote(p)}<div class="h-mini">${action('Edit','edit',`data-id="${p.id}"`)}${action(p.active?'Pause':'Resume','toggle',`data-id="${p.id}"`)}${WS.promoMini(p,p.name)}${action('Delete','delete',`data-id="${p.id}"`)}</div></div></article>`).join('')||'<div class="h-empty">Add your first '+noun+' to get started.</div>'}</div>`;
@@ -2826,30 +2647,10 @@ for(const type of ['activity','guide','events'])W.kinds[type].onInq=W.holdSeats(
 </script>
     <script>
 // hub-accounts.js
-/* Demo accounts: the seeded approved partners get ready-made workspaces so the account switcher can open any of the
-   four provider types, and the admin screens (directory, listings, reports, statistics) have real data to moderate. */
 (() => {
     'use strict';
-    const store = HubStore, W = HubWS, s = store.state;
-    HubData.accounts.forEach(([id, type]) => {
-        const request = s.requests.find(r => r.id === id);
-        if (request && W.kinds[type]) s.workspaces[id] = W.createWorkspace(request, true);
-    });
-
-    // Reports and promotion requests that are already waiting in the admin queue.
-    const find = (wsId, text) => { const ws = s.workspaces[wsId]; return ws && W.kind(ws).listings(ws).find(l => l.title.includes(text)); };
-    const report = (wsId, text, reporter, reason, note, created) => { const l = find(wsId, text); if (l) s.reports.push({ id: W.uid('r'), wsId, itemId: l.id, title: l.title, reporter, reason, note, created, status: 'open' }); };
-    report('s5', 'Neon Night', 'Maya Jaber', 'Misleading information', 'The listing says glow pins but the lanes were normal.', '2 hours ago');
-    report('s5', 'Team Building', 'Omar Khalil', 'Wrong price', 'Charged 19 JD per person instead of the listed 16 JD.', 'Yesterday');
-    report('s4', 'Group feast', 'Reem Saleh', 'Misleading information', 'The 15% was not applied for a group of 8.', '2 days ago');
-    report('s7', 'Petra', 'Ali Barakat', 'Inappropriate content', 'Photo caption mentions another company.', '3 days ago');
-    report('s8', 'Garden Party', 'Hiba Nasser', 'Spam', 'Duplicate listing posted twice.', 'Last week');
-    const promo = (wsId, text, days, plan, price, placement, status, submitted) => { const l = find(wsId, text); if (l) s.promos.push({ id: W.uid('p'), wsId, itemId: l.id, title: l.title, days, planLabel: plan, price, placement, note: '', status, submitted }); };
-    promo('s5', 'Squad Night', 14, '14 days · 25 JD', 25, 'Featured in group plans', 'pending', '1 hour ago');
-    promo('s4', 'Dessert on us', 7, '7 days · 15 JD', 15, 'Home spotlight for friend groups', 'pending', 'Yesterday');
-    promo('s7', 'Jerash', 30, '30 days · 40 JD', 40, 'Featured in group plans', 'approved', 'Last week');
-
-    // Opens one of the demo accounts (or the applicant's own workspace) in the workspace shell.
+    const store = HubStore, s = store.state;
+    // Opens the applicant's own workspace in the workspace shell.
     function open(id) { const ws = s.workspaces[id]; if (!ws) return;
         store.set({ role: 'applicant', view: 'workspace', wsId: id, wsTab: ws.eventProfile ? 'about' : 'profile', tourEdit: null, enter: true, openId: null }); }
     window.HubAccounts = { open };
@@ -2861,8 +2662,6 @@ for(const type of ['activity','guide','events'])W.kinds[type].onInq=W.holdSeats(
 const S=HubStore,W=HubWS,WS=HubWorkspace,E=HubVisuals.esc,originalCreate=W.createWorkspace,originalRender=WS.render;
 function fresh(app){const ws=originalCreate(app,false);ws.profile.whatsapp=app.whatsapp||'';if(ws.type==='events'){ws.service ||= {};ws.service.occasions=app.details?.eventTypes||[];}ws.published=false;ws.setup={step:0,done:false,error:''};ws.profile.tagline='';ws.profile.description='';ws.profile.landmark='';ws.gallery=[];ws.inquiries=[];ws.notices=[];if(ws.menu)ws.menu={categories:[],items:[]};for(const key of ['offers','activities','sessions','packages','programs','departures'])if(ws[key])ws[key]=[];if(['guide','events'].includes(ws.type))delete ws.profile.hours;if(ws.profile.hours)ws.profile.hours=ws.profile.hours.map(d=>({...d,open:'',close:'',closed:true}));if(ws.profile.capacity)ws.profile.capacity={minGroup:'',maxGroup:'',seats:''};else{ws.profile.minGroup='';ws.profile.maxGroup='';ws.profile.experience='';if(ws.profile.languages)ws.profile.languages=[];}ws.analytics.week=ws.analytics.week.map(([l])=>[l,0]);ws.analytics.month=ws.analytics.month.map(([l])=>[l,0]);ws.analytics.funnel=ws.analytics.funnel.map(([l])=>[l,0]);return ws;}
 W.createWorkspace=fresh;
-for(const [id] of Object.entries(S.state.workspaces)){const app=S.state.requests.find(r=>r.id===id);S.state.workspaces[id]=fresh(app)}
-S.state.reports=[];S.state.promos=[];
 const steps=ws=>[ 
  {title:'Introduce yourself',sub:'Start with the story people will see on your card.',tab:'profile'},
  {title:ws.type==='events'?'Occasions':ws.type==='guide'?'Languages and experience':'Set the practical details',sub:ws.type==='events'?'Choose the occasions you plan.':ws.type==='guide'?'Tell travelers which languages you guide in.':'Choose your group sizes and opening hours.',tab:'profile'},
@@ -3030,28 +2829,6 @@ document.addEventListener('click',e=>{const d=e.target.closest('[data-custom-dra
 </script>
 <script>
 (() => {
-const S=HubStore,W=HubWS,WS=HubWorkspace;
-const names={restaurant:'Olive & Ember Kitchen',activity:'Strike Bowling Lounge',guide:'Lina’s Local Jordan',events:'Spark Celebrations'};
-
-const render=WS.render;
-function fill(ws){const step=ws.setup?.step||0;ws.sampleStages??=[];if(ws.sampleStages.includes(step))return;ws.sampleStages.push(step);const p=ws.profile;
-if(step===0){Object.assign(p,{tagline:ws.type==='restaurant'?'Good food, made for sharing':ws.type==='activity'?'A little friendly competition for your next hangout':ws.type==='guide'?'Local stories for the places in your plan':'Thoughtful celebrations, planned around your group',description:ws.type==='restaurant'?'A welcoming neighbourhood kitchen serving fresh mezze, charcoal grills and generous sharing plates for friends and families.':ws.type==='activity'?'Bring your friends for bowling, friendly competition and relaxed time together. Equipment is included and beginners are welcome.':ws.type==='guide'?'I help small groups explore Jordan’s historical places and local neighbourhoods, adapting the pace and stories to your chosen itinerary.':'We help groups plan birthdays, graduations and private celebrations, coordinating decorations, venues and suppliers around your brief.',landmark:'Near the neighbourhood park'});p.name=p.name||names[ws.type];p.area=p.area||'Abdoun';p.city=p.city||'Amman';p.phone=p.phone||'0791234567';p.email=p.email||'lina@@example.com';}
-if(step===1){if(p.capacity)Object.assign(p.capacity,{minGroup:2,maxGroup:16,seats:48});else Object.assign(p,{minGroup:2,maxGroup:ws.type==='events'?30:12,experience:5,languages:p.languages?.length?p.languages:['Arabic','English']});if(p.hours)p.hours=p.hours.map(d=>({...d,closed:false,open:'10:00',close:'22:00'}));}
-if(step===2&&!ws.gallery.length)ws.gallery=[['friends','sunset','A warm welcome'],['city','ocean','Our neighbourhood'],['table','lilac','Time together']].map(([kind,palette,caption],i)=>({id:W.uid('g'),kind,palette,caption,cover:i===0}));
-if(step===3){if(ws.menu&&!ws.menu.items.length){const cat=W.uid('c');ws.menu.categories=[{id:cat,name:'Kitchen favourites'}];ws.menu.items=[['Grilled chicken with rice',7.5,'Charcoal-grilled chicken, spiced rice and salad'],['Garden fattoush',4,'Fresh greens, sumac and crisp flatbread'],['Creamy hummus',3,'Chickpeas, tahini and olive oil']].map(([name,price,desc],i)=>({id:W.uid('i'),cat,name,price,desc,tags:i?['Vegetarian']:['Serves 1'],veg:!!i,soldOut:false,art:{kind:'bowl',palette:'sunset'}}));}
-if(ws.activities&&!ws.activities.length)ws.activities=[{id:W.uid('a'),name:'Bowling with friends',category:p.category||'Bowling',desc:'One game of bowling with shoe rental and lane access included.',price:6.5,duration:60,minGroup:2,maxGroup:12,minAge:6,mode:'Ask before visiting',tags:['Indoor','Equipment included','Beginners welcome'],status:'active',art:{kind:'games',palette:'ocean'}}];
-if(['guide','events'].includes(ws.type))ws.service={...ws.service,area:'Amman, Jerash and nearby areas',scope:ws.type==='guide'?'Guiding for your chosen itinerary, historical interpretation and local recommendations. Transport and entry tickets are arranged separately.':'Venue coordination, table decorations and supplier coordination for birthdays, graduations and private gatherings.',pricing:ws.type==='guide'?'From 60 JD per group for a half day; final quote depends on the route.':'Custom quote after reviewing your guest count, venue and decoration brief.',availability:'Weekends and selected weekdays; please ask at least 3 days ahead.',occasions:ws.service?.occasions||[],services:ws.service?.services||[]};}
-}
-WS.render=s=>{if(s.workspace && !/^\d+$/.test(s.wsId) && !s.workspace.setup.done)fill(s.workspace);return render(s)};
-const open=HubUI.openForm;let itemNo=1;
-HubUI.openForm=config=>{if(/^\d+$/.test(S.state.wsId))return open(config);const values={...(config.values||{})},ws=S.state.workspace;const defaults={name:/menu|dish/i.test(config.title)?'Lemon herb chicken '+itemNo++:/activity/i.test(config.title)?'Bowling with friends':'Lina Haddad',category:ws?.type==='activity'?(ws.profile.category||'Bowling'):'Grills',price:7.5,desc:'Freshly prepared, with all the essentials included.',duration:60,minGroup:2,maxGroup:12,minAge:6,tags:'Indoor, Beginners welcome',note:'We are a group of friends looking for a relaxed afternoon together.',route:'Amman Citadel → Jerash → Ajloun',language:'Arabic',occasion:'Birthday',location:'Amman, Abdoun',date:'2026-11-07',time:'18:00',size:8,seats:2,budget:150,capacity:16,repeat:1,booked:0,reason:'Sample review note for this demo.',value:/language/i.test(config.title)?'Italian':/expertise/i.test(config.title)?'Architecture':'Outdoor seating',itinerary:'Meet the group\nExplore together\nBreak for refreshments',includes:'Equipment and host support',excludes:'Transport',policy:'Please ask at least 48 hours ahead.',venue:'Abdoun, Amman',start:'2026-11-01',end:'2026-12-31'};
-for(const f of config.fields){if(values[f.key]!==undefined&&values[f.key]!==''&&values[f.key]!==null)continue;if(f.type==='file'||(/guided place|place you guide/i.test(config.title)&&f.key!=='name'&&f.key!=='rateUnit'))continue;if(f.type==='select'){const o=f.options?.[0];values[f.key]=Array.isArray(o)?o[0]:o;continue}if(f.type==='checkbox'){values[f.key]=false;continue}values[f.key]=defaults[f.key]??(f.type==='number'?Math.max(f.min||1,1):f.type==='date'?'2026-11-07':f.type==='time'?'18:00':f.type==='textarea'?'Sample details for reviewing this flow.':'Sample '+f.label.toLowerCase());}
-return open({...config,values})};
-})();
-
-</script>
-<script>
-(() => {
 const S=HubStore,W=HubWS,WS=HubWorkspace,E=HubVisuals.esc;
 const thumb=i=>`<div class="dish-thumb" aria-label="${E(i.url?'Menu item photo':'Illustrated menu placeholder')}">${WS.photoTile(i.url?{...i.art,url:i.url}:i.art||{kind:'bowl',palette:'sunset'})}</div>`;
 // Extend the existing short dish form with an optional local photo.
@@ -3059,12 +2836,10 @@ const open=HubUI.openForm;HubUI.openForm=c=>{if(/^(Add a menu item|Edit menu ite
 const menu=WS.sections.menu;WS.sections.menu=(ws,s)=>{let h=menu(ws,s);for(const i of ws.menu.items){const marker=`<div class="menu-item-copy"><h3>${E(i.name)}</h3>`;h=h.replace(marker,thumb(i)+marker)}return h};
 const preview=WS.sections.preview;WS.sections.preview=ws=>{let h=preview(ws);if(ws.type==='restaurant')for(const i of ws.menu.items)h=h.replace(`<div class="public-line"><span>${E(i.name)}`,`<div class="public-line">${thumb(i)}<span>${E(i.name)}`);return h};
 const service=WS.sections['events.services'];WS.sections['events.services']=(ws,s)=>service(ws,s)+`<div class="h-panel"><h2>How people find you</h2><p class="mut">Your profile appears in the organizer directory after you publish. People narrow the list, look through your portfolio and ask for a quote. Sending a brief does not book or pay for an event.</p><p class="mut">Edit the occasions you plan in your profile.</p><button class="btn ghost" data-organizer-browser>See the group’s organizer directory →</button></div>`;
-const demos=[{id:'sample1',name:'Petal & Paper',area:'Amman',occasions:['Birthdays','Graduations'],max:30,pricing:'Custom quote',scope:'Small celebrations with thoughtful table styling and decorations.',kind:'friends',palette:'lilac'},{id:'sample2',name:'Gathering Studio',area:'Irbid',occasions:['Graduations','Team gatherings'],max:80,pricing:'Custom quote',scope:'Venue and supplier coordination for groups and teams.',kind:'table',palette:'sunset'},{id:'sample3',name:'Little Moments',area:'Amman',occasions:['Birthdays','Private gatherings'],max:20,pricing:'Custom quote',scope:'Relaxed private celebrations with photography and simple decorations.',kind:'city',palette:'ocean'}];
-let filters={area:'All',occasion:'All',size:0},selected=null,directory=[];
-function providers(){if(S.state.workspace?.eventProfile)return directory;const live=Object.entries(S.state.workspaces).filter(([id,ws])=>ws.type==='events'&&!ws.eventProfile&&ws.published&&S.state.requests.find(r=>r.id===id)?.status==='approved').map(([id,ws])=>({id,name:ws.profile.name,area:ws.profile.city,occasions:ws.service.occasions||[],max:+ws.profile.maxGroup,pricing:ws.service.pricing,scope:ws.service.scope,photo:ws.gallery[0],ws}));return [...live,...demos]}
-function browser(){const all=providers(),options=key=>['All',...new Set(all.flatMap(p=>Array.isArray(p[key])?p[key]:[p[key]]))];const select=(label,key,values)=>`<label class="field"><span>${label}</span><select class="in" data-browse-filter="${key}">${values.map(v=>`<option ${filters[key]===v?'selected':''}>${E(v)}</option>`).join('')}</select></label>`;const shown=all.filter(p=>(filters.area==='All'||p.area===filters.area)&&(filters.occasion==='All'||p.occasions.includes(filters.occasion))&&(!filters.size||p.max>=filters.size));HubUI.info(`<div class="organizer-browser"><span class="chip sm">${S.state.workspace?.eventProfile ? 'Group view' : 'Group view · demo'}</span><h2>Find help planning your event</h2><p class="mut">Choose an organizer whose services fit your occasion, then share a brief for a custom quote.</p><div class="browser-filters">${select('Area','area',options('area'))}${select('Occasion','occasion',options('occasions'))}<label class="field"><span>Guests</span><input class="in" type="number" min="0" data-browse-filter="size" value="${filters.size||''}" placeholder="e.g. 20"></label></div><p>${shown.length} organizers match</p>${shown.map(p=>`<article class="organizer-result"><h3>${E(p.name)} ${p.ws?'':'<small class="mut">Sample profile</small>'}</h3><p>${E(p.area)} · Up to ${p.max} guests</p><p>${E(p.scope)}</p><div class="h-tags">${p.occasions.map(t=>`<span class="chip sm">${E(t)}</span>`).join('')}</div><button class="btn ghost small" data-organizer-profile="${p.id}">View portfolio & details</button></article>`).join('')||'<p>No matches. Try another area, occasion, or guest count.</p>'}</div>`)}
-function profile(p){if(!p)return;if(p.liveId)return HubEventProfile.openPublic(p.liveId,true);selected=p;HubUI.info(`<h2>${E(p.name)}</h2><p>${E(p.scope)}</p><p>${E(p.area)} · Up to ${p.max} guests · ${E(p.pricing)}</p><div class="organizer-portfolio">${p.ws?p.ws.gallery.map(x=>WS.photoTile(x)).join(''):WS.photoTile({kind:p.kind,palette:p.palette})}</div><p class="mut">Portfolio images in the sample profiles are illustrations. Published organizers show their uploaded work.</p><div class="h-tags">${p.occasions.map(t=>`<span class="chip">${E(t)}</span>`).join('')}</div><p>Tell this organizer what you need. They review availability and send a quote before anything is agreed.</p><button class="btn" data-organizer-quote>Request a quote</button><button class="btn ghost" data-organizer-browser>Back to results</button>`)}
-function quote(p){HubUI.openForm({title:'Request a quote from '+p.name,submitLabel:'Send brief',values:{name:'Lina Haddad',occasion:p.occasions[0],location:p.area,date:'2026-11-07',size:Math.min(16,p.max),budget:250,note:'A relaxed celebration with simple decorations and help coordinating the venue.'},fields:[{key:'name',label:'Your name',required:true},{key:'occasion',label:'Occasion',required:true},{key:'location',label:'Preferred area or venue',required:true},{key:'date',label:'Preferred date',type:'date',required:true},{key:'size',label:'Guest count',type:'number',min:1,required:true},{key:'budget',label:'Total budget (JOD)',type:'number',min:1,required:true},{key:'note',label:'What do you need help with?',type:'textarea',required:true}],onSave:v=>{if(!Number.isInteger(v.size)||v.size>p.max||v.date<W.TODAY){HubShell.toast('Choose a future date and a whole guest count within this organizer’s capacity.');return quote(p)}const q={id:W.uid('q'),from:v.name,room:v.occasion,size:v.size,date:v.date,budget:v.budget,note:'Location: '+v.location+'\n'+v.note,status:'New',replies:[]};if(p.ws)p.ws.inquiries.unshift(q);else(S.state.sampleEventBriefs??=[]).push({organizer:p.name,...q});WS.refresh();HubUI.info(`<h2>Brief sent to ${E(p.name)}</h2><p>Your request for ${v.size} guests on ${E(v.date)} is awaiting a quote.</p><p class="mut">This is a demo request. No booking, payment or outside message has been made.</p><button class="btn ghost" data-organizer-browser>Back to organizers</button>`)}})}
+let filters={area:'All',occasion:'All',size:0},directory=[];
+const providers=()=>directory;
+function browser(){const all=providers(),options=key=>['All',...new Set(all.flatMap(p=>Array.isArray(p[key])?p[key]:[p[key]]))];const select=(label,key,values)=>`<label class="field"><span>${label}</span><select class="in" data-browse-filter="${key}">${values.map(v=>`<option ${filters[key]===v?'selected':''}>${E(v)}</option>`).join('')}</select></label>`;const shown=all.filter(p=>(filters.area==='All'||p.area===filters.area)&&(filters.occasion==='All'||p.occasions.includes(filters.occasion))&&(!filters.size||p.max>=filters.size));HubUI.info(`<div class="organizer-browser"><span class="chip sm">Group view</span><h2>Find help planning your event</h2><p class="mut">Choose an organizer whose services fit your occasion, then share a brief for a custom quote.</p><div class="browser-filters">${select('Area','area',options('area'))}${select('Occasion','occasion',options('occasions'))}<label class="field"><span>Guests</span><input class="in" type="number" min="0" data-browse-filter="size" value="${filters.size||''}" placeholder="e.g. 20"></label></div><p>${shown.length} organizers match</p>${shown.map(p=>`<article class="organizer-result"><h3>${E(p.name)} </h3><p>${E(p.area)} · Up to ${p.max} guests</p><p>${E(p.scope)}</p><div class="h-tags">${p.occasions.map(t=>`<span class="chip sm">${E(t)}</span>`).join('')}</div><button class="btn ghost small" data-organizer-profile="${p.id}">View portfolio & details</button></article>`).join('')||'<p>No matches. Try another area, occasion, or guest count.</p>'}</div>`)}
+const profile=p=>p&&HubEventProfile.openPublic(p.liveId,true);
 document.addEventListener('input',e=>{if(e.target.dataset.eventFilter&&S.state.workspace){S.state.workspace.service[e.target.dataset.eventFilter]=e.target.value.split(',').map(v=>v.trim()).filter(Boolean)}});
 document.addEventListener('change',e=>{const key=e.target.dataset.browseFilter;if(!key)return;filters[key]=key==='size'?Math.max(0,+e.target.value||0):e.target.value;browser()});
 async function openOrganizerDirectory(){
@@ -3074,8 +2849,7 @@ async function openOrganizerDirectory(){
  }
  browser();
 }
-document.addEventListener('click',e=>{if(e.target.closest('[data-organizer-browser]'))return openOrganizerDirectory();const p=e.target.closest('[data-organizer-profile]');if(p)return profile(providers().find(x=>x.id===p.dataset.organizerProfile));if(e.target.closest('[data-organizer-quote]'))quote(selected)});
-window.HubOrganizerDemo={providers,browser,profile,quote};
+document.addEventListener('click',e=>{if(e.target.closest('[data-organizer-browser]'))return openOrganizerDirectory();const p=e.target.closest('[data-organizer-profile]');if(p)return profile(providers().find(x=>x.id===p.dataset.organizerProfile));});
 })();
 
 </script>
@@ -3144,10 +2918,9 @@ window.HubOrganizerDemo={providers,browser,profile,quote};
         const role = event.target.closest('[data-role]');
         if (!role || role.dataset.role !== "applicant") return;
         // The applicant view shows the status screen once an application exists.
-        const st = store.state, demoWs = st.view === 'workspace' && HubData.accounts.some(([id]) => id === st.wsId);
+        const st = store.state;
         let view = st.view;
-        if (role.dataset.role === 'applicant' && demoWs) view = st.applicationId ? 'status' : 'landing'; // leave a demo provider account
-        else if (st.applicationId && view === 'landing') view = 'status';
+        if (st.applicationId && view === 'landing') view = 'status';
         store.set({ role: role.dataset.role, view, openId: null, enter: true });
     });
 

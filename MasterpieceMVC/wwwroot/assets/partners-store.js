@@ -9,10 +9,8 @@
 
    What this file does, in order:
    1. SETTINGS         the storage key and the partner statuses
-   2. SAMPLE PARTNERS  12 extra applications so the admin has 20 to review
-   3. SAVE AND LOAD    copy the state to window.GatherPreviewState and back
-   4. OTHER TABS       the Gather admin tab and the Hub tab stay in sync
-   5. RESET            a "Reset demo" button in the demo bar
+   2. SAVE AND LOAD    copy the state to window.GatherPreviewState and back
+   3. OTHER TABS       the Gather admin tab and the Hub tab stay in sync
 
    window.GatherPreviewState is a small key/value box inside the browser. It keeps text, so we turn the
    state into JSON text with JSON.stringify and back into objects with JSON.parse.
@@ -33,52 +31,7 @@
     let lastSavedData = '';   // compare the data without its timestamp to prevent cross-tab save loops
     let storageIsFull = false; // true after the browser refuses a save, so we warn only once
 
-    /* ---------- 2. SAMPLE PARTNERS ---------- */
-
-    // Same field names as the 8 applications already in hub-data.js, so every screen can read them.
-    function makeSample(id, typeId, status, business, owner, city, area, details, proof, submitted, reason = '') {
-        const firstName = owner.split(' ')[0].toLowerCase();
-        const phoneDigits = String(7000000 + id.length * 90001 + business.length * 137).slice(0, 7);
-        return { id, typeId, status, business, owner, city, area, email: firstName + '@example.com',
-            phone: '07 9' + phoneDigits, details, proof, submitted, reason };
-    }
-
-    // Ids s9 to s20 continue the s1 to s8 applications from hub-data.js: 20 partners in total.
-    function createExtraSamples() {
-        return [
-            makeSample('s9', 'restaurant', 'pending', 'Sufra Garden Kitchen', 'Maha Tarawneh', 'Amman', 'Abdoun',
-                { cuisine: ['Levantine', 'Café & desserts'], price: '$$ · 8–18 JD' }, { registration: '1204455', permit: 'HP-2026-071' }, '5 hours ago'),
-            makeSample('s10', 'activity', 'pending', 'Jump Zone Aqaba', 'Yazan Rawashdeh', 'Aqaba', 'South Beach',
-                { category: 'Sports', groupSize: '16+' }, { license: 'BL-61820', insurance: 'Delta Insurance' }, 'Yesterday'),
-            makeSample('s11', 'guide', 'pending', 'Petra by Night · Lina Shaer', 'Lina Shaer', 'Wadi Musa (Petra)', 'Petra Gate',
-                { languages: ['Arabic', 'English', 'Spanish'], expertise: ['History', 'Hiking'] }, { license: 'TG-30129', authority: 'Ministry of Tourism' }, '2 days ago'),
-            makeSample('s12', 'restaurant', 'approved', 'Madaba Mosaic Kitchen', 'Ibrahim Nasser', 'Madaba', 'Church Street',
-                { cuisine: ['Levantine', 'Grill'], price: '$ · under 8 JD' }, { registration: '1190377', permit: 'HP-2025-310' }, '3 weeks ago'),
-            makeSample('s13', 'activity', 'approved', 'Clay & Co. Pottery Workshop', 'Rania Oweis', 'Amman', 'Weibdeh',
-                { category: 'Workshop', groupSize: '7–15' }, { license: 'BL-44019', insurance: 'Jordan Insurance' }, '3 weeks ago'),
-            makeSample('s14', 'guide', 'approved', 'Jerash Stories · Omar Zoubi', 'Omar Zoubi', 'Jerash', 'Old Town',
-                { languages: ['Arabic', 'English', 'French'], expertise: ['History', 'Religious sites'] }, { license: 'TG-22190', authority: 'Ministry of Tourism' }, '1 month ago'),
-            makeSample('s15', 'events', 'approved', 'Golden Hour Events', 'Salma Faouri', 'Amman', 'Khalda',
-                { eventTypes: ['Graduations', 'Corporate'], guests: '80+' }, { registration: '2011950', portfolio: 'instagram.com/goldenhour.jo' }, '1 month ago'),
-            makeSample('s16', 'restaurant', 'rejected', 'Quick Bite Corner', 'Hamza Dabbas', 'Irbid', 'University Street',
-                { cuisine: ['Burgers'], price: '$ · under 8 JD' }, { registration: '12', permit: 'N/A' }, '4 days ago',
-                'The commercial registration number is too short. Please send the full number and your health permit.'),
-            makeSample('s17', 'events', 'rejected', 'Party Pals', 'Aya Mansour', 'Salt', 'Main Square',
-                { eventTypes: ['Birthdays'], guests: 'Up to 30' }, { registration: '', portfolio: 'facebook.com/partypals' }, '5 days ago',
-                'We could not verify a business registration. Please add the registration number and a portfolio link.'),
-            makeSample('s18', 'activity', 'rejected', 'Midnight Racers', 'Tariq Haddad', 'Amman', 'Sweileh',
-                { category: 'Sports', groupSize: '16+' }, { license: 'BL-00001', insurance: 'None' }, 'Last week',
-                'Insurance is required for activities with equipment. Please add a valid insurance provider.'),
-            makeSample('s19', 'guide', 'rejected', 'Desert Whisper Tours', 'Nadia Kayed', 'Aqaba', 'Marina',
-                { languages: ['English'], expertise: ['Desert'] }, { license: 'TG-77777', authority: 'Unknown' }, 'Last week',
-                'The issuing authority could not be confirmed. Please resubmit with your Ministry of Tourism license.'),
-            makeSample('s20', 'restaurant', 'suspended', 'Blue Door Seafood', 'Fadi Khoury', 'Aqaba', 'Corniche',
-                { cuisine: ['Seafood', 'Grill'], price: '$$$ · 18 JD+' }, { registration: '1175520', permit: 'HP-2024-209' }, '2 months ago',
-                'Several groups reported prices that did not match the listing. Please update your offers and contact us.')
-        ];
-    }
-
-    /* ---------- 3. SAVE AND LOAD ---------- */
+    /* ---------- 2. SAVE AND LOAD ---------- */
 
     // Only the data that must last. Screen details (current tab, open dialog) are not saved.
     function createSnapshot() {
@@ -129,7 +82,7 @@
             const isValid = snapshot && snapshot.version === SNAPSHOT_VERSION && Array.isArray(snapshot.requests);
             return isValid ? snapshot : null;
         } catch (error) {
-            return null; // damaged text: start again from the sample data
+            return null; // damaged text: start empty
         }
     }
 
@@ -165,12 +118,10 @@
             if (state.applicationId && state.requests.some(request => request.id === state.applicationId)) state.view = 'status';
             return;
         }
-        // First visit: add the extra samples to the 8 from hub-data.js, then save the starting point.
-        state.requests = state.requests.concat(createExtraSamples());
         saveNow();
     }
 
-    /* ---------- 4. OTHER TABS ---------- */
+    /* ---------- 3. OTHER TABS ---------- */
 
     // The "storage" event fires in every OTHER tab when one tab saves. This is how an admin tab
     // sees a new application from the Hub tab without a server.
@@ -185,20 +136,6 @@
         lastSavedData = snapshotData(snapshot);
         applySnapshot(snapshot);
         store.set({});                  // redraw the current screen with the new data
-    });
-
-    /* ---------- 5. RESET ---------- */
-
-    function resetDemo() {
-        try { window.GatherPreviewState.removeItem(STORAGE_KEY); } catch (error) { /* nothing to remove */ }
-        location.reload();
-    }
-
-    document.addEventListener('click', event => {
-        if (!event.target.closest('[data-reset-demo]')) return;
-        HubUI.confirm({ title: 'Reset the partner demo?',
-            message: 'This removes every application, workspace and change saved in this browser and restores the 20 sample partners.',
-            yesLabel: 'Yes, reset', onYes: resetDemo });
     });
 
     // The few counts other pages (like the Gather admin sidebar) may want to show.
@@ -226,5 +163,5 @@
     ensureWorkspaces();
     saveNow();
     store.subscribe(saveNow); // runs after every store.set(), so every change is saved
-    window.PartnersStore = { STORAGE_KEY, STATUSES, save: saveNow, reset: resetDemo, getSummary };
+    window.PartnersStore = { STORAGE_KEY, STATUSES, save: saveNow, getSummary };
 })();
