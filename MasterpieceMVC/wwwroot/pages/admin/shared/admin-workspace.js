@@ -181,7 +181,7 @@
     };
     ACT.adminlistinghide = element => {
         const id = Number(element.dataset.partner);
-        reasonForm('Hide listing', 'Groups will no longer see it. The owner will see this reason and can ask for a review.',
+        reasonForm('Hide listing', 'Groups will no longer see it, and the owner will see this reason. Check it well: Gather has no way yet to show a hidden listing again.',
             reason => moderatePartner(`${partnersUrl}/${id}/listings/${element.dataset.id}/hide`, {reason}, 'Listing hidden', id));
     };
     async function partnerDetails(id) {

@@ -42,7 +42,6 @@
             room.recommendationMessage = payload.message || '';
             // waiting, ready, saved, noCandidates or event.
             room.recommendationState = payload.state || 'saved';
-            room.wishSummary = payload.wishSummary || [];
             return room.recommendations;
         }
     };
@@ -222,7 +221,6 @@
     function whyPanel(room2, recommendations) {
         const first = recommendations[0];
         const count = recommendations.length;
-        const wishes = room2.wishSummary || [];
         const order = first.rankedBy === 'groq' ? 'The AI read the group’s wishes and helped with the order. It could not add a place that breaks a rule.'
             : first.rankedBy === 'fake' ? 'This is an offline demo, so no AI was used.'
                 : 'No AI was used for this order.';
@@ -230,7 +228,6 @@
             <ol class="sm mt16"><li><b>Rules first.</b> Gather kept only places that suit your group’s free times, price limits, size and dietary needs.</li>
             <li><b>Then the order.</b> Dates, hours, price, location, interests and setting decide what comes first. ${order}</li>
             <li><b>Then you.</b> The group votes, and the most votes win.</li></ol>
-            ${wishes.length ? `<p class="sm b mt16">How we read the wishes</p><ul class="sm mt8">${wishes.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>` : ''}
             <p class="sm mut mt16">Gather doesn’t show scores, because they could reveal someone’s budget or answers.</p></section>`;
     }
 
@@ -274,7 +271,7 @@
                        .join('')}</div>
 
    <div class="grid mt48" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:stretch">
-    <div class="card rv l"><h2 style="font-size:1.8rem">Side by side</h2>${facts.table(room2, recommendations)}</div>
+    <div class="card rv l"><h2 style="font-size:1.8rem">Side by side</h2>${facts.table(recommendations)}</div>
     <div class="mapbox rv r" style="min-height:420px">${mapSvg({
 w: 700,
 h: 520,

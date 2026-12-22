@@ -1,6 +1,6 @@
 # Master Plan V2: where every task stands
 
-23 Dec 2026, final batch, branch `claude/batch15` (includes Codex through `20c50ab`). **This page is the maintained tracker.** It does not change
+23 Dec 2026, final batch, branch `claude/batch15` (includes Codex through `fbc1956`). **This page is the maintained tracker.** It does not change
 `Gather-Master-Plan-V2.html` or the progress saved in your browser.
 
 **How to read it**
@@ -61,13 +61,13 @@ The 49 are C01–C17, X01–X19 and Q1–Q13. AU1–AU3 (finished audits), M01�
 | C10 | Share message and calendar | done | unit, browser | – | |
 | X13 | Codex reviews Claude's AI code | done | – | – | |
 | X14 | Tests for the new rules | done | unit | – | |
-| C11 | Claude reviews Codex's code | done through `20c50ab` ([final handoff](handoff-codex-final.md)) | – | – | |
+| C11 | Claude reviews Codex's code | done through `fbc1956` ([final handoff](handoff-codex-final.md)) | – | – | |
 | C12 | Interface polish | done | browser | – | |
 | X15 | AI health | done | unit, browser with real AI | – | |
-| C13 | Browser regression | done seven times ([latest](regression-7.md)) | browser | – | Your manual pass |
+| C13 | Browser regression | done eight times ([latest](regression-8.md)) | browser | – | Your manual pass |
 | X16 | Simplify the code | done | unit, browser | – | The partner page is split into 22 files; prototype and sample data are gone |
-| C14 | Fix frontend bugs | done for bugs found so far (B37–B41 added) | browser | – | |
-| X17 | Fix backend bugs | partial | unit | – | No S1 or S2 open. S3: R18-02, R18-03, R19-01, R19-02. S4: six ([list](handoff-codex-final.md)) |
+| C14 | Fix frontend bugs | done for bugs found so far (B42–B44 added) | browser | – | |
+| X17 | Fix backend bugs | partial | unit | – | No S1 or S2 open. S3: R21-01 (a hidden listing cannot be shown again). S4: six ([list](handoff-codex-final.md)) |
 | C15 | Accepted simplifications | done for page helpers and unused files | browser | – | |
 | C16 | Fresh database install | done, repeated on the final code | browser | – | Your own walk-through |
 | X18 | README and guides | done except your parts | – | – | "Why I built it", "Credits" |
@@ -99,7 +99,7 @@ The 49 are C01–C17, X01–X19 and Q1–Q13. AU1–AU3 (finished audits), M01�
 1. What exactly should Zoom and the weekly digest do (X06)?
 
 **Settled by the final version:** nobody sees budget amounts or scores; members are told when the top 3 is ready; the limit of 12 sign-ups an hour stays, says so clearly,
-and only the demo raises it.
+and only the demo raises it. The group's choices, diets and free hours are private too (Codex `fbc1956`).
 **Decided in Batch 18 and built:** the email limit numbers, reservations only at the locked date and time (R3), darker labels, demo room 3 replaced and room 4 kept.
 **Decided earlier and merged:** organiser cities, who sees a member's photo, an email limit,
 unavailable options, and the meaning of price 0. **Done:** the seven unused files are deleted.

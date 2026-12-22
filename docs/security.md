@@ -9,9 +9,9 @@ The current rules in one place. Background and G-numbers: [Gather-Security-Audit
 | Public pages, public partner list | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Open a room | – | own rooms | own rooms | – | through admin pages only |
 | Answer preferences, vote | – | ✓ | ✓ | – | – |
-| Invite, find the top 3, open voting, lock, request a partner | – | – | ✓ | – | – |
+| Invite, find the top 3, open voting, lock, request a partner, withdraw a request | – | – | ✓ | – | – |
 | Answer requests, edit a listing | – | – | – | own business | – |
-| Approve partners, suspend accounts and rooms, answer reports | – | – | – | – | ✓ |
+| Approve partners, suspend accounts, partners and rooms, hide a listing, answer reports | – | – | – | – | ✓ |
 
 "Member" and "manager" are roles **in one room** (`room_members`), not account types. Admin is an Identity role.
 
@@ -28,6 +28,9 @@ The current rules in one place. Background and G-numbers: [Gather-Security-Audit
 ## Accounts
 
 - The email must be confirmed with a six-digit code. Passwords need 8 characters with an upper-case letter, a lower-case letter and a digit.
+- **No password is stored before the email is proven.** Anyone can type somebody else's address into the sign-up form. So the password counts only when it is
+  entered together with the code from that inbox; the one from the form is checked and thrown away.
+- If the address already has a confirmed account, the page says the same as always and the owner gets a short email.
 - Five wrong passwords or codes lock the account for ten minutes.
 - Sign-up, "resend code" and forgot-password give the same answer for known and unknown emails. A reset link works once.
 - Emails are limited per hour for each sender, address and network, and for one address from one network ([numbers](configuration.md#email)).
@@ -43,9 +46,11 @@ The current rules in one place. Background and G-numbers: [Gather-Security-Audit
 
 ## Private data
 
+- **Answers:** the group summary says only how many people have answered and whether a shared time exists. Choices, dietary needs and exact free hours
+  of the group are not sent, because in a small group they would point at one person. A member sees their own answers.
 - **Votes:** while a round is open the page gets who has voted, never for what. Afterwards only totals.
-- **Budgets, scores and distances:** the planning pages and the top 3 answer contain no budget amount, no score and no distance. One exception is open:
-  the fairness answer still sends the manager percentages that the page does not show ([R19-01](handoff-codex-final.md)). The page says that a limit exists, never what it is.
+- **Budgets, scores and distances:** the planning pages and the top 3 answer contain no budget amount, no score and no distance, for the manager too.
+  The page says that a limit exists, never what it is.
   A restaurant, activity or guide sees the group size, not a budget. Only an **event** has a budget the organisers can read: the manager typed it for them.
 - **What can still be concluded:** the prices of the three options. Everyone's limit is at least the highest of them.
 - **Photos:** album and partner photos go through controllers that check access. A member's own photo is visible to that member, to people who

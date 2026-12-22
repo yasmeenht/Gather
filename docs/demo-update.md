@@ -47,7 +47,7 @@ The older demo reads its pages from this checkout, so it changes with the merge.
 | 2 | Back up the development database (below) | The file exists |
 | 3 | `git branch backup/finish-before-final finish/day-v2` | `git branch` lists it |
 | 4 | On `finish/day-v2`: `git merge --no-ff claude/batch15` | No conflicts. Your own changes in `launch.json`, `appsettings.Development.json` and the tracker HTML stay as they are |
-| 5 | `dotnet test MasterpieceMVC.Tests/MasterpieceMVC.Tests.csproj --filter "FullyQualifiedName!~LocalDb"` | 450 passed, 3 skipped |
+| 5 | `dotnet test MasterpieceMVC.Tests/MasterpieceMVC.Tests.csproj --filter "FullyQualifiedName!~LocalDb"` | 461 passed, 3 skipped |
 | 6 | `dotnet ef database update --project MasterpieceMVC --configuration Release` | 11 migrations. Three new ones since the older demo |
 | 7 | Run from Visual Studio, look at Rooms 20, 21 and 22 without changing them | Same options and order as before |
 | 8 | Publish again: `dotnet publish MasterpieceMVC -c Release -o C:\Users\user\GatherFinalDemo\app` | The demo starts |

@@ -18,7 +18,7 @@ Graduation project · Amman, Jordan · ASP.NET Core MVC on .NET 10.
 |---|---|
 | **Visitor** | Homepage story, How it works, Town (public places), pricing, register with email verification |
 | **Group member** | Join by invitation, add preferences (dates, hours, budget, interests, setting), see the top 3 and *why*, vote in secret, see the final plan, share it, add it to a calendar, upload photos to the shared album, archive and profile |
-| **Room manager** | Everything a member can do, plus create the room, invite and cancel invitations, continue without pending invitees, find the top 3 once, see the compromise assistant and fairness meter, run a revote, lock the final plan, send requests to partners and accept offers |
+| **Room manager** | Everything a member can do, plus create the room, invite and cancel invitations, continue without pending invitees, find the top 3 once, see the compromise assistant and fairness note, run a revote, lock the final plan, send requests to partners (and withdraw them), accept offers |
 | **Partner** (restaurant, activity, guide, events) | Apply, build a listing (wizard, opening hours, photos, menu or sessions), subscribe, answer group requests, send event offers, use the AI listing draft |
 | **Admin** | Users, rooms, partners and places, reports (with an AI triage suggestion), statistics with the AI health card, settings that are really enforced, maintenance mode. Admins never take part in rooms. |
 
@@ -32,7 +32,7 @@ Graduation project · Amman, Jordan · ASP.NET Core MVC on .NET 10.
 
 ## Setup (step by step)
 
-> Checked on a brand-new database on 22 Dec 2026 (C16, automated browser run; see
+> Checked on a brand-new database on 23 Dec 2026 (C16, automated browser run; see
 > [docs/fresh-install.md](docs/fresh-install.md)). Use that page to repeat it without touching your development data.
 
 1. Install the .NET 10 SDK and Visual Studio 2022+ with the *ASP.NET and web development* workload
@@ -64,7 +64,7 @@ Graduation project · Amman, Jordan · ASP.NET Core MVC on .NET 10.
    It prepares rooms at each stage through the real planning services, then exits.
 
 **First visit.** Register with any address, then open the newest file in `MasterpieceMVC/App_Data/mail` to read the
-six-digit code. The admin signs in on the same login page and opens `/admin`.
+six-digit code. Enter it together with the password you want. The admin signs in on the same login page and opens `/admin`.
 
 **If something goes wrong**
 
@@ -108,7 +108,8 @@ Controllers/        MVC pages and Controllers/Api (JSON for the pages)
 Areas/Admin/        admin pages and admin APIs (AdminControllerBase: admins only)
 Services/           business rules, one folder per area:
   Accounts  Rooms  Matching  Ai  Partners  Requests  Memories  Admin  Email
-Data/               GatherDbContext, configurations, migrations, seeders
+Middleware/         maintenance mode
+Data/               GatherDbContext, configurations, migrations, Seeding/ (first admin, demo data)
 Models/             entities and DTOs
 Views/              Razor shells; wwwroot/pages/<page>/ holds each page's JS and CSS
 wwwroot/assets/     shared scripts and styles (fonts.css, shared-pages.css, page-art.js, api.js, room-actions.js, ...)
@@ -164,14 +165,14 @@ a DTO. Services hold the rules (stage guards, role checks, transactions) and tal
   - wish preview
   - listing draft
   - memory recap
-  - fairness meter
+  - fairness note
   - report triage
 
   Describe-it search is built but deferred from this release.
 
 ## Security notes
 
-- Email verification is required before sign-in. Accounts must be active.
+- Email verification is required before sign-in. Accounts must be active. The password is saved only together with the right code.
 - Strict role separation: admins never take part in rooms, and partners only see their own data.
 - Votes are anonymous. Only totals are shown, after everyone has voted.
 - Preferences are locked after submission.
@@ -198,6 +199,7 @@ The full index, including what is current and what is history: **[docs/README.md
 | [docs/fresh-install.md](docs/fresh-install.md) | Proving the setup on an empty, separate database (C16) |
 | [docs/Gather-Security-Audit.md](docs/Gather-Security-Audit.md) | Security review and open items |
 | [docs/business-cycles.md](docs/business-cycles.md) | The 15 things users can do, from start to finish |
+| [docs/api.md](docs/api.md) | All API addresses and who may use them |
 | [docs/database.md](docs/database.md) | Tables, relationships and database rules |
 | [docs/configuration.md](docs/configuration.md) | Settings, email and deployment checklist |
 | [docs/testing.md](docs/testing.md) | Running and adding tests |

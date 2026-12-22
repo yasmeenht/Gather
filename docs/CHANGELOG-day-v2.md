@@ -162,3 +162,14 @@ Browser checks are automated (Playwright) on separate databases, not Yasmeen's m
 | C14 | The dashboard no longer says "Loading" forever after an error | after 7a255c4 | browser |
 | M03 | Final demo: own folder, scripts, backup, restore, movable dates | tools/demo | demo run after a restore |
 | C11, C13, C17, X18, X19 | Final handoff, regression 7, all guides, tracker, checklist, report | (docs) | links checked |
+
+## Final integration (23 Dec 2026, branch `claude/batch15`)
+
+| Task | Change | Commit | How tested |
+|---|---|---|---|
+| — | Merged Codex `7f4b356`: withdrawing, decline reasons, saved explanations, sign-up notices, `Middleware/` and `Data/Seeding/` | 064a774 | browser |
+| BC09, C06 | Withdraw button, reason when declining, saved explanations on the cards | c69e00f | browser, 3 widths, simultaneous clicks |
+| — | Merged Codex `fbc1956`: password only with email proof, private group answers, admin control of partners, demo data out of the public folder | 6cf0375 | 461 unit tests, full browser regression |
+| X11, X07 | Admin partner directory: every partner, suspend, restore, hide a listing | 153d8bc | browser |
+| X05 | Password field on the code page; withdrawn and declined named separately; owners see why a dish or service is hidden | after 6cf0375 | browser |
+| X18 | API overview; all guides brought to the final behaviour | (docs) | checked against the code |

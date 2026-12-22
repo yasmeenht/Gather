@@ -101,19 +101,9 @@ window.GatherOptionText = {
 
 /* What a group may read about its options. The server keeps scores, budgets and starting points private,
    because in a small group they would give away someone's answers. So this compares only facts everyone may see:
-   price, time, place, rating, and which of the group's shared choices an option meets. */
+   price, time, place and rating. */
 window.GatherOptionFacts = (() => {
     const lower = (value) => String(value || '').trim().toLowerCase();
-    // Answers that ask for nothing in particular never count as a match.
-    const neutral = new Set(['open to anything', 'either', 'no preference', 'anything', 'no dietary requirements', 'none']);
-
-    // The group's choices (already shown on the room page, without names) that this option also has.
-    function sharedChoices(room, item) {
-        const has = new Set([...(item.tags || []), ...String(item.cat || '').split('·')].map(lower));
-        const chosen = Object.values(room.preferences?.group?.selections || {}).flat();
-        return [...new Set(chosen)].filter((label) => !neutral.has(lower(label)) && has.has(lower(label)));
-    }
-
     function price(item) {
         return item.priceChanged ? window.GatherPage.money(item.currentPricePerPerson) + ' per person now' : item.price;
     }
@@ -136,8 +126,6 @@ window.GatherOptionFacts = (() => {
         const saved = item.priceChanged ? (item.why || []).slice(0, -1) : item.why || [];
         const lines = [...saved];
         if (item.available === true) lines.push(...(saved.length ? [] : ['Fits a time when everyone is free']), 'Fits everyone’s price limit');
-        const choices = sharedChoices(room, item);
-        if (choices.length) lines.push('Your group asked for: ' + choices.slice(0, 4).join(', '));
         if (room.city && lower(item.city) === lower(room.city)) lines.push('In ' + room.city + ', as planned');
         // Compare prices only when none of them changed, so the numbers mean the same thing.
         const amounts = options.some((option) => option.priceChanged) ? [] : options.map(amount);
@@ -150,15 +138,14 @@ window.GatherOptionFacts = (() => {
         : Math.floor(minutes / 60) + ' h' + (minutes % 60 ? ' ' + (minutes % 60) + ' min' : '');
 
     // One table for the top 3 page and for a tie. Rows without any value are left out.
-    function table(room, options) {
+    function table(options) {
         const escape = window.GatherPage.escape;
         const rows = [
             ['Price', price],
             ['When', (item) => item.hours],
             ['How long', (item) => duration(item.durationMinutes)],
             ['Where', (item) => window.GatherOptionText.place(item)],
-            ['Rating', (item) => item.rating == null ? '' : `${item.rating} (${item.reviews} reviews)`],
-            ['Group choices', (item) => sharedChoices(room, item).join(', ')]
+            ['Rating', (item) => item.rating == null ? '' : `${item.rating} (${item.reviews} reviews)`]
         ].map(([label, read]) => [label, options.map((item) => String(read(item) || ''))])
             .filter(([, values]) => values.some(Boolean));
         return `<div class="optionTableWrap" tabindex="0" role="region" aria-label="Compare the options"><table class="optionTable"><thead><tr><td></td>${options
@@ -170,5 +157,5 @@ window.GatherOptionFacts = (() => {
     // "Best match", "2nd match", "3rd match": the saved order, without a score.
     const place = (index) => ['Best match', '2nd match', '3rd match'][index] || `#${index + 1}`;
 
-    return { sharedChoices, price, priceNote, reasons, table, place };
+    return { price, priceNote, reasons, table, place };
 })();

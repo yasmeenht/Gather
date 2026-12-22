@@ -5,6 +5,7 @@ Updated 23 Dec 2026 for the final version. Automated runs have covered most of i
 
 ## Before you start
 
+- **Order:** A, then B, then D (one full journey, about an hour), then C, then E. You can already do D on the final demo at `http://localhost:5300`.
 - Test after the new version is merged into `finish/day-v2`, in Visual Studio at `http://localhost:5224`. Back up the database, then apply the migrations.
 - Accounts: `docs/test-accounts.md` (private). Use one browser per role.
 - Create your own room, named `Manual <time>`. **Rooms 20, 21 and 22 are for looking only: do not answer, vote, lock, invite or generate there.**
@@ -80,12 +81,12 @@ Updated 23 Dec 2026 for the final version. Automated runs have covered most of i
 | ☐ | C13 | Manager, locked restaurant plan, *Reserve* | Look for a date or time field | None. The locked day and time are shown with an explanation |
 | ☐ | C14 | Manager, locked trip, ask a guide | Same | Same. The guide's request shows the same day and time |
 | ☐ | C15 | Member leaves the vote page open; the manager restarts the vote because an option is gone; the member votes on the old page | | "The vote changed", nothing saved. The next click counts |
-| ☐ | C16 | Register with a new email, then with one that has an account | Compare the pages | Exactly the same text. Help for "No email after a minute?" with links to log in and reset |
+| ☐ | C16 | Register with a new email, then with one that has an account | Compare the pages | Exactly the same text. With the existing account, the owner gets a short email instead of a code (`App_Data/mail`) |
 | ☐ | C17 | Labels on room cards, room page and partner hub | Read the white text on coral, green and purple | Easy to read, still Gather's colours |
 | ☐ | C18 | Vote or top 3 page, turn the network off in the browser tools, reload | Turn it on, press "Try again" | A clear message, then the page |
 | ☐ | C12 | Gallery, keyboard only | Tab to a photo, press Enter | It opens |
 | ☐ | C19 | Member (not the manager), after the manager finds the top 3 | Open the bell | "Recommendations are ready", and it opens the right page |
-| ☐ | C20 | Manager, group summary and invitation pages | Look for amounts | Whether everyone gave a budget, never how much |
+| ☐ | C20 | Manager and member, room page and group summary | Look for amounts and for other people's answers | Only how many answered and whether a shared time exists. No amount, no diet, no list of choices |
 | ☐ | C21 | Partner raises a menu price or fee after a top 3 is saved | Open the top 3 | The saved price stays, with today's price beside it |
 | ☐ | C22 | The same, then the manager reserves that place although it is now above the lowest budget | | Refused with a clear message |
 | ☐ | C23 | Manager, trip room; members choose north, central or south | Find the top 3 | Places in the chosen region come first |
@@ -96,20 +97,26 @@ Updated 23 Dec 2026 for the final version. Automated runs have covered most of i
 | ☐ | C28 | Manager, event in a city no organiser serves | Send the brief | "No available organiser serves …" |
 | ☐ | C29 | Admin, Partners | Open an application, read the documents, reject with a reason; approve another | The applicant sees the reason; the approved one can continue |
 | ☐ | C30 | More than two sign-ups with one address from one network within an hour | Register again | "Too many requests. Try again later." on the form |
+| ☐ | C31 | New account, code page | Enter the code and the password. Try a short password first | The short one is refused; the right one signs you in, and it is the password for later |
+| ☐ | C32 | Manager, locked plan with a request that has no answer | *Withdraw request*, first "Keep it", then really | Nothing changes, then "Request withdrawn". You can ask again. Members see no button |
+| ☐ | C33 | Partner, Inquiries, *Decline* | Write a reason; do it once without one | The whole group reads the reason. Without one it says who declined |
+| ☐ | C34 | Admin, Partners → Directory, *Review* | Suspend a partner with a reason, then restore | The listing leaves Gather and the owner reads the reason. After restoring, the owner publishes again |
+| ☐ | C35 | Admin, the same window | Hide one dish | The owner sees "Hidden by Gather" with the reason. **It cannot be shown again yet**, so use a dish you do not need |
+| ☐ | C36 | Member, top 3 | Read the reasons on each card | "A shared time was available…"; if a price changed, today's price beside the saved one |
 
 ## D. One full journey (manager and two members)
 
 | ☐ | Cycle | Do |
 |---|---|---|
-| ☐ | BC01 | Register, use the code from `App_Data/mail`, sign out and in, reset the password |
+| ☐ | BC01 | Register, use the code from `App_Data/mail` together with your password, sign out and in, reset the password |
 | ☐ | BC02 | Dashboard and Rooms agree. An empty account shows one start card |
 | ☐ | BC03 | Create a room with "Describe your plan": the form is filled in, nothing is created yet |
 | ☐ | BC04 | Invite by link and email. Decline once. "Continue without them" |
 | ☐ | BC05 | Everyone answers, one with a wish (try Arabic). Chips show how it was understood |
-| ☐ | BC06 | Manager finds the top 3. "Why these", one fairness sentence (manager only), badge. With fewer than three: "Ways to get unstuck" for the manager only |
+| ☐ | BC06 | Manager finds the top 3. "Why these", one neutral sentence before the vote (manager only), badge. With fewer than three: "Ways to get unstuck" for the manager only |
 | ☐ | BC07 | Vote in secret; totals appear only after the last vote. Make a tie and revote |
 | ☐ | BC08 | Lock. Share message, WhatsApp, calendar file |
-| ☐ | BC09 | Ask the restaurant or guide; answer as the partner |
+| ☐ | BC09 | Ask the restaurant or guide, withdraw, ask again; decline with a reason, ask again; confirm as the partner |
 | ☐ | BC10 | Event room: brief, offer, new version, accept |
 | ☐ | BC11 | Apply as a partner, approve as admin, activate the free month, publish |
 | ☐ | BC12 | Messages both ways; the bell; "mark all as read" |

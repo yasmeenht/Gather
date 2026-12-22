@@ -203,14 +203,8 @@
    ${local ? '' : `<img src="${unsplashUrl(id, width)}" alt="${escapeHtml(options.alt || '')}" loading="lazy" onload="this.classList.add('ok')" onerror="this.remove()">`}${options.inner || ''}</div>`;
     }
 
-    // Only submitted answers reach this page (the server leaves drafts out), so an empty value means
-    // "nobody asked for this", not "unknown". Shared free days are calculated with the top 3, not here.
+    // What the group has so far: counts and yes/no answers, never what somebody chose.
     function constraintsFor(room2) {
-        const preferences = Object.values(room2.preferences || {});
-        const submitted = (room2.members || []).filter(member => member.joined && member.prefs).length;
-        const waiting = 'Waiting for preferences';
-        const choices = key => [...new Set(preferences.flatMap(pref => pref.selections?.[key] || []))].join(', ');
-        // Batch 11: shared free times, budget, area and diet come from the server's group summary.
         const text = window.GatherGroupText;
         const summary = [
             ['Planning window', room2.window, 'cal'],
@@ -218,15 +212,13 @@
             ['Budgets', text.budget(room2), 'wallet'],
             ['Area', text.area(room2), 'pin']
         ].filter(([, value]) => value);
-        const groups = room2.type === 'other' ? [['Occasion','occasion','gift'],['Space','space','home'],['Planning help','support','spark']] :
-            room2.type === 'activity' ? [['Activity','act','run'],['Setting','inout','sun'],['Intensity','level','flag']] :
-            room2.type === 'tourism' ? [['Interests','kind','star'],['Duration','len','clock'],['Walking','walk','run']] :
-            [['Cuisine','cuisine','food'],['Atmosphere','mood','heart'],['Dietary needs','diet','food']];
-        if (text.choicesPrivate(room2))
-            return [...summary, ['Everyone’s choices', submitted ? 'Used for the top 3 · answers stay private' : waiting, 'heart']];
-        for (const [label, key, symbol] of groups)
-            summary.push([label, key === 'diet' && room2.type === 'restaurant' ? text.diet(room2, choices(key))
-                : choices(key) || (!submitted ? waiting : 'No preference given'), symbol]);
+        if (room2.type !== 'other') return [...summary, ['Everyone’s choices', text.choices(room2), 'heart']];
+        // An event is described by its manager alone, who sees their own choices here.
+        const mine = Object.values(room2.preferences || {}).map((preference) => preference.selections || {});
+        for (const [label, key, symbol] of [['Occasion', 'occasion', 'gift'], ['Space', 'space', 'home'], ['Planning help', 'support', 'spark']]) {
+            const chosen = [...new Set(mine.flatMap((selections) => selections[key] || []))].join(', ');
+            if (chosen) summary.push([label, chosen, symbol]);
+        }
         return summary;
     }
 

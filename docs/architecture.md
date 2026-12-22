@@ -3,6 +3,8 @@
 Gather is one ASP.NET Core MVC application (.NET 10) with one SQL Server database. There is no separate
 front-end project and no build step for JavaScript or CSS.
 
+All `/api` addresses: [api.md](api.md).
+
 ```
 Browser ── page request ──► Controllers/            returns a Razor view (the page shell)
    │
@@ -27,6 +29,8 @@ Browser ── page request ──► Controllers/            returns a Razor vi
 | Page script (`wwwroot/pages/<page>/`) | Calls the API, draws the page, shows loading, empty and error states | Decide permissions or calculate results |
 | Controller | Finds out who is calling, calls one service, returns its answer | Hold rules |
 | Service | Checks role, room stage and input; changes data in a transaction | Know about HTML |
+| `Middleware/` | Maintenance mode, before a request reaches a controller | |
+| `Data/Seeding/` | First admin, demo places, demo rooms. Runs at start-up or by a command, never from a page | |
 | EF Core configuration | Table names, relationships, unique rules, check constraints | |
 
 If a page hides a button, the service still refuses the action. The page is a convenience; the server is the rule.
@@ -78,8 +82,8 @@ More: [ai-features.md](ai-features.md).
 A page's own folder holds only what that page needs: `wwwroot/pages/vote/vote.js` and `vote.css`.
 Load order in a view: shared CSS first, page CSS after it, so a page can override a shared rule.
 
-**All data comes from the server.** No page contains sample data or saves only in the browser. `assets/providers-data.js` is not loaded by any page:
-it is the input of the import command for demo places (`--import-demo-providers`).
+**All data comes from the server.** No page contains sample data or saves only in the browser. The demo places for the import command
+(`--import-demo-providers`) are in `Data/Seeding/Fixtures/providers.json`, outside the public folder.
 
 ### Two bigger pages
 

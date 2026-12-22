@@ -14,8 +14,8 @@ Status of every planned task: [master-plan-status.md](master-plan-status.md).
 
 - **Older partner photos (Q11):** the command that copies them to private storage is ready and tested by Codex; it has not been run on real data ([configuration.md](configuration.md#older-partner-photos)).
 - **Open backend findings:** [final handoff to Codex](handoff-codex-final.md). None blocks the demo.
-- **An admin cannot suspend one partner or hide one listing directly.** The server has no such action. An admin can reject an application, refuse a subscription,
-  suspend the owner's account, or hide a listing when somebody has reported it. The old buttons only pretended to do it and were removed.
+- **A listing hidden by an admin stays hidden.** No page and no address can show it again, and a review the owner asks for is saved but reaches nobody
+  (R21-01). The dialog says so before hiding. A suspended *partner* can be restored.
 - Describe-it search (Q10) is built but switched off. Public deployment has not started.
 
 ## AI
@@ -38,4 +38,4 @@ Status of every planned task: [master-plan-status.md](master-plan-status.md).
 - `Views/Partners/Index.cshtml` is now a short frame; its code is in 22 files in `wwwroot/pages/partners/workspace/`. They share the global names `HubStore`,
   `HubUI`, `HubShell` and `HubWorkspace`, so their order in the view matters.
 - `assets/shared-pages.css` still holds some rules that only one page uses.
-- Backend folder names could be clearer: [backend-organization-proposal.md](backend-organization-proposal.md).
+- Some backend names could still be clearer: [backend-organization-proposal.md](backend-organization-proposal.md).

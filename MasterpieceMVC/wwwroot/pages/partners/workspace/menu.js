@@ -44,13 +44,14 @@
     }
 
     function itemRow(ws, item) {
-        const chips = (item.hidden ? `<span class="chip sm coral">${item.canShow ? 'Hidden' : 'Hidden by Gather'}</span>` : '') +
+        // A dish the owner hid can be shown again. One hidden by Gather gets a note with the reason instead.
+        const chips = (item.hidden && item.canShow ? '<span class="chip sm coral">Hidden</span>' : '') +
             (item.soldOut ? '<span class="chip sm">Sold out</span>' : '');
         const visibility = item.canShow ? `<button data-ws="item-show" data-id="${item.id}">Show</button>`
             : item.hidden ? '' : `<button data-ws="item-delete" data-id="${item.id}">Hide</button>`;
         return `<article class="h-panel menu-row">${WS.menuThumb(item)}<div class="menu-item-copy"><h3>${esc(item.name)}</h3>
             <small>${esc(ws.menu.categories.find(category => category.id === item.cat)?.name || '')}</small><p class="mut">${esc(item.desc)}</p>
-            <div class="h-tags">${(item.tags || []).map(tag => `<span class="chip sm">${esc(tag)}</span>`).join('')}</div></div>
+            <div class="h-tags">${(item.tags || []).map(tag => `<span class="chip sm">${esc(tag)}</span>`).join('')}</div>${WS.itemNote(item)}</div>
             <b>${W.jd(item.price)}</b><div class="h-mini">${chips}<button data-ws="item-edit" data-id="${item.id}">Edit</button>${visibility}</div></article>`;
     }
 

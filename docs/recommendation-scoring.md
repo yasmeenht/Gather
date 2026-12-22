@@ -104,7 +104,8 @@ The points are saved in the database, but **the planning pages never show them a
 private answers, so in a small group it could reveal them. The page shows instead:
 
 - the order (1st, 2nd, 3rd match);
-- facts everybody may know: the price, the day and time, the area, the price order of the options and the interests the *group* chose together;
+- what C# saved about the match (`why`): a shared time was available for the full visit, and whether the price has changed since;
+- facts everybody may know: the price, the day and time, the area and the price order of the options;
 - a side-by-side table of these facts;
 - "Why these": the rules came first, then the order, then your vote;
 - one badge:
@@ -122,11 +123,11 @@ Before saving, C# locks the room, searches again, and refuses if an option chang
 never changes for this room. If a saved option later stops fitting (price, availability, closed), it stays in the list marked
 "No longer available" and cannot win or be locked; the manager can restart the vote with the others.
 
-## Fairness meter (manager only)
+## Fairness note (manager only)
 
-For each option and member, four yes/no checks: free then, within **their own** budget, an interest, their setting. The manager reads **one sentence**,
-for example "Every option suits each person on at least half of their wishes". The percentages behind it include the budget check, so the
-page does not show them. The server still sends them to the manager ([R19-01](handoff-codex-final.md)). No name, no AI.
+For each option and member C# measures four yes/no checks: free then, within **their own** budget, an interest, their setting. The result is
+saved but **never sent to the page**, because it includes private budgets. Before the vote the manager reads one neutral sentence instead, such as
+"Compare the options together and give everyone a chance to raise a concern before voting". No name, no AI.
 
 ## Check it yourself
 

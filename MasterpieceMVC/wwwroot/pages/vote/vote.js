@@ -254,7 +254,7 @@
                     ? 'Same votes, and equally good matches, so the manager picks.'
                     : 'Same votes. If the revote ties too, the better match for your group wins. If they match equally well, the manager picks.';
             headToHead = `<details class="card mt24 rv tieCompare"><summary><b>Compare the tied options</b></summary><p class="sm mt8">${sentence}</p>
-              ${window.GatherOptionFacts.table(room2, tied)}</details>`;
+              ${window.GatherOptionFacts.table(tied)}</details>`;
         }
 
         // A tied revote broken by the best match: one line under the winner.

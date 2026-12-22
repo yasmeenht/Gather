@@ -25,7 +25,10 @@
     <p class="mut">If <b data-auth-email="">@Model.Email</b> is waiting to be confirmed, a six-digit code is on its way.</p>
  <form id="verifyEmailForm" data-form="verify" class="mt24" method="post" asp-action="Verify" data-auth-notice="@TempData["AuthNotice"]"><input type="hidden" asp-for="Email"><input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]">
     <div class="otp" role="group" aria-label="Six-digit verification code"><input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Code digit 1 of 6" autocomplete="one-time-code" data-otp="0" name="Digits"><input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Code digit 2 of 6" autocomplete="off" data-otp="1" name="Digits"><input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Code digit 3 of 6" autocomplete="off" data-otp="2" name="Digits"><input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Code digit 4 of 6" autocomplete="off" data-otp="3" name="Digits"><input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Code digit 5 of 6" autocomplete="off" data-otp="4" name="Digits"><input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Code digit 6 of 6" autocomplete="off" data-otp="5" name="Digits">
-    </div><button class="btn blk l mt24" type="submit">Verify email</button>
+    </div>
+    <label class="field mt24"><span>Your password</span><input class="in" id="verifyPassword" type="password" autocomplete="new-password" required="" minlength="8" maxlength="100" aria-describedby="verifyPasswordHelp" asp-for="Password"></label>
+    <p class="sm mut" id="verifyPasswordHelp">Type the password you want for Gather. It is saved only now, together with your code, so nobody else can choose it for you.</p>
+    <button class="btn blk l mt24" type="submit">Verify email</button>
     <partial name="_AuthFormError" />
     </form>
     <form id="resendCodeForm" method="post" asp-action="ResendCode" hidden><input type="hidden" name="email" value="@Model.Email"><input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]"></form>

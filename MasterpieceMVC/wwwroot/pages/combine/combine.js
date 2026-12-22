@@ -165,16 +165,12 @@
     function confetti(count) { window.GatherMotion.confetti(count); }
 
             /* ================= COMBINE ================= */
-    // Real numbers for the combine animation: joined members, shared free days, the first wish and the saved options.
-    // Budgets and the number of places that were filtered out stay private.
+    // Real facts for the combine animation: joined members, whether a shared time exists and the saved options.
+    // Budgets, wishes and the number of places that were filtered out stay private.
     function combineFacts(room2) {
-        const group = room2.preferences?.group;
-        const wish = Object.values(group?.selections || {}).flat()[0];
         return {
             people: String(getJoinedMembers(room2).length),
-            // Batch 11: days on which every member is free, computed by the server once everyone has answered.
-            days: window.GatherGroupText.freeDayCount(room2),
-            wish: wish || (window.GatherGroupText.choicesPrivate(room2) ? '✓' : '—'),
+            time: window.GatherGroupText.hasSharedTime(room2) ? '✓' : '—',
             // 1 or 2 options can be a valid result too.
             ready: readyText(getRoomRecommendations(room2).length)
         };
@@ -198,9 +194,9 @@
         ];
         const rows = [
             [facts.people, 'people in the room'],
-            [facts.days, facts.days === '✓' ? 'a time everyone shares' : facts.days === '1' ? 'day everyone is free' : 'days everyone is free'],
+            [facts.time, 'a time everyone shares'],
             ['✓', 'everyone’s price limit kept'],
-            [facts.wish, facts.wish === '✓' ? 'everyone’s choices counted' : 'a group wish'],
+            ['✓', 'everyone’s choices counted'],
             ['✓', 'real places checked'],
             [String(getRoomRecommendations(room2).length), 'best matches']
         ];
@@ -219,20 +215,20 @@
         const scheduleAnimationStep = (durationMs, onAnimationStep) => animationTimers.push(setTimeout(onAnimationStep, durationMs));
         registerCleanup(() => animationTimers.forEach(clearTimeout));
         const facts = combineFacts(room2);
-        const progressValues = [facts.people, facts.days, '✓', facts.wish, '✓', String(getRoomRecommendations(room2).length)],
+        const progressValues = [facts.people, facts.time, '✓', '✓', '✓', String(getRoomRecommendations(room2).length)],
             progressLabels = [
                 'Combining ' + facts.people + ' people',
-                'Days everyone is free',
+                'A time everyone shares',
                 'Everyone’s price limit',
-                'Group wish',
+                'Everyone’s choices',
                 'Real places checked',
                 'Best matches'
             ],
             progressHeadings = [
                 'Gather is combining your group…',
-                'Finding the day everyone is free…',
+                'Finding a time everyone shares…',
                 'Keeping to everyone’s price limit…',
-                'Adding what most people wished for…',
+                'Adding what people wished for…',
                 'Checking real places against it…',
                 facts.ready
             ];

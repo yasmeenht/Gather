@@ -7,7 +7,7 @@ dotnet test MasterpieceMVC.Tests/MasterpieceMVC.Tests.csproj --filter "FullyQual
 ```
 
 - Uses SQLite in memory: no database to prepare, a few seconds to run.
-- Latest result: **450 passed, 3 skipped, 0 failed** (23 Dec 2026, with Codex's `20c50ab`). The skipped tests call the real AI and need `GATHER_LIVE_AI=1`.
+- Latest result: **461 passed, 3 skipped, 0 failed** (23 Dec 2026, with Codex's `fbc1956`). The skipped tests call the real AI and need `GATHER_LIVE_AI=1`.
 - **Always keep the filter.** Tests with `LocalDb` in their name create and delete databases on a real SQL Server.
 - If Visual Studio is running the app and the build says a file is locked, add `-p:OutDir=<another folder>/`.
 
@@ -27,7 +27,7 @@ by the browser runs.
 ## Browser tests
 
 Playwright scripts open the pages in Microsoft Edge at 375, 768 and 1440 px, against a **separate** database, port and `App_Data` folder. They sign in with
-test accounts and change the database directly in places, so they are kept outside the repository on purpose. Latest results: [regression-7.md](regression-7.md).
+test accounts and change the database directly in places, so they are kept outside the repository on purpose. Latest results: [regression-8.md](regression-8.md).
 
 When a page text changes on purpose, change the script's expectation too. Look at the page first: a failed step can also be a real fault.
 

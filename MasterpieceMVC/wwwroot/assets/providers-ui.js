@@ -279,16 +279,15 @@
         if (!request) return '';
         const status = statusCode(request);
         const reply = request.latestReply;
-        // The server answers "declined" for a withdrawn request too, so the title covers both.
         const title = {
             confirmed: provider.type === 'guide' ? '✓ Guide confirmed' : `✓ Reserved · ${request.size} seats confirmed`,
-            declined: 'Request closed',
+            declined: request.withdrawn ? 'Request withdrawn' : 'Request declined',
             new: 'Request sent · Awaiting reply',
             in_progress: 'Request sent · In progress'
         }[status];
         const next = {
             confirmed: 'Your reservation is confirmed with the provider.',
-            declined: 'It was declined or withdrawn. The room manager can send a new one.'
+            declined: `${request.withdrawn ? 'The room manager took it back.' : escape(provider.name) + ' can’t take this one.'} The room manager can send a new request.`
         }[status] || 'Waiting for provider confirmation.';
         const message = status === 'declined'
             ? `<p>${next}</p>${reply ? `<p>Last message from ${escape(provider.name)}: ${escape(reply)}</p>` : ''}`
