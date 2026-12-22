@@ -111,7 +111,7 @@
         } catch (error) {
             console.error(error);
             content.innerHTML =
-                '<div class="page wrap"><h2>Preferences</h2><p class="mt16" role="alert">We couldn’t load your preferences.</p><a class="btn mt24" href="../rooms/rooms.html">Back to rooms</a></div>';
+                '<div class="page wrap"><h2>Preferences</h2><p class="mt16" role="alert">We couldn’t load your preferences. Check your connection, then try again.</p><div class="row g8 w mt24"><button class="btn" onclick="location.reload()">Try again</button><a class="btn w" href="../rooms/rooms.html">Back to rooms</a></div></div>';
         }
     }
     /* ---------- answers from and to the server ---------- */

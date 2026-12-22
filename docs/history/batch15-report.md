@@ -18,7 +18,7 @@
 | X18, X19 | Index, architecture, AI, testing, environments, limitations and change log updated |
 | Q5 | Partial. The seven unused files are kept until you approve deleting them |
 | C17 | Prepared only. Not complete |
-| Tracker | Every task reconciled in [master-plan-status.md](master-plan-status.md). The tracker file and its saved progress were not touched |
+| Tracker | Every task reconciled in [master-plan-status.md](../master-plan-status.md). The tracker file and its saved progress were not touched |
 
 ## Checks
 
@@ -57,7 +57,7 @@ The guide's Room 4 step is not affected, because an activity session sets its ow
 
 1. Codex finishes Batch 15 scoring and names the last commit to merge.
 2. Confirm whether the saved points in an AI ranking still come from the AI. If not, update together: the "Why these" text and "AI" column
-   (`recommendations.js`), [recommendation-scoring.md](recommendation-scoring.md) step 4, [ai-features.md](ai-features.md) and the tie explainer.
+   (`recommendations.js`), [recommendation-scoring.md](../recommendation-scoring.md) step 4, [ai-features.md](../ai-features.md) and the tie explainer.
 3. Confirm that rooms with an already saved top 3 still open unchanged.
 4. Run the unit tests and the 15 cycles again on a new database, then merge into `finish/day-v2`.
 5. Rebuild and rehearse the demo.

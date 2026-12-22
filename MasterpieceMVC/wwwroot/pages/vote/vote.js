@@ -141,7 +141,7 @@
         } catch (error) {
             console.error(error);
             content.innerHTML =
-                '<div class="page wrap"><h2>Gather plan</h2><p class="mt16" role="alert">We couldn’t load this plan.</p><a class="btn mt24" href="../rooms/rooms.html">Back to rooms</a></div>';
+                '<div class="page wrap"><h2>Gather plan</h2><p class="mt16" role="alert">We couldn’t load this plan. Check your connection, then try again.</p><div class="row g8 w mt24"><button class="btn" onclick="location.reload()">Try again</button><a class="btn w" href="../rooms/rooms.html">Back to rooms</a></div></div>';
         }
     }
     // Page-local values are assigned by startup sections in their original order.
@@ -282,7 +282,7 @@
             return `<span class="chip sm vchip ${done ? 'mint' : 'line'}" style="${done ? '' : 'opacity:.6'}">${renderAvatar(member, 'sm')}${escapeHtml(member.name)}<span class="sr-only">${done ? ' has voted' : ' has not voted yet'}</span>${done ? icon('check') : ''}</span>`;
         })
                 .join('')}</div></div></div>
-   ${changedNotice ? `<div class="card but mt32 recoveryCard" role="alert"><div><h3>The vote changed</h3><p class="sm">${escapeHtml(changedNotice)}</p></div></div>` : ''}${recoveryCard}${gone ? '' : tieCard}${headToHead}
+   ${changedNotice ? `<div class="card but mt32 recoveryCard voteChanged" role="alert"><div><h3>The vote changed</h3><p class="sm">${escapeHtml(changedNotice)}</p></div></div>` : ''}${recoveryCard}${gone ? '' : tieCard}${headToHead}
    ${value.winner !== null ? `<div class="card cob mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div class="row g16"><span class="stamp" style="color:var(--but);font-size:1rem">winner</span><div><h3>${escapeHtml(value.R[value.winner].name)} won with ${value.counts[value.winner]} of ${value.total} votes</h3>${tieBreakLine}</div></div>${isGone(value.winner) ? '' : `<button class="btn y l" data-act="lockplan" data-r="${room2.id}" data-w="${value.winner}">Lock the final plan ${icon('check')}</button>`}</div>` : ''}
    <div class="vote-grid mt32${value.R.length === 2 ? ' two' : ''}">${value.R.map((item, index) => {
             const result = !value.allowed.includes(index);
@@ -402,6 +402,8 @@
         try {
             const ok = await postVoting(action, body);
             await reloadVoting();
+            // On a phone the pressed button is far below the notice.
+            document.querySelector('.voteChanged')?.scrollIntoView({ block: 'center' });
             return ok;
         } finally {
             busy = false;

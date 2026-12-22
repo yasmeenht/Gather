@@ -1368,7 +1368,7 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
 </script>
     <script>
 // hub-data.js
-/* Mock data for the Partner Hub. Replace with backend data later. */
+/* Lists and labels used by the partner pages. Listings, requests and subscriptions come from the server (hub-api.js). */
 (() => {
     'use strict';
     const cities = ['Amman', 'Irbid', 'Aqaba', 'Madaba', 'Jerash', 'Salt', 'Wadi Musa (Petra)'];
@@ -1646,7 +1646,7 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
 /* Provider kinds: the plugin registry described in CONTRACT.md.
    Every provider type (restaurant, activity, guide, events) registers one entry in HubWS.kinds:
      tabs, completion(ws), create(app, demo), heroStats(ws), listings(ws), board (inquiry board config),
-     onInq(ws, q, from, to) (optional hook), settingRows, preview (see hub-ws-preview2.js).
+     onInq(ws, q, from, to) (optional hook), preview (see hub-ws-preview2.js).
    Shared screens (home, gallery, insights, inquiries, settings) read from the entry for ws.type. */
 (() => {
     'use strict';
@@ -1693,7 +1693,7 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
         },
         heroStats: ws => [[ws.inquiries.filter(q => q.status === 'New').length, 'new inquiries'], [ws.offers.filter(o => W.offerStatus(o) === 'active').length, 'live offers'], [ws.menu.items.length, 'menu items'], [ws.gallery.length, 'photos']],
         listings: ws => ws.offers.map(o => ({ id: o.id, title: o.title, sub: `${W.offerLabel(o)}`, item: o, kind: 'Offer' })),
-        board: null, settingRows: null
+        board: null
     };
 
     W.kinds = kinds; W.kind = kind; W.visible = visible; W.money = money; W.dayLabel = dayLabel; W.lines = lines; W.left = left; W.fill = fill; W.meter = meter;
@@ -2476,7 +2476,6 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
         profilePanel: (ws, h) => `<div class="field"><span>Main category</span><div class="h-chips">${h.chips('category', categories, false)}</div></div>
             <div class="h-cap" style="max-width:420px">${h.input('Smallest group', 'minGroup', ws.profile.minGroup, 'type="number" min="1"')}${h.input('Biggest group', 'maxGroup', ws.profile.maxGroup, 'type="number" min="1"')}</div>
             <h3 style="margin:18px 0 10px">Opening hours</h3>${WS.hoursPanel(ws)}`,
-        settingRows: [['emailAlerts', 'Email me about new requests', 'Get a note whenever a group asks for a session.'], ['autoReply', 'Send an auto-reply', 'Groups instantly get a friendly “we got it!” message.'], ['showPrices', 'Show prices publicly', 'Turn off to show “ask us” instead.'], ['acceptGroups', 'Accept group requests', 'Pause this when you are fully booked.']],
     };
 
     // ---------- Activities ----------
@@ -2618,7 +2617,6 @@ for(const type of ['guide','events']){
  onInq:W.holdSeats((ws,id)=>ws.departures.find(x=>x.id===id)),
  profileTitle:guide?'Guide profile':'Organizer profile',profilePanelTitle:guide?'Languages and experience':'Planning experience',
  profilePanel:(ws,h)=>h.input(guide?'Years of experience':'Years hosting','experience',ws.profile.experience,'type="number" min="0"')+`<div class="field"><span>Languages</span><div class="h-chips">${h.chips('languages',['Arabic','English','French','Spanish'],true)}</div></div>`+h.input('Smallest group','minGroup',ws.profile.minGroup,'type="number" min="1"')+h.input('Largest group','maxGroup',ws.profile.maxGroup,'type="number" min="1"'),
- settingRows:[['emailAlerts','Email about requests','Simulated notification preference.'],['acceptGroups','Accept group requests','Pause new requests when fully booked.'],['showPrices','Show prices publicly','Display prices on your public preview.']],
  };
  const action=(label,id,extra='')=>`<button data-ws="${type}-${id}" ${extra}>${label}</button>`;
  WS.sections[type+'.programs']=ws=>WS.sectionHead('make memories',plural,'Manage your listings, itinerary, inclusions and cancellation policy.',`<button class="btn" data-ws="${type}-add">+ Add ${noun}</button>`)+`<div class="h-dishes">${ws.programs.map(p=>`<article class="h-dish">${WS.photoTile(p.art)}<div class="h-dish-body"><h3>${E(p.name)}</h3><p>${E(p.desc)}</p><div class="h-tags"><span class="chip">${W.jd(p.price)} each</span><span class="chip">${p.duration} hours</span><span class="chip">${p.minGroup}–${p.maxGroup} people</span><span class="chip">${p.active?'Active':'Paused'}</span></div><p><b>${guide?'Route':'Schedule'}</b></p><ol>${W.lines(p.itinerary).map(t=>`<li>${E(t)}</li>`).join('')}</ol><p>Includes: ${E(p.includes)}</p><p>Excludes: ${E(p.excludes)}</p><p>${E(p.policy)}</p>${WS.itemNote(p)}<div class="h-mini">${action('Edit','edit',`data-id="${p.id}"`)}${action(p.active?'Pause':'Resume','toggle',`data-id="${p.id}"`)}${WS.promoMini(p,p.name)}${action('Delete','delete',`data-id="${p.id}"`)}</div></div></article>`).join('')||'<div class="h-empty">Add your first '+noun+' to get started.</div>'}</div>`;

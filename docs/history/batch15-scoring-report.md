@@ -13,7 +13,7 @@ Nothing pushed or deleted. `finish/day-v2`, the running demo, the original datab
 | The AI's part | order, points, limits | may move the six maximums by up to 5, the same for every place |
 | Sent to the AI | budgets, places, prices, wishes | six numbers and the wishes without names |
 
-Details: [recommendation-scoring.md](recommendation-scoring.md). Test results: [regression-3.md](regression-3.md).
+Details: [recommendation-scoring.md](../recommendation-scoring.md). Test results: [regression-3.md](regression-3.md).
 
 ## Task statuses
 
@@ -32,7 +32,7 @@ Details: [recommendation-scoring.md](recommendation-scoring.md). Test results: [
 | Q5 Homepage | partial: waiting for approval to delete the seven files |
 | C17 Final review | prepared, **not complete** |
 
-Every other task is unchanged: [master-plan-status.md](master-plan-status.md). Automated results are not personal verification.
+Every other task is unchanged: [master-plan-status.md](../master-plan-status.md). Automated results are not personal verification.
 
 ## Commits
 

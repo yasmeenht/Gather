@@ -93,7 +93,7 @@
       await loadNavbar();
     } catch (error) {
       console.error(error);
-      content.innerHTML = '<div class="page wrap"><h2>Gather</h2><p class="mt16" role="alert">We couldn’t load your profile.</p><button class="btn mt24" onclick="location.reload()">Try again</button></div>';
+      content.innerHTML = '<div class="page wrap"><h2>Gather</h2><p class="mt16" role="alert">We couldn’t load your profile. Check your connection, then try again.</p><button class="btn mt24" onclick="location.reload()">Try again</button></div>';
     }
   }
 

@@ -1,6 +1,6 @@
 # Joining Batch 16: frontend and backend
 
-> **Done in Batch 17** (merge `23d3514` on `claude/batch15`). Kept as history. For the demo and `finish/day-v2` use [demo-update.md](demo-update.md).
+> **Done in Batch 17** (merge `23d3514` on `claude/batch15`). Kept as history. For the demo and `finish/day-v2` use [demo-update.md](../demo-update.md).
 
 `claude/batch15` (frontend) + `codex/day-v2` at `49fe089` (backend). A trial merge had no conflicts, built without warnings and passed
 [regression 4](regression-4.md). If Codex commits again, repeat the trial first.
@@ -34,6 +34,6 @@
 | Add the `MailQuota` section (with approved numbers) | `appsettings.json` |
 | Three comments still mention the deleted `rooms.json` | `RoomsApiController.cs:14`, `RoomDtos.cs:6`, `RoomQueryService.cs:12` |
 | Still open: H5, H7, R2, R3, R5, R7, R8 | [regression-3.md](regression-3.md#open-for-codex), [review-claude-on-codex.md](review-claude-on-codex.md) |
-| AI accuracy (X10) not measured for the current version | [ai-benchmark.md](ai-benchmark.md) |
+| AI accuracy (X10) not measured for the current version | [ai-benchmark.md](../ai-benchmark.md) |
 
 Fixed by `49fe089`: H1 (price wording), H3 ("on or after the planned day"), H6 (comment).

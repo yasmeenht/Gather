@@ -5,7 +5,7 @@ const storedPartnerPrices = document.getElementById('app').dataset;
 siteSettings.partnerMonthly = Number(storedPartnerPrices.partnerMonthly);
 siteSettings.partnerYearly = Number(storedPartnerPrices.partnerYearly);
 
-// The fields PUT /admin/api/settings accepts (docs/X06-backend-handoff.md).
+// The fields PUT /admin/api/settings accepts (docs/history/X06-backend-handoff.md).
 const SETTINGS_SWITCHES = ['maintenance', 'signups', 'galleries', 'reviewPlaces', 'photoReporting'];
 const NO_LIMIT_CEILING = 32767; // Stored as "no custom limit": the API reads it back as null.
 

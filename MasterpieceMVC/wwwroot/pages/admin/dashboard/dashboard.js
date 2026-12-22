@@ -1,7 +1,7 @@
 /* DASHBOARD — counts from the live admin summary. */
 adminDash = () => {
     const data=GatherAdminData.dashboard();
-    if(!data)return admShell('','Dashboard','', '<div class="card admin-empty"><h3>Dashboard data unavailable</h3></div>');
+    if(!data)return admShell('','Dashboard','', '<div class="card admin-empty" role="alert"><h2>This page could not load</h2><p>Nothing was changed. Check your connection and try again.</p><button class="btn s mt16" data-act="adminreload">Try again</button></div>');
     const sum=counts=>Object.values(counts).reduce((total,count)=>total+count,0);
     return admShell('','Dashboard','Current activity and items that need attention.',
         `<div class="grid g4 admin-metrics">${kpi('Registered users',sum(data.usersByStatus),'accounts')}${kpi('Planning rooms',sum(data.roomsByStage)-(data.roomsByStage.done||0),'in progress')}${kpi('Pending subscriptions',data.pendingSubscriptions,'awaiting activation')}${kpi('Open reports',data.openReports,'awaiting review')}</div>

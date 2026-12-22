@@ -13,7 +13,7 @@ All results are **automated**. Nothing here is Yasmeen's personal verification.
 | X18 Documentation | done except Yasmeen's own sections | README "Why I built it this way" and "Credits" |
 | C15 Simplification | **partial** | helper copies in ten page scripts, the 3,000-line partner page and unused `prototype.css` rules remain |
 | Q5 Homepage | **partial** | old files wait for approval (D2) |
-| C17 Final review | **preparation only** | [final-review.md](final-review.md) |
+| C17 Final review | **preparation only** | [final-review.md](../final-review.md) |
 | C08 Visual review | **partial** | covered by the 141-page crawl; no separate `review-midday.md` |
 | X19 Changelog | **partial** | Batch 14 added; "What I learned" is Yasmeen's |
 | Q12, Q13 | **partial** | unchanged: events workspace consistency; empty right side of the profile at 1440 |
@@ -24,7 +24,7 @@ All results are **automated**. Nothing here is Yasmeen's personal verification.
 - No unreferenced views and no broken links to files. Temporary output, photos, mail and test accounts are git-ignored.
 - **Improved:** ten pages each carried a copy of about 6,000 lines of the same CSS, plus fonts and icons. These now exist once.
 - **Unused:** seven files, kept until approved ([list](regression-1.md#files-waiting-for-approval)).
-- **Backend:** proposal only, [backend-organization-proposal.md](backend-organization-proposal.md).
+- **Backend:** proposal only, [backend-organization-proposal.md](../backend-organization-proposal.md).
 
 ## 3. Documentation
 
@@ -71,6 +71,6 @@ The test database `GatherBatch14Test` is kept so the regression can be repeated 
 ## 8. Remaining
 
 1. Merge with Codex's branch, then repeat all tests.
-2. Decisions: [limitations.md](limitations.md#decisions-waiting-for-yasmeen), plus R1 and R3.
+2. Decisions: [limitations.md](../limitations.md#decisions-waiting-for-yasmeen), plus R1 and R3.
 3. Zoom, weekly digest, real SMTP, older photo migration, public deployment: tracked, not started.
 4. Yasmeen's manual pass.

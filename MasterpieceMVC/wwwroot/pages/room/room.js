@@ -177,7 +177,7 @@
         } catch (error) {
             console.error(error);
             content.innerHTML =
-                '<div class="page wrap"><h2>Gather room</h2><p class="mt16" role="alert">We couldn’t load this room.</p><button class="btn mt24" data-retry>Try again</button></div>';
+                '<div class="page wrap"><h2>Gather room</h2><p class="mt16" role="alert">We couldn’t load this room. Check your connection, then try again.</p><button class="btn mt24" data-retry>Try again</button></div>';
         }
     }
     // Page-local values are assigned by startup sections in their original order.

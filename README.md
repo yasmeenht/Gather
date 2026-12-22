@@ -45,6 +45,15 @@ Graduation project · Amman, Jordan · ASP.NET Core MVC on .NET 10.
    - `Demo:Password`: only needed for the demo seeder
    - `Smtp:Host`, `Smtp:Port` (465 or 587), `Smtp:Username`, `Smtp:Password`, `Smtp:From`: production only.
      In Development, emails are written to `MasterpieceMVC/App_Data/mail` instead of being sent.
+
+   In a terminal opened in the project folder (choose your own values; the password needs 8 characters with an upper-case letter, a lower-case letter and a digit):
+
+   ```powershell
+   dotnet user-secrets set "ConnectionStrings:Gather" "Server=(localdb)\MSSQLLocalDB;Database=Gather;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True" --project MasterpieceMVC
+   dotnet user-secrets set "AdminSeed:Email" "admin@example.com" --project MasterpieceMVC
+   dotnet user-secrets set "AdminSeed:Password" "<your password>" --project MasterpieceMVC
+   dotnet user-secrets set "AdminSeed:FullName" "Admin" --project MasterpieceMVC
+   ```
 4. Restore the EF tool once (`dotnet tool restore`), then create the database:
    `dotnet ef database update --project MasterpieceMVC`.
    If Visual Studio is running the app, add `--configuration Release` so the build does not hit the locked Debug files.
@@ -53,6 +62,18 @@ Graduation project · Amman, Jordan · ASP.NET Core MVC on .NET 10.
 6. Optional demo places and partners: `dotnet run --project MasterpieceMVC -- --import-demo-providers` (then it exits).
 7. Optional demo rooms (Development only): `dotnet run --project MasterpieceMVC -- --seed-demo`.
    It prepares rooms at each stage through the real planning services, then exits.
+
+**First visit.** Register with any address, then open the newest file in `MasterpieceMVC/App_Data/mail` to read the
+six-digit code. The admin signs in on the same login page and opens `/admin`.
+
+**If something goes wrong**
+
+| You see | Do |
+|---|---|
+| "Could not copy … the file is in use" | The app is running in Visual Studio. Stop it, or add `--configuration Release` |
+| "Cannot open database" | Step 4 was not run, or the connection secret has another name |
+| No code after registering | Look in `App_Data/mail`. Only 12 sign-ups an hour are accepted from one network: later ones get no code and no account, so register again after an hour ([limits](docs/configuration.md#email)) |
+| No places in the top 3 | Run step 6, and use dates and a budget that fit (from 25 JD in Amman) |
 
 ## Email (SMTP)
 
@@ -104,7 +125,7 @@ a DTO. Services hold the rules (stage guards, role checks, transactions) and tal
 
 ## Database overview
 
-About 50 tables. The main groups are:
+56 tables. The main groups are:
 - accounts (Identity)
 - rooms (members, invitations, preferences, slots)
 - matching (candidates, recommendations, ranking runs)
@@ -135,7 +156,7 @@ About 50 tables. The main groups are:
   - the current setup (on/off, key yes/no, number of models, time limits; never the key or the model names).
 - Measured accuracy and its limits: [docs/ai-benchmark.md](docs/ai-benchmark.md).
 - Features:
-  - ranking
+  - reading wishes and adjusting priorities
   - "Why these options"
   - compromise assistant
   - final-plan brief
@@ -160,17 +181,11 @@ About 50 tables. The main groups are:
 
 ## Known limitations
 
-- Zoom meetings and the weekly digest are planned but not active yet (shown as pending in admin settings).
-- AI usage limits are in memory and per server.
-- The mail cooldown works within one server only.
-- Who may see avatars (G-10) and mail quotas (G-11) are open decisions.
-- Describe-it search (Q10) is implemented but switched off for this release.
-- Reading wishes written in Arabic is not reliable yet (see the AI benchmark).
-- Real SMTP delivery and the migration of older photos to private storage are tracked separately.
-- Open product decisions (not invented in code):
-  - budget privacy in two-person rooms
-  - whether event briefs go only to organisers in the room's city
-  - unavailable-recommendation recovery
+- **Required and still open:** real email delivery (no SMTP account yet), Zoom meetings and the weekly digest
+  (shown as "Not active yet" in admin settings).
+- AI usage limits and the mail cooldown are kept in one server's memory, so Gather must run on one server.
+- Describe-it search (Q10) is built but switched off for this release.
+- Open decisions and defects: [docs/limitations.md](docs/limitations.md).
 
 ## More documentation
 

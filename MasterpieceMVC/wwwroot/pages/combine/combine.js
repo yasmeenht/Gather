@@ -134,7 +134,7 @@
         } catch (error) {
             console.error(error);
             content.innerHTML =
-                '<div class="page wrap"><h2>Gather plan</h2><p class="mt16" role="alert">We couldn’t load this plan.</p><a class="btn mt24" href="../rooms/rooms.html">Back to rooms</a></div>';
+                '<div class="page wrap"><h2>Gather plan</h2><p class="mt16" role="alert">We couldn’t load this plan. Check your connection, then try again.</p><div class="row g8 w mt24"><button class="btn" onclick="location.reload()">Try again</button><a class="btn w" href="../rooms/rooms.html">Back to rooms</a></div></div>';
         }
     }
     // Page-local values are assigned by startup sections in their original order.

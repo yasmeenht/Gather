@@ -1,7 +1,7 @@
 /* STATISTICS — all values come from the dashboard endpoint. */
 adminStats = () => {
     const data=GatherAdminData.dashboard();
-    if(!data)return admShell('stats','Statistics','', '<div class="card admin-empty"><h3>Statistics unavailable</h3></div>');
+    if(!data)return admShell('stats','Statistics','', '<div class="card admin-empty" role="alert"><h2>This page could not load</h2><p>Nothing was changed. Check your connection and try again.</p><button class="btn s mt16" data-act="adminreload">Try again</button></div>');
     const sum=counts=>Object.values(counts).reduce((total,count)=>total+count,0);
     const rows=(labels,counts,statuses=false)=>labels.map(([key,label])=>`<div><span ${statuses?'class="chip sm '+({active:'mint',inactive:'lil',suspended:'coral',unverified:'lil'}[key])+'"':''}>${esc(label)}</span><b>${counts[key]||0}</b></div>`).join('');
     const users=[['active','Active'],['inactive','Inactive'],['suspended','Suspended'],['unverified','Unverified']];

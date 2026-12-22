@@ -1,6 +1,6 @@
 # Gather demo scenario (Batch 12)
 
-> **Superseded.** The current demo has eight rooms: use [demo-guide.md](demo-guide.md). Kept as history.
+> **Superseded.** The current demo has eight rooms: use [demo-guide.md](../demo-guide.md). Kept as history.
 
 A ready-made, isolated demo for the backend follow-up. It runs on its own database, **GatherBatch12Demo**,
 on the machine's SQL Server service (`localhost`, Windows sign-in). It does not touch the development database,

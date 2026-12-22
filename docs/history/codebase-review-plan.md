@@ -1,6 +1,6 @@
 # Gather: junior-friendly whole-codebase review plan
 
-> **History.** The cleanup started in Batch 13 and continued in Batch 14. Current state: [final-review.md](final-review.md).
+> **History.** The cleanup started in Batch 13 and continued in Batch 14. Current state: [final-review.md](../final-review.md).
 
 This is a plan only. The review has not started, and no broad refactoring is allowed until the
 functional checkpoint is signed off after manual testing. X13 (Codex's independent review of

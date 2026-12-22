@@ -45,7 +45,7 @@ dates were moved to yesterday, because a plan can be completed only from its day
 
 | # | Sev. | Steps | Expected | Actual | Where |
 |---|---|---|---|---|---|
-| H1 | S3 | Top 3, final plan or share text for a place with price 0 | Agreed wording (decision 6 in [master-plan-status.md](master-plan-status.md)) | "From 0 JD per person", "About 0 JD per person" | `RecommendationService`, `PlanBriefService` |
+| H1 | S3 | Top 3, final plan or share text for a place with price 0 | Agreed wording (decision 6 in [master-plan-status.md](../master-plan-status.md)) | "From 0 JD per person", "About 0 JD per person" | `RecommendationService`, `PlanBriefService` |
 | H2 | S4 | `GET /api/rooms/{event room}/recommendations` | Normal wording | "This opens on Day 7." | `RecommendationService.cs:22`, `CandidateService.cs:74` |
 | H3 | S4 | Complete a plan too early | "on or after the day" | "You can complete it after the day", although the day itself is allowed | `FinalPlanService.cs:163` |
 | H4 | S3 | Room 3 of the demo data, ranked by the AI | The first option is not worse than the second | #1 shows 81%, #2 shows 82% | AI order and points can disagree. Expected to be solved by Codex's Batch 15 scoring |

@@ -60,7 +60,7 @@
         if (room.stage === 'vote') {
             const voted = joined.filter(member => member.voted).length;
             const count = `${voted} of ${joined.length} voted`;
-            // voteOutcome comes from the server (see docs/api-contract-sync08.md). Without it the round counts as open.
+            // voteOutcome comes from the server (see docs/history/api-contract-sync08.md). Without it the round counts as open.
             if (room.voteOutcome === 'winner')
                 return me.host
                     ? action(`Voting closed · ${count}`, 'Lock the final plan', 'vote', 'c')

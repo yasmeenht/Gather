@@ -35,7 +35,7 @@
 
 ## Open from earlier reviews
 
-H5, H7, R2, R3, R5, R7, R8 ([regression-3.md](regression-3.md#open-for-codex), [review-claude-on-codex.md](review-claude-on-codex.md)) and three comments that
+H5, H7, R2, R3, R5, R7, R8 ([regression-3.md](history/regression-3.md#open-for-codex), [review-claude-on-codex.md](history/review-claude-on-codex.md)) and three comments that
 mention the deleted `rooms.json`.
 
 **Not reviewed or merged:** Codex's newer commit `14684a9` (locked reservations, email limits, Arabic classification). It may already fix some of the rows above.

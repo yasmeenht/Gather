@@ -30,11 +30,11 @@ a description of today's code.
 | [batch17-report.md](batch17-report.md) | The current checkpoint |
 | [review-claude-on-codex-batch16.md](review-claude-on-codex-batch16.md) | C11: open defects for Codex |
 | [regression-5.md](regression-5.md) | C13: latest browser regression |
-| [batch16-report.md](batch16-report.md), [regression-4.md](regression-4.md) | Frontend completion |
-| [batch15-scoring-report.md](batch15-scoring-report.md), [regression-3.md](regression-3.md) | The new scoring, ranking checks and open backend items |
-| [batch15-report.md](batch15-report.md), [regression-2.md](regression-2.md) | Batch 15 before the new scoring |
-| [regression-1.md](regression-1.md) | C13: first regression, and the unused files (since deleted) |
-| [review-claude-on-codex.md](review-claude-on-codex.md) | C11: earlier review of Codex's backend work |
+| [batch16-report.md](history/batch16-report.md), [regression-4.md](history/regression-4.md) | Frontend completion |
+| [batch15-scoring-report.md](history/batch15-scoring-report.md), [regression-3.md](history/regression-3.md) | The new scoring, ranking checks and open backend items |
+| [batch15-report.md](history/batch15-report.md), [regression-2.md](history/regression-2.md) | Batch 15 before the new scoring |
+| [regression-1.md](history/regression-1.md) | C13: first regression, and the unused files (since deleted) |
+| [review-claude-on-codex.md](history/review-claude-on-codex.md) | C11: earlier review of Codex's backend work |
 | [final-review.md](final-review.md) | C17: preparation only |
 
 ## History (kept as evidence, not maintained)

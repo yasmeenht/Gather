@@ -59,7 +59,7 @@ the older wording. Room 3 still shows 81% above 82%: it is the AI's old order, a
 
 | # | Sev. | State |
 |---|---|---|
-| H1 | S3 | Open: free places show "0 JD per person" (needs decision 6 in [master-plan-status.md](master-plan-status.md)) |
+| H1 | S3 | Open: free places show "0 JD per person" (needs decision 6 in [master-plan-status.md](../master-plan-status.md)) |
 | H2 | – | **Fixed** by `98ffffc` ("This opens on Day 7") |
 | H3 | S4 | Open: "You can complete it after the day", although the day itself is allowed |
 | H4 | – | **Fixed** for new results; older saved results stay as they are |
