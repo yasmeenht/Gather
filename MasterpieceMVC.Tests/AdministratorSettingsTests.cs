@@ -1,3 +1,4 @@
+using MasterpieceMVC.Middleware;
 using System.Text.Json;
 using System.Security.Claims;
 using MasterpieceMVC.Models;

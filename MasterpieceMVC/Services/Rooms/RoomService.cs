@@ -1,5 +1,6 @@
 using MasterpieceMVC.Services.Accounts;
 using System.Net;
+using System.Net.Mail;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Dtos.Rooms;
 using MasterpieceMVC.Models.Entities;
@@ -182,8 +183,8 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         if (CanEnter(room!) is { } closed) return closed;
 
         var normalized = (address ?? "").Trim().ToLowerInvariant();
-        if (quota is not null && !await quota.TakeAsync("Invitation", userId, normalized, remoteIp, token))
-            return new(RoomOutcome.Throttled, "Invitation limit reached. Try again later.");
+        if (!MailAddress.TryCreate(normalized, out var emailAddress) || emailAddress.Address != normalized)
+            return RoomResult.Invalid("Enter one valid email address.");
         var upper = normalized.ToUpperInvariant();
         var target = await db.Users
             .Where(u => u.NormalizedEmail == upper && u.EmailConfirmed)
@@ -194,6 +195,8 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
             .Where(m => m.RoomId == roomId && (m.Email == normalized || (target != null && m.UserId == target.Id)))
             .FirstOrDefaultAsync();
         if (row is { Status: "joined" or "invited" }) return RoomResult.Invalid(AlreadyIn);
+        if (quota is not null && !await quota.TakeAsync("Invitation", userId, normalized, remoteIp, token))
+            return new(RoomOutcome.Throttled, "Invitation limit reached. Try again later.");
 
         if (row is null)
         {
@@ -243,10 +246,10 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
             && m.Room.RoomMembers.Any(me => me.UserId == userId && me.Status == "joined"));
         if (!sharesARoom) return RoomResult.Invalid("You can only invite people you already share a room with. Use their email instead.");
 
-        if (quota is not null && !await quota.TakeInvitationAsync(userId, targetUserId, remoteIp, token))
-            return new(RoomOutcome.Throttled, "Invitation limit reached. Try again later.");
         var row = await db.RoomMembers.FirstOrDefaultAsync(m => m.RoomId == roomId && m.UserId == targetUserId);
         if (row is { Status: "joined" or "invited" }) return RoomResult.Invalid(AlreadyIn);
+        if (quota is not null && !await quota.TakeInvitationAsync(userId, targetUserId, remoteIp, token))
+            return new(RoomOutcome.Throttled, "Invitation limit reached. Try again later.");
         if (row is null)
         {
             row = new RoomMember { RoomId = roomId, UserId = targetUserId, Role = JoinRole(room!) };

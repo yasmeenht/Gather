@@ -36,8 +36,11 @@ public sealed class HubApiController(HubService hub, ListingService listings, Ev
         MoveReservation(partnerId, id, ReservationAction.Confirm, token);
 
     [HttpPost("requests/{id:int}/decline")]
-    public Task<IActionResult> DeclineReservation(int partnerId, int id, CancellationToken token) =>
-        MoveReservation(partnerId, id, ReservationAction.Decline, token);
+    public async Task<IActionResult> DeclineReservation(int partnerId, int id,
+        [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] DeclineInput? input, CancellationToken token) =>
+        Answer(await requests.MoveAsync(partnerId, id, User.UserId(), ReservationAction.Decline, token, input?.Reason));
+
+    public sealed record DeclineInput(string? Reason);
 
     [HttpPost("requests/{id:int}/undo")]
     public Task<IActionResult> UndoReservation(int partnerId, int id, CancellationToken token) =>

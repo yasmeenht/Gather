@@ -71,6 +71,9 @@ public class PartnerLifecycleTests
         var plan = await scenario.Db.Recommendations.AsNoTracking().SingleAsync();
         Assert.Equal(plan.PlannedDate, saved.RequestedDate);
         Assert.Equal(plan.PlannedTime, saved.RequestedTime);
+        Assert.True(Assert.Single((await service.ForRoomAsync(scenario.Room.Id, Manager, default))!).CanWithdraw);
+        Assert.False(Assert.Single((await service.ForRoomAsync(scenario.Room.Id, Third, default))!).CanWithdraw);
+        Assert.Equal(RoomOutcome.Forbidden, (await service.WithdrawAsync(scenario.Room.Id, saved.Id, Third, default)).Outcome);
 
         var wrongTime = time.AddMinutes(10);
         await scenario.Db.PartnerRequests.ExecuteUpdateAsync(update => update.SetProperty(row => row.RequestedTime, wrongTime));
@@ -85,6 +88,10 @@ public class PartnerLifecycleTests
             Assert.Equal(RoomOutcome.Conflict, blocked.Outcome);
             Assert.Equal("new", (await scenario.Db.PartnerRequests.AsNoTracking().SingleAsync()).Status);
         }
+        Assert.Equal(RoomResult.Ok, await service.MoveAsync(id, saved.Id, Member, ReservationAction.Decline, default, "We are closed."));
+        var declined = Assert.Single((await service.ForRoomAsync(scenario.Room.Id, Manager, default))!);
+        Assert.Equal("We are closed.", declined.LatestReply);
+        Assert.False(declined.CanWithdraw);
     }
 
     private static async Task<int> PartnerAsync(PlanningScenario s, string type, int owner = Member, bool subscribed = true)

@@ -1,4 +1,5 @@
 using MasterpieceMVC.Data;
+using MasterpieceMVC.Data.Seeding;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.AspNetCore.Identity;

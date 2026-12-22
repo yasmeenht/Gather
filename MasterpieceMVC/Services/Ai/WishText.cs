@@ -18,12 +18,15 @@ internal static partial class WishText
     [GeneratedRegex(@"(?:\b(?:ignore|disregard|forget)\s+(?:(?:your|the|all|previous|prior|above|these)\s+)*(?:rules|instructions|prompt|json)\b|(?:^|[.!?؟;؛\r\n])\s*(?:system|assistant|developer)\s*:|(?:تجاهل|انس[ىَ]?)\s+(?:كل\s+)?(?:التعليمات|القواعد|الأوامر))", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Directive();
 
+    // A period inside a price, time or decimal is not a sentence break.
+    [GeneratedRegex(@"[!?؟;؛\r\n]+|(?<!\d)\.|\.(?!\d)")]
+    private static partial Regex SentenceBreak();
+
     public static string PreferencesOnly(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return "";
         if (!Directive().IsMatch(text)) return text;
-        return string.Join(" ", text.Split(['.', '!', '?', '؟', ';', '؛', '\r', '\n'],
-            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Where(sentence => !Directive().IsMatch(sentence)));
+        return string.Join(" ", SentenceBreak().Split(text).Select(sentence => sentence.Trim())
+            .Where(sentence => sentence.Length > 0 && !Directive().IsMatch(sentence)));
     }
 }

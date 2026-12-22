@@ -9,7 +9,7 @@ using MasterpieceMVC.Services.Partners;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-namespace MasterpieceMVC.Data;
+namespace MasterpieceMVC.Data.Seeding;
 
 /// <summary>
 /// Development only. Imports wwwroot/assets/providers-data.js into the database:

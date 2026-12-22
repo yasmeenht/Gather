@@ -169,6 +169,10 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService,
     public async Task<IActionResult> Reservations(int roomId, CancellationToken token) =>
         await requests.ForRoomAsync(roomId, User.UserId(), token) is { } result ? Ok(result) : NotFoundProblem();
 
+    [HttpPost("{roomId:int}/requests/{requestId:int}/withdraw")]
+    public async Task<IActionResult> WithdrawReservation(int roomId, int requestId, CancellationToken token) =>
+        Answer(await requests.WithdrawAsync(roomId, requestId, User.UserId(), token));
+
     [HttpPost("{roomId:int}/requests")]
     public async Task<IActionResult> Reserve(int roomId, ReservationInput input, CancellationToken token) =>
         Answer(await requests.CreateAsync(roomId, User.UserId(), input, token));

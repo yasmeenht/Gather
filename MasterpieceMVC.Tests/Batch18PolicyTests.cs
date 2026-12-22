@@ -102,7 +102,8 @@ public class Batch18PolicyTests
             Assert.Null(row.Match);
             Assert.Null(row.Explain);
             Assert.Empty(row.Scores);
-            Assert.Empty(row.Why);
+            Assert.Contains(row.Why, reason => reason.Contains("shared time"));
+            Assert.DoesNotContain(row.Why, reason => reason.Contains("North Jordan") || reason.Contains("17.83"));
         });
         await s.Recommendations.GenerateAsync(s.Room.Id, Manager, generate);
         var notice = Assert.Single(await s.Db.Notifications.Where(n => n.Kind == "your_turn").ToListAsync());

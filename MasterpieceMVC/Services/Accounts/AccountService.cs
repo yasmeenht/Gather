@@ -33,7 +33,7 @@ public sealed class AccountService(
 {
     private static readonly object CooldownLock = new();
     private static readonly TimeSpan MailCooldown = TimeSpan.FromSeconds(60);
-    private const string WrongCode = "That code isn’t right or has expired. Check the newest email, or resend the code.";
+    private const string WrongCode = "That code can’t be verified. Check the newest email. If you tried several times, wait ten minutes before trying again.";
 
     /// <summary>Creates an unconfirmed user and emails a six-digit code.</summary>
     public async Task<AccountResult> RegisterAsync(RegisterViewModel model)
@@ -71,7 +71,10 @@ public sealed class AccountService(
             var errors = created.Errors.ToArray();
             if (errors.Length > 0 && errors.All(error => error.Code is
                     nameof(IdentityErrorDescriber.DuplicateEmail) or nameof(IdentityErrorDescriber.DuplicateUserName)))
+            {
+                await NotifyExistingAccountAsync(address);
                 return AccountResult.Success;
+            }
             return AccountResult.Fail(errors.Select(error => error.Description).Distinct().ToArray());
         }
 
@@ -167,6 +170,35 @@ public sealed class AccountService(
         await users.ResetAccessFailedCountAsync(user);
         await users.SetLockoutEndDateAsync(user, null);
         return AccountResult.Success;
+    }
+
+    private async Task NotifyExistingAccountAsync(string address)
+    {
+        var account = await users.FindByEmailAsync(address);
+        if (account is not { Status: UserStatuses.Active, Email: { } inbox }) return;
+        if (!account.EmailConfirmed)
+        {
+            await SendVerificationCodeAsync(account);
+            return;
+        }
+        if (!TryStartCooldown("verify", inbox)) return;
+
+        Uri origin;
+        try { origin = new PublicLinks(configuration, environment).Origin; }
+        catch (InvalidOperationException)
+        {
+            logger.LogError("Account sign-up notices require a valid App:PublicOrigin.");
+            return;
+        }
+
+        var login = WebUtility.HtmlEncode(new Uri(origin, "/pages/login/login.html").AbsoluteUri);
+        var reset = WebUtility.HtmlEncode(new Uri(origin, "/pages/forgot/forgot.html").AbsoluteUri);
+        await TrySendAsync(inbox, "You already have a Gather account",
+            $"""
+            <p>Someone entered your email address on Gather’s sign-up page.</p>
+            <p>If it was you, <a href="{login}">sign in</a> or <a href="{reset}">request a password reset</a>.</p>
+            <p>Otherwise you can ignore this message. Your account has not changed.</p>
+            """);
     }
 
     private async Task SendVerificationCodeAsync(ApplicationUser user)

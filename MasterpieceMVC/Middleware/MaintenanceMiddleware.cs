@@ -2,7 +2,9 @@ using MasterpieceMVC.Data;
 using MasterpieceMVC.Models;
 using MasterpieceMVC.Services.Accounts;
 
-namespace MasterpieceMVC.Services.Admin;
+using MasterpieceMVC.Services.Admin;
+
+namespace MasterpieceMVC.Middleware;
 
 /// <summary>Runs after authentication. Static assets and account recovery remain available.</summary>
 public sealed class MaintenanceMiddleware(RequestDelegate next)

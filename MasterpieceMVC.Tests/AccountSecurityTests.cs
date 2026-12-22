@@ -120,6 +120,32 @@ public sealed class AccountSecurityTests : IDisposable
     }
 
     [Fact]
+    public async Task DuplicateUnconfirmedSignupCanResendTheCodeWithoutChangingTheAccount()
+    {
+        var user = new ApplicationUser { Email = Address, UserName = Address, FullName = "Existing", EmailConfirmed = false };
+        Assert.True((await signIn.UserManager.CreateAsync(user, Password)).Succeeded);
+        Assert.Equal(AccountResult.Success, await accounts.RegisterAsync(Form(Address.ToUpperInvariant())));
+        Assert.Single(inbox.Messages);
+        Assert.False((await signIn.UserManager.FindByEmailAsync(Address))!.EmailConfirmed);
+        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code)).Succeeded);
+    }
+
+    [Fact]
+    public async Task DuplicateConfirmedSignupQuietlyNotifiesTheOwnerFromTheTrustedOrigin()
+    {
+        var user = new ApplicationUser { Email = Address, UserName = Address, FullName = "Existing", EmailConfirmed = true };
+        Assert.True((await signIn.UserManager.CreateAsync(user, Password)).Succeeded);
+        Assert.Equal(AccountResult.Success, await accounts.RegisterAsync(Form(Address.ToUpperInvariant())));
+        Assert.Equal(AccountResult.Success, await accounts.RegisterAsync(Form(Address)));
+        var message = Assert.Single(inbox.Messages);
+        Assert.Contains("https://gather.example.test/pages/login/login.html", message);
+        Assert.Contains("https://gather.example.test/pages/forgot/forgot.html", message);
+        Assert.DoesNotContain("untrusted.example.test", message);
+        Assert.DoesNotContain("token=", message);
+        Assert.Equal(1, await database.Db.Users.CountAsync(row => row.Email == Address));
+    }
+
+    [Fact]
     public async Task RegistrationRequiresProofBeforeLoginAndAConfirmedCodeCannotBeReplayed()
     {
         Assert.True((await accounts.RegisterAsync(Form())).Succeeded);

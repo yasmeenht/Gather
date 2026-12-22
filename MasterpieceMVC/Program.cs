@@ -1,6 +1,8 @@
 using MasterpieceMVC.Services.Matching;
 using MasterpieceMVC.Services.Ai;
 using MasterpieceMVC.Data;
+using MasterpieceMVC.Data.Seeding;
+using MasterpieceMVC.Middleware;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Services.Accounts;
 using MasterpieceMVC.Services.Email;
@@ -138,7 +140,7 @@ app.UseWhen(context => !context.Request.Path.StartsWithSegments("/uploads/hub"),
 app.UseRouting();
 app.UseAuthentication();
 // After authentication so a current admin can still work while the site is paused (X06).
-app.UseMiddleware<MasterpieceMVC.Services.Admin.MaintenanceMiddleware>();
+app.UseMiddleware<MaintenanceMiddleware>();
 app.UseAuthorization();
 
 app.MapControllerRoute("areas", "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");
