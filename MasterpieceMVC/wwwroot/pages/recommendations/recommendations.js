@@ -238,11 +238,18 @@
         host.hidden = false;
     }
 
+    // The saved note is technical ("main: HTTP 429 · backup: timeout"). Members get the meaning; admins see the note in AI health.
+    function rankingNote(note, rankedBy) {
+        if (!note) return '';
+        if (rankedBy === 'groq') return note.includes('backup model') ? 'Gather’s second AI model made this ranking because the first was not available.' : '';
+        return rankedBy === 'rules' && /AI ranking is off/.test(note) ? 'AI ranking was off.' : 'The AI was not available, so Gather’s rules chose the order.';
+    }
+
     function whyPanel(room2, recommendations, sameScore) {
         if (!recommendations.some((item) => item.explain)) return '';
         const count = recommendations.length;
         const source = recommendations[0].rankedBy;
-        const note = recommendations[0].explain?.note;
+        const note = rankingNote(recommendations[0].explain?.note, source);
         const wishes = room2.wishSummary || [];
         const differs = sameScore
             ? `<p class="mt16"><b>All ${count} options score the same.</b> They differ in place, price and time: compare the cards above.</p>`
@@ -252,14 +259,14 @@
             if (!why) return '';
             const rows = why.parts.map((part) => `<tr><th scope="row">${escapeHtml(part.label)}</th><td>${part.rule} / ${part.ruleMax}</td><td>${part.final} / ${part.finalMax}</td></tr>`).join('');
             const moved = why.moved.length
-                ? `<p class="sm b mt16">What the AI weighed differently</p><ul class="sm mt8">${why.moved.map((move) => `<li>${escapeHtml(move.label)}: ${move.from} → ${move.to} points · ${escapeHtml(move.reason)}</li>`).join('')}</ul>`
+                ? `<p class="sm b mt16">How much each part could count</p><ul class="sm mt8">${why.moved.map((move) => `<li>${escapeHtml(move.label)}: ${move.from} → ${move.to} points · ${escapeHtml(move.reason)}</li>`).join('')}</ul>`
                 : '';
             return `<details class="whyOption mt16"><summary><b>#${index + 1} ${escapeHtml(item.name)}</b>${sameScore ? '' : ` · ${item.match}%`}</summary>
-                <table class="whyTable mt16"><thead><tr><th scope="col">Part</th><th scope="col">Rules</th><th scope="col">${source === 'rules' ? 'Final' : 'After ranking'}</th></tr></thead>
+                <table class="whyTable mt16"><thead><tr><th scope="col">Part</th><th scope="col">Rules</th><th scope="col">${source === 'groq' ? 'AI' : 'Final'}</th></tr></thead>
                 <tbody>${rows}<tr><th scope="row">Base</th><td>5</td><td>5</td></tr><tr class="whyTotal"><th scope="row">Total</th><td>${why.ruleTotal}</td><td>${item.match}</td></tr></tbody></table>${moved}</details>`;
         };
         return `<section class="card mt48 rv whyPanel" aria-labelledby="whyHeading"><div class="row sp w g16"><h3 id="whyHeading" style="font-size:1.8rem">Why these ${count}</h3><span class="chip sm lil">${rankingBadge(source)}</span></div>
-            <p class="sm mut mt8">Gather’s rules check every place against your group’s dates, hours, budget, city, interests and setting. ${source === 'groq' ? 'The AI then ranked the shortlist and could move each maximum by up to 5 points; the rules still decided which places were allowed.' : 'No AI changed these numbers.'}</p>
+            <p class="sm mut mt8">Gather’s rules check every place against your group’s dates, hours, budget, city, interests and setting. ${source === 'groq' ? 'The AI then chose the order and gave its own points for each part, so the match percentage comes from the AI. Gather checked that every part stayed within its limit. The rules decided which places were allowed and wrote the short reasons.' : 'No AI changed these numbers.'}</p>
             ${note ? `<p class="sm mut mt8">${escapeHtml(note)}</p>` : ''}
             ${wishes.length ? `<p class="sm b mt16">How we read the wishes</p><ul class="sm mt8">${wishes.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>` : ''}
             ${differs}${recommendations.map(option).join('')}</section>`;
@@ -279,7 +286,7 @@
         const badge = (value, cls) => sameScore ? '' : matchBadge(value, cls);
         const target = getRoomType(room2);
         return `<div class="page" style="background:linear-gradient(180deg,var(--cob) 0,var(--cob) 430px,var(--fog) 430px)"><div class="wide recs-wrap">
-   <div class="row sp w g24" style="color:#fff;align-items:flex-end"><div><a class="chip" href="#/room/${room2.id}" style="background:#ffffff26;color:#fff">${icon('back')}${escapeHtml(room2.name)}</a><h1 class="rv mt24" style="font-size:clamp(3rem,7vw,6.4rem)">${room2.type === 'other' && room2.recommendations?.[0]?.offer ? 'Three offers. Your choice.' : topHeading(recommendations.length)}</h1><p class="rv mt16" style="--i:1;font-size:1.2rem;max-width:46ch;opacity:.9">${room2.type === 'other' && room2.recommendations?.[0]?.offer ? 'Your brief is with three event managers. Compare their example offers, then vote together.' : 'Matched against your group’s dates, available places, budget and preferences.'}</p></div>
+   <div class="row sp w g24" style="color:#fff;align-items:flex-end"><div><a class="chip" href="#/room/${room2.id}" style="background:#ffffff26;color:#fff">${icon('back')}${escapeHtml(room2.name)}</a><h1 class="rv mt24" style="font-size:clamp(3rem,7vw,6.4rem)">${topHeading(recommendations.length)}</h1><p class="rv mt16" style="--i:1;font-size:1.2rem;max-width:46ch;opacity:.9">Matched against your group’s dates, available places, budget and preferences.</p></div>
     <div class="row g8 w rv" style="--i:2">${summaryChips(room2)
             .map((item) => `<span class="chip sm" style="background:#ffffff26;color:#fff">${item}</span>`)
             .join('')}</div></div>
@@ -324,7 +331,7 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
 
    ${whyPanel(room2, recommendations, sameScore)}${isRoomManager(room2) ? '<section class="card mt24 fairPanel" id="fairPanel" hidden aria-live="polite"></section>' : ''}
 
-   <div class="card ink mt48 rv" style="padding:36px"><div class="row sp w g24"><div><h2 style="font-size:2.4rem">${room2.recommendations?.[0]?.offer ? 'Which offer feels right?' : 'Happy with these three?'}</h2><p class="mt8" style="opacity:.8">${isRoomManager(room2) ? 'Send them to the group. Everyone gets one vote, results stay sealed until the last one lands.' : 'The host will open voting once they’re happy with the shortlist.'}</p></div><div class="row g16 w"><button class="btn y l" data-act="openvote" data-r="${room2.id}">Start voting ${icon('arrow')}</button></div></div></div>
+   <div class="card ink mt48 rv" style="padding:36px"><div class="row sp w g24"><div><h2 style="font-size:2.4rem">${recommendations.length === 3 ? 'Happy with these three?' : 'Happy with the shortlist?'}</h2><p class="mt8" style="opacity:.8">${isRoomManager(room2) ? 'Send them to the group. Everyone gets one vote, results stay sealed until the last one lands.' : 'The host will open voting once they’re happy with the shortlist.'}</p></div><div class="row g16 w"><button class="btn y l" data-act="openvote" data-r="${room2.id}">Start voting ${icon('arrow')}</button></div></div></div>
   </div></div>`;
     }
 
