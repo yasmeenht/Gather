@@ -640,7 +640,7 @@ V.admin=(tab='')=>{
   const T={'':adminDash,users:adminUsers,rooms:adminRooms,places:adminPlaces,reports:adminReports,stats:adminStats,settings:adminSettings}[tab]||adminDash;
   return T(tab);
 };
-const kpi=(l,n,d,c)=>`<div class="kpi rv z"><span class="cap mut">${l}</span><b data-count="${n}">0</b><span class="sm" style="color:${c||'var(--mint-d)'};font-weight:700">${d}</span></div>`;
+const kpi=(l,n,d,c)=>`<div class="kpi rv z"><span class="cap mut">${l}</span>${typeof n==='number'?`<b data-count="${n}">0</b>`:`<b>${esc(n)}</b>`}<span class="sm" style="color:${c||'var(--mint-d)'};font-weight:700">${d}</span></div>`;
 /* Each standalone admin page supplies its own view below these placeholders. */
 function adminDash() { return ''; }
 function adminUsers() { return ''; }
