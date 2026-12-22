@@ -247,6 +247,7 @@
                 ? gatherEmptyState({ compact: true, role: 'alert', icon: 'alert', tone: 'coral', title: 'We couldn’t load your rooms', text: 'Check your connection, then try again.', action: { label: 'Try again', data: { 'retry-rooms': '' } } })
                 : '<div role="alert"><p>We couldn’t load your rooms.</p><button type="button" class="dashboardOpenPlanButton" data-retry-rooms>Try again</button></div>';
             upcoming.textContent = 'Upcoming plans are unavailable.';
+            text('#dashboardRecentArchive', 'Completed plans are unavailable.');
         }
     }
     yourTurn.addEventListener('click', event => { if (event.target.closest('[data-retry-rooms]')) loadRooms(); });
