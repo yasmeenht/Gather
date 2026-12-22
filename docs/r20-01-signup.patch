@@ -1,0 +1,183 @@
+diff --git a/MasterpieceMVC.Tests/AccountSecurityTests.cs b/MasterpieceMVC.Tests/AccountSecurityTests.cs
+index 02595b0..18b4dae 100644
+--- a/MasterpieceMVC.Tests/AccountSecurityTests.cs
++++ b/MasterpieceMVC.Tests/AccountSecurityTests.cs
+@@ -91,7 +91,7 @@ public sealed class AccountSecurityTests : IDisposable
+     public async Task MaintenanceOnlyAllowsAdministratorSignIn()
+     {
+         await accounts.RegisterAsync(Form());
+-        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code)).Succeeded);
++        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code, Password)).Succeeded);
+         var user = await signIn.UserManager.FindByEmailAsync(Address);
+         var settings = await database.Db.SiteSettings.FindAsync((byte)1);
+         settings!.MaintenanceMode = true;
+@@ -127,7 +127,22 @@ public sealed class AccountSecurityTests : IDisposable
+         Assert.Equal(AccountResult.Success, await accounts.RegisterAsync(Form(Address.ToUpperInvariant())));
+         Assert.Single(inbox.Messages);
+         Assert.False((await signIn.UserManager.FindByEmailAsync(Address))!.EmailConfirmed);
+-        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code)).Succeeded);
++        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code, Password)).Succeeded);
++    }
++
++    [Fact]
++    public async Task StrangerWhoSignsUpFirstCannotKeepAPasswordForTheOwnersAccount()
++    {
++        const string stranger = "Stranger-pass-1";
++        var first = Form();
++        first.Password = first.ConfirmPassword = stranger;
++        await accounts.RegisterAsync(first);
++        await accounts.RegisterAsync(Form());
++        Assert.False((await accounts.VerifyEmailAsync(Address, inbox.Code, stranger)).Succeeded);
++        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code, Password)).Succeeded);
++        var user = (await signIn.UserManager.FindByEmailAsync(Address))!;
++        Assert.False(await signIn.UserManager.CheckPasswordAsync(user, stranger));
++        Assert.True(await signIn.UserManager.CheckPasswordAsync(user, Password));
+     }
+ 
+     [Fact]
+@@ -157,11 +172,11 @@ public sealed class AccountSecurityTests : IDisposable
+         Assert.Equal(0, http.Response.Headers.SetCookie.Count);
+         await accounts.ResendVerificationCodeAsync(Address.ToUpperInvariant());
+         Assert.Single(inbox.Messages);
+-        Assert.False((await accounts.VerifyEmailAsync(Address, inbox.WrongCode)).Succeeded);
+-        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code)).Succeeded);
++        Assert.False((await accounts.VerifyEmailAsync(Address, inbox.WrongCode, Password)).Succeeded);
++        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code, Password)).Succeeded);
+         Assert.True(user.EmailConfirmed);
+         Assert.True(http.Response.Headers.SetCookie.Count > 0);
+-        Assert.False((await accounts.VerifyEmailAsync(Address, inbox.Code)).Succeeded);
++        Assert.False((await accounts.VerifyEmailAsync(Address, inbox.Code, Password)).Succeeded);
+         Assert.True((await signIn.PasswordSignInAsync(user, Password, false, true)).Succeeded);
+     }
+ 
+@@ -173,11 +188,11 @@ public sealed class AccountSecurityTests : IDisposable
+         Assert.NotNull(user);
+         user.Status = "suspended";
+         await database.Db.SaveChangesAsync();
+-        Assert.False((await accounts.VerifyEmailAsync(Address, inbox.Code)).Succeeded);
++        Assert.False((await accounts.VerifyEmailAsync(Address, inbox.Code, Password)).Succeeded);
+         Assert.False(user.EmailConfirmed);
+         user.Status = "active";
+         await database.Db.SaveChangesAsync();
+-        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code)).Succeeded);
++        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code, Password)).Succeeded);
+         Assert.True(await signIn.ValidateSecurityStampAsync(user, user.SecurityStamp));
+         user.Status = "suspended";
+         await database.Db.SaveChangesAsync();
+@@ -189,7 +204,7 @@ public sealed class AccountSecurityTests : IDisposable
+     public async Task WrongPasswordsLockAnOtherwiseConfirmedAccount()
+     {
+         await accounts.RegisterAsync(Form());
+-        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code)).Succeeded);
++        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code, Password)).Succeeded);
+         for (int i = 0; i < 5; i++)
+             await signIn.PasswordSignInAsync(Address, "incorrect", false, true);
+         Assert.True((await signIn.PasswordSignInAsync(Address, Password, false, true)).IsLockedOut);
+@@ -200,10 +215,10 @@ public sealed class AccountSecurityTests : IDisposable
+     {
+         await accounts.RegisterAsync(Form());
+         for (int i = 0; i < 5; i++)
+-            Assert.False((await accounts.VerifyEmailAsync(Address, inbox.WrongCode)).Succeeded);
++            Assert.False((await accounts.VerifyEmailAsync(Address, inbox.WrongCode, Password)).Succeeded);
+         var user = await signIn.UserManager.FindByEmailAsync(Address);
+         Assert.True(await signIn.UserManager.IsLockedOutAsync(user!));
+-        Assert.False((await accounts.VerifyEmailAsync(Address, inbox.Code)).Succeeded);
++        Assert.False((await accounts.VerifyEmailAsync(Address, inbox.Code, Password)).Succeeded);
+         Assert.Equal(0, http.Response.Headers.SetCookie.Count);
+     }
+ 
+@@ -217,7 +232,7 @@ public sealed class AccountSecurityTests : IDisposable
+         Assert.Equal(0, http.Response.Headers.SetCookie.Count);
+         inbox.Fail = false;
+         await accounts.ResendVerificationCodeAsync(Address);
+-        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code)).Succeeded);
++        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code, Password)).Succeeded);
+         inbox.Fail = true;
+         await accounts.SendPasswordResetAsync(Address);
+         Assert.Single(inbox.Messages);
+@@ -230,7 +245,7 @@ public sealed class AccountSecurityTests : IDisposable
+         await accounts.SendPasswordResetAsync("absent@example.test");
+         await accounts.SendPasswordResetAsync(Address);
+         Assert.Single(inbox.Messages);
+-        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code)).Succeeded);
++        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code, Password)).Succeeded);
+         await accounts.SendPasswordResetAsync(Address);
+         await accounts.SendPasswordResetAsync(Address);
+         Assert.Equal(2, inbox.Messages.Count);
+diff --git a/MasterpieceMVC/Controllers/AccountController.cs b/MasterpieceMVC/Controllers/AccountController.cs
+index efdbac3..7549710 100644
+--- a/MasterpieceMVC/Controllers/AccountController.cs
++++ b/MasterpieceMVC/Controllers/AccountController.cs
+@@ -131,13 +131,14 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
+         returnUrl = LocalReturnUrl(null, returnUrl);
+         if (ModelState.IsValid)
+         {
+-            var result = await accounts.VerifyEmailAsync(model.Email, model.Code);
++            var result = await accounts.VerifyEmailAsync(model.Email, model.Code, model.Password);
+             if (result.Succeeded) return LocalRedirect(returnUrl ?? DashboardUrl);
+             AddErrors(result);
+         }
+ 
+         ViewData["ReturnUrl"] = returnUrl;
+         model.Digits = [];
++        model.Password = "";
+         return View(model);
+     }
+ 
+diff --git a/MasterpieceMVC/Models/ViewModels/Account/VerifyViewModel.cs b/MasterpieceMVC/Models/ViewModels/Account/VerifyViewModel.cs
+index 9ad06d1..543a94e 100644
+--- a/MasterpieceMVC/Models/ViewModels/Account/VerifyViewModel.cs
++++ b/MasterpieceMVC/Models/ViewModels/Account/VerifyViewModel.cs
+@@ -8,6 +8,9 @@ public class VerifyViewModel
+     [Required, EmailAddress, StringLength(254)]
+     public string Email { get; set; } = "";
+ 
++    [Required(ErrorMessage = "Enter the password you chose when signing up.")]
++    public string Password { get; set; } = "";
++
+     /// <summary>The six OTP boxes, each posted as "Digits".</summary>
+     public List<string?> Digits { get; set; } = [];
+ 
+diff --git a/MasterpieceMVC/Services/Accounts/AccountService.cs b/MasterpieceMVC/Services/Accounts/AccountService.cs
+index f158113..20390a1 100644
+--- a/MasterpieceMVC/Services/Accounts/AccountService.cs
++++ b/MasterpieceMVC/Services/Accounts/AccountService.cs
+@@ -72,6 +72,14 @@ public sealed class AccountService(
+             if (errors.Length > 0 && errors.All(error => error.Code is
+                     nameof(IdentityErrorDescriber.DuplicateEmail) or nameof(IdentityErrorDescriber.DuplicateUserName)))
+             {
++                var existing = await users.FindByEmailAsync(address);
++                if (existing is { EmailConfirmed: false, Status: UserStatuses.Active })
++                {
++                    // Nobody has proved this address yet: the newest sign-up counts.
++                    existing.FullName = user.FullName;
++                    existing.PasswordHash = users.PasswordHasher.HashPassword(existing, password);
++                    await users.UpdateAsync(existing);
++                }
+                 await NotifyExistingAccountAsync(address);
+                 return AccountResult.Success;
+             }
+@@ -95,7 +103,7 @@ public sealed class AccountService(
+     /// Confirms the email with the six-digit code. Wrong codes count towards Identity's lockout,
+     /// so the code cannot be guessed. On success, links waiting room invitations and signs the user in.
+     /// </summary>
+-    public async Task<AccountResult> VerifyEmailAsync(string address, string code)
++    public async Task<AccountResult> VerifyEmailAsync(string address, string code, string password)
+     {
+         code = new string((code ?? "").Where(char.IsDigit).ToArray());
+         if (code.Length != 6) return AccountResult.Fail("Enter all six digits of the verification code.");
+@@ -104,6 +112,14 @@ public sealed class AccountService(
+         if (user is null || user.EmailConfirmed || user.Status != UserStatuses.Active) return AccountResult.Fail(WrongCode);
+         if (await users.IsLockedOutAsync(user)) return AccountResult.Fail(WrongCode);
+ 
++        // Anyone can sign up with this address first. The code proves who owns the inbox and the password proves
++        // that the same person chose it, so a stranger's password never survives the confirmation.
++        if (!await users.CheckPasswordAsync(user, password ?? ""))
++        {
++            await users.AccessFailedAsync(user);
++            return AccountResult.Fail(WrongCode);
++        }
++
+         var confirmed = await users.ConfirmEmailAsync(user, code);
+         if (!confirmed.Succeeded)
+         {
