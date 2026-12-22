@@ -116,8 +116,8 @@ About 50 tables. The main groups are:
 
 ## AI design: "AI proposes, C# decides"
 
-- C# collects the facts and does all filtering and rule scoring. In an AI ranking the model orders the eight best
-  options and gives points inside limits that C# checks; C# adds them up and writes the reasons.
+- C# collects the facts and does all filtering and rule scoring. From the members' wishes the AI may only adjust how
+  much each of six parts counts, by 5 points at most. C# then scores every option, orders them and writes the reasons.
   See [docs/recommendation-scoring.md](docs/recommendation-scoring.md).
 - Every AI answer is parsed as JSON and checked:
   - only known fields and values
@@ -131,7 +131,7 @@ About 50 tables. The main groups are:
 - With AI off, or no key, every feature still works through its fallback. The admin AI health card shows:
   - how often fallbacks happen;
   - how often the backup model was needed;
-  - how often Gather's own reasons replaced the AI's;
+  - answers and failures since the app last started;
   - the current setup (on/off, key yes/no, number of models, time limits; never the key or the model names).
 - Measured accuracy and its limits: [docs/ai-benchmark.md](docs/ai-benchmark.md).
 - Features:

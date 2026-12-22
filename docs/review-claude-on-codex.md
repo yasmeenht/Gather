@@ -37,6 +37,11 @@ None found.
 Codex's work through `617bdc5` is now merged on `claude/batch15`, built and tested (435 unit tests, full browser regression). No conflict, no
 new "must fix". R1 is being handled in Codex's Batch 15. R2–R8 are still open.
 
+## Update, scoring (`98ffffc`)
+
+Read, merged and tested. Good: one calculation for every place, the AI limited to six numbers, less data sent to the AI, and all
+places compared again before saving. R1 and R4 are fixed. No "must fix". New small points: H6 and H7 in [regression-3.md](regression-3.md).
+
 ## After Codex finishes (done in Batch 15)
 
 `docs/ai-features.md`, `docs/recommendation-scoring.md` and `docs/testing.md` describe `e0fb4ce`. After merging, update the test count, the Arabic results and

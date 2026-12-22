@@ -58,15 +58,15 @@ The same pattern (member check → stage check → change → small DTO) repeats
 1. `CandidateService` asks SQL for places that fit the room's **city, budget and opening hours** on
    days when everyone is free. This filtering is plain C# and SQL, never AI.
 2. `RuleScorer` gives each candidate a score from the group's preferences (interests, setting, budget fit).
-3. An `IOptionRanker` orders the best eight candidates (full calculation: [recommendation-scoring.md](recommendation-scoring.md)):
-   - `AiRanker` asks Groq, with a **main** and a **backup** model, 8 s per attempt and 15 s in total;
-   - `AiResponseValidator` throws away any answer with unknown ids, links, contact details or unsafe text;
-   - if anything fails, `RuleRanker` gives the rule-based order and reasons instead.
+3. An `IOptionRanker` sets the final weights, scores **all** candidates and keeps the best three (full calculation: [recommendation-scoring.md](recommendation-scoring.md)):
+   - if someone wrote a wish, `AiRanker` asks Groq how much each of the six parts should count, with a **main** and a **backup** model, 8 s per attempt and 15 s in total;
+   - `AiResponseValidator` accepts only six maximums, each moved by at most 5 and adding up to 95;
+   - `RuleRanker` calculates every score and the order, with the AI's weights or, if anything fails, without them.
 4. The result is **saved once** (`RankedBy` = `groq`, `rules` or `fake`). Members always see the saved
    top 3; it does not change under them.
 
-In an AI ranking the points behind the match percentage come from the AI, inside limits that C# checks. The short
-reasons on the page always come from C#.
+The points, the match percentage, the order and the reasons always come from C#. Only results saved before
+22 Dec 2026 can hold points given by the AI.
 
 Private data (names, emails, phone numbers, member notes) is not sent to the AI.
 
@@ -94,7 +94,7 @@ Private data (names, emails, phone numbers, member notes) is not sent to the AI.
 
 ## 7. How it is tested
 
-- `MasterpieceMVC.Tests`: 435 xUnit tests on SQLite in memory. They call the services directly.
+- `MasterpieceMVC.Tests`: 416 xUnit tests on SQLite in memory. They call the services directly.
   Run them with:
   `dotnet test MasterpieceMVC.Tests/MasterpieceMVC.Tests.csproj --filter "FullyQualifiedName!~LocalDb"`
 - Tests named `LocalDb` need a real SQL Server and are left out of the normal run.

@@ -1,5 +1,7 @@
 # Batch 15 report
 
+> The new scoring was integrated afterwards: [batch15-scoring-report.md](batch15-scoring-report.md).
+
 22 Dec 2026 · branch `claude/batch15`, from `claude/batch14` · nothing pushed or deleted, `finish/day-v2` and the running demo unchanged.
 
 ## Tasks

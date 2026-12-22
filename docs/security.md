@@ -43,7 +43,7 @@ The current rules in one place. Background and G-numbers: [Gather-Security-Audit
 - **Votes:** while a round is open the page gets who has voted, never for what. Afterwards only totals.
 - **Budgets:** the group sees the lowest submitted budget, not whose it is. In a room of two people that can still be worked out (open decision).
 - **Photos:** album and partner photos go through controllers that check access.
-- **AI:** names, emails, phone numbers and private notes are not sent. Ranking does send budgets, interests and redacted wish text, without saying who wrote what. See [ai-features.md](ai-features.md).
+- **AI:** names, emails, phone numbers and private notes are not sent. For the top 3 only the six group maximums and redacted wish text are sent, without saying who wrote what: no budgets, places or prices. See [ai-features.md](ai-features.md).
 
 ## Secrets
 

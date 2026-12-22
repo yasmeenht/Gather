@@ -110,3 +110,7 @@ Browser checks are automated (Playwright) on separate databases, not Yasmeen's m
 | C14 | Lock form starts from the saved day and time that fit everyone | cbe12da | browser, tie and restaurant cycles |
 | C14 | Finished partner setup opens the preview, where Publish is | 0ecac24 | browser, new-listing cycle |
 | C13, C17, X18, X19 | Regression 2, status of every planned task, three environments, updated AI and architecture guides | (docs) | checked against the code |
+| — | Merged Codex 98ffffc: C# scores and orders every eligible place; the AI may only adjust six group maximums by up to 5 | e3a3ea6 | 416 unit tests, ranking checks, full browser regression |
+| C06 | Badges and "Why these" for the new method, older results keep their wording; one- and two-option rooms explained | cec7949 | browser, 5 older rooms, 3 widths |
+| X15 | AI health wording for the new method | 2e0cba8 | browser with real AI |
+| C13, C17, X18, X19 | Regression 3, scoring guide and interactive scoring page rewritten | (docs) | interactive page run through every preset |

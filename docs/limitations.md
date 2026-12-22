@@ -25,8 +25,9 @@ The full list, with every task: [master-plan-status.md](master-plan-status.md).
 
 - Arabic wishes were not read reliably in the last measurement, and the improved version has not been measured; measured results in [ai-benchmark.md](ai-benchmark.md).
 - The free Groq limit is reached easily. Rule and template answers are then normal.
-- In an AI ranking the match percentage is the AI's points, not the rule score. The first option can therefore show a
-  lower percentage than the second.
+- Rooms ranked by the AI before 22 Dec 2026 keep the AI's own points, so their first option can show a lower percentage than
+  the second. New results cannot.
+- Equal scores are common when places are similar. They are ordered by date, time and name.
 - Limits and caches are in memory: they reset on restart and are not shared between servers.
 
 ## Planning

@@ -27,8 +27,9 @@ a description of today's code.
 
 | Document | Task |
 |---|---|
-| [batch15-report.md](batch15-report.md) | Batch 15 results |
-| [regression-2.md](regression-2.md) | C13: latest browser regression and the backend handoff |
+| [batch15-scoring-report.md](batch15-scoring-report.md) | Integration of the new scoring: the current checkpoint |
+| [regression-3.md](regression-3.md) | C13: latest browser regression, ranking checks and open backend items |
+| [batch15-report.md](batch15-report.md), [regression-2.md](regression-2.md) | Batch 15 before the new scoring |
 | [regression-1.md](regression-1.md) | C13: first regression, and the files waiting for approval |
 | [review-claude-on-codex.md](review-claude-on-codex.md) | C11: review of Codex's backend work |
 | [final-review.md](final-review.md) | C17: preparation only |

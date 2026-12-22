@@ -1,10 +1,10 @@
 # How the top 3 is calculated
 
 Code: `CandidateService` (filter), `RuleScorer` (points), `RoomMaxima` (weights), `AiRanker` / `RuleRanker`
-(order), `RecommendationService` (save). Play with the numbers in [scoring-flow.html](scoring-flow.html).
+(final maximums and order), `RecommendationService` (save). Play with the numbers in [scoring-flow.html](scoring-flow.html).
 
-> This page describes the code on this branch. Codex is preparing a safer scoring step on another branch. Step 4
-> must be rewritten when that is merged, not before.
+> Since 22 Dec 2026 (Codex `98ffffc`) C# gives every point and decides the order. Results saved before that keep their old
+> numbers and their old wording: see [Older saved results](#older-saved-results).
 
 ## Step 1: remove what cannot work
 
@@ -64,26 +64,48 @@ If a member writes a wish, `WishReader` turns it into labels such as `budget: hi
 between the checks: `high` adds 10 and `medium` adds 5, but one member can add at most 10 in total; "don't care"
 removes up to 5 per check and 10 in total. Every maximum stays between 5 and 35, and the six always add up to 95. A wish never adds or removes a place.
 
-## Step 4: order the best eight
+## Step 4: may the AI adjust the maximums?
 
-C# sorts by score and keeps the best **eight**.
+Only if at least one member wrote a wish. `AiRanker` then sends the six maximums of this room and the wish sentences (no
+names, places, prices or scores) and asks for six new maximums. C# accepts them only if:
 
-- **Rules (`ranked_by = rules`)**: the first three are used.
-- **AI (`ranked_by = groq`)**: the model picks and orders up to three of those eight **and gives the points for each
-  check itself**. It may move each maximum by at most 5. C# rejects the whole answer if an id was not sent, a part is above
-  its maximum, or the maximums do not add up to 95. C# adds up the total.
+- the answer contains the six maximums and nothing else, each once and a whole number;
+- each is between 5 and 35, and at most 5 away from the room's maximum;
+- they add up to 95.
 
-So, precisely:
+Otherwise C# tries the backup model, and after that keeps the maximums from step 3. The AI cannot choose a place, give
+points, write a reason or change the order.
 
-| Shown on the page | Rule ranking | AI ranking |
-|---|---|---|
-| Which places are possible | C# | C# |
-| Order of the three | C# | AI |
-| Match percentage | C# | AI's points, checked and added by C# |
-| Short reasons | C# | **C#** (the AI's reasons are not shown) |
-| Price, date, city | C# | C# |
+## Step 4b: score all places and order them
 
-Both sets of points are saved, so "Why these options" can show where they differ.
+`RuleRanker` scores **every** place left after step 1 with the final maximums, using the same calculation for all, and keeps the
+first three. So a place that was ninth before the adjustment can still win.
+
+Order: **highest score, then earliest date, then earliest time, then name A to Z.** The percentages on the page therefore never
+go up from one option to the next.
+
+**Example.** The normal maximums are interests 15 and setting 10, and the AI moves 5 points between them: interests 10, setting 15.
+An indoor place that fits everyone's interests but nobody's setting falls from 81 to 76. An outdoor place that fits everyone's setting but
+nobody's interests rises from 78 to 83 and moves to first. (Test: `AFormerNinthPlaceOptionWinsAfterTheSameWeightChangeForEveryone`.)
+
+| Shown on the page | Decided by |
+|---|---|
+| Which places are possible, their points, match percentage and order | C# |
+| How much each part counts | C# from the wishes; the AI may move each part by up to 5 |
+| Short reasons, price, date, city | C# |
+
+| Badge | Meaning |
+|---|---|
+| Rule ranked | No AI answer was used: nobody wrote a wish, or the AI was off or unavailable |
+| Priorities checked by AI | The AI answered and kept the maximums |
+| Priorities adjusted by AI | The AI moved at least one maximum. "Why these" shows the points before and after |
+| AI ranked | An older result, see below |
+
+## Older saved results
+
+A top 3 is saved once and never recalculated. Rooms ranked by the AI before this change still hold the AI's own points and order,
+so their first option can show a lower percentage than the second. The page recognises them because their saved scores have no
+`ScoringMethod`, and explains them in the old words: "AI ranked", "the match percentage comes from the AI".
 
 ## Step 5: save once
 

@@ -1,6 +1,6 @@
 # Master Plan V2: where every task stands
 
-22 Dec 2026, branch `claude/batch15` (includes Codex through `617bdc5`). This page does not change the tracker
+22 Dec 2026, branch `claude/batch15` (includes Codex through `98ffffc`). This page does not change the tracker
 (`Gather-Master-Plan-V2.html`) or its saved progress.
 
 **How to read it**
@@ -27,7 +27,7 @@
 | X05 | Email origin, HTTPS, cookies | done | unit | – | Real SMTP |
 | M02 | Groq key in user-secrets | yours | – | – | Works in the test instance |
 | C05 | AI safety and honest badges | done | unit, browser | – | |
-| C06 | "Why these" panel | done | unit, browser | – | Wording must change with the next Codex merge |
+| C06 | "Why these" panel | done for new and older results | unit, browser | – | A real AI adjustment has not been seen yet |
 | X06 | Honest admin settings | partial | unit, browser | – | Zoom and digest are stored but do nothing |
 | X07 | Admin layout and labels | done | browser | – | |
 | C07 | Plan in a sentence | done | unit, browser with real AI | – | |
@@ -41,17 +41,17 @@
 | C10 | Share message and calendar | done | unit, browser | – | Free places say "0 JD" (H1) |
 | X13 | Codex reviews Claude's AI code | done | – | – | |
 | X14 | Tests for the new rules | done | unit | – | |
-| C11 | Claude reviews Codex's code | done through `617bdc5` | – | – | Repeat for Codex's Batch 15 |
+| C11 | Claude reviews Codex's code | done through `98ffffc` | – | – | |
 | C12 | Interface polish | done | browser | – | |
 | X15 | AI health | done | unit, browser with real AI | – | |
-| C13 | Browser regression | done twice | browser | – | Your manual pass |
+| C13 | Browser regression | done three times | browser | – | Your manual pass |
 | X16 | Simplify the code | partial | unit, browser | – | Repeated page helpers, very large partner view |
 | C14 | Fix frontend bugs | done for bugs found so far | browser | – | |
-| X17 | Fix backend bugs | partial | unit | – | H1–H3 |
+| X17 | Fix backend bugs | partial | unit | – | H1, H3, H5–H7 |
 | C15 | Accepted simplifications | partial | browser | – | As X16 |
 | C16 | Fresh database install | done | browser | – | |
-| X18 | README and guides | done except your parts | – | – | "Why I built it", "Credits"; scoring guide after the next merge |
-| C17 | Final review | **prepared, not done** | – | – | Needs the final merge and your manual pass |
+| X18 | README and guides | done except your parts | – | – | "Why I built it", "Credits" |
+| C17 | Final review | **prepared, not done** | – | – | Needs the merge into `finish/day-v2` and your manual pass |
 | X19 | Change log and reports | done through Batch 15 | – | – | |
 | M03 | Rehearsal, backup, tag | yours | – | – | |
 

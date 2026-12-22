@@ -13,7 +13,7 @@
 | Events | automated checks pass | decision on city scope |
 | Memories | automated checks pass | manual pass |
 | Admin | automated checks pass | manual pass |
-| AI | works with fallbacks | Codex's Batch 15 scoring; rate limit; a new accuracy run |
+| AI | works with fallbacks | rate limit; a new accuracy run |
 | Documentation | complete for this branch | "Why I built it" and "Credits" by Yasmeen; update after the merge |
 | Deployment | not started | see [configuration.md](configuration.md#deployment) |
 
@@ -25,10 +25,9 @@
 | 2 | Merging or rebuilding just before the demo changes what it shows | Merge early, rebuild, restore the demo data, rehearse once; keep the old build |
 | 3 | A room is used up during rehearsal | Run `restore-demo.ps1` before the real demo |
 | 4 | Two roles in one browser sign each other out | Three windows, as in [demo-guide.md](demo-guide.md) |
-| 5 | A question about the AI score | Answer from [recommendation-scoring.md](recommendation-scoring.md): in AI rankings the points are the AI's, checked by C# |
+| 5 | A question about the AI score | Answer from [recommendation-scoring.md](recommendation-scoring.md): C# gives every point; the AI may only adjust how much each part counts. Rooms 3, 4 and 7 were saved by the older method and say so |
 
 ## Order of the remaining work
 
-1. Codex finishes Batch 15 and reports. 2. Merge it into `claude/batch15`, update the panel wording and the scoring guide, run everything again, then merge into
-`finish/day-v2`. 3. Fix H1–H3, decide R3.
+1. ~~Codex's scoring merged into `claude/batch15` and tested.~~ Done. 2. Fix H1 and H3, decide R3. 3. Merge into `finish/day-v2`, rebuild the demo and rehearse.
 4. Manual pass by Yasmeen. 5. Complete this review.

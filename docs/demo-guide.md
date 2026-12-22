@@ -71,6 +71,8 @@ answer. Say so: this is the fallback design, and AI health counts it.
 
 ## Honest notes, if asked
 
+- Rooms 3, 4 and 7 were ranked before the scoring changed (22 Dec 2026): there the AI gave the points and the order. Saved results never
+  change, so they keep that explanation. In a **new** top 3, C# gives every point and the AI may only adjust how much each part counts.
 - Room 6's dates were moved 10 days back in the database after it was locked, so the real rule
   "complete only after the day" could be passed. Everything else went through the normal API.
 - Room 5's Top 3 used the rule fallback while the data was prepared (the AI was rate-limited). Rooms 3,
