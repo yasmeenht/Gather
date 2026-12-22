@@ -10,7 +10,7 @@ function placeThumbnail(source) {
     const style='position:absolute;inset:0';
     if (source && (safeLink(source) || (source.startsWith('/assets/') || source.startsWith('/uploads/'))))
         return pim({src:esc(source)},{style});
-    return '<div class="ph" style="'+style+'"><div class="art">'+artSvg('hills')+'</div></div>';
+    return '<div class="ph" style="'+style+'"><div class="art"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+window.GatherArt.fallbackArtwork.hills+'</svg></div></div>';
 }
 function placeEditor(place){
     const value = key => place?.[key] ?? '';

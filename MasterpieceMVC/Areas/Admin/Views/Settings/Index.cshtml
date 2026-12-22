@@ -5,12 +5,13 @@
     ViewData["BodyAttributes"] = "data-admin-page=\"settings\"";
 }
 @section Head {
-    <link rel="stylesheet" href="~/pages/admin/shared/prototype.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/assets/design-base.css" asp-append-version="true">
     <link rel="stylesheet" href="~/pages/admin/shared/admin.css" asp-append-version="true">
     <link rel="stylesheet" href="~/pages/admin/settings/settings.css" asp-append-version="true">
     <link rel="stylesheet" href="~/assets/confirm-dialog.css" asp-append-version="true">
     <script src="~/assets/confirm-dialog.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/prototype.js" asp-append-version="true" defer></script>
+    <script src="~/assets/page-art.js" asp-append-version="true" defer></script>
+    <script src="~/pages/admin/shared/admin-core.js" asp-append-version="true" defer></script>
     <script src="~/pages/admin/shared/admin-state.js" asp-append-version="true" defer></script>
     <script src="~/pages/admin/shared/admin-data.js" asp-append-version="true" defer></script>
     <script src="~/pages/admin/settings/settings.js" asp-append-version="true" defer></script>
@@ -19,5 +20,5 @@
 <script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
 }
 
-<div id="app" data-partner-monthly="@Model.PartnerMonthly.ToString(CultureInfo.InvariantCulture)" data-partner-yearly="@Model.PartnerYearly.ToString(CultureInfo.InvariantCulture)"></div><div class="wipe" id="wipe"><i></i><i></i><i></i></div>
+<div id="app" data-partner-monthly="@Model.PartnerMonthly.ToString(CultureInfo.InvariantCulture)" data-partner-yearly="@Model.PartnerYearly.ToString(CultureInfo.InvariantCulture)"></div>
 
