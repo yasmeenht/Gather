@@ -7,8 +7,7 @@ Nothing pushed. The running demo, `finish/day-v2`, the development database, Roo
 |---|---|
 | `c954e64` | Merge of Codex's Batch 17, exactly `14684a9`. No conflicts |
 | `b47269d` | Reservation, vote, invitation and sign-up screens; darker labels |
-| `6071720` | Same loading errors everywhere, unused partner settings removed, history folder, review |
-| `6071720` | Darker empty-state text in admin |
+| `6071720` | Same loading errors everywhere, darker admin text, unused partner settings removed, history folder, review |
 | the commit with this report | Documents |
 
 | Asked for | Tasks | Result |
