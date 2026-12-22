@@ -59,7 +59,8 @@
     };
     window.GatherPlanRepository = repository;
     let projectData, people, gatherTypes, rooms;
-    let recommendationGroups, currentRoom, renderPage;
+    let currentRoom,
+        renderPage;
     const pageState = { me: {} };
     const actionHandlers = {},
         pageInitializers = {},
@@ -129,7 +130,7 @@
                 : rooms.find(
                       (room) =>
                           room.stage ===
-                          (pageMode === 'final' ? 'final' : pageMode === 'vote' ? 'vote' : 'recs')
+                          ('recs')
                   ) || rooms[0];
             await loadNavbar();
             if (!currentRoom) throw Error('Gather not found');
@@ -141,7 +142,6 @@
             configurePhotoCatalog();
             configureCombinationFeatures();
             configureRecommendationFeatures();
-            configureVotingFeatures();
             configureFinalPlanFeatures();
             await configurePageRendering();
         } catch (error) {
@@ -151,7 +151,9 @@
         }
     }
     // Page-local values are assigned by startup sections in their original order.
-    let data, catalog, queryElement, queryElements;
+    let data,
+        queryElement,
+        queryElements;
     let escapeHtml, initials, clamp, getPageContent;
     let iconPaths, icon, photoCatalog, fallbackArtwork;
     let unsplashUrl, person, renderAvatar, renderAvatarStack;
@@ -175,26 +177,6 @@
    ${local ? '' : `<img src="${unsplashUrl(id, width)}" alt="${escapeHtml(options.alt || '')}" loading="lazy" onload="this.classList.add('ok')" onerror="this.remove()">`}${options.inner || ''}</div>`;
     }
 
-    function mapSvg(options = {}) {
-        const width = options.w || 600,
-            host = options.h || 400;
-        const pins = options.pins || [];
-        const rad = options.radius;
-        const center = options.center || [width * 0.5, host * 0.5];
-        return `<svg viewBox="0 0 ${width} ${host}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-   <rect width="${width}" height="${host}" fill="#E9EFFA"/>
-   <path d="M-20 ${host * 0.78}C${width * 0.2} ${host * 0.62} ${width * 0.35} ${host * 0.9} ${width * 0.6} ${host * 0.8}S${width * 0.9} ${host * 0.6} ${width + 20} ${host * 0.7}V${host + 20}H-20z" fill="#CFE0F7"/>
-   <g fill="#CDEEDD"><rect x="${width * 0.08}" y="${host * 0.12}" width="${width * 0.18}" height="${host * 0.2}" rx="26"/><rect x="${width * 0.72}" y="${host * 0.5}" width="${width * 0.2}" height="${host * 0.16}" rx="26"/><circle cx="${width * 0.45}" cy="${host * 0.2}" r="${host * 0.08}"/></g>
-   <g stroke="#fff" stroke-width="16" stroke-linecap="round" fill="none"><path d="M0 ${host * 0.35}H${width}"/><path d="M0 ${host * 0.62}C${width * 0.3} ${host * 0.55} ${width * 0.6} ${host * 0.7} ${width} ${host * 0.58}"/><path d="M${width * 0.3} 0V${host}"/><path d="M${width * 0.68} 0C${width * 0.7} ${host * 0.4} ${width * 0.62} ${host * 0.6} ${width * 0.66} ${host}"/></g>
-   <g stroke="#FFE9A0" stroke-width="9" stroke-linecap="round" fill="none"><path d="M${width * 0.12} ${host * 0.05}C${width * 0.3} ${host * 0.3} ${width * 0.6} ${host * 0.4} ${width * 0.9} ${host * 0.3}"/></g>
-   <g stroke="#fff" stroke-width="5" fill="none"><path d="M${width * 0.5} 0V${host}"/><path d="M0 ${host * 0.2}H${width}"/><path d="M0 ${host * 0.5}H${width}"/><path d="M${width * 0.15} 0V${host}"/><path d="M${width * 0.85} 0V${host}"/></g>
-   ${(options.labels || []).map((l) => `<text x="${l[1]}" y="${l[2]}" font-family="Instrument Sans,sans-serif" font-weight="700" font-size="${l[3] || 13}" letter-spacing="1.5" fill="#6a7596" opacity=".8">${l[0]}</text>`).join('')}
-   ${rad ? `<circle class="mapr" cx="${center[0]}" cy="${center[1]}" r="${rad}" fill="#3347FF" fill-opacity=".14" stroke="#3347FF" stroke-width="3" stroke-dasharray="9 8" style="transition:r .5s var(--ease)"/>` : ''}
-   ${options.route ? `<path class="rt" d="${options.route}" fill="none" stroke="#3347FF" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 14" style="--len:900"/>` : ''}
-   ${pins.map((preference, index) => `<g class="marker" style="animation-delay:${0.3 + index * 0.18}s;transform-origin:${preference[0]}px ${preference[1]}px"><circle cx="${preference[0]}" cy="${preference[1] + 2}" r="${preference[3] || 17}" fill="#0e1630" opacity=".15"/><path d="M${preference[0]} ${preference[1]}c-14-16-22-26-22-38a22 22 0 0 1 44 0c0 12-8 22-22 38z" transform="translate(0 0)" fill="${preference[2] || '#FF6A4D'}" stroke="#fff" stroke-width="3"/><circle cx="${preference[0]}" cy="${preference[1] - 38}" r="8" fill="#fff"/>${preference[4] ? `<text x="${preference[0]}" y="${preference[1] - 34}" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="12" fill="#0e1630">${preference[4]}</text>` : ''}</g>`).join('')}
-  </svg>`;
-    }
-
     function showToast(message) {
         document.querySelector('.toast')?.remove();
         const node = document.createElement('div');
@@ -205,41 +187,10 @@
         setTimeout(() => node.remove(), 3000);
     }
 
-    function openModal(markup) {
-        closeModal();
-        returnFocus = document.activeElement;
-        const node = document.createElement('div');
-        node.className = 'scrim';
-        node.innerHTML =
-            '<div class="modal" role="dialog" aria-modal="true">' + markup + '</div>';
-        document.body.append(node);
-        document.body.style.overflow = 'hidden';
-        node.addEventListener('click', (event) => {
-            if (event.target === node || event.target.closest('[data-close]')) closeModal();
-        });
-        node.querySelector('input,a,button')?.focus();
-        return node;
-    }
-
     function confetti(count) { window.GatherMotion.confetti(count); }
-
-    function refreshPage() {
-        renderPage();
-    }
 
     function navigateToPage(route) {
         window.GatherMotion.navigate(destination('#/' + route));
-    }
-
-    function meetCard(room2) {
-        const member = room2.meet || {};
-        if (!member.on)
-            return `<div class="meet rv"><span class="cap" style="opacity:.7">Meet online</span><h3 style="font-size:1.8rem;margin:10px 0">Plan it on a call?</h3><p class="sm" style="opacity:.75">Add a quick meeting for the group — date, time and one link.</p><button class="btn y mt16" data-act="addmeet" data-r="${room2.id}">${icon('video')}Schedule a meeting</button></div>`;
-        const roomMembers = getRoomMembers(room2).slice(0, 4);
-        return `<div class="meet rv"><div class="row sp"><span class="chip mint sm"><span class="dot live"></span>Meet online</span>${icon('video')}</div>
-   <h3 style="font-size:1.9rem;margin:14px 0 4px">${escapeHtml(member.date)} · ${escapeHtml(member.time)}</h3><p class="sm" style="opacity:.7">${icon('link')} ${escapeHtml(member.link)}</p>
-   <div class="grid g2 mt16" style="gap:8px">${roomMembers.map((preference, index) => `<div class="vtile ${index === 0 ? 'pulse' : ''}">${renderAvatar(preference, 'lg')}<span class="xs" style="position:absolute;left:10px;bottom:8px;opacity:.8">${preference.name.split(' ')[0]}</span></div>`).join('')}</div>
-   <div class="row sp mt16"><span class="sm" style="opacity:.75">${getRoomMembers(room2).length} invited</span><button class="btn y" data-act="joinmeet">${icon('video')}Join meeting</button></div></div>`;
     }
 
             /* ================= COMBINE ================= */
@@ -351,59 +302,6 @@
         });
     }
 
-    function renderRecommendationsPage(id = 'r1') {
-        const room2 = findRoom(id);
-        const recommendations = getRoomRecommendations(room2);
-        const [firstItem, secondItem, color] = recommendations;
-        const target = getRoomType(room2);
-        return `<div class="page" style="background:linear-gradient(180deg,var(--cob) 0,var(--cob) 430px,var(--fog) 430px)"><div class="wide recs-wrap">
-   <div class="row sp w g24" style="color:#fff;align-items:flex-end"><div><a class="chip" href="#/room/${room2.id}" style="background:#ffffff26;color:#fff">${icon('back')}${escapeHtml(room2.name)}</a><h1 class="rv mt24" style="font-size:clamp(3rem,7vw,6.4rem)">${room2.type === 'other' && room2.recommendations?.[0]?.offer ? 'Three offers. Your choice.' : 'Your top 3.'}</h1><p class="rv mt16" style="--i:1;font-size:1.2rem;max-width:46ch;opacity:.9">${room2.type === 'other' && room2.recommendations?.[0]?.offer ? 'Your brief is with three event managers. Compare their example offers, then vote together.' : 'Matched against your group’s dates, available places, budget and preferences.'}</p></div>
-    <div class="row g8 w rv" style="--i:2">${summaryChips(room2)
-            .map((item) => `<span class="chip sm" style="background:#ffffff26;color:#fff">${item}</span>`)
-            .join('')}</div></div>
-
-   <article class="rec1 mt32 rv z"><span class="chip ov" style="left:26px;top:26px;z-index:6;background:var(--but)">★ Best match for your group</span>${photo(firstItem.ph, { w: 1600 })}${matchBadge(firstItem.match)}
-    <div class="rin"><div><span class="cap" style="opacity:.8">${escapeHtml(window.GatherOptionText.cat(firstItem))}</span><h2 style="font-size:clamp(2.6rem,5.6vw,5rem);margin:12px 0 16px">${escapeHtml(firstItem.name)}</h2><div class="statrow">${[
-['pin', firstItem.area],
-['clock', firstItem.hours],
-['wallet', firstItem.price],
-['compass', window.GatherOptionText.city(firstItem) || null],
-['star', firstItem.rating == null ? null : firstItem.rating + ' (' + firstItem.reviews + ')']
-].filter((value) => value[1])
-    .map((value) => `<span class="st">${icon(value[0])}${escapeHtml(value[1])}</span>`)
-    .join(
-    ''
-)}</div><div class="row g8 w mt16">${firstItem.tags.map((item) => `<span class="chip sm" style="background:#ffffff26;color:#fff">${item}</span>`).join('')}</div></div>
-     <div><ul class="why" style="padding:0">${firstItem.why.map((width) => `<li>${escapeHtml(width)}</li>`).join('')}</ul></div></div></article>
-
-   <div class="grid mt32" style="grid-template-columns:1fr 1fr;gap:30px;align-items:start">${[secondItem, color]
-        .map(
-   (item, index) =>
-       `<article class="rec2 rv ${index ? 'r' : 'l'}" style="--i:${index};--hr:${index ? 1 : -1}deg;margin-top:${index ? 44 : 0}px"><div style="position:relative;min-height:300px">${photo(item.ph, { cls: 'zoom', w: 700, style: 'position:absolute;inset:0', inner: `<div class="ov" style="left:14px;top:14px;z-index:5">${sticker('#' + (index + 2), '', 'background:#fff;color:var(--ink);--r:-6deg')}</div>` })}</div><div class="tx"><div class="row sp"><span class="cap mut" style="font-size:10px">${escapeHtml(window.GatherOptionText.cat(item))}</span>${matchBadge(item.match, 'sm')}</div><h3 style="font-size:1.8rem;margin:8px 0">${escapeHtml(item.name)}</h3><div class="sm mut">${icon('pin')} ${escapeHtml(window.GatherOptionText.place(item))}</div>${item.hours ? `<div class="sm mut mt8 optionWhen">${icon('clock')} ${escapeHtml(item.hours)}</div>` : ''}<div class="sm b mt8">${escapeHtml(item.price)}</div><ul class="why mt16" style="padding:0;font-size:14px">${item.why
-           .slice(0, 3)
-           .map(
-               (width) =>
-                   `<li class="${/above|shortens|further|Misses|Limited|Sits|Closes/i.test(width) ? 'no' : ''}">${escapeHtml(width)}</li>`
-           )
-                       .join('')}</ul></div></article>`
-)
-                       .join('')}</div>
-
-   <div class="grid mt48" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:stretch">
-    <div class="card rv l"><div class="row sp"><h3 style="font-size:1.8rem">Side by side</h3><span class="chip sm lil">how they score</span></div><div class="cmp mt24">${recommendations.map((item, index) => `<div><div class="row g8 b" style="margin-bottom:8px"><span style="width:12px;height:12px;border-radius:50%;background:${['var(--coral)', 'var(--cob)', 'var(--mint-d)'][index]}"></span>${escapeHtml(item.name)}</div>${item.scores.map((value) => `<div class="cr"><span>${value[0]}</span><div class="meter"><i data-w="${value[1]}" data-delay="${300 + index * 150}" style="background:${['var(--coral)', 'var(--cob)', 'var(--mint-d)'][index]}"></i></div><b>${value[1]}</b></div>`).join('')}</div>`).join('<div style="height:10px"></div>')}</div></div>
-    <div class="mapbox rv r" style="min-height:420px">${mapSvg({
-w: 700,
-h: 520,
-pins: mapPins(recommendations),
-// Batch 10: a schematic, not a map. Each pin is labelled with that option's own area; no invented streets or route.
-labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], index) =>
-    [escapeHtml(String(recommendations[index].area || recommendations[index].dist || '').split(',')[0].toUpperCase().slice(0, 24)), Math.max(12, x - 70), y + 40])
-})}<div class="hud" style="left:16px;top:16px">${sticker(icon('pin') + ' Where they are · not to scale', '', 'background:#fff;color:var(--ink)')}</div></div></div>
-
-   <div class="card ink mt48 rv" style="padding:36px"><div class="row sp w g24"><div><h2 style="font-size:2.4rem">${room2.recommendations?.[0]?.offer ? 'Which offer feels right?' : 'Happy with these three?'}</h2><p class="mt8" style="opacity:.8">${isRoomManager(room2) ? 'Send them to the group. Everyone gets one vote, results stay sealed until the last one lands.' : 'The host will open voting once they’re happy with the shortlist.'}</p></div><div class="row g16 w"><button class="btn y l" data-act="openvote" data-r="${room2.id}">Start voting ${icon('arrow')}</button></div></div></div>
-  </div></div>`;
-    }
-
     function openGroupVoting(button) {
         const room2 = findRoom(button.dataset.r);
         room2.stage = 'vote';
@@ -436,163 +334,6 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
         return { R: recommendations, allowed, total, voted, complete, counts, max: maximumVisible, top: leadingOptions, tie: isTie, winner };
     }
 
-    function renderVotingPage(id = 'r2') {
-        const room2 = findRoom(id);
-        const value = getVotingStatus(room2);
-        const me = room2.votes.me;
-        const roomMembers = getRoomMembers(room2);
-
-        let sealedNote;
-        if (!value.complete) {
-            sealedNote = `<div class="card but row g16" style="box-shadow:none;margin-top:30px;border-radius:22px">${icon('lock')}<b>Results are hidden until everyone has voted — nobody follows the crowd.</b></div>`;
-        } else {
-            sealedNote = '';
-        }
-        return `<div class="page" style="background:linear-gradient(180deg,var(--lil) 0,var(--fog) 560px)"><div class="wide">
-   <a class="chip" href="#/room/${room2.id}" style="background:#fff">${icon('back')}${escapeHtml(room2.name)}</a>
-   <div class="row sp w g24 mt24" style="align-items:flex-end"><div style="max-width:760px"><h1 class="rv" style="font-size:clamp(3rem,7vw,6.2rem)">Now your group decides.</h1><p class="rv mt16" style="--i:1;font-size:1.2rem">One vote each, and every vote is anonymous. Only the totals appear, after the last person has voted.${room2.revote ? ' <b>Revote: only the tied options remain.</b>' : ''}</p></div>
-    <div class="card rv z" style="min-width:min(420px,100%);rotate:1.5deg"><div class="row sp"><b class="d" style="font-size:1.6rem">${value.voted} of ${value.total} voted</b>${value.complete ? '<span class="chip mint sm">all in</span>' : ''}</div>${prog((value.voted / value.total) * 100, 'cob mt8')}<div class="row g8 w mt16">${roomMembers
-            .map((member) => {
-            const done = member.id in room2.votes;
-            return `<span class="chip sm ${done ? 'mint' : 'line'}" style="${done ? '' : 'opacity:.6'}">${member.name.split(' ')[0]}${done ? icon('check') : ''}</span>`;
-        })
-                .join('')}</div></div></div>
-   ${value.tie ? `<div class="card but mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div class="row g16"><span style="font-size:44px">⚖️</span><div><h3>It’s a tie!</h3><p class="sm">${value.top.map((index) => value.R[index].name).join(' and ')} each have ${value.max} votes. Run a quick revote between them.</p></div></div><button class="btn k" data-act="revote" data-r="${room2.id}" data-top="${value.top.join(',')}">${icon('shuffle')}Revote between tied options</button></div>` : ''}
-   ${value.winner !== null ? `<div class="card cob mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div class="row g16"><span class="stamp" style="color:var(--but);font-size:1rem">winner</span><div><h3>${escapeHtml(value.R[value.winner].name)} won with ${value.counts[value.winner]} of ${value.total} votes</h3></div></div><button class="btn y l" data-act="lockplan" data-r="${room2.id}" data-w="${value.winner}">Lock the final plan ${icon('check')}</button></div>` : ''}
-   <div class="vote-grid mt32">${value.R.map((item, index) => {
-            const result = !value.allowed.includes(index);
-            const mine = me === index;
-            const winningOption = value.winner === index;
-            return `<article class="vcard rv z ${mine ? 'mine' : ''} ${result ? 'out' : ''} ${winningOption ? 'win' : ''}" style="--i:${index}">${photo(item.ph, { cls: 'zoom', w: 800, inner: `<span class="chip sm ov" style="left:16px;top:16px;background:#0e1630;color:#fff">${item.match}% match</span>${winningOption ? `<span class="ov" style="right:16px;top:16px">${sticker('👑 winner', '', 'background:var(--but);color:var(--ink)')}</span>` : ''}` })}
-      <div class="slots">${
-               value.complete
-                   ? ''
-                   : Array.from({ length: mine ? 1 : 0 })
-                       .map(
-                             () =>
-                                 `<span class="vslot f" style="background:var(--ink);color:#fff;width:42px;height:42px;margin-right:-10px;border:3px solid #fff">${icon('check')}</span>`
-                         )
-                                     .join('')
-           }</div>
-      <div class="bd" style="padding-top:34px"><h3 style="font-size:1.7rem">${escapeHtml(item.name)}</h3><div class="sm mut mt8">${icon('pin')} ${escapeHtml(item.area)}${item.rating == null ? '' : ' · ★ ' + item.rating} · ${escapeHtml(item.price)}</div>
-       <ul class="why mt16" style="padding:0;font-size:14px">${item.why
-                                     .slice(0, 2)
-                                     .map((width) => `<li>${escapeHtml(width)}</li>`)
-                                     .join('')}</ul>
-       <div class="mt16"><div class="row sp sm b"><span>${value.complete ? 'Final result' : 'Votes'}</span><span class="${value.complete ? '' : 'sealtxt'}">${value.complete ? `${value.counts[index]} · ${Math.round((value.counts[index] / value.total) * 100)}%` : '?? · ??%'}</span></div><div class="vb mt8 ${value.complete ? '' : 'sealed'}"><i ${value.complete ? `data-w="${(value.counts[index] / value.total) * 100}" data-delay="${300 + index * 200}"` : ''}></i></div></div>
-       <button class="btn blk mt16 ${mine ? 'm' : 'k'}" data-act="castvote" data-r="${room2.id}" data-i="${index}" ${value.complete || result ? 'disabled' : ''}>${mine ? icon('check') + ' Your vote' : 'Vote for this'}</button></div></article>`;
-        }).join('')}</div>
-   ${sealedNote}
-  </div></div>`;
-    }
-
-    function castMemberVote(button) {
-        const room2 = findRoom(button.dataset.r);
-        if (getVotingStatus(room2).complete) return;
-        room2.votes.me = Number(button.dataset.i);
-        const value = getVotingStatus(room2);
-        showToast(
-            value.complete
-                ? 'That was the last vote — the totals are in'
-                : 'Vote cast — results stay sealed',
-            'vote'
-        );
-        if (value.complete) confetti(40);
-        refreshPage();
-    }
-
-    function restartTiedVote(button) {
-        const room2 = findRoom(button.dataset.r);
-        room2.revote = button.dataset.top.split(',').map(Number);
-        room2.votes = {};
-        showToast('Revote started — only tied options remain', 'shuffle');
-        refreshPage();
-    }
-
-    function resetRoomVotes(button) {
-        const room2 = findRoom(button.dataset.r);
-        room2.votes = {};
-        room2.revote = null;
-        refreshPage();
-    }
-
-    function lockFinalPlan(button) {
-        const room2 = findRoom(button.dataset.r);
-        room2.winner = Number(button.dataset.w);
-        room2.stage = 'final';
-        navigateToPage('final/' + room2.id);
-    }
-
-            /* ================= FINAL PLAN ================= */
-    function renderFinalPlanPage(id = 'r4') {
-        const room2 = findRoom(id);
-        let width;
-        if (room2.winner == null) {
-            width = 0;
-        } else {
-            width = room2.winner;
-        }
-        const recommendations = getRoomRecommendations(room2);
-        const item = recommendations[width];
-        const roomMembers = getRoomMembers(room2);
-        const voteCount = Object.keys(room2.votes).length || room2.members.length;
-        return `<div class="page flush">
-   <section class="fhero">${photo(item.ph, { w: 1800 })}<div class="wrap"><div class="row g16 w rv"><a class="chip" href="#/room/${room2.id}" style="background:#ffffff26;color:#fff">${icon('back')}${escapeHtml(room2.name)}</a><span class="chip" style="background:var(--but);color:var(--ink)">Decided by ${voteCount} people</span></div>
-     <div class="hand rv mt24" style="--i:1;font-size:2.6rem;color:var(--but);rotate:-2deg">we actually decided.</div><h1 class="rv" style="--i:2;margin-top:8px">It’s ${escapeHtml(item.name)}</h1>
-     <p class="rv mt16" style="--i:3;font-size:1.35rem;opacity:.9">${escapeHtml(room2.date)}, ${escapeHtml(room2.time)} · ${escapeHtml(item.area)}</p><div class="row g16 mt24 w rv" style="--i:4">${renderAvatarStack(roomMembers, '', 7)}<span class="stamp" style="color:var(--but);rotate:-5deg">plan locked ✓</span></div></div></section>
-   <div class="wrap" style="padding-bottom:100px"><div class="bigticket rv z"><div><div class="cap mut">Date</div><div class="v">${escapeHtml(room2.date)}</div></div><div><div class="cap mut">Time</div><div class="v">${escapeHtml(room2.time)}</div></div><div><div class="cap mut">Place</div><div class="v" style="font-size:1.45rem">${escapeHtml(item.name)}</div></div><div><div class="cap mut">Typical spend</div><div class="v">${escapeHtml(item.price)}</div></div></div>
-    <div class="grid mt32" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:26px;align-items:start">
-     <div class="col" style="gap:26px"><div class="card rv"><div class="row sp"><h3 style="font-size:1.9rem">Why the group landed here</h3><div class="score sm" style="rotate:8deg"><div><b>${item.match}</b><small>MATCH</small></div></div></div><ul class="why mt16" style="padding:0">${item.why.map((target) => `<li>${escapeHtml(target)}</li>`).join('')}</ul><div class="row g8 w mt16">${[item.cat, item.hours, ...item.tags].map((target) => `<span class="chip sm lil">${escapeHtml(target)}</span>`).join('')}</div></div>
-      <div class="card rv" style="padding:20px"><h3 style="font-size:1.9rem;padding:6px 8px 14px">Getting there</h3><div class="mapbox" style="height:300px;box-shadow:none">${mapSvg({ w: 700, h: 360, pins: [[420, 190, '#FF6A4D', 17, '★']], route: 'M20 320C140 280 220 300 300 230S380 200 420 190', labels: [['START', 30, 300]] })}</div><div class="row g8 w mt16" style="padding:0 8px"><button class="btn" data-act="directions">${icon('map')}Open directions</button></div><p class="xs mut mt16" style="padding:0 8px">Gather doesn’t take bookings or payments. Reservations happen on the venue’s own site.</p></div></div>
-     <div class="col" style="gap:26px"><div class="card rv"><h3 style="font-size:1.9rem">Who’s coming</h3><div class="mt16 col" style="gap:2px">${roomMembers.map((member) => `<div class="mem">${renderAvatar(member)}<b style="flex:1">${escapeHtml(member.name)}</b><span class="chip sm mint">Going</span></div>`).join('')}</div></div>
-      ${room2.meet && room2.meet.on ? meetCard(room2) : ''}
-      <div class="card cob rv" style="rotate:1.2deg"><h3 style="font-size:1.8rem">After it happens</h3><p class="sm mt8" style="opacity:.85">Mark the plan complete and it moves to your archive, ready for everyone’s photos.</p><button class="btn y blk mt24" data-act="complete" data-r="${room2.id}">Mark as completed ${icon('check')}</button></div></div></div></div></div>`;
-    }
-
-    function renderFinalPlanPage2() {
-        confetti(70);
-    }
-
-    function completeGather(button) {
-        const room2 = findRoom(button.dataset.r);
-        const item = getRoomRecommendations(room2)[room2.winner == null ? 0 : room2.winner];
-        room2.stage = 'done';
-        if (!ARCHIVE.some((firstItem) => firstItem.id === 'a-' + room2.id))
-            ARCHIVE.unshift({
-                id: 'a-' + room2.id,
-                name: room2.name,
-                type: room2.type,
-                place: item.name,
-                location: item.area,
-                date: '8 Oct 2026',
-                mon: 'Oct 2026',
-                ph: item.ph,
-                members: room2.members.map((member) => member.id),
-                note: 'Just happened — add the first memory.',
-                photos: [
-                    {
-                        id: 'n1',
-                        k: item.ph,
-                        cap: 'We made it',
-                        people: [],
-                        loc: item.area,
-                        lay: 'ls'
-                    },
-                    {
-                        id: 'n2',
-                        k: 'friends1',
-                        cap: 'The whole crew',
-                        people: [],
-                        loc: item.area,
-                        lay: 't'
-                    }
-                ]
-            });
-        confetti(80);
-        showToast('Moved to your archive');
-        navigateToPage('gallery/a-' + room2.id);
-    }
-
     async function change(mutate) {
         if (busy) return;
         busy = true;
@@ -618,79 +359,6 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
         return room2.members.filter((member) => member.joined);
     }
 
-    function schedule() {
-        const monthNames = [
-            'Jan',
-            'Feb',
-            'Mar',
-            'Apr',
-            'May',
-            'Jun',
-            'Jul',
-            'Aug',
-            'Sep',
-            'Oct',
-            'Nov',
-            'Dec'
-        ];
-        const dateParts = (currentRoom.date || '').match(/(\d{1,2})\s+([A-Za-z]{3})/);
-        const matchedSession = getRoomRecommendations(currentRoom)[getVotingStatus(currentRoom).winner ?? 0]?.session;
-        const defaultDate =
-            matchedSession?.date || currentRoom.startDate ||
-            (dateParts
-                ? '2026-' +
-                  String(monthNames.indexOf(dateParts[2]) + 1).padStart(2, '0') +
-                  '-' +
-                  dateParts[1].padStart(2, '0')
-                : '2026-10-10');
-        const dialog = openModal(
-            `<div class="row sp"><h3>Lock the final plan</h3><button class="chip" data-close aria-label="Close">${icon('x')}</button></div><form id="lockForm" class="mt24"><label class="field"><span>Date</span><input class="in" id="planDate" type="date" value="${escapeHtml(defaultDate)}" ${matchedSession?'readonly':''} required></label><label class="field"><span>Time</span><input class="in" id="planTime" type="time" value="${matchedSession?.time || '20:00'}" ${matchedSession?'readonly':''} required></label><p class="planError" id="lockError" role="alert"></p><button class="btn y blk" type="submit">Lock the final plan ${icon('check')}</button></form>`
-        );
-        dialog.querySelector('#lockForm').addEventListener('submit', async (event) => {
-            event.preventDefault();
-            const dateISO = matchedSession?.date || dialog.querySelector('#planDate').value,
-                time24 = matchedSession?.time || dialog.querySelector('#planTime').value,
-                date = new Date(dateISO + 'T' + time24 + ':00');
-            if (Number.isNaN(+date)) return;
-            const updated = await change((room2) => {
-                requireRoomManager(room2);
-                const state = getVotingStatus(room2);
-                if (state.winner === null)
-                    throw Error('Everyone must vote and the tie must be resolved first');
-                const winner = state.R[state.winner];
-                room2.winner = state.winner;
-                room2.stage = 'final';
-                room2.date = new Intl.DateTimeFormat('en-GB', {
-                    weekday: 'short',
-                    day: 'numeric',
-                    month: 'short'
-                }).format(date);
-                room2.time = new Intl.DateTimeFormat('en-US', {
-                    hour: 'numeric',
-                    minute: '2-digit'
-                }).format(date);
-                room2.finalPlan = {
-                    candidateId: winner.id,
-                    providerId: winner.providerId,
-                    name: winner.name,
-                    category: winner.cat,
-                    area: winner.area,
-                    price: winner.price,
-                    dateISO,
-                    time24,
-                    image: window.GatherProviders.findProvider(winner)?.photos?.[0]?.url || (photoCatalog[winner.ph] ? unsplashUrl(photoCatalog[winner.ph][0], 900) : ''),
-                    lockedAt: new Date().toISOString()
-                };
-            });
-            if (updated) {
-                closeModal();
-                navigateToPage('final/' + currentRoom.id);
-            } else
-                dialog.querySelector('#lockError').textContent =
-                    'The final plan could not be locked. Please check voting is complete.';
-        });
-    }
-
     async function openGroupVoting2() {
         const updated = await change((room2) => {
             requireRoomManager(room2);
@@ -708,86 +376,6 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
             confetti(30);
             navigateToPage('vote/' + currentRoom.id);
         }
-    }
-
-    async function castMemberVote2(button) {
-        const index = Number(button.dataset.i);
-        const updated = await change((room2) => {
-            if (room2.stage !== 'vote') throw Error('The manager must start voting first');
-            if (!room2.members.some((member) => member.id === memberId && member.joined))
-                throw Error('Join the room before voting');
-            const state = getVotingStatus(room2);
-            if (state.complete) throw Error('Voting is complete');
-            if (!state.allowed.includes(index)) throw Error('Choose a remaining option');
-            room2.votes = { ...(room2.votes || {}), [memberId]: index };
-        });
-        if (updated && getVotingStatus(updated).complete) confetti(40);
-    }
-
-    function restartTiedVote2() {
-        return change((room2) => {
-            requireRoomManager(room2);
-            if (!getVotingStatus(room2).tie) throw Error('There is no tie to revote');
-            room2.revote = getVotingStatus(room2).top;
-            room2.votes = {};
-        });
-    }
-
-    function resetRoomVotes2() {
-        return change((room2) => {
-            requireRoomManager(room2);
-            if (['final', 'done'].includes(room2.stage)) throw Error('The plan is locked');
-            room2.votes = {};
-            room2.revote = null;
-        });
-    }
-
-    function lockFinalPlan2() {
-        if (isRoomManager(currentRoom)) schedule();
-        else showToast('Only the manager can lock the plan');
-    }
-
-    function openDirections() {
-        const selected = getRoomRecommendations(currentRoom)[currentRoom.winner ?? 0];
-        const query = encodeURIComponent(selected.name + ' ' + selected.area);
-        window.open('https://www.google.com/maps/search/?api=1&query=' + query, '_blank', 'noopener,noreferrer');
-    }
-
-    function joinOnlineMeeting() {
-        const value = currentRoom.meet?.link;
-        if (!value || value.includes('meet.gather.app'))
-            return showToast('This is a demo meeting link. Edit it in your Gather room.');
-        try {
-            const link = new URL(value);
-            if (link.protocol === 'https:')
-                window.open(link.href, '_blank', 'noopener,noreferrer');
-        } catch {
-            showToast('Meeting link is invalid');
-        }
-    }
-
-    function addOnlineMeeting() {
-        return navigateToPage('room/' + currentRoom.id);
-    }
-
-    async function completeGather2() {
-        const updated = await change((room2) => {
-            requireRoomManager(room2);
-            if (room2.stage !== 'final') throw Error('Lock the plan first');
-            room2.stage = 'done';
-            room2.completedAt = new Date().toISOString();
-            room2.archive = {
-                id: 'a-' + room2.id,
-                name: room2.name,
-                type: room2.type,
-                place: room2.finalPlan?.name || getRoomRecommendations(room2)[room2.winner ?? 0].name,
-                location: room2.finalPlan?.area || room2.area,
-                date: room2.date,
-                members: room2.members.map((member) => member.id),
-                photos: []
-            };
-        });
-        if (updated) navigateToPage('gallery/a-' + currentRoom.id);
     }
     function configurePageHelpers() {
 /* ================= GATHER — core ================= */
@@ -978,7 +566,6 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
     }
 
     function configureRecommendationFeatures() {
-        actionHandlers.eventrefresh = renderCurrentPlanningPage;
 
             /* ================= RECOMMENDATIONS ================= */
         mapPins = (recs) => [
@@ -987,32 +574,10 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
             [540, 340, '#3FAE84', 17, '3']
         ];
 
-        pageViews.recs = renderRecommendationsPage;
-
         actionHandlers.openvote = openGroupVoting;
     }
 
-    function configureVotingFeatures() {
-
-        pageViews.vote = renderVotingPage;
-
-        actionHandlers.castvote = castMemberVote;
-
-        actionHandlers.revote = restartTiedVote;
-
-        actionHandlers.resetvotes = resetRoomVotes;
-
-        actionHandlers.lockplan = lockFinalPlan;
-    }
-
     function configureFinalPlanFeatures() {
-
-            /* ================= FINAL PLAN ================= */
-        pageViews.final = renderFinalPlanPage;
-
-        pageInitializers.final = renderFinalPlanPage2;
-
-        actionHandlers.complete = completeGather;
 
             // Count eligible members and allowed options only; ties remain sealed until complete.
         getVotingStatus = (room2) => {
@@ -1036,22 +601,6 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
         };
 
         actionHandlers.openvote = openGroupVoting2;
-
-        actionHandlers.castvote = castMemberVote2;
-
-        actionHandlers.revote = restartTiedVote2;
-
-        actionHandlers.resetvotes = resetRoomVotes2;
-
-        actionHandlers.lockplan = lockFinalPlan2;
-
-        actionHandlers.directions = openDirections;
-
-        actionHandlers.joinmeet = joinOnlineMeeting;
-
-        actionHandlers.addmeet = addOnlineMeeting;
-
-        actionHandlers.complete = completeGather2;
 
         // Find the top 3, Continue without pending invitees, Try again and Check again (assets/plan-waiting.js).
         actionHandlers.plan = (button) => window.GatherPlanWaiting.handle(button, currentRoom, reloadPlanningRoom);
@@ -1105,17 +654,11 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
         }
         cleanupCallbacks.forEach((clean) => clean());
         cleanupCallbacks = [];
-        if (pageMode === 'final' && !['final', 'done'].includes(currentRoom.stage)) {
-            content.innerHTML =
-                '<div class="page wrap"><h2>The plan isn’t locked yet</h2><p class="mt16 mut">Finish voting first.</p><a class="btn mt24" href="' +
-                destination('#/vote/' + currentRoom.id) +
-                '">Open voting</a></div>';
-            return;
-        }
+        
         const matching = getRoomRecommendations(currentRoom);
         const waiting = window.GatherPlanWaiting.state(currentRoom);
         if (waiting) { content.innerHTML = window.GatherPlanWaiting.view(currentRoom, waiting); return; }
-        if ((['recs','vote','combine'].includes(pageMode) && !matching.length || pageMode === 'recs' && matching.length < 3)) {
+        if ((!matching.length)) {
             content.innerHTML = window.GatherProviderUI.matchingFallback(currentRoom,matching,currentRoom.recommendationMessage); window.GatherCompromise?.mount(content, currentRoom.id);
             initializePlanningMarkup(); return;
         }
@@ -1148,39 +691,13 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
     }
 
     function updatePlanningControls() {
-        if (pageMode === 'vote') {
-            content
-                .querySelectorAll('[data-act=castvote]')
-                .forEach(
-                    (button) =>
-                        (button.disabled =
-                            button.disabled || currentRoom.stage !== 'vote' || !getCurrentParticipant())
-                );
-            if (!isRoomManager(currentRoom))
-                content
-                    .querySelectorAll(
-                        '[data-act=resetvotes],[data-act=revote],[data-act=lockplan]'
-                    )
-                            .forEach((button) => (button.disabled = true));
-        }
-        if (pageMode === 'recs') {
-            const voteButton = content.querySelector('[data-act=openvote]');
-            if (voteButton) voteButton.disabled = !isRoomManager(currentRoom) || ['vote', 'final', 'done'].includes(currentRoom.stage);
-            // Only the manager opens voting; members read the line above it instead.
-            if (voteButton) voteButton.hidden = !isRoomManager(currentRoom);
-        }
-        if (pageMode === 'final' && currentRoom.stage === 'done') {
-            const button = content.querySelector('[data-act=complete]');
-            if (button) {
-                button.disabled = true;
-                button.textContent = 'Completed ✓';
-            }
-        }
+        
+        
+        
     }
 
     function initializeCombinationProgress() {
-        if (pageMode === 'combine') {
-            pageInitializers.combine(currentRoom.id);
+        pageInitializers.combine(currentRoom.id);
             if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
                 cleanupCallbacks.forEach((clean) => clean());
                 cleanupCallbacks = [];
@@ -1192,7 +709,6 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
                 }
                 content.querySelector('#chead').textContent = readyText(getRoomRecommendations(currentRoom).length);
             }
-        }
     }
 
     window.GatherProviders.ready.then(initializePage);

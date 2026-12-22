@@ -158,66 +158,6 @@ const TYPES={
  tourism:{label:'Tourism / Trip',short:'Tourism / Trip',ic:'bank',ph:'ruins2',blurb:'Day trips, castles, nature, hidden gems.',color:'#3FAE84'},
  other:{label:'Something else',short:'Something else',ic:'spark',ph:'friends2',blurb:'Birthdays, study sessions, family gatherings.',color:'#8E82F0'}
 };
-const STAGES=[
- {k:'setup',label:'Room created',sub:'Members invited'},
- {k:'prefs',label:'Preferences',sub:'Everyone adds availability + wishes'},
- {k:'recs',label:'Top 3 matches',sub:'Gather finds real places'},
- {k:'vote',label:'Voting',sub:'The group decides'},
- {k:'final',label:'Final plan',sub:'Date, time and place locked'},
- {k:'done',label:'Memories',sub:'Saved to your archive'}
-];
-const stageIndex=k=>STAGES.findIndex(s=>s.k===k);
-
-const RECS={
- restaurant:[
-  {name:'Sufra Terrace',ph:'terrace',match:94,rating:4.6,reviews:1284,area:'Rainbow Street, Amman',cat:'Levantine · Restaurant',dist:'12 min',hours:'Open until 11:30 PM',price:'12–20 JD pp',
-   tags:['Outdoor seating','Quiet corners','Vegetarian options','Garden'],
-   why:['Everyone is free Friday 7–10 PM','Inside everyone’s budget — mains avg 15 JD','5 of 6 wanted somewhere quiet','Outdoor seating preferred by 4','12 minutes from the selected area'],
-   scores:[['Availability',100],['Budget',96],['Atmosphere',88],['Distance',90]],booking:'Reserve on the restaurant’s site'},
-  {name:'Kanoon Fireside Grill',ph:'platter',match:88,rating:4.4,reviews:842,area:'Jabal Amman, 2nd Circle',cat:'Grill · Restaurant',dist:'9 min',hours:'Open until 12:00 AM',price:'15–25 JD pp',
-   tags:['Indoor','Lively','Groups welcome','Halal'],
-   why:['Works for the Friday 7–10 PM overlap','Slightly above two members’ ideal budget','Large tables for groups of 6+','Strong ratings for service'],
-   scores:[['Availability',100],['Budget',74],['Atmosphere',70],['Distance',96]],booking:'Call to reserve'},
-  {name:'Nour Al Balad Café',ph:'cafe',match:81,rating:4.5,reviews:2109,area:'Downtown Amman',cat:'Café · Small plates',dist:'18 min',hours:'Open until 10:00 PM',price:'8–14 JD pp',
-   tags:['Budget friendly','Rooftop','Vegan options'],
-   why:['Cheapest of the three — fits every budget','Closes at 10 PM, shortening the evening','Rooftop matches the outdoor preference','Downtown is further for 2 members'],
-   scores:[['Availability',82],['Budget',100],['Atmosphere',76],['Distance',60]],booking:'Walk-ins only'}],
- tourism:[
-  {name:'Ajloun Castle',ph:'castle',match:92,rating:4.6,reviews:5640,area:'Ajloun',cat:'Historic site · Landmark',dist:'1h 05',hours:'Open 8:00 AM – 5:00 PM',price:'3 JD entry',
-   tags:['History','Landmark','Views','Half day'],
-   why:['Fits the Saturday 9 AM–4 PM window everyone shared','Entry + transport stays under 20 JD each','History was the top interest for 4 of 5','Viewpoint walk suits the moderate level'],
-   scores:[['Availability',100],['Budget',98],['Interests',92],['Distance',70]],booking:'Ticket info on visitjordan.com'},
-  {name:'Ajloun Forest Reserve Trail',ph:'hike4',match:87,rating:4.5,reviews:1190,area:'Umm Al Yanabi, Ajloun',cat:'Nature reserve · Hiking',dist:'1h 15',hours:'Open 9:00 AM – 4:00 PM',price:'9 JD entry',
-   tags:['Nature','Walking','Hidden gem','Guided'],
-   why:['Nature ranked second across the group','Guided trail needs booking a day ahead','Moderate 2-hour walk matches intensity','Inside the Ajloun area everyone picked'],
-   scores:[['Availability',92],['Budget',90],['Interests',84],['Distance',66]],booking:'Book a guided trail'},
-  {name:'Mar Elias Archaeological Site',ph:'ruins4',match:79,rating:4.3,reviews:410,area:'Listib, Ajloun',cat:'Archaeological site',dist:'1h 10',hours:'Open 9:00 AM – 4:00 PM',price:'Free entry',
-   tags:['Hidden gem','History','Quiet','Short visit'],
-   why:['Free, so no budget pressure','Only needs about an hour — shorter than planned','Two members asked for hidden gems','Limited facilities on site'],
-   scores:[['Availability',90],['Budget',100],['Interests',68],['Distance',68]],booking:''}],
- activity:[
-  {name:'Wadi Rummana Trail',ph:'hike1',match:90,rating:4.5,reviews:730,area:'Ajloun Reserve',cat:'Hiking trail',dist:'55 min',hours:'Open 9:00 AM – 4:00 PM',price:'9 JD entry',
-   tags:['Outdoor','Moderate','Nature'],why:['Outdoor — which everyone chose','Moderate intensity matches the group','Within the 15 JD cap'],
-   scores:[['Availability',96],['Budget',92],['Vibe',90],['Distance',70]],booking:''},
-  {name:'Strike Bowling Lounge',ph:'bowl1',match:84,rating:4.4,reviews:520,area:'Abdoun, Amman',cat:'Bowling · Arcade',dist:'14 min',hours:'Open until 1:00 AM',price:'7 JD pp',
-   tags:['Indoor','Lively','Beginner friendly'],why:['Open late enough for the window','Two members preferred indoor','Lanes for 4, no booking drama'],
-   scores:[['Availability',100],['Budget',96],['Vibe',78],['Distance',92]],booking:'Book a lane'},
-  {name:'Dice & Co. Board-Game Café',ph:'games2',match:76,rating:4.6,reviews:298,area:'Jabal Weibdeh, Amman',cat:'Board-game café',dist:'11 min',hours:'Open until 11:00 PM',price:'5 JD pp',
-   tags:['Indoor','Chill','500+ games'],why:['Cheapest option per person','Tables for 4–6 people','Calm — but not very active'],
-   scores:[['Availability',100],['Budget',100],['Vibe',52],['Distance',94]],booking:'Walk-ins welcome'}],
- ummqais:[
-  {name:'Umm Qais Archaeological Site',ph:'sunset',match:93,rating:4.7,reviews:3120,area:'Umm Qais, Irbid',cat:'Archaeological site · Viewpoint',dist:'1h 40',hours:'Open 8:00 AM – 6:00 PM',price:'3 JD entry',
-   tags:['Sunset','History','Views','Landmark'],
-   why:['The 4:30 PM start works for all four of you','Entry is 3 JD — under everyone’s limit','Sunset over the valley was the whole reason','History ranked first for three members'],
-   scores:[['Availability',100],['Budget',98],['Interests',94],['Distance',62]],booking:'Ticket info on visitjordan.com'},
-  {name:'Umm Qais Terrace Restaurant',ph:'terrace',match:85,rating:4.3,reviews:640,area:'Umm Qais, Irbid',cat:'Restaurant · Levantine',dist:'1h 40',hours:'Open until 9:00 PM',price:'10–18 JD pp',
-   tags:['Views','Outdoor','Dinner'],why:['Same viewpoint, with dinner included','Sits above two members’ budgets','Outdoor terrace — everyone preferred'],
-   scores:[['Availability',90],['Budget',70],['Interests',80],['Distance',62]],booking:'Call to reserve'},
-  {name:'Al Himma Hot Springs',ph:'deadsea',match:74,rating:4.0,reviews:880,area:'Mukheiba, Irbid',cat:'Hot springs',dist:'2h 20',hours:'Open until 8:00 PM',price:'5 JD entry',
-   tags:['Relaxation','Water','Family friendly'],why:['Cheapest of the three','40 min further from the meeting point','Misses the sunset the group asked for'],
-   scores:[['Availability',80],['Budget',100],['Interests',60],['Distance',40]],booking:''}]
-};
-const roomRecs=r=>RECS[r.recsKey]||RECS[r.type]||RECS.activity;
 
 let ROOMS=[
  {id:'r1',name:'Friday Dinner Club',type:'restaurant',city:'Amman',area:'Jabal Amman / Rainbow St',note:'Somewhere we can actually hear each other.',stage:'prefs',created:'Oct 2',
@@ -297,7 +237,6 @@ const onClean=fn=>CLEAN.push(fn);
 
 /* ---------- routing ---------- */
 const PUB=['home','town','pricing'], AUTH=['login','register','verify','forgot','reset'];
-const APPV=['dashboard','rooms','create','invite','room','recs','vote','final','archive','gallery','profile','subscription'];
 function parse(){
   const h=location.hash.replace(/^#\/?/,'').split('?')[0]; const parts=h.split('/').filter(Boolean);
   const name=parts[0]||'home'; return {name,args:parts.slice(1)};
@@ -315,7 +254,7 @@ function navigate(opts={}){
 }
 function render(o={}){
   CLEAN.forEach(f=>{try{f()}catch(e){}}); CLEAN=[];
-  const r=parse(); const prev=PREV; PREV=CUR; CUR=r;
+  const r=parse(); PREV=CUR; CUR=r;
   const root=app(); const sy=o.keepScroll?window.scrollY:0;
   const fn=V[r.name]||V['404']; const shell=shellOf(V[r.name]?r.name:'404');
   let html='';
@@ -441,34 +380,13 @@ function mapSvg(o={}){
    ${pins.map((p,i)=>`<g class="marker" style="animation-delay:${.3+i*.18}s;transform-origin:${p[0]}px ${p[1]}px"><circle cx="${p[0]}" cy="${p[1]+2}" r="${p[3]||17}" fill="#0e1630" opacity=".15"/><path d="M${p[0]} ${p[1]}c-14-16-22-26-22-38a22 22 0 0 1 44 0c0 12-8 22-22 38z" transform="translate(0 0)" fill="${p[2]||'#FF6A4D'}" stroke="#fff" stroke-width="3"/><circle cx="${p[0]}" cy="${p[1]-38}" r="8" fill="#fff"/>${p[4]?`<text x="${p[0]}" y="${p[1]-34}" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="12" fill="#0e1630">${p[4]}</text>`:''}</g>`).join('')}
   </svg>`;
 }
-const matchBadge=(n,cls='')=>`<div class="score ${cls}"><div><b data-count="${n}" data-suffix="%">0%</b><small>GROUP MATCH</small></div></div>`;
 const prog=(p,cls='')=>`<div class="prog ${cls}"><i data-w="${p}"></i></div>`;
-function statusOf(r){
-  const joined=r.members.filter(m=>m.joined).length,total=r.members.length, np=r.members.filter(m=>m.prefs).length, nv=Object.keys(r.votes).length, me=r.members.find(m=>m.id==='me');
-  if(r.stage==='setup')return{text:`${joined} of ${total} joined`,cta:'Invite members',to:`invite/${r.id}`,cls:'a'};
-  if(r.stage==='prefs'){ if(me&&!me.prefs) return{text:`Waiting for your preferences · ${np}/${total}`,cta:'Add preferences',to:`prefs/${r.id}/1`,cls:'a'}; return{text:`${np}/${total} submitted`,cta:np===total?'Find the top 3':'Open room',to:np===total?`combine/${r.id}`:`room/${r.id}`,cls:'a'}; }
-  if(r.stage==='recs')return{text:'Recommendations ready',cta:'See top 3',to:`recs/${r.id}`,cls:'c'};
-  if(r.stage==='vote'){ if(!('me' in r.votes)) return{text:`Your vote is needed · ${nv}/${total} voted`,cta:'Vote now',to:`vote/${r.id}`,cls:'b'}; return{text:`${nv}/${total} voted`,cta:'See voting',to:`vote/${r.id}`,cls:'b'}; }
-  if(r.stage==='final')return{text:'Final plan ready',cta:'View plan',to:`final/${r.id}`,cls:'c'};
-  return{text:'Completed',cta:'View memories',to:'archive',cls:'c'};
-}
 
 /* ================= PUBLIC VIEWS ================= */
 const FORM={};
 document.addEventListener('submit',e=>{const f=e.target.closest('[data-form]'); if(f){e.preventDefault(); FORM[f.dataset.form]&&FORM[f.dataset.form](f);}});
 
 const polaroid=(k,cap,o={})=>`<div class="polaroid ${o.cls||''}" style="${o.style||''}">${photo(k,{w:o.w||500,cls:o.pc||''})}<span class="cp">${esc(cap)}</span></div>`;
-
-/* ---------- HOME ---------- */
-function homeHow(){
- const S6=[['Create','Name it, pick what you’re planning.','spark','friends2'],['Invite','Share a link — friends join in a tap.','users','friends3'],['Add preferences','Dates, budget, taste. One calm step at a time.','cal','mezze'],['Match','Gather combines every constraint.','compass','skyline'],['Vote','Top 3 places. One vote each, results sealed.','vote','games1'],['Go','Plan locked. Date, place, map, done.','pin','sunset']];
- return `<section class="how" id="how"><div class="wide">
-  <div class="cap rv" style="color:var(--cob)">How Gather works</div>
-  <h2 class="rv" style="--i:1;margin-top:14px">From “we should go somewhere” to <span style="color:var(--cob)">“see you at 8”.</span></h2>
-  <div class="route"><svg class="path draw" viewBox="0 0 1000 300" preserveAspectRatio="none"><path class="rt" d="M0 150C90 40 170 40 250 130S400 230 500 140 650 50 750 140 910 230 1000 120" fill="none" stroke="#3347FF" stroke-width="5" stroke-dasharray="2 14" stroke-linecap="round" style="--len:1400;stroke-dasharray:2 14;stroke-dashoffset:0;opacity:.0" /><path class="rt" d="M0 150C90 40 170 40 250 130S400 230 500 140 650 50 750 140 910 230 1000 120" fill="none" stroke="#3347FF" stroke-width="5" stroke-linecap="round" style="--len:1400"/></svg>
-  <div class="steps">${S6.map((s,i)=>`<div class="step rv ${i%2?'z':'rot'}" style="--i:${i};--r:${[-3,2,-2,3,-3,2][i]}deg;--rr:${[-10,8,-8,10,-10,8][i]}deg;--rf:${[-2,1.5,-1.5,2,-2,1.5][i]}deg"><span class="n">0${i+1}</span>${photo(s[3],{w:360})}<div class="row g8" style="margin-bottom:6px;color:var(--cob)">${icon(s[2])}</div><h4>${s[0]}</h4><p>${s[1]}</p></div>`).join('')}</div></div>
- </div></section>`;
-}
 
 const FEAT=[
  ['Smart matches','Real places, ranked for your whole group','Gather checks everyone’s dates, budgets and taste against real places, then shows the three that fit best — and exactly why.'],
@@ -490,12 +408,6 @@ function featDemo(i){
  if(i===4) return `<div class="demo" style="background:var(--ink);color:#fff"><div class="row sp"><b class="d" style="font-size:1.4rem">Meet online</b><span class="chip mint sm"><span class="dot live"></span>Live in 10 min</span></div><div class="grid g2 mt16" style="gap:10px">${[P.omar,P.rana,P.dana,P.me].map(p=>`<div class="vtile">${av(p,'lg')}</div>`).join('')}</div><div class="row sp mt16"><span class="sm mut" style="color:#b8c0e0">Wed 7 Oct · 9:30 PM</span><span class="btn s y">${icon('video')}Join meeting</span></div></div>`;
  return `<div class="demo" style="background:var(--cob-l)"><div class="tix" style="width:100%;box-shadow:var(--sh)"><div class="l"><span class="cap mut">Final plan</span><h3 style="font-size:2rem;margin:10px 0 6px">Sufra Terrace</h3><p class="mut sm">Fri 9 Oct · 8:00 PM · Rainbow St</p><div style="margin-top:16px">${avstack([P.omar,P.rana,P.dana,P.yousef,P.tarek,P.me],'sm')}</div></div><div class="r"><div><span class="stamp" style="font-size:.8rem;border-width:3px">locked</span><div class="mt8" style="font-size:30px">✓</div></div></div><span class="notch a"></span><span class="notch b"></span></div><div class="mapbox mt16" style="height:150px">${mapSvg({w:600,h:200,pins:[[300,150,'#FF6A4D']],route:'M40 170C140 120 200 150 300 112'})}</div></div>`;
 }
-function homeFeatures(){
- S.feat=S.feat||0;
- return `<section class="sec feat" id="features"><div class="wide"><div class="cap" style="color:var(--cob)">Everything the group chat couldn’t do</div>
-  <div class="fwords">${FEAT.map((f,i)=>`<button data-act="feat" data-i="${i}" class="${i===S.feat?'on':''}">${f[0]}</button>`).join('')}</div>
-  <div class="fpanel" id="fpanel">${featPanel(S.feat)}</div></div></section>`;
-}
 function featPanel(i){ const f=FEAT[i]; return `<div class="txt"><h3 class="d" style="font-size:clamp(2rem,3.6vw,3.2rem);line-height:1;margin-bottom:16px">${f[1]}</h3><p style="font-size:1.15rem;max-width:40ch;color:var(--mut)">${f[2]}</p><div class="row g16 mt24"><a class="btn" href="#/register">Try it free</a><button class="btn ghost" data-act="feat" data-i="${(i+1)%FEAT.length}">Next ${icon('arrow')}</button></div></div>${featDemo(i)}`; }
 ACT.feat=(el)=>{ S.feat=+el.dataset.i; $$('.fwords button').forEach((b,i)=>b.classList.toggle('on',i===S.feat)); $('#fpanel').innerHTML=featPanel(S.feat); hydrate(); };
 
@@ -505,65 +417,7 @@ const DISC=[
  ['Hashem Restaurant','Food','falafel','Downtown','3–6 JD','16 min'],['Dead Sea Float','Outdoors','deadsea','Dead Sea','15 JD','55 min'],['Wadi Rum Camp','Outdoors','desert2','Wadi Rum','35 JD','4 h'],['Ajloun Castle','Culture','castle','Ajloun','3 JD','1 h']
 ];
 function discCards(f){ return DISC.filter(d=>f==='All'||d[1]===f).map((d,i)=>`<a href="#/town" class="disc rv" style="--i:${i}" data-go="town">${photo(d[2],{cls:'zoom',w:600,inner:`<span class="chip sm but ov" style="left:14px;top:14px">${d[1]}</span><span class="chip sm ov" style="right:14px;top:14px">${d[5]}</span>`})}<div class="bd"><h4>${d[0]}</h4><div class="row sp mt8"><span class="sm mut">${icon('pin')} ${d[3]}</span><b class="sm">${d[4]}</b></div></div></a>`).join(''); }
-function homeDiscover(){
- return `<section class="sec white" id="discover"><div class="wide"><div class="row sp w g24" style="align-items:flex-end"><div><div class="cap" style="color:var(--cob)">Place & activity discovery</div><h2 class="mt16">Not just restaurants.</h2></div>
-  <div class="filters" id="dfil">${['All','Food','Outdoors','Culture','Activities'].map((f,i)=>`<button class="chip ${i===0?'on':''}" style="background:var(--fog)" data-act="disc" data-f="${f}">${f}</button>`).join('')}</div></div>
-  <div class="hscroll mt24" id="drail">${discCards('All')}</div></div></section>`;
-}
 ACT.disc=(el)=>{ $$('#dfil .chip').forEach(c=>c.classList.toggle('on',c===el)); $('#drail').innerHTML=discCards(el.dataset.f); hydrate(); $$('#drail .rv').forEach(x=>x.classList.add('vis')); };
-
-const TOWNCATS=[['Local favorites','Where locals actually eat and hang out','falafel','mezze','lanterns'],['Things to do','Easy first weekends in a new city','hike1','bowl1','games2'],['Cultural spots','History, art and quiet corners','ruins2','museum2','mural'],['Popular places to meet','Cafés and terraces made for groups','cafe','terrace','friends1']];
-function homeTown(){
- return `<section class="sec town" id="town"><div class="wide"><div class="grid" style="grid-template-columns:1fr 1.4fr;gap:44px;align-items:center">
-  <div><div class="cap" style="color:var(--ink)">New to town?</div><h2 class="mt16">Settling in is easier with people.</h2><p class="mt16" style="font-size:1.15rem;max-width:34ch">Discover places and activities that make settling into a new city a little easier — then turn them into a Gather.</p>
-  <a class="btn k l mt24" href="#/town">Explore local picks ${icon('arrow')}</a>
-  <div class="mapbox mt32 rv" style="height:190px;max-width:420px;rotate:-2deg;--rf:-2deg">${mapSvg({w:600,h:280,pins:[[150,200,'#FF6A4D'],[330,150,'#3347FF'],[470,220,'#3FAE84']],labels:[['DOWNTOWN',60,60],['RAINBOW ST',360,70],['ABDOUN',420,260]]})}</div></div>
-  <div class="grid g2" style="gap:16px">${TOWNCATS.map((c,i)=>`<a class="ttile rv ${i%2?'r':'l'}" href="#/town" style="--i:${i};min-height:${i%2?300:260}px;margin-top:${i%2?30:0}px">${photo(c[2],{cls:'zoom',w:700,inner:'<div class="shade"></div>'})}<div><span class="cap" style="opacity:.8">0${i+1}</span><h4 class="d">${c[0]}</h4><small style="opacity:.85">${c[1]}</small></div></a>`).join('')}</div></div></div></section>`;
-}
-function homePricing(){
- return `<section class="sec mint" id="pricing-t"><div class="wide"><div class="grid" style="grid-template-columns:1fr 1fr;gap:50px;align-items:center">
-  <div><div class="cap">Free for groups</div><h2 class="mt16">Plan as often as you like.</h2><p class="mt16" style="font-size:1.15rem;max-width:36ch">Creating a Gather is completely free. Places and partners pay a subscription to be found. No surprises.</p><div class="row g16 mt24 w"><a class="btn k l" href="#/register">Start free</a><a class="btn o l" href="#/pricing">See subscription</a></div></div>
-  <div class="rv z" style="display:grid;justify-items:center"><div class="tix" style="rotate:-4deg"><div class="l"><span class="cap mut">Gather · starter pass</span><h3 style="font-size:2.4rem;margin:10px 0 4px">2 free tries</h3><p class="mut sm">Each Gather = one full plan, from invite to final plan.</p><div class="row g8 mt16"><span class="chip but">✓ unlimited friends</span><span class="chip lil">✓ photo gallery</span></div></div><div class="r"><div><b class="d" style="font-size:3.4rem">2</b><div class="cap" style="font-size:10px">left</div></div></div><span class="notch a"></span><span class="notch b"></span></div></div></div></div></section>`;
-}
-/* ---------- HERO STORY (scroll-driven) ----------
-   The hero is a tall section with a sticky stage. Everything on screen is a pure
-   function of scroll progress p∈[0,1], so scrolling back rewinds the story exactly.
-   0.00–0.08  headline leaves, phone glides to centre
-   0.08–0.43  group chat spirals; floating cards pop in beside specific messages
-   0.43–0.60  Gather steps in; highlighted phrases lift out of the chat and become filters
-   0.60–0.72  phone slides aside and turns into the Gather app; match score lands
-   0.72–0.88  friends join, vote, plan locks
-   0.88–1.00  the night becomes a memory + call to action                              */
-const WA=[
- ['omar','so… friday? 👀'],
- ['rana','anywhere but the café again 😭','😂 3'],
- ['tarek','🍕?? 🍔?? 🌮??','🔥 2',1],
- ['omar','ok but WHO picks',null,1],
- ['me','not me. I picked last time 🙃','💀 4'],
- ['dana','I’m only free <mark class="hl" data-p="0">after 6</mark>'],
- ['yousef','nothing over <mark class="hl" data-p="1">20 JD</mark> pls','💯 2'],
- ['dana','poll?','👎 3'],
- ['rana','somewhere <mark class="hl" data-p="2">quiet</mark>, ideally <mark class="hl" data-p="2" data-2="1">outside</mark>','😮‍💨 2'],
- ['tarek','<mark class="hl" data-p="3">nowhere far</mark> pls, no car 😅'],
- ['gather','Okay, I’ve got this ✨']
-];
-const CAPS=[[.0,''],[.09,'the group chat · 6:42 PM'],[.29,'…and everyone has a different idea'],[.435,'…then Gather stepped in'],[.52,'4 messages became 4 filters'],[.63,'Gather found the place that fits'],[.745,'one tap each. nobody argues.'],[.865,'plan locked ✓'],[.9,'…and Friday becomes a memory 📸'],[.975,'now it’s your turn']];
-
-/* ---------- NEW TO TOWN ---------- */
-/* ---------- PRICING ---------- */
-ACT.notify=()=>{ toast('You’re on the list (prototype)','mail'); };
-
-/* ---------- AUTH ---------- */
-function authShell(inner,variant='a'){
- const vis=`<div class="vis pxc"><a class="brand" href="#/" style="position:absolute;left:36px;top:30px;color:#fff;font-size:26px">${'<span class="mark"><i></i><i></i><i></i></span>'}Gather</a>
-  <div class="deco px fl" data-d="14" style="left:8%;top:14%;width:190px;rotate:-7deg">${polaroid('hike2','golden hour',{w:380})}</div>
-  <div class="deco px fl" data-d="-16" style="right:8%;top:10%;--i:2"><div class="pcard"><div class="ph" style="position:relative">${photo('terrace',{w:200,style:'position:absolute;inset:0;border-radius:0'})}</div><div><b>Sufra Terrace</b><small>94% group match</small></div></div></div>
-  <div class="deco px fl" data-d="20" style="left:34%;top:34%;width:170px;rotate:6deg;--i:1">${polaroid('bowl2','strike night',{w:340})}</div>
-  <div class="deco px fl" data-d="-10" style="right:10%;top:44%;--i:3"><div class="cons">FRI AFTER 6<i>${icon('check')}</i></div></div>
-  <div class="deco px fl" data-d="12" style="left:10%;top:48%;--i:4"><div class="cons" style="background:var(--but)">UP TO 20 JD<i>${icon('check')}</i></div></div>
-  <div style="position:relative;z-index:5;margin-top:240px"><div class="hand" style="font-size:2rem;color:var(--but)">Good people. Brighter plans.</div><h2 style="margin-top:12px;max-width:13ch">Six people, four opinions, one Friday night.</h2><p style="margin-top:14px;max-width:38ch;opacity:.85">Everyone adds when they’re free and what they want. Gather works out the rest.</p></div></div>`;
- return `<div class="page flush"><div class="auth">${vis}<div class="form"><div class="box">${inner}</div></div></div></div>`;
-}
 FORM.login=()=>go('dashboard'); FORM.register=()=>go('verify'); FORM.verify=()=>{ toast('Email verified — welcome!'); go('dashboard'); }; FORM.forgot=()=>{ toast('Reset link sent','mail'); go('reset'); }; FORM.reset=()=>{ toast('Password updated'); go('login'); };
 ACT.resend=()=>toast('New code sent','mail');
 /* ---------- 404 ---------- */
@@ -574,172 +428,18 @@ V['404']=()=>`<div class="nf pxc"><span class="n4 a px" data-d="14">4</span><spa
 /* ================= APP VIEWS: dashboard, rooms, create, invite, room ================= */
 const typeOf=r=>TYPES[r.type]||TYPES.other;
 const hostOf=r=>r.members.find(m=>m.host)||r.members[0];
-const isHost=r=>{const h=hostOf(r);return h&&h.id==='me'};
-const memObjs=r=>r.members.map(m=>({...person(m.id),...m}));
-function roomsNeedingMe(){ return ROOMS.filter(r=>{const s=statusOf(r);return ['Add preferences','Vote now','See top 3','Invite members'].includes(s.cta)}); }
-
-/* ---------- DASHBOARD ---------- */
-/* ---------- ROOMS ---------- */
-ACT.rfilter=el=>{ S.rfilter=el.dataset.k; rerender(); };
 ACT.notif=()=>modal(`<div class="row sp"><h3 style="font-size:2rem">Notifications</h3><button data-act="close" class="chip" aria-label="Close">${icon('x')}</button></div><div class="mt16 col" style="gap:10px">${[['Omar submitted preferences','Friday Dinner Club · 2 min ago','omar'],['Your vote is needed','Ajloun Day Trip · 1 h ago','mariam'],['Recommendations are ready','Saturday Something Active · yesterday','dana'],['Yousef locked the plan','Umm Qais Sunset · 2 days ago','yousef']].map(n=>`<div class="contact" style="background:var(--fog)">${av(person(n[2]))}<div><b>${n[0]}</b><div class="xs mut">${n[1]}</div></div></div>`).join('')}</div>`);
-
-/* ---------- CREATE (4 steps) ---------- */
-const CREATE_STEPS=['Basics','Type','When & where','Review'];
-const COVERS=['#3347FF','#FF6A4D','#8CE7C0','#FFE17A','#C9C2FF','#0E1630'];
-function createTicket(){
-  const c=S.create,t=TYPES[c.type];
-  return `<div class="tick" style="background:${c.cover}${['#FFE17A','#8CE7C0','#C9C2FF'].includes(c.cover)?';color:var(--ink)':''}" id="tkt"><div class="row sp"><span class="cap" style="opacity:.8">Gather · new plan</span>${icon(t.ic)}</div>
-   <h3 style="font-size:2.1rem;margin:18px 0 6px;min-height:2.2em" id="tk-name">${esc(c.name||'Untitled Gather')}</h3><p class="sm" style="opacity:.85">${t.short} · ${esc(c.city)}</p>
-   <div class="perf"></div><div class="row sp"><div><div class="cap" style="opacity:.7;font-size:10px">When</div><b class="d" style="font-size:1.3rem">${esc(c.from)} – ${esc(c.to)}</b></div><div><div class="cap" style="opacity:.7;font-size:10px">Where</div><b class="d" style="font-size:1.3rem">${esc(c.area.split(',')[0])}</b></div></div><div class="bars"></div></div>`;
-}
-ACT.ccover=el=>{ S.create.cover=el.dataset.k; rerender(); };
-ACT.ctype=el=>{ S.create.type=el.dataset.k; rerender(); };
-ACT.cnext=()=>{ const n=+(CUR.args[0]||1); if(n===1&&!S.create.name){ S.create.name='Friday Dinner Club'; } go('create/'+Math.min(4,n+1)); };
-ACT.cback=()=>{ const n=+(CUR.args[0]||1); if(n===1) go('dashboard'); else go('create/'+(n-1)); };
-ACT.ccreate=()=>{ const c=S.create; const id='r'+(ROOMS.length+1);
-  ROOMS.unshift({id,name:c.name||'Untitled Gather',type:c.type,city:c.city,area:c.area,note:c.note||'',stage:'setup',created:'Oct 8',window:`${c.from} – ${c.to}`,date:c.from,time:'8:00 PM',members:[mem(P.me,{host:true})],votes:{},winner:null,meet:{on:false}});
-  S.tries.left=Math.max(0,S.tries.left-1); confetti(70); toast('Gather created — now invite your group'); go('invite/'+id); };
-
-/* ---------- INVITE ---------- */
-ACT.copylink=()=>toast('Invite link copied','copy');
-ACT.invite1=el=>{ const p=el.dataset.p, r=room(el.dataset.r); if(r.members.some(m=>m.id===p)) return; S.inv.sent[p+r.id]=true; r.members.push(mem(person(p),{joined:true,prefs:false})); toast(person(p).name+' joined the room','users'); rerender(); };
-ACT.addinv=el=>{ const i=$('#invname'); if(!i.value.trim()) return toast('Type a name or email first','mail'); toast('Invite sent to '+i.value.trim(),'mail'); i.value=''; };
-
-/* ---------- ROOM ---------- */
-function constraintsFor(r){
-  const np=r.members.filter(m=>m.prefs).length,n=r.members.length;
-  return [['Everyone free',r.window.replace(/^[A-Za-z]+ /,'').replace(/^\d+ \w+, /,'')||r.window,'cal'],['Budget cap (lowest max)','20 JD pp','wallet'],['Setting','Outdoor preferred · 4 of '+n,'sun'],['Mood','Quiet · 5 of '+n,'heart'],['Area',r.area,'pin'],['Dietary','Vegetarian options','food']];
-}
-function meetCard(r){
-  const m=r.meet||{}; if(!m.on) return `<div class="meet rv"><span class="cap" style="opacity:.7">Meet online</span><h3 style="font-size:1.8rem;margin:10px 0">Plan it on a call?</h3><p class="sm" style="opacity:.75">Add a quick meeting for the group — date, time and one link.</p><button class="btn y mt16" data-act="addmeet" data-r="${r.id}">${icon('video')}Schedule a meeting</button></div>`;
-  const ms=memObjs(r).slice(0,4);
-  return `<div class="meet rv"><div class="row sp"><span class="chip mint sm"><span class="dot live"></span>Meet online</span>${icon('video')}</div>
-   <h3 style="font-size:1.9rem;margin:14px 0 4px">${esc(m.date)} · ${esc(m.time)}</h3><p class="sm" style="opacity:.7">${icon('link')} ${esc(m.link)}</p>
-   <div class="grid g2 mt16" style="gap:8px">${ms.map((p,i)=>`<div class="vtile ${i===0?'pulse':''}">${av(p,'lg')}<span class="xs" style="position:absolute;left:10px;bottom:8px;opacity:.8">${p.name.split(' ')[0]}</span></div>`).join('')}</div>
-   <div class="row sp mt16"><span class="sm" style="opacity:.75">${memObjs(r).length} invited</span><button class="btn y" data-act="joinmeet">${icon('video')}Join meeting</button></div></div>`;
-}
-ACT.addmeet=el=>{ const r=room(el.dataset.r); r.meet={on:true,date:'Sat 10 Oct',time:'8:30 PM',link:'meet.gather.app/'+r.id+'-new'}; toast('Meeting added to the room','video'); rerender(); };
-ACT.joinmeet=()=>toast('Prototype — opens the meeting link','video');
-ACT.nudge=el=>toast('Nudged '+el.dataset.n,'bell');
 ACT.soon=el=>toast(el.dataset.msg||'Prototype','ext');
-ACT.simprefs=el=>{ const r=room(el.dataset.r); r.members.forEach(m=>m.prefs=true); toast('Everyone submitted'); rerender(); };
-
-/* ================= PLAN VIEWS: preferences (6 steps), combine, recs, vote, final ================= */
-const PF_STEPS=['Availability','Budget','Preferences','Location','Details','Review'];
-const DOWN=['Thu','Fri','Sat','Sun','Mon','Tue','Wed'];
-const dname=d=>DOWN[(d-1)%7];
-const hfmt=h=>{ h=Math.round(h); if(h===24||h===0) return '12:00 AM'; const x=h%12||12; return x+':00 '+(h>=12?'PM':'AM'); };
-const hshort=h=>{ h=Math.round(h); if(h===24) return '12 AM'; const x=h%12||12; return x+(h>=12?' PM':' AM'); };
-const HMIN=9,HMAX=24;
 const SEED='I’m free Friday after 6, under 20 JD, somewhere quiet with outdoor seating, and I don’t want to drive too far.';
 function pref(){
   if(!S.pref) S.pref={av:{9:[18,22],10:[14,20]},apply:false,budget:20,sel:{cuisine:['Levantine'],diet:['Vegetarian options'],mood:['Quiet'],env:['Outdoor'],kind:['History'],walk:['Moderate'],len:['Full day'],act:['Hiking'],inout:['Outdoor'],level:['Moderate'],vibe:['Chill']},area:'Jabal Amman',radius:12,text:SEED,cons:parseText(SEED),pfDir:'f'};
   return S.pref;
-}
-const PFBG=[['var(--lil)','var(--ink)','#C9C2FF'],['var(--but)','var(--ink)','#FFE17A'],['var(--mint)','var(--ink)','#8CE7C0'],['var(--cob)','#fff','#3347FF'],['var(--coral)','#fff','#FF6A4D'],['var(--but)','var(--ink)','#FFE17A']];
-
-const PCFG={
- restaurant:{q:'What are you in the mood for?',groups:[
-  {g:'cuisine',t:'Cuisine',multi:1,kind:'pick',o:[['Levantine','mezze'],['Grill','platter'],['Vegetarian','falafel'],['Street food','market1'],['Café & dessert','coffee2'],['Anything','friends1']]},
-  {g:'diet',t:'Dietary needs',multi:1,kind:'tog',o:[['Vegetarian options','food'],['Vegan','heart'],['Halal','shield'],['Gluten-free','tag'],['Allergies','bell']]},
-  {g:'mood',t:'Atmosphere',multi:1,kind:'pick',o:[['Quiet','cafe'],['Lively','friends2'],['Rooftop','skyline'],['Garden','terrace']]},
-  {g:'env',t:'Indoor or outdoor',kind:'tog',o:[['Indoor','home'],['Outdoor','sun'],['Either','shuffle']]}]},
- activity:{q:'What gets you moving?',groups:[
-  {g:'act',t:'Type of activity',multi:1,kind:'pick',o:[['Hiking','hike1'],['Sports','bowl1'],['Games','games1'],['Workshops','museum3'],['Water','deadsea'],['Cycling','hike3']]},
-  {g:'inout',t:'Indoor or outdoor',kind:'tog',o:[['Indoor','home'],['Outdoor','sun'],['Either','shuffle']]},
-  {g:'level',t:'Intensity',kind:'tog',o:[['Chill','moon'],['Moderate','run'],['Intense','flag']]}]},
- tourism:{q:'What do you want to see?',groups:[
-  {g:'kind',t:'What draws you in',multi:1,kind:'pick',o:[['History','ruins2'],['Culture','museum2'],['Nature','forest'],['Food','market1'],['Adventure','desert1'],['Relaxation','deadsea'],['Landmarks','castle'],['Hidden gems','mural']]},
-  {g:'len',t:'How long',kind:'tog',o:[['Half day','clock'],['Full day','sun'],['Weekend','moon']]},
-  {g:'walk',t:'Walking level',kind:'tog',o:[['Easy','heart'],['Moderate','run'],['Hard','mountain']]}]},
- other:{q:'What’s the vibe?',groups:[
-  {g:'vibe',t:'Vibe',multi:1,kind:'pick',o:[['Chill','picnic'],['Active','hike3'],['Creative','museum3'],['Celebrate','friends2'],['Study','cafe'],['Family','friends4']]},
-  {g:'inout',t:'Indoor or outdoor',kind:'tog',o:[['Indoor','home'],['Outdoor','sun'],['Either','shuffle']]}]}
-};
-
-/* ---------- shell ---------- */
-ACT.pnext=el=>{ pref().pfDir='f'; go(`prefs/${el.dataset.r}/${+el.dataset.n+1}`); };
-ACT.pback=el=>{ const n=+el.dataset.n; if(n===1) return go('room/'+el.dataset.r); pref().pfDir='b'; go(`prefs/${el.dataset.r}/${n-1}`); };
-ACT.pjump=el=>{ pref().pfDir=+el.dataset.n<+CUR.args[1]?'b':'f'; go(`prefs/${CUR.args[0]}/${el.dataset.n}`); };
-ACT.psubmit=el=>{ const r=room(el.dataset.r); const me=r.members.find(m=>m.id==='me'); if(me) me.prefs=true; S.pref.pfDir='f'; confetti(90); toast('Preferences submitted — nice one'); const all=r.members.every(m=>m.prefs);
-  const m=modal(`<div class="center"><div style="font-size:64px">✦</div><h2 style="font-size:2.8rem;margin:10px 0">You’re in.</h2><p class="mut">${all?'Everyone has submitted. Time to find your top 3.':'Your preferences are with the group. We’ll let you know when everyone’s done.'}</p><div class="row g16 mt24" style="justify-content:center"><a class="btn w" href="#/room/${r.id}" data-act="close">Back to room</a>${all?`<a class="btn" href="#/combine/${r.id}" data-act="close">Find the top 3 ${icon('arrow')}</a>`:''}</div></div>`); };
-
-/* ---------- 1 · availability ---------- */
-function pfAvail(r,p){
-  const sel=Object.keys(p.av).map(Number).sort((a,b)=>a-b); const blanks=3; const days=[];
-  for(let i=0;i<blanks;i++) days.push('<button class="off" disabled aria-hidden="true"></button>');
-  for(let d=1;d<=31;d++){ const off=d<8, on=sel.includes(d), win=[9,10,11].includes(d);
-    days.push(`<button class="${off?'off':''} ${on?'on':''} ${win&&!on?'win':''} ${d===8?'today':''}" data-act="pday" data-d="${d}">${d}</button>`); }
-  return `<div class="cap" style="opacity:.7">Step 1 of 6</div><h1 class="pfq" style="--i:0">When are you free?</h1><p class="pfsub" style="--i:1">Tap every day that could work, then set your hours. Gather looks for the overlap with everyone else.</p>
-   <div class="grid mt32" style="grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start;--i:2">
-    <div class="cal"><div class="head"><div><b class="d" style="font-size:2rem">October 2026</b><div class="sm mut">Lilac days are when the group is looking</div></div><span class="chip but">${sel.length} selected</span></div><div class="dow">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<span>${x}</span>`).join('')}</div><div class="days mt8">${days.join('')}</div></div>
-    <div class="col" style="gap:14px">${sel.length?`<label class="row g8 sm b" style="background:#ffffffcc;border-radius:99px;padding:10px 16px;width:max-content;color:var(--ink)"><button class="sw ${p.apply?'on':''}" data-act="papply" aria-label="Apply to all"></button>Apply these hours to all selected days</label>`:''}
-     ${sel.map(d=>hoursCard(d,p)).join('')||`<div class="hours center" style="padding:44px 20px;color:var(--ink)"><div style="font-size:42px">📅</div><h3 class="mt8">Pick a day to start</h3><p class="mut sm mt8">Choose one or more dates on the calendar, then drag the handles to set your hours.</p></div>`}</div></div>`;
-}
-function hoursCard(d,p){ const [a,b]=p.av[d]; const L=(HMAX-HMIN);
-  return `<div class="hours" style="color:var(--ink)" data-hc="${d}"><div class="row sp"><div><b class="d" style="font-size:1.6rem">${{Thu:'Thursday',Fri:'Friday',Sat:'Saturday',Sun:'Sunday',Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday'}[dname(d)]} ${d}</b><div class="d" style="font-size:1.1rem;margin-top:4px" data-lab="${d}">${hfmt(a)} → ${hfmt(b)}</div></div><button class="chip sm" data-act="pday" data-d="${d}" aria-label="remove">${icon('x')}</button></div>
-   <div class="track" data-d="${d}"><div class="rail2"></div><div class="fill" style="left:${(a-HMIN)/L*100}%;width:${(b-a)/L*100}%"></div><div class="th" data-t="0" style="left:${(a-HMIN)/L*100}%"></div><div class="th" data-t="1" style="left:${(b-HMIN)/L*100}%"></div></div>
-   <div class="ticks"><span>9 AM</span><span>1 PM</span><span>5 PM</span><span>9 PM</span><span>12 AM</span></div></div>`; }
-ACT.pday=el=>{ const d=+el.dataset.d, p=pref(); if(p.av[d]) delete p.av[d]; else { const ref=Object.values(p.av)[0]; p.av[d]=ref?[...ref]:[18,22]; } rerender(); };
-ACT.papply=()=>{ const p=pref(); p.apply=!p.apply; if(p.apply){ const ref=Object.values(p.av)[0]; if(ref) Object.keys(p.av).forEach(k=>p.av[k]=[...ref]); } rerender(); };
-function bindTracks(){
-  let drag=null;
-  const L=HMAX-HMIN;
-  const paint=d=>{ const p=pref(), [a,b]=p.av[d]; const tr=$(`.track[data-d="${d}"]`); if(!tr) return; const f=$('.fill',tr), ths=$$('.th',tr); f.style.left=(a-HMIN)/L*100+'%'; f.style.width=(b-a)/L*100+'%'; ths[0].style.left=(a-HMIN)/L*100+'%'; ths[1].style.left=(b-HMIN)/L*100+'%'; const lab=$(`[data-lab="${d}"]`); if(lab) lab.textContent=hfmt(a)+' → '+hfmt(b); };
-  const down=e=>{ const th=e.target.closest('.th'); if(!th) return; const tr=th.closest('.track'); drag={d:+tr.dataset.d,t:+th.dataset.t,tr}; th.setPointerCapture&&th.setPointerCapture(e.pointerId); e.preventDefault(); };
-  const move=e=>{ if(!drag) return; const rc=drag.tr.getBoundingClientRect(); const h=clamp(Math.round(HMIN+(e.clientX-rc.left)/rc.width*L),HMIN,HMAX); const p=pref(); const v=p.av[drag.d]; if(drag.t===0) v[0]=Math.min(h,v[1]-1); else v[1]=Math.max(h,v[0]+1); paint(drag.d); if(p.apply) Object.keys(p.av).forEach(k=>{ p.av[k]=[...v]; paint(k); }); };
-  const up=()=>{ drag=null; };
-  document.addEventListener('pointerdown',down); document.addEventListener('pointermove',move); document.addEventListener('pointerup',up);
-  onClean(()=>{ document.removeEventListener('pointerdown',down); document.removeEventListener('pointermove',move); document.removeEventListener('pointerup',up); });
-}
-
-/* ---------- 2 · budget ---------- */
-function pfBudget(r,p){
-  const others=[['Omar',25],['Rana',30],['Dana',20],['Yousef',35],['Tarek',22]]; const cap=Math.min(p.budget,...others.map(o=>o[1]));
-  const sample=[['Hashem','falafel',5],['Nour Café','cafe',14],['Sufra Terrace','terrace',20],['Kanoon Grill','platter',25],['Rooftop Tasting','skyline',35]];
-  return `<div class="cap" style="opacity:.7">Step 2 of 6</div><h1 class="pfq">What’s your budget?</h1><p class="pfsub">The most you’d happily spend, per person. Nobody gets pushed past their limit.</p>
-   <div class="grid mt32" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:34px;align-items:center">
-    <div><div class="cap" style="opacity:.7">Up to</div><div class="bignum"><span id="bnum">${p.budget}</span><small>JD<br>per person</small></div>
-     <input class="rangebig mt24" id="brange" type="range" min="5" max="60" step="1" value="${p.budget}" style="--v:${(p.budget-5)/55*100}%"><div class="ticks" style="color:var(--ink);opacity:.7"><span>5 JD</span><span>20</span><span>40</span><span>60 JD</span></div>
-     <div class="row g8 mt24" style="background:#ffffffcc;border-radius:20px;padding:14px 18px">${icon('lock')}<span class="sm b" style="color:var(--ink)">This becomes a hard group limit — Gather only shows places everyone can afford.</span></div></div>
-    <div class="card" style="color:var(--ink);rotate:1.5deg"><div class="row sp"><b class="d" style="font-size:1.4rem">Everyone’s limits</b><span class="chip but">group cap <b id="gcap">${cap}</b> JD</span></div>
-      <div class="dots mt16" id="bdots">${others.map(o=>`<div class="d" style="background:var(--lil);display:grid;place-items:center;font:800 15px var(--disp)">${o[0][0]}<span style="position:absolute;bottom:-18px;font:600 10px var(--body)">${o[1]}</span></div>`).join('')}<div class="d" style="background:var(--ink);color:#fff;display:grid;place-items:center;font:800 15px var(--disp)">You<span id="mybud" style="position:absolute;bottom:-18px;font:600 10px var(--body);color:var(--ink)">${p.budget}</span></div></div>
-      <div class="lbl" style="margin-top:44px">Places that fit <small>at ${'<span id="gcap2">'+cap+'</span>'} JD</small></div>
-      <div class="row g8 w" id="bplaces">${sample.map(s=>`<div class="bp" data-pr="${s[2]}" style="width:90px;transition:.5s var(--spring);${s[2]>cap?'opacity:.25;filter:grayscale(1);scale:.85':''}"><div style="height:70px;border-radius:16px;overflow:hidden;position:relative">${photo(s[1],{w:200,style:'position:absolute;inset:0'})}</div><div class="xs b mt8">${s[0]}</div><div class="xs mut">${s[2]} JD</div></div>`).join('')}</div></div></div>`;
 }
 document.addEventListener('input',e=>{
   if(e.target.id==='brange'){ const p=pref(); p.budget=+e.target.value; e.target.style.setProperty('--v',(p.budget-5)/55*100+'%'); $('#bnum').textContent=p.budget; $('#mybud').textContent=p.budget; const cap=Math.min(p.budget,20); $('#gcap').textContent=cap; $('#gcap2').textContent=cap; $$('#bplaces .bp').forEach(b=>{ const out=+b.dataset.pr>cap; b.style.opacity=out?.25:1; b.style.filter=out?'grayscale(1)':'none'; b.style.scale=out?.85:1; }); }
   if(e.target.id==='rrange'){ const p=pref(); p.radius=+e.target.value; e.target.style.setProperty('--v',(p.radius-2)/38*100+'%'); const c=$('.mapr'); c&&c.setAttribute('r',p.radius*6.5); const l=$('#rlab'); l&&(l.textContent=p.radius); }
   if(e.target.id==='aitext'){ const p=pref(); p.text=e.target.value; clearTimeout(window._ait); window._ait=setTimeout(()=>{ p.cons=parseText(p.text); paintCons(true); },380); }
 });
-
-/* ---------- 3 · what do you want ---------- */
-function pfWant(r,p){
-  const cfg=PCFG[r.type]||PCFG.other;
-  return `<div class="cap" style="opacity:.7">Step 3 of 6 · ${typeOf(r).short}</div><h1 class="pfq">${cfg.q}</h1><p class="pfsub">Tap everything that sounds good. Selections feed the soft wishes — more overlap, higher match.</p>
-   ${cfg.groups.map(g=>`<div class="lbl">${g.t}${g.multi?'<small>pick any</small>':'<small>pick one</small>'}</div>${g.kind==='pick'?`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px">${g.o.map((o,i)=>`<button class="pick ${(p.sel[g.g]||[]).includes(o[0])?'on':''}" data-act="psel" data-g="${g.g}" data-k="${o[0]}" data-m="${g.multi?1:0}" style="--i:${i}">${photo(o[1],{w:500,inner:'<div class="shade"></div>'})}<span class="ck">${icon('check')}</span><span class="sp">✦</span><div><h4>${o[0]}</h4></div></button>`).join('')}</div>`:`<div class="bigtog">${g.o.map(o=>`<button class="${(p.sel[g.g]||[]).includes(o[0])?'on':''}" data-act="psel" data-g="${g.g}" data-k="${o[0]}" data-m="${g.multi?1:0}">${icon(o[1])}${o[0]}</button>`).join('')}</div>`}`).join('')}`;
-}
-ACT.psel=el=>{ const p=pref(), g=el.dataset.g, k=el.dataset.k, a=p.sel[g]||(p.sel[g]=[]); const i=a.indexOf(k); if(el.dataset.m==='1'){ i>=0?a.splice(i,1):a.push(k); } else p.sel[g]=[k]; rerender(); };
-
-/* ---------- 4 · location ---------- */
-const AREAS_AMMAN=[['Jabal Amman',48,42],['Abdoun',28,60],['Downtown',64,64],['Jabal Weibdeh',62,30],['Sweifieh',18,76],['Khalda',16,28]];
-const AREAS_TRIP=[['Amman',50,60],['Zarqa',68,36],['Irbid',32,20],['Madaba',34,82]];
-function pfWhere(r,p){
-  const trip=r.type==='tourism', areas=trip?AREAS_TRIP:AREAS_AMMAN; const cur=areas.find(a=>a[0]===p.area)||areas[0]; const W=700,H=480; const cx=cur[1]/100*W, cy=cur[2]/100*H;
-  return `<div class="cap" style="opacity:.8">Step 4 of 6</div><h1 class="pfq">${trip?'Where are you leaving from?':'Where do you want to be?'}</h1><p class="pfsub" style="color:#fff">${trip?'Pick your starting point and how long you’d travel.':'Pick the area you like most and how far you’d go.'}</p>
-   <div class="grid mt32" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start">
-    <div class="mapbox" style="height:min(540px,62vh);box-shadow:0 30px 70px #0006">${mapSvg({w:W,h:H,center:[cx,cy],radius:p.radius*6.5,pins:[[cx,cy+4,'#FF6A4D']],labels:areas.map(a=>[a[0].toUpperCase(),a[1]/100*W-30,a[2]/100*H+34,11])})}
-      ${areas.map(a=>`<button class="chip sm ${a[0]===cur[0]?'ink':''}" data-act="parea" data-a="${a[0]}" style="position:absolute;left:${a[1]}%;top:${a[2]}%;translate:-50% -50%;${a[0]===cur[0]?'opacity:0':'box-shadow:0 6px 16px #0003'}">${a[0]}</button>`).join('')}
-      <div class="hud" style="left:16px;bottom:16px">${sticker(icon('pin')+' '+cur[0],'','background:var(--but);color:var(--ink)')}</div></div>
-    <div class="col" style="gap:18px"><div class="card" style="color:var(--ink)"><div class="cap mut">${trip?'Leaving from':'Preferred area'}</div><b class="d" style="font-size:2.4rem;display:block;margin:8px 0 18px">${cur[0]}</b>
-      <div class="cap mut">${trip?'Max travel time':'How far will you go?'}</div><div class="bignum" style="font-size:5rem;margin:6px 0 10px"><span id="rlab">${p.radius}</span><small style="font-size:.28em">${trip?'min':'km'}</small></div>
-      <input class="rangebig" id="rrange" type="range" min="2" max="40" value="${p.radius}" style="--v:${(p.radius-2)/38*100}%"><div class="ticks"><span>close</span><span>${trip?'1 h':'20 km'}</span><span>far</span></div></div>
-     <div class="row g8" style="background:#ffffff26;border-radius:20px;padding:14px 18px">${icon('compass')}<span class="sm b">Gather weighs travel time for the whole group, not just you.</span></div></div></div>`;
-}
-ACT.parea=el=>{ pref().area=el.dataset.a; rerender(); };
-
-/* ---------- 5 · details / AI ---------- */
-const EXAMPLE='I’m free Friday after 6, max 15 JD, somewhere quiet with outdoor seating, and I don’t want to drive too far.';
 function parseText(t){ const s=t.toLowerCase(),o=[];
   for(const [k,l] of [['fri','FRIDAY'],['sat','SATURDAY'],['sun','SUNDAY'],['thu','THURSDAY']]) if(new RegExp('\\b'+k).test(s)){ const m=s.match(/(after|before)\s*(\d{1,2})/); o.push(l+(m?` ${m[1].toUpperCase()} ${m[2]}`:'')); break; }
   const b=s.match(/(?:max|under|up to|below|less than)\D{0,6}(\d{1,3})/)||s.match(/(\d{1,3})\s*(?:jd|dinar)/); if(b) o.push('MAX '+b[1]+' JD');
@@ -750,55 +450,10 @@ function parseText(t){ const s=t.toLowerCase(),o=[];
 const CCLS=['','cob','coral','mint','but'];
 function consHtml(p,anim){ return p.cons.map((c,i)=>`<span class="cchip ${CCLS[i%5]}" style="${anim?'':'animation:none'};--i:${i}"><i>${icon('check')}</i>${esc(c)}<button data-act="rmcons" data-i="${i}" aria-label="remove">${icon('x')}</button></span>`).join('')||'<span class="sm" style="opacity:.85">Your constraints will pop up here as you type…</span>'; }
 function paintCons(anim){ const el=$('#aichips'); if(el) el.innerHTML=consHtml(pref(),anim); }
-function pfDetails(r,p){
-  return `<div class="cap" style="opacity:.8">Step 5 of 6 · optional</div><h1 class="pfq" style="color:#fff">Anything else?</h1><p class="pfsub">Say it the way you’d say it to a friend. Gather turns it into limits the group can compare.</p>
-   <div class="ai-wrap mt32"><div class="aibox" style="color:var(--ink)"><div class="row sp"><span class="chip sm lil">${icon('spark')}Gather AI</span><button class="chip sm line" data-act="aiexample">Try an example</button></div><textarea id="aitext" placeholder="${esc(EXAMPLE)}">${esc(p.text)}</textarea><div class="row sp"><span class="xs mut">${icon('mic')} Voice input coming soon</span><span class="xs mut">Edit or remove anything on the right</span></div></div>
-    <div><div class="row g8" style="margin-bottom:16px">${icon('arrow')}<span class="hand" style="font-size:2rem;rotate:-3deg">what Gather understood</span></div><div class="row g16 w" id="aichips" style="align-items:flex-start;gap:14px">${consHtml(p,false)}</div></div></div>`;
-}
-ACT.aiexample=()=>{ const p=pref(); p.text=EXAMPLE; $('#aitext').value=EXAMPLE; p.cons=parseText(EXAMPLE); paintCons(true); };
 ACT.rmcons=el=>{ const p=pref(); p.cons.splice(+el.dataset.i,1); paintCons(false); };
-
-/* ---------- 6 · review ---------- */
-function pfReview(r,p){
-  const av=Object.keys(p.av).map(Number).sort((a,b)=>a-b).map(d=>`${dname(d)} ${d} · ${hshort(p.av[d][0])} – ${hshort(p.av[d][1])}`);
-  const all=Object.entries(p.sel).filter(([g])=>!['diet'].includes(g)).flatMap(([,v])=>v);
-  const cfgg=(PCFG[r.type]||PCFG.other).groups.map(g=>g.g); const mine=cfgg.filter(g=>g!=='diet').flatMap(g=>p.sel[g]||[]); const diet=(p.sel.diet||[]).filter(()=>r.type==='restaurant');
-  const other=[...diet,...p.cons.filter(c=>!/^(FRIDAY|SATURDAY|SUNDAY|THURSDAY|MAX)/.test(c)).map(c=>c[0]+c.slice(1).toLowerCase())];
-  const row=(k,v,n,ic)=>`<div class="sec2"><span class="cap">${k}</span><div class="v">${v}</div><button class="ed" data-act="pjump" data-n="${n}">Edit</button></div>`;
-  return `<div class="cap" style="opacity:.7">Step 6 of 6</div><h1 class="pfq">Looks right?</h1><p class="pfsub">One last look before you send it to the room.</p>
-   <div class="grid mt32" style="grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:30px;align-items:start"><div class="pcn" style="color:var(--ink)"><span class="stamp" style="position:absolute;right:26px;top:22px;color:var(--cob);font-size:1rem;rotate:6deg">your plan</span><div class="cap mut" style="margin-bottom:6px">Your plan preferences</div>
-     ${row('Available',av.join('<br>')||'—',1)}${row('Budget','Up to '+p.budget+' JD',2)}${row('Interests',(mine.join(' · '))||'—',3)}${row('Area',esc(p.area)+' · within '+p.radius+(r.type==='tourism'?' min':' km'),4)}${row('Other',other.join(' · ')||'Nothing extra',5)}</div>
-    <div class="col" style="gap:16px"><div class="card ink" style="rotate:-2deg"><span class="cap" style="opacity:.7">What happens next</span><ol class="rail mt16" style="padding:0">${['Your answers join the room','Gather combines the group','Top 3 places appear','Everyone votes'].map((t,i)=>`<li class="${i===0?'now':''}"><span class="mk">${i+1}</span><b style="color:#fff;font-size:14px">${t}</b></li>`).join('')}</ol></div><div class="row g8 sm b" style="color:var(--ink)">${icon('lock')}You can edit until everyone has submitted.</div></div></div>`;
-}
-/* ================= COMBINE ================= */
-/* ================= RECOMMENDATIONS ================= */
-const mapPins=(recs)=>[[170,300,'#FF6A4D',17,'1'],[420,200,'#3347FF',17,'2'],[540,340,'#3FAE84',17,'3']];
 ACT.openvote=el=>{ const r=room(el.dataset.r); r.stage='vote'; if(!r.votes||r.stage!=='vote'||true){ r.votes=r.votes||{}; } confetti(30); go('vote/'+r.id); };
-
-/* ================= VOTING ================= */
-function voteState(r){
-  const R=roomRecs(r), allowed=r.revote||[0,1,2]; const total=r.members.length, entries=Object.entries(r.votes||{}); const voted=entries.length, complete=voted===total;
-  const counts=[0,0,0]; entries.forEach(([,v])=>counts[v]++); const max=Math.max(...counts); const top=counts.map((c,i)=>c===max?i:-1).filter(i=>i>=0); const tie=complete&&top.length>1; const winner=complete&&!tie?top[0]:null;
-  return {R,allowed,total,voted,complete,counts,max,top,tie,winner};
-}
-ACT.castvote=el=>{ const r=room(el.dataset.r); if(voteState(r).complete) return; r.votes.me=+el.dataset.i; const v=voteState(r); toast(v.complete?'That was the last vote — results revealed':'Vote cast — results stay sealed','vote'); if(v.complete) confetti(40); rerender(); };
-ACT.simvotes=el=>{ const r=room(el.dataset.r); const al=r.revote||[0,1,2]; r.members.forEach((m,i)=>{ if(!(m.id in r.votes)) r.votes[m.id]=al[i%3===2?Math.min(1,al.length-1):0]; }); if(voteState(r).complete) confetti(40); rerender(); };
-ACT.simtie=el=>{ const r=room(el.dataset.r); const al=r.revote||[0,1,2]; const n=r.members.length, h=Math.floor(n/2); r.votes={}; r.members.forEach((m,i)=>{ r.votes[m.id]= i<h?al[0]:i<2*h?al[1]:(al[2]!==undefined?al[2]:al[0]); }); rerender(); };
 ACT.revote=el=>{ const r=room(el.dataset.r); r.revote=el.dataset.top.split(',').map(Number); r.votes={}; toast('Revote started — only tied options remain','shuffle'); rerender(); };
-ACT.resetvotes=el=>{ const r=room(el.dataset.r); r.votes=r.id==='r2'?{mariam:0,sara:0,yasmeen:1}:{}; r.revote=null; rerender(); };
-ACT.lockplan=el=>{ const r=room(el.dataset.r); r.winner=+el.dataset.w; r.stage='final'; go('final/'+r.id); };
-
-/* ================= FINAL PLAN ================= */
-ACT.complete=el=>{ const r=room(el.dataset.r); const x=roomRecs(r)[r.winner==null?0:r.winner]; r.stage='done';
-  if(!ARCHIVE.some(a=>a.id==='a-'+r.id)) ARCHIVE.unshift({id:'a-'+r.id,name:r.name,type:r.type,place:x.name,location:x.area,date:'8 Oct 2026',mon:'Oct 2026',ph:x.ph,members:r.members.map(m=>m.id),note:'Just happened — add the first memory.',photos:[{id:'n1',k:x.ph,cap:'We made it',people:[],loc:x.area,lay:'ls'},{id:'n2',k:'friends1',cap:'The whole crew',people:[],loc:x.area,lay:'t'}]});
-  confetti(80); toast('Moved to your archive'); go('gallery/a-'+r.id); };
-
-/* ================= AFTER THE PLAN: archive, gallery, profile, subscription ================= */
-const ATYPE={restaurant:'Food',activity:'Activity',tourism:'Trip',other:'Other'};
 const aMembers=a=>a.members.map(id=>person(id));
-
-/* ---------- ARCHIVE (light timeline) ---------- */
-ACT.afilter=el=>{ S.afilter=el.dataset.k; rerender(); };
 
 /* ================= shared helpers: files, photos, inputs ================= */
 const INP={}; const MYN='Lina Haddad';
@@ -857,7 +512,6 @@ const LAYSVG={scrap:'<svg viewBox="0 0 56 38"><g fill="currentColor"><rect x="3"
  collage:'<svg viewBox="0 0 56 38"><g fill="currentColor"><rect x="2" y="2" width="24" height="22" rx="3"/><rect x="28" y="2" width="12" height="10" rx="3" opacity=".6"/><rect x="42" y="2" width="12" height="22" rx="3" opacity=".8"/><rect x="28" y="14" width="12" height="22" rx="3" opacity=".7"/><rect x="2" y="26" width="24" height="10" rx="3" opacity=".5"/><rect x="42" y="26" width="12" height="10" rx="3"/></g></svg>',
  polaroid:'<svg viewBox="0 0 56 38"><path d="M0 6h56" stroke="currentColor" stroke-width="2"/><g fill="currentColor"><rect x="4" y="9" width="14" height="22" rx="1"/><rect x="21" y="9" width="14" height="22" rx="1" opacity=".6"/><rect x="38" y="9" width="14" height="22" rx="1" opacity=".8"/></g></svg>',
  wall:'<svg viewBox="0 0 56 38"><g fill="currentColor"><rect x="2" y="2" width="16" height="16" rx="2"/><rect x="20" y="2" width="16" height="16" rx="2" opacity=".6"/><rect x="38" y="2" width="16" height="16" rx="2" opacity=".8"/><rect x="2" y="20" width="16" height="16" rx="2" opacity=".7"/><rect x="20" y="20" width="34" height="16" rx="2" opacity=".5"/></g></svg>'};
-const GDEC='<svg style="left:3%;top:22%;width:64px" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.2H22l-6 4.6 2.3 7.2L12 16.4 5.7 21l2.3-7.2-6-4.6h7.6z"/></svg><svg style="right:4%;top:34%;width:78px;--i:1" viewBox="0 0 60 30" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M3 20c8-18 14 14 22-4s14 14 22-4 6 6 10-2"/></svg><svg style="left:46%;top:13%;width:90px;--i:2" viewBox="0 0 90 60" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 50C26 10 56 6 82 24M82 24l-16-2M82 24l-6 15"/></svg><svg style="left:7%;bottom:12%;width:54px;--i:3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l2.1 5.9L20 11l-5.9 2.1L12 19l-2.1-5.9L4 11l5.9-2.1z"/></svg><svg style="right:8%;bottom:10%;width:60px;--i:4" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="5"/></svg>';
 const gtheme=k=>{const t=GT[k];return{bg:t.bg,acc:t.acc,tex:t.tex,frame:t.frame,deco:{...t.deco}}};
 const gcfg=a=>a.cfg||(a.cfg={theme:'scrapbook',layout:'scrap',...gtheme('scrapbook')});
 const gA=()=>arch(S.ga), gP=a=>a.photos.find(x=>x.id===S.gsel);
@@ -915,10 +569,9 @@ ACT.gsz=el=>{ const a=gA(); gP(a).sz=el.dataset.k; gRefresh(a,'flip'); gUI(a); }
 ACT.glook=el=>{ const a=gA(); gP(a).look=el.dataset.k; gRefresh(a); gUI(a); };
 ACT.gdel=()=>{ const a=gA(), i=a.photos.findIndex(x=>x.id===S.gsel); if(i<0)return; a.photos.splice(i,1); S.gsel=null; S.gtab=null; gRefresh(a,'flip'); gUI(a); toast('Photo removed','trash'); };
 ACT.gfilter=el=>{ S.gfilter=el.dataset.k; $$('[data-act="gfilter"]').forEach(b=>b.classList.toggle('on',b===el)); gRefresh(gA(),'anim'); };
-ACT.gshare=()=>{ try{navigator.clipboard&&navigator.clipboard.writeText(location.href)}catch(e){} toast('Link copied — friends see this exact design','link'); };
 const gAddFiles=async files=>{ const a=gA(), items=await loadImgs(files); if(!items.length) return toast('Choose image files (JPG, PNG, WebP)','camera');
  composer({title:'Add to the scrapbook',cta:'Add to gallery',items:items.map(it=>({...it,cap:it.name})),done:its=>{ its.forEach((it,i)=>a.photos.push({id:'u'+Date.now()+i,src:it.src,ar:it.ar,cap:it.cap||'New memory',people:[],loc:a.location})); S.gfilter='all'; $$('[data-act="gfilter"]').forEach(b=>b.classList.toggle('on',b.dataset.k==='all')); gRefresh(a,'anim'); toast(its.length+' photo'+(its.length>1?'s':'')+' added','camera'); setTimeout(()=>$('#gwall .gi:last-of-type')&&$('#gwall .gi:last-of-type').scrollIntoView({behavior:'smooth',block:'center'}),400); }}); };
-ACT.gadd=()=>pickFiles(gAddFiles); ACT.addmem=el=>{ S.ga=el.dataset.a||S.ga; pickFiles(gAddFiles); };
+ACT.gadd=()=>pickFiles(gAddFiles);
 /* drag: reorder photos + drop files */
 document.addEventListener('dragstart',e=>{ const g=e.target.closest&&e.target.closest('.gi[data-id]'); if(!g)return; if($('#gpage.pv')){e.preventDefault();return;} S.gdrag=g.dataset.id; g.classList.add('drag'); e.dataTransfer.effectAllowed='move'; try{e.dataTransfer.setData('text/plain',g.dataset.id)}catch(_){} });
 document.addEventListener('dragover',e=>{ const pg=$('#gpage'),pp=$('#pprof'); if(!pg&&!pp)return; if([...(e.dataTransfer?.types||[])].includes('Files')){ e.preventDefault(); pg&&pg.classList.add('dropping'); return; } const g=e.target.closest&&e.target.closest('.gi[data-id]'); if(g&&S.gdrag){ e.preventDefault(); $$('.gi.over').forEach(x=>x.classList.remove('over')); if(g.dataset.id!==S.gdrag)g.classList.add('over'); } });
@@ -951,7 +604,6 @@ const pAddFiles=async files=>{ const items=await loadImgs(files); if(!items.leng
   extra:()=>`<label class="field mt16" style="margin-bottom:0"><span>Also share to a Gather gallery</span><select class="in" data-in="cmpshare"><option value="">Just my profile</option>${ARCHIVE.map(a=>`<option value="${a.id}" ${S.cmp.share===a.id?'selected':''}>${esc(a.name)}</option>`).join('')}</select></label>`,
   done:(its,share)=>{ const a=share&&arch(share); const ps=its.map((it,i)=>({id:'u'+Date.now()+i,src:it.src,ar:it.ar,cap:it.cap||'New post',loc:S.me.city,date:'Today',likes:0,people:[],fresh:true})); S.posts.unshift(...ps); if(a) ps.forEach(p=>postToGallery(p,a)); S.ptab='posts'; rerender(); setTimeout(()=>ps.forEach(p=>delete p.fresh),1500); toast(a?`Posted · also in “${a.name}”`:'Posted to your profile','camera'); }}); };
 ACT.pnew=()=>pickFiles(pAddFiles);
-ACT.pavatar=()=>pickFiles(f=>{ S.me.avatar=URL.createObjectURL(f[0]); toast('Profile picture updated','camera'); rerender(); },false);
 ACT.popen=el=>openLB(S.posts,+el.dataset.i,{actions:p=>`<button class="chip sm" data-act="lbshare">${icon('ticket')}Share to a Gather</button><button class="chip sm coral" data-act="lbdel" aria-label="Delete post">${icon('trash')}</button>`,onClose:()=>rerender()});
 ACT.ptag=el=>openLB(taggedPhotos(),+el.dataset.i,{});
 ACT.lbdel=()=>{ const {items,i,ctx}=LB; items.splice(i,1); if(!items.length){ closeLB(); return; } openLB(items,Math.min(i,items.length-1),ctx); toast('Post deleted','trash'); };
@@ -964,11 +616,6 @@ ACT.pshpick=el=>{ const s=S.psh.sel,i=s.indexOf(el.dataset.id); i>=0?s.splice(i,
 ACT.pshgo=()=>{ const a=arch(S.psh.a); let n=0; S.psh.sel.forEach(id=>{ const p=S.posts.find(x=>x.id===id); if(p&&postToGallery(p,a))n++; }); closeModal(); toast(n?`${n} added to “${a.name}”`:'Already in that gallery','camera'); rerender(); };
 ACT.lbshare=()=>{ const p=LB.items[LB.i]; closeLB(true); S.psh={post:p}; modal(shareHtml()); };
 ACT.pshto=el=>{ const a=arch(el.dataset.a), ok=postToGallery(S.psh.post,a); closeModal(); toast(ok?`Shared to “${a.name}”`:'Already in that gallery','ticket'); rerender(); };
-ACT.editprof=()=>modal(`<div class="row sp"><h3 style="font-size:2rem">Edit profile</h3><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div>
- <div class="row g16 mt16">${av(P.me,'lg')}<button class="btn s w" data-act="pavatar">${icon('camera')}Change photo</button></div>
- <label class="field mt16"><span>Name</span><input class="in" id="epn" value="${esc(S.me.name)}"></label><div class="grid g2" style="gap:12px"><label class="field"><span>Username</span><input class="in" id="epu" value="${esc(S.me.user)}"></label><label class="field"><span>City</span><input class="in" id="epc" value="${esc(S.me.city)}"></label></div>
- <label class="field"><span>Bio</span><textarea class="in" id="epb" maxlength="160">${esc(S.me.bio)}</textarea></label><label class="field"><span>Interests <small class="mut">(comma separated)</small></span><input class="in" id="epi" value="${esc(S.me.tags.join(', '))}"></label><button class="btn blk l" data-act="saveprof">${icon('check')}Save changes</button>`);
-ACT.saveprof=()=>{ const g=id=>$('#'+id).value.trim(); S.me.name=g('epn')||S.me.name; P.me.name=S.me.name; S.me.user=g('epu')||S.me.user; S.me.city=g('epc')||S.me.city; S.me.bio=g('epb'); S.me.tags=g('epi').split(',').map(x=>x.trim()).filter(Boolean).slice(0,10); closeModal(); toast('Profile updated'); rerender(); };
 
 /* ---------- SUBSCRIPTION ---------- */
 /* ================= ADMIN ================= */
@@ -983,7 +630,6 @@ let REPORTS=[
  {id:4,t:'Place',w:'Hashem Restaurant',why:'Price range incorrect',by:'Rana Saeed',sev:'Low',st:'Resolved'}];
 let APLACES=PLACES.map(p=>({...p}));
 const ADMIN_NAV=[['','Dashboard','grid'],['users','Users','users'],['rooms','Rooms','home'],['places','Places','pin'],['reports','Reports','flag'],['partners','Partners','market'],['stats','Statistics','chart'],['settings','Settings','gear']];
-const sevCls={Low:'mint',Medium:'but',High:'coral'};
 function admShell(tab,title,sub,inner,action=''){
   return `<div class="adm"><aside><a class="brand" href="#/admin" style="color:#fff;padding:6px 8px;margin-bottom:18px;font-size:24px"><span class="mark"><i></i><i></i><i></i></span>Gather<span class="chip sm but" style="margin-left:6px;color:var(--ink)">admin</span></a>
    ${ADMIN_NAV.map(([k,l,ic])=>`<a href="#/admin${k?'/'+k:''}" class="${tab===k?'on':''}">${icon(ic)}<span>${l}</span></a>`).join('')}<div style="flex:1"></div><a href="#/dashboard">${icon('back')}<span>Exit admin</span></a></aside>

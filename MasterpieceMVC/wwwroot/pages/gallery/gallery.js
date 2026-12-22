@@ -15,7 +15,6 @@
         actionHandlers = {},
         pageInitializers = {};
     const pageState = { me: {}, savedPlaces: [] };
-    const revealObserver = { observe: (node) => node.classList.add('vis') };
     let returnFocus;
     const repository = {
         async json(url) {
@@ -66,14 +65,6 @@
         document.body.style.overflow = document.querySelector('#lb') ? 'hidden' : '';
         returnFocus?.focus();
     }
-    function readImage(file) {
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result);
-            reader.onerror = () => reject(reader.error);
-            reader.readAsDataURL(file);
-        });
-    }
     async function loadNavbar() {
         const navbar = document.createElement('div');
         navbar.className = 'nav';
@@ -83,11 +74,7 @@
             const text = link.textContent.trim();
             const active =
                 text ===
-                (pageMode === 'archive' || pageMode === 'gallery'
-                    ? 'Archive'
-                    : pageMode === 'profile' || pageMode === 'subscription'
-                      ? 'Profile'
-                      : '');
+                'Archive';
             link.classList.toggle('on', active);
             if (active) link.setAttribute('aria-current', 'page');
             else link.removeAttribute('aria-current');
@@ -125,7 +112,6 @@
             configureIconPaths();
             configurePhotoCatalog();
             configureAlbumMetadata();
-            configureArchiveFeatures();
             configurePhotoInputs();
             configurePhotoComposer();
             configureLightbox();
@@ -140,7 +126,9 @@
         }
     }
     // Page-local values are assigned by startup sections in their original order.
-    let map, queryElement, queryElements, escapeHtml;
+    let queryElement,
+        queryElements,
+        escapeHtml;
     let initials, clamp, getPageContent, iconPaths;
     let icon, photoCatalog, fallbackArtwork, unsplashUrl;
     let person, renderAvatar, renderAvatarStack, createMemberRecord;
@@ -168,10 +156,6 @@
    ${local ? '' : `<img src="${unsplashUrl(id, width)}" alt="${escapeHtml(options.alt || '')}" loading="lazy" onload="this.classList.add('ok')" onerror="this.remove()">`}${options.inner || ''}</div>`;
     }
 
-    function navigateToPage(route) {
-        window.GatherMotion.navigate(destination('#/' + route));
-    }
-
     function showToast(message) {
         document.querySelector('.toast')?.remove();
         const node = document.createElement('div');
@@ -196,69 +180,6 @@
         });
         node.querySelector('input,textarea,button,a')?.focus();
         return node;
-    }
-
-    function refreshPage() {
-        renderPage();
-    }
-
-    function renderArchiveCover(album, options) {
-        const cover = album.photos[0];
-        return cover ? renderPhotoImage(cover, options) : photo(album.ph, options);
-    }
-
-    function renderArchivePage() {
-        const filterName = pageState.afilter || 'all';
-        const list = albums.filter((album) => filterName === 'all' || album.type === filterName);
-        const photoCount = albums.reduce((count, album) => count + album.photos.length, 0);
-        let lastMon = '';
-        const items = list
-            .map((album, index) => {
-            let monthLabel;
-            if (album.mon !== lastMon) {
-                monthLabel = `<div class="tmon rv z"><span>${escapeHtml(album.mon)}</span></div>`;
-            } else {
-                monthLabel = '';
-            }
-            lastMon = album.mon;
-            const [day, member] = album.date.split(' ');
-            return `${monthLabel}<div class="tit ${index % 2 ? 'alt' : ''}"><span class="node"></span>
-     <div class="side rv ${index % 2 ? 'r' : 'l'}"><div class="bigdate">${day}<span style="color:var(--cob)"> ${member}</span></div><div class="cap mut mt8">${album.date.split(' ')[2]} · ${albumTypeLabels[album.type]}</div><div class="row g8 mt16">${renderAvatarStack(albumMembers(album), 'sm')}<span class="sm mut">${album.members.length} people</span></div></div>
-     <a class="cardx rv ${index % 2 ? 'l' : 'r'}" style="--r:${[-1.5, 1.2, -0.8, 1.6, -1.2][index % 5]}deg" href="#/gallery/${album.id}">${renderArchiveCover(album, { cls: 'zoom', w: 900, inner: `<span class="chip sm ov" style="left:14px;top:14px;background:var(--but)">${icon('pin')}${escapeHtml(album.location)}</span>` })}
-      <div class="bd"><h3 style="font-size:1.8rem">${escapeHtml(album.name)}</h3><p class="sm mut mt8">${escapeHtml(album.place)}</p>${album.note ? `<p class="hand mt8" style="font-size:1.5rem;color:var(--cob-d)">“${escapeHtml(album.note)}”</p>` : ''}
-       <div class="row sp mt16"><div class="memstrip">${album.photos
-                .slice(0, 4)
-                .map(
-   (photoRecord, key) =>
-       `<div class="m" style="--r:${[-6, 4, -3, 6][key]}deg">${renderPhotoImage(photoRecord, { w: 160 })}</div>`
-)
-           .join(
-   ''
-)}</div><span class="btn s">${icon('camera')}${album.photos.length} memories ${icon('arrow')}</span></div></div></a></div>`;
-        })
-       .join('');
-        return `<div class="page" style="padding-top:120px;background:linear-gradient(180deg,var(--but) 0,var(--but) 330px,var(--fog) 330px)"><div class="wide" style="position:relative">
-   <div class="deco px fl hide-s" data-d="16" style="position:absolute;right:4%;top:-10px;width:170px;rotate:7deg;z-index:3">${polaroid('lanterns', 'golden hour', { w: 300 })}</div>
-   <div class="deco px fl hide-s" data-d="-12" style="position:absolute;right:17%;top:60px;width:140px;rotate:-6deg;--i:2;z-index:2">${polaroid('castle', 'top tower', { w: 260 })}</div>
-   <div class="cap rv" style="color:var(--ink);opacity:.7">Archive</div><h1 class="rv" style="--i:1;margin-top:10px;font-size:clamp(3rem,8vw,7rem)">Every plan, kept.</h1><p class="rv mt16" style="--i:2;font-size:1.2rem;max-width:40ch">All the Gathers that actually happened — with the photos to prove it.</p>
-   <div class="row g16 w mt24 rv" style="--i:3"><span class="chip ink">${albums.length} Gathers</span><span class="chip">${photoCount} memories</span><span class="chip">${new Set(albums.flatMap((album) => album.members).filter(id => id !== 'me')).size} friends</span></div>
-   <div class="filters mt48">${[
-['all', 'All'],
-['restaurant', 'Food'],
-['activity', 'Activities'],
-['tourism', 'Trips']
-]
-    .map(
-   ([key, l]) =>
-       `<button class="chip ${filterName === key ? 'on' : ''}" data-act="afilter" data-k="${key}">${l}</button>`
-)
-           .join('')}</div>
-   <div class="tline mt24">${items || '<p class="center mut">Nothing here yet.</p>'}</div></div></div>`;
-    }
-
-    function filterArchive(button) {
-        pageState.afilter = button.dataset.k;
-        refreshPage();
     }
 
     function chooseImageFiles(onFilesChosen, multi = true) {
@@ -832,11 +753,6 @@ photoRecord.look || 'none',
         return chooseImageFiles(addGalleryImageFiles);
     }
 
-    function addAlbumMemories(button) {
-        pageState.ga = button.dataset.a || pageState.ga;
-        chooseImageFiles(addGalleryImageFiles);
-    }
-
     function closeDialogFromButton() {
         return closeModal();
     }
@@ -1024,14 +940,6 @@ photoRecord.look || 'none',
         };
 
         albumMembers = (album) => album.members.map((id) => person(id));
-    }
-
-    function configureArchiveFeatures() {
-
-            /* ---------- ARCHIVE (light timeline) ---------- */
-        pageViews.archive = renderArchivePage;
-
-        actionHandlers.afilter = filterArchive;
     }
 
     function configurePhotoInputs() {
@@ -1334,8 +1242,6 @@ photoRecord.look || 'none',
         };
 
         actionHandlers.gadd = chooseGalleryPhotos;
-
-        actionHandlers.addmem = addAlbumMemories;
     }
 
     function registerGalleryDragEvents() {
@@ -1554,7 +1460,7 @@ photoRecord.look || 'none',
         renderPage = () => {
             const selected = requestedRoom ? albums.find(album => String(album.roomId) === requestedRoom) :
                 requestedAlbum ? albums.find(album => album.id === requestedAlbum) : albums[0];
-            if (pageMode === 'gallery' && !selected) {
+            if (!selected) {
                 content.innerHTML = requestedAlbum || requestedRoom
                     ? '<div class="page wrap"><h2>Gallery not found</h2><a class="btn mt24" href="../archive/archive.html">Open archive</a></div>'
                     : '<div class="page wrap"><h2>No memories yet</h2><a class="btn mt24" href="../rooms/rooms.html">Open rooms</a></div>';
@@ -1562,7 +1468,7 @@ photoRecord.look || 'none',
             }
             content.innerHTML = pageViews[pageMode](selected?.id);
             content.classList.add('memoryContent');
-            if (pageMode === 'gallery') pageInitializers.gallery(pageState.ga);
+            pageInitializers.gallery(pageState.ga);
             decorate();
         };
 
@@ -1626,7 +1532,6 @@ photoRecord.look || 'none',
         });
     }
 
-
     async function handleMemoryActionClick(event) {
         const button = event.target.closest('[data-act]');
         if (!button || button.disabled) return;
@@ -1639,7 +1544,6 @@ photoRecord.look || 'none',
             showToast(error.message || 'That change could not be saved');
         }
     }
-
 
     function renderGalleryWall(album, galleryWall) {
         galleryWall.innerHTML = renderGalleryItems(album);

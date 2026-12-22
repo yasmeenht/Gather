@@ -40,7 +40,6 @@
     const content = document.querySelector('#app');
     let projectData, people, gatherTypes, gatherStages;
     let rooms, currentRoom, renderPage, meetingDialog;
-    const pageState = { me: {} };
     let returnFocus;
     const actions = {};
     // Restore focus after closing so keyboard users return to the control they opened.
@@ -386,8 +385,8 @@
  )
              .join(
      ''
- )}</div>${!me?.guest ? `<div class="row g8 mt16" style="background:var(--fog);border-radius:16px;padding:12px 14px">${icon('link')}<span class="sm" style="flex:1">gather.app/join/${room2.id}</span><button data-act="copylink" class="chip sm" aria-label="Copy invite link">${icon('copy')}</button></div>` : ''}</div>
-     ${isRoomManager(room2) ? `<div class="card flat rv"><h4>Room manager</h4><div class="row g8 w mt16"><a class="btn s w" href="#/invite/${room2.id}">Edit members</a><button class="btn s ghost" data-act="soon" data-msg="Prototype — room settings">Room settings</button></div></div>` : ''}
+ )}</div>${room2.joinCode ? `<div class="row g8 mt16" style="background:var(--fog);border-radius:16px;padding:12px 14px">${icon('link')}<span class="sm" style="flex:1">Invite link</span><button data-act="copylink" class="chip sm" aria-label="Copy invite link">${icon('copy')}</button></div>` : ''}</div>
+     ${isRoomManager(room2) ? `<div class="card flat rv"><h4>Room manager</h4><div class="row g8 w mt16"><a class="btn s w" href="#/invite/${room2.id}">Edit members</a></div></div>` : ''}
     </div></div></div></div>`;
     }
 
@@ -477,10 +476,6 @@
             button.disabled = false;
             showToast(error.message || 'Couldn’t send the reminder. Try again.');
         }
-    }
-
-    function handlePrototypeAction() {
-        return showToast('Prototype — room settings');
     }
 
     function configurePageHelpers() {
@@ -732,7 +727,6 @@
 
         actions.nudge = nudgeMember;
 
-        actions.soon = handlePrototypeAction;
 
 
         renderPage();

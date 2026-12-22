@@ -69,17 +69,17 @@
     };
     window.GatherPlanRepository = repository;
     let projectData, people, gatherTypes, rooms;
-    let recommendationGroups, currentRoom, renderPage, getVotingStatus;
+    let currentRoom,
+        renderPage,
+        getVotingStatus;
     const pageState = { me: {} };
     const actionHandlers = {},
-        pageInitializers = {},
         pageViews = {};
     const content = document.querySelector('#app');
     // Rendering again must cancel the previous animation timers and frame callbacks.
     let cleanupCallbacks = [],
         busy = false,
         returnFocus;
-    const registerCleanup = (callback) => cleanupCallbacks.push(callback);
     function closeModal() {
         document.querySelector('.scrim')?.remove();
         document.body.style.overflow = '';
@@ -139,7 +139,7 @@
                 : rooms.find(
                       (room) =>
                           room.stage ===
-                          (pageMode === 'final' ? 'final' : pageMode === 'vote' ? 'vote' : 'recs')
+                          ('vote')
                   ) || rooms[0];
             await loadNavbar();
             if (!currentRoom) throw Error('Gather not found');
@@ -149,7 +149,6 @@
             configurePageHelpers();
             configureIconPaths();
             configurePhotoCatalog();
-            configureCombinationFeatures();
             configureRecommendationFeatures();
             configureVotingFeatures();
             configureFinalPlanFeatures();
@@ -161,7 +160,9 @@
         }
     }
     // Page-local values are assigned by startup sections in their original order.
-    let data, catalog, queryElement, queryElements;
+    let data,
+        queryElement,
+        queryElements;
     let escapeHtml, initials, clamp, getPageContent;
     let iconPaths, icon, photoCatalog, fallbackArtwork;
     let unsplashUrl, person, renderAvatar, renderAvatarStack;
@@ -185,26 +186,6 @@
         return `<div class="ph ${className} ${local ? 'local' : ''}" style="--g1:${gradientStart};--g2:${gradientEnd};${local ? `--local:var(--hero);--bp:${backgroundPosition};--zoom:${zoom};` : ''}${options.style || ''}"${options.attr ? ' ' + options.attr : ''}>
    ${local ? '' : `<div class="art">${artSvg(kind)}</div>`}
    ${local ? '' : `<img src="${providerImage || unsplashUrl(id, width)}" alt="${escapeHtml(options.alt || '')}" loading="lazy" onload="this.classList.add('ok')" onerror="this.remove()">`}${options.inner || ''}</div>`;
-    }
-
-    function mapSvg(options = {}) {
-        const width = options.w || 600,
-            host = options.h || 400;
-        const pins = options.pins || [];
-        const rad = options.radius;
-        const center = options.center || [width * 0.5, host * 0.5];
-        return `<svg viewBox="0 0 ${width} ${host}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-   <rect width="${width}" height="${host}" fill="#E9EFFA"/>
-   <path d="M-20 ${host * 0.78}C${width * 0.2} ${host * 0.62} ${width * 0.35} ${host * 0.9} ${width * 0.6} ${host * 0.8}S${width * 0.9} ${host * 0.6} ${width + 20} ${host * 0.7}V${host + 20}H-20z" fill="#CFE0F7"/>
-   <g fill="#CDEEDD"><rect x="${width * 0.08}" y="${host * 0.12}" width="${width * 0.18}" height="${host * 0.2}" rx="26"/><rect x="${width * 0.72}" y="${host * 0.5}" width="${width * 0.2}" height="${host * 0.16}" rx="26"/><circle cx="${width * 0.45}" cy="${host * 0.2}" r="${host * 0.08}"/></g>
-   <g stroke="#fff" stroke-width="16" stroke-linecap="round" fill="none"><path d="M0 ${host * 0.35}H${width}"/><path d="M0 ${host * 0.62}C${width * 0.3} ${host * 0.55} ${width * 0.6} ${host * 0.7} ${width} ${host * 0.58}"/><path d="M${width * 0.3} 0V${host}"/><path d="M${width * 0.68} 0C${width * 0.7} ${host * 0.4} ${width * 0.62} ${host * 0.6} ${width * 0.66} ${host}"/></g>
-   <g stroke="#FFE9A0" stroke-width="9" stroke-linecap="round" fill="none"><path d="M${width * 0.12} ${host * 0.05}C${width * 0.3} ${host * 0.3} ${width * 0.6} ${host * 0.4} ${width * 0.9} ${host * 0.3}"/></g>
-   <g stroke="#fff" stroke-width="5" fill="none"><path d="M${width * 0.5} 0V${host}"/><path d="M0 ${host * 0.2}H${width}"/><path d="M0 ${host * 0.5}H${width}"/><path d="M${width * 0.15} 0V${host}"/><path d="M${width * 0.85} 0V${host}"/></g>
-   ${(options.labels || []).map((l) => `<text x="${l[1]}" y="${l[2]}" font-family="Instrument Sans,sans-serif" font-weight="700" font-size="${l[3] || 13}" letter-spacing="1.5" fill="#6a7596" opacity=".8">${l[0]}</text>`).join('')}
-   ${rad ? `<circle class="mapr" cx="${center[0]}" cy="${center[1]}" r="${rad}" fill="#3347FF" fill-opacity=".14" stroke="#3347FF" stroke-width="3" stroke-dasharray="9 8" style="transition:r .5s var(--ease)"/>` : ''}
-   ${options.route ? `<path class="rt" d="${options.route}" fill="none" stroke="#3347FF" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 14" style="--len:900"/>` : ''}
-   ${pins.map((preference, index) => `<g class="marker" style="animation-delay:${0.3 + index * 0.18}s;transform-origin:${preference[0]}px ${preference[1]}px"><circle cx="${preference[0]}" cy="${preference[1] + 2}" r="${preference[3] || 17}" fill="#0e1630" opacity=".15"/><path d="M${preference[0]} ${preference[1]}c-14-16-22-26-22-38a22 22 0 0 1 44 0c0 12-8 22-22 38z" transform="translate(0 0)" fill="${preference[2] || '#FF6A4D'}" stroke="#fff" stroke-width="3"/><circle cx="${preference[0]}" cy="${preference[1] - 38}" r="8" fill="#fff"/>${preference[4] ? `<text x="${preference[0]}" y="${preference[1] - 34}" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="12" fill="#0e1630">${preference[4]}</text>` : ''}</g>`).join('')}
-  </svg>`;
     }
 
     function showToast(message) {
@@ -235,164 +216,8 @@
 
     function confetti(count) { window.GatherMotion.confetti(count); }
 
-    function refreshPage() {
-        renderPage();
-    }
-
     function navigateToPage(route) {
         window.GatherMotion.navigate(destination('#/' + route));
-    }
-
-    function meetCard(room2) {
-        const member = room2.meet || {};
-        if (!member.on)
-            return `<div class="meet rv"><span class="cap" style="opacity:.7">Meet online</span><h3 style="font-size:1.8rem;margin:10px 0">Plan it on a call?</h3><p class="sm" style="opacity:.75">Add a quick meeting for the group — date, time and one link.</p><button class="btn y mt16" data-act="addmeet" data-r="${room2.id}">${icon('video')}Schedule a meeting</button></div>`;
-        const roomMembers = getRoomMembers(room2).slice(0, 4);
-        return `<div class="meet rv"><div class="row sp"><span class="chip mint sm"><span class="dot live"></span>Meet online</span>${icon('video')}</div>
-   <h3 style="font-size:1.9rem;margin:14px 0 4px">${escapeHtml(member.date)} · ${escapeHtml(member.time)}</h3><p class="sm" style="opacity:.7">${icon('link')} ${escapeHtml(member.link)}</p>
-   <div class="grid g2 mt16" style="gap:8px">${roomMembers.map((preference, index) => `<div class="vtile ${index === 0 ? 'pulse' : ''}">${renderAvatar(preference, 'lg')}<span class="xs" style="position:absolute;left:10px;bottom:8px;opacity:.8">${preference.name.split(' ')[0]}</span></div>`).join('')}</div>
-   <div class="row sp mt16"><span class="sm" style="opacity:.75">${getRoomMembers(room2).length} invited</span><button class="btn y" data-act="joinmeet">${icon('video')}Join meeting</button></div></div>`;
-    }
-
-            /* ================= COMBINE ================= */
-    function renderCombinationPage(id = 'r1') {
-        const room2 = findRoom(id);
-        const roomMembers = getRoomMembers(room2).slice(0, 6);
-        const pos = [
-            [-260, -200, -12],
-            [240, -210, 9],
-            [-300, 20, 7],
-            [300, 10, -8],
-            [-200, 230, -6],
-            [210, 240, 10]
-        ];
-        const rows = [
-            ['6', 'people in the room'],
-            ['4', 'free on Friday'],
-            ['≤20', 'JD common budget'],
-            ['Outdoor', 'preferred by 4 of 6'],
-            ['12', 'places still possible'],
-            ['3', 'best matches']
-        ];
-        return `<div class="comb"><a class="chip" href="#/room/${room2.id}" style="position:absolute;left:24px;top:22px;background:#ffffff1f;color:#fff;z-index:9">${icon('back')}Room</a>
-   <div class="core">${roomMembers.map((member, index) => `<div class="pc" style="--sx:${pos[index][0]}px;--sy:${pos[index][1]}px;--sr:${pos[index][2]}deg" data-pc>${renderAvatar(member, 'sm')}<div><b>${member.name.split(' ')[0]}</b><small>${['Fri 6–10 PM · 20 JD', 'Fri–Sat · 25 JD', 'Fri 7–11 PM · 20 JD', 'Sat · 35 JD', 'Fri · 22 JD', 'Fri 6–10 PM · 30 JD'][index]}</small></div></div>`).join('')}
-    <div class="orb" id="orb"></div><div class="stat"><div class="cap" style="opacity:.7" id="clab">Combining ${roomMembers.length} people</div><div class="n" id="cnum">6</div></div></div>
-   <div style="position:relative;z-index:3;text-align:center;margin-top:-30px"><h2 style="font-size:clamp(2rem,4vw,3.4rem)" id="chead">Gather is combining your group…</h2></div>
-   <div class="funnel" id="funnel">${rows.map((item, index) => `<div class="fr" data-fr="${index}"><i>${icon('check')}</i><b>${item[0]}</b><span>${item[1]}</span></div>`).join('')}</div>
-   <div class="placepile" id="pile">${['terrace', 'platter', 'cafe', 'mezze', 'falafel', 'dips', 'mideast', 'coffee2', 'market1', 'lanterns', 'icedcoffee', 'picnic'].map((key, index) => `<div class="pp ph" style="--g1:#8aa0ff;--g2:#3347FF;position:relative" data-pp="${index}">${photo(key, { w: 100, style: 'position:absolute;inset:0' })}</div>`).join('')}</div>
-   <div style="position:relative;z-index:4;margin-top:34px;min-height:70px"><a class="btn y l" id="cgo" href="#/recs/${room2.id}" style="opacity:0;pointer-events:none;transition:.6s var(--spring);translate:0 20px">See the top 3 ${icon('arrow')}</a></div></div>`;
-    }
-
-    function initializeCombinationProgressAnimation(id = 'r1') {
-        const room2 = findRoom(id);
-        if (['setup', 'prefs'].includes(room2.stage)) room2.stage = 'recs';
-        const animationTimers = [];
-        const scheduleAnimationStep = (durationMs, onAnimationStep) => animationTimers.push(setTimeout(onAnimationStep, durationMs));
-        registerCleanup(() => animationTimers.forEach(clearTimeout));
-        const progressValues = ['6', '4', '≤20', 'Outdoor', '12', '3'],
-            progressLabels = [
-                'Combining 6 people',
-                'Free on Friday',
-                'Common budget (JD)',
-                'Group wish',
-                'Places still possible',
-                'Best matches'
-            ],
-            progressHeadings = [
-                'Gather is combining your group…',
-                'Finding the day everyone is free…',
-                'Using the lowest budget as the limit…',
-                'Adding what most people wished for…',
-                'Checking real places against it…',
-                'Your top 3 are ready.'
-            ];
-        scheduleAnimationStep(1000, () => queryElements('[data-pc]').forEach((element) => element.classList.add('go')));
-        const placeCards = queryElements('[data-pp]');
-        const keep = [0, 1, 2],
-            dropAt = { 1: [8, 9, 10, 11], 3: [5, 6, 7], 4: [3, 4] };
-        [0, 1, 2, 3, 4, 5].forEach((index) => {
-            scheduleAnimationStep(1700 + index * 1300, () => {
-                queryElements('.fr').forEach((element, innerIndex) => {
-                    element.classList.toggle('on', innerIndex <= index);
-                    element.classList.toggle('cur', innerIndex === index);
-                });
-                const count = queryElement('#cnum');
-                count.textContent = progressValues[index];
-                count.style.fontSize = progressValues[index].length > 3 ? 'clamp(3rem,8vw,6rem)' : '';
-                queryElement('#clab').textContent = progressLabels[index].toUpperCase();
-                queryElement('#chead').textContent = progressHeadings[index];
-                (dropAt[index] || []).forEach((key) => placeCards[key] && placeCards[key].classList.add('out'));
-                if (index === 4)
-                    placeCards.forEach((item, key) => {
-                        if (![0, 1, 2, 3, 4].includes(key)) item.classList.add('out');
-                    });
-                if (index === 5) {
-                    placeCards.forEach((item, key) => {
-                        item.classList.toggle('out', !keep.includes(key));
-                        item.classList.toggle('win', keep.includes(key));
-                    });
-                    queryElement('#orb').classList.add('done');
-                    confetti(60);
-                    const continueButton = queryElement('#cgo');
-                    continueButton.style.opacity = 1;
-                    continueButton.style.pointerEvents = 'auto';
-                    continueButton.style.translate = '0 0';
-                }
-            });
-        });
-    }
-
-    function renderRecommendationsPage(id = 'r1') {
-        const room2 = findRoom(id);
-        const recommendations = getRoomRecommendations(room2);
-        const [firstItem, secondItem, color] = recommendations;
-        const target = getRoomType(room2);
-        return `<div class="page" style="background:linear-gradient(180deg,var(--cob) 0,var(--cob) 430px,var(--fog) 430px)"><div class="wide recs-wrap">
-   <div class="row sp w g24" style="color:#fff;align-items:flex-end"><div><a class="chip" href="#/room/${room2.id}" style="background:#ffffff26;color:#fff">${icon('back')}${escapeHtml(room2.name)}</a><h1 class="rv mt24" style="font-size:clamp(3rem,7vw,6.4rem)">${room2.type === 'other' && room2.recommendations?.[0]?.offer ? 'Three offers. Your choice.' : 'Your top 3.'}</h1><p class="rv mt16" style="--i:1;font-size:1.2rem;max-width:46ch;opacity:.9">${room2.type === 'other' && room2.recommendations?.[0]?.offer ? 'Your brief is with three event managers. Compare their example offers, then vote together.' : 'Matched against your group’s dates, available places, budget and preferences.'}</p></div>
-    <div class="row g8 w rv" style="--i:2">${summaryChips(room2)
-            .map((item) => `<span class="chip sm" style="background:#ffffff26;color:#fff">${item}</span>`)
-            .join('')}</div></div>
-
-   <article class="rec1 mt32 rv z"><span class="chip ov" style="left:26px;top:26px;z-index:6;background:var(--but)">★ Best match for your group</span>${photo(firstItem.ph, { w: 1600, provider: firstItem, attr: window.GatherProviderUI.imageAttributes(firstItem) })}${matchBadge(firstItem.match)}
-    <div class="rin"><div><span class="cap" style="opacity:.8">${escapeHtml(window.GatherOptionText.cat(firstItem))}</span><h2 style="font-size:clamp(2.6rem,5.6vw,5rem);margin:12px 0 16px">${escapeHtml(firstItem.name)}</h2>${window.GatherProviderUI.detailsButton(firstItem)}<div class="statrow">${[
-['pin', firstItem.area],
-['clock', firstItem.hours],
-['wallet', firstItem.price],
-['compass', window.GatherOptionText.city(firstItem) || null],
-['star', firstItem.rating == null ? null : firstItem.rating + ' (' + firstItem.reviews + ')']
-].filter((value) => value[1])
-    .map((value) => `<span class="st">${icon(value[0])}${escapeHtml(value[1])}</span>`)
-    .join(
-    ''
-)}</div><div class="row g8 w mt16">${firstItem.tags.map((item) => `<span class="chip sm" style="background:#ffffff26;color:#fff">${item}</span>`).join('')}</div></div>
-     <div><ul class="why" style="padding:0">${firstItem.why.map((width) => `<li>${escapeHtml(width)}</li>`).join('')}</ul></div></div></article>
-
-   <div class="grid mt32" style="grid-template-columns:1fr 1fr;gap:30px;align-items:start">${[secondItem, color]
-        .map(
-   (item, index) =>
-       `<article class="rec2 rv ${index ? 'r' : 'l'}" style="--i:${index};--hr:${index ? 1 : -1}deg;margin-top:${index ? 44 : 0}px"><div style="position:relative;min-height:300px">${photo(item.ph, { cls: 'zoom', w: 700, provider: item, style: 'position:absolute;inset:0', inner: `<div class="ov" style="left:14px;top:14px;z-index:5">${sticker('#' + (index + 2), '', 'background:#fff;color:var(--ink);--r:-6deg')}</div>` })}</div><div class="tx"><div class="row sp"><span class="cap mut" style="font-size:10px">${escapeHtml(window.GatherOptionText.cat(item))}</span>${matchBadge(item.match, 'sm')}</div><h3 style="font-size:1.8rem;margin:8px 0">${escapeHtml(item.name)}</h3>${window.GatherProviderUI.detailsButton(item)}<div class="sm mut">${icon('pin')} ${escapeHtml(window.GatherOptionText.place(item))}</div>${item.hours ? `<div class="sm mut mt8 optionWhen">${icon('clock')} ${escapeHtml(item.hours)}</div>` : ''}<div class="sm b mt8">${escapeHtml(item.price)}</div><ul class="why mt16" style="padding:0;font-size:14px">${item.why
-           .slice(0, 3)
-           .map(
-               (width) =>
-                   `<li class="${/above|shortens|further|Misses|Limited|Sits|Closes/i.test(width) ? 'no' : ''}">${escapeHtml(width)}</li>`
-           )
-                       .join('')}</ul></div></article>`
-)
-                       .join('')}</div>
-
-   <div class="grid mt48" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:stretch">
-    <div class="card rv l"><div class="row sp"><h3 style="font-size:1.8rem">Side by side</h3><span class="chip sm lil">how they score</span></div><div class="cmp mt24">${recommendations.map((item, index) => `<div><div class="row g8 b" style="margin-bottom:8px"><span style="width:12px;height:12px;border-radius:50%;background:${['var(--coral)', 'var(--cob)', 'var(--mint-d)'][index]}"></span>${escapeHtml(item.name)}</div>${item.scores.map((value) => `<div class="cr"><span>${value[0]}</span><div class="meter"><i data-w="${value[1]}" data-delay="${300 + index * 150}" style="background:${['var(--coral)', 'var(--cob)', 'var(--mint-d)'][index]}"></i></div><b>${value[1]}</b></div>`).join('')}</div>`).join('<div style="height:10px"></div>')}</div></div>
-    <div class="mapbox rv r" style="min-height:420px">${mapSvg({
-w: 700,
-h: 520,
-pins: mapPins(recommendations),
-// Batch 10: a schematic, not a map. Each pin is labelled with that option's own area; no invented streets or route.
-labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], index) =>
-    [escapeHtml(String(recommendations[index].area || recommendations[index].dist || '').split(',')[0].toUpperCase().slice(0, 24)), Math.max(12, x - 70), y + 40])
-})}<div class="hud" style="left:16px;top:16px">${sticker(icon('pin') + ' Where they are · not to scale', '', 'background:#fff;color:var(--ink)')}</div></div></div>
-
-   <div class="card ink mt48 rv" style="padding:36px"><div class="row sp w g24"><div><h2 style="font-size:2.4rem">${room2.recommendations?.[0]?.offer ? 'Which offer feels right?' : 'Happy with these three?'}</h2><p class="mt8" style="opacity:.8">${isRoomManager(room2) ? 'Send them to the group. Everyone gets one vote, results stay sealed until the last one lands.' : 'The host will open voting once they’re happy with the shortlist.'}</p></div><div class="row g16 w"><button class="btn y l" data-act="openvote" data-r="${room2.id}">Start voting ${icon('arrow')}</button></div></div></div>
-  </div></div>`;
     }
 
             /* ================= VOTING ================= */
@@ -486,39 +311,6 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
   </div></div>`;
     }
 
-            /* ================= FINAL PLAN ================= */
-    function renderFinalPlanPage(id = 'r4') {
-        const room2 = findRoom(id);
-        let width;
-        if (room2.winner == null) {
-            width = 0;
-        } else {
-            width = room2.winner;
-        }
-        const recommendations = getRoomRecommendations(room2);
-        const item = recommendations[width];
-        const roomMembers = getRoomMembers(room2);
-        const voteCount = room2.voting?.voted ?? roomMembers.length;
-        const decision = room2.decidedBy === 'manager' ? 'Picked by the manager' : 'Decided by ' + voteCount + ' people';
-        return `<div class="page flush">
-   <section class="fhero">${photo(item.ph, { w: 1800, provider: item })}<div class="wrap"><div class="row g16 w rv"><a class="chip" href="#/room/${room2.id}" style="background:#ffffff26;color:#fff">${icon('back')}${escapeHtml(room2.name)}</a><span class="chip" style="background:var(--but);color:var(--ink)">${decision}</span></div>
-     <div class="hand rv mt24" style="--i:1;font-size:2.6rem;color:var(--but);rotate:-2deg">we actually decided.</div><h1 class="rv" style="--i:2;margin-top:8px">It’s ${escapeHtml(item.name)}</h1><div class="row g8 w">${window.GatherProviderUI.detailsButton(item)}${window.GatherProviderUI.serviceDiscoveryButton(room2)}${window.GatherMessages.link(room2.id)}</div>
-     <p class="rv mt16" style="--i:3;font-size:1.35rem;opacity:.9">${escapeHtml(room2.date)}, ${escapeHtml(room2.time)} · ${escapeHtml(item.area)}</p><div class="row g16 mt24 w rv" style="--i:4">${renderAvatarStack(roomMembers, '', 7)}<span class="stamp" style="color:var(--but);rotate:-5deg">plan locked ✓</span></div></div></section>
-   <div class="wrap" style="padding-bottom:100px"><div class="bigticket rv z"><div><div class="cap mut">Date</div><div class="v">${escapeHtml(room2.date)}</div></div><div><div class="cap mut">Time</div><div class="v">${escapeHtml(room2.time)}</div></div><div><div class="cap mut">Place</div><div class="v" style="font-size:1.45rem">${escapeHtml(item.name)}</div></div><div><div class="cap mut">Typical spend</div><div class="v">${escapeHtml(item.price)}</div></div></div>
-   ${window.GatherProviderUI.planServices(room2)}
-    <div class="grid mt32" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:26px;align-items:start">
-     <div class="col" style="gap:26px"><div class="card rv"><div class="row sp"><h3 style="font-size:1.9rem">Why the group landed here</h3><div class="score sm" style="rotate:8deg"><div><b>${item.match}</b><small>MATCH</small></div></div></div><ul class="why mt16" style="padding:0">${item.why.map((target) => `<li>${escapeHtml(target)}</li>`).join('')}</ul><div class="row g8 w mt16">${[item.cat, item.hours, ...item.tags].map((target) => `<span class="chip sm lil">${escapeHtml(target)}</span>`).join('')}</div></div>
-      <div class="card rv" style="padding:20px"><h3 style="font-size:1.9rem;padding:6px 8px 14px">Getting there</h3><div class="mapbox" style="height:300px;box-shadow:none">${mapSvg({ w: 700, h: 360, pins: [[420, 190, '#FF6A4D', 17, '★']], route: 'M20 320C140 280 220 300 300 230S380 200 420 190', labels: [['START', 30, 300]] })}</div><div class="row g8 w mt16" style="padding:0 8px"><button class="btn" data-act="soon" data-msg="Prototype — opens directions">${icon('map')}Open directions</button>${window.GatherProviderUI.reservationButton(item, room2)}</div><p class="xs mut mt16" style="padding:0 8px">Send your plan to the provider. They confirm availability before your reservation is agreed. No payment is taken.</p></div></div>
-     <div class="col" style="gap:26px"><div class="card rv"><h3 style="font-size:1.9rem">Who’s coming</h3><div class="mt16 col" style="gap:2px">${roomMembers.map((member) => `<div class="mem">${renderAvatar(member)}<b style="flex:1">${escapeHtml(member.name)}</b><span class="chip sm mint">Going</span></div>`).join('')}</div></div>
-      ${room2.meet && room2.meet.on ? meetCard(room2) : ''}
-      <div class="card cob rv" style="rotate:1.2deg"><h3 style="font-size:1.8rem">After it happens</h3><p class="sm mt8" style="opacity:.85">Mark the plan complete and it moves to your archive, ready for everyone’s photos.</p><button class="btn y blk mt24" data-act="complete" data-r="${room2.id}">Mark as completed ${icon('check')}</button></div></div></div></div></div>`;
-    }
-
-    function renderFinalPlanPage2() {
-        confetti(70);
-    }
-
-
     async function change(mutate) {
         if (busy) return;
         busy = true;
@@ -533,11 +325,6 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
         } finally {
             busy = false;
         }
-    }
-
-    function requireRoomManager(room2) {
-        if (!room2.members.some((member) => member.id === memberId && member.host))
-            throw Error('Only the room manager can do this');
     }
 
     function getJoinedMembers(room2) {
@@ -653,10 +440,6 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
         if (await votingAction('revote')) showToast('Revote started — only tied options remain');
     }
 
-    async function resetRoomVotes2() {
-        if (await votingAction('reset')) showToast('Voting restarted');
-    }
-
     function lockFinalPlan2(button) {
         if (!isRoomManager(currentRoom)) return showToast('Only the manager can lock the plan');
         const state = getVotingStatus(currentRoom);
@@ -665,59 +448,6 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
         if (!winner || (state.managerPicks && !state.top.includes(index)))
             return showToast('Everyone must vote and the tie must be resolved first');
         schedule(winner);
-    }
-
-    function handlePrototypeAction(button) {
-        if (pageMode === 'recs')
-            return change((room2) => {
-                requireRoomManager(room2);
-                if (
-                    ['vote', 'final', 'done'].includes(room2.stage) ||
-                    Object.keys(room2.votes || {}).length
-                )
-                    throw Error('Shortlist cannot change after voting starts');
-                const items = structuredClone(getRoomRecommendations(room2));
-                items.push(items.shift());
-                room2.recommendations = items;
-                room2.stage = 'recs';
-            });
-        const selected = getRoomRecommendations(currentRoom)[currentRoom.winner ?? 0];
-        if (button.dataset.msg.includes('directions'))
-            window.open(
-                'https://www.google.com/maps/search/?api=1&query=' +
-                    encodeURIComponent(selected.name + ' ' + selected.area),
-                '_blank',
-                'noopener,noreferrer'
-            );
-        else showToast('Prototype — use the venue’s own website for reservations');
-    }
-
-    function joinOnlineMeeting() {
-        const value = currentRoom.meet?.link;
-        if (!value || value.includes('meet.gather.app'))
-            return showToast('This is a demo meeting link. Edit it in your Gather room.');
-        try {
-            const link = new URL(value);
-            if (link.protocol === 'https:')
-                window.open(link.href, '_blank', 'noopener,noreferrer');
-        } catch {
-            showToast('Meeting link is invalid');
-        }
-    }
-
-    function addOnlineMeeting() {
-        return navigateToPage('room/' + currentRoom.id);
-    }
-
-    async function completeGather2(button) {
-        button.disabled = true;
-        try {
-            await window.gatherPost('/api/rooms/' + encodeURIComponent(currentRoom.id) + '/final/complete', {});
-            navigateToPage('gallery/a-' + currentRoom.id);
-        } catch (error) {
-            showToast(error.message || 'The plan could not be completed.');
-            button.disabled = false;
-        }
     }
     function configurePageHelpers() {
 /* ================= GATHER — core ================= */
@@ -899,16 +629,7 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
         stageIndex = (key) => projectData.stages.findIndex((stage) => stage.k === key);
     }
 
-    function configureCombinationFeatures() {
-
-            /* ================= COMBINE ================= */
-        pageViews.combine = renderCombinationPage;
-
-        pageInitializers.combine = initializeCombinationProgressAnimation;
-    }
-
     function configureRecommendationFeatures() {
-        actionHandlers.eventrefresh = renderCurrentPlanningPage;
 
             /* ================= RECOMMENDATIONS ================= */
         mapPins = (recs) => [
@@ -916,8 +637,6 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
             [420, 200, '#3347FF', 17, '2'],
             [540, 340, '#3FAE84', 17, '3']
         ];
-
-        pageViews.recs = renderRecommendationsPage;
     }
 
     function configureVotingFeatures() {
@@ -926,13 +645,6 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
     }
 
     function configureFinalPlanFeatures() {
-
-            /* ================= FINAL PLAN ================= */
-        pageViews.final = renderFinalPlanPage;
-
-        pageInitializers.final = renderFinalPlanPage2;
-
-
 
             // The server's sealed status (GET /voting) in the shape the cards read. Counts stay null until the round closes.
         getVotingStatus = (room2) => {
@@ -968,33 +680,15 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
 
         actionHandlers.revote = restartTiedVote2;
 
-        actionHandlers.resetvotes = resetRoomVotes2;
-
         actionHandlers.lockplan = lockFinalPlan2;
 
-        actionHandlers.soon = handlePrototypeAction;
-
-        actionHandlers.joinmeet = joinOnlineMeeting;
-
-        actionHandlers.addmeet = addOnlineMeeting;
-
-        actionHandlers.complete = completeGather2;
     }
 
     async function configurePageRendering() {
 
         renderPage = renderCurrentPlanningPage;
 
-        if (
-            pageMode === 'combine' &&
-            getJoinedMembers(currentRoom).every((member) => member.prefs) &&
-            ['setup', 'prefs'].includes(currentRoom.stage)
-        ) {
-            currentRoom = await repository.change(currentRoom.id, (room2) => {
-                room2.stage = 'recs';
-            });
-            rooms = rooms.map((room2) => (room2.id === currentRoom.id ? currentRoom : room2));
-        }
+        
 
         content.addEventListener('click', (event) => {
             const button = event.target.closest('[data-act]');
@@ -1029,15 +723,9 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
         }
         cleanupCallbacks.forEach((clean) => clean());
         cleanupCallbacks = [];
-        if (pageMode === 'final' && !['final', 'done'].includes(currentRoom.stage)) {
-            content.innerHTML =
-                '<div class="page wrap"><h2>The plan isn’t locked yet</h2><p class="mt16 mut">Finish voting first.</p><a class="btn mt24" href="' +
-                destination('#/vote/' + currentRoom.id) +
-                '">Open voting</a></div>';
-            return;
-        }
+        
         const matching = getRoomRecommendations(currentRoom);
-        if (['recs','vote','combine'].includes(pageMode) && !matching.length || pageMode === 'recs' && matching.length < 3) {
+        if (!matching.length) {
             content.innerHTML = window.GatherProviderUI.matchingFallback(currentRoom,matching,currentRoom.recommendationMessage);
             initializePlanningMarkup(); return;
         }
@@ -1070,8 +758,7 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
     }
 
     function updatePlanningControls() {
-        if (pageMode === 'vote') {
-            content
+        content
                 .querySelectorAll('[data-act=castvote]')
                 .forEach(
                     (button) =>
@@ -1081,47 +768,16 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
             if (!isRoomManager(currentRoom))
                 content
                     .querySelectorAll(
-                        '[data-act=resetvotes],[data-act=revote],[data-act=lockplan]'
+                        '[data-act=revote],[data-act=lockplan]'
                     )
                     // Only the manager can revote or lock; members just see the result.
                     .forEach((button) => (button.hidden = true));
-        }
-        if (pageMode === 'recs') {
-            const voteButton = content.querySelector('[data-act=openvote]');
-            if (voteButton) voteButton.disabled = !isRoomManager(currentRoom) || ['vote', 'final', 'done'].includes(currentRoom.stage);
-        }
-        if (pageMode === 'final') {
-            const button = content.querySelector('[data-act=complete]');
-            if (button) {
-                button.disabled = currentRoom.stage === 'done' || !isRoomManager(currentRoom);
-                if (currentRoom.stage === 'done') button.textContent = 'Completed ✓';
-            }
-        }
+        
+        
     }
 
     function initializeCombinationProgress() {
-        if (pageMode === 'combine') {
-            const members = getJoinedMembers(currentRoom);
-            if (members.some((member) => !member.prefs)) {
-                content.innerHTML =
-                    '<div class="page wrap"><h2>Waiting for everyone’s preferences</h2><p class="mt16 mut">Your group needs to finish their answers first.</p><a class="btn mt24" href="' +
-                    destination('#/room/' + currentRoom.id) +
-                    '">Back to room</a></div>';
-                return;
-            }
-            pageInitializers.combine(currentRoom.id);
-            if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                cleanupCallbacks.forEach((clean) => clean());
-                cleanupCallbacks = [];
-                const button = content.querySelector('#cgo');
-                if (button) {
-                    button.style.opacity = 1;
-                    button.style.pointerEvents = 'auto';
-                    button.style.translate = '0';
-                }
-                content.querySelector('#chead').textContent = 'Your top 3 are ready.';
-            }
-        }
+        
     }
 
     window.GatherProviders.ready.then(initializePage);

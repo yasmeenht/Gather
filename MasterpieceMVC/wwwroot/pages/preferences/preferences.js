@@ -1,7 +1,6 @@
 /* Six preference steps from GatherFinal. Drafts and answers are scoped to room + member. */
 (() => {
     'use strict';
-    const scriptURL = document.currentScript.src;
     const params = new URLSearchParams(location.search);
     const requestedId = params.get('room') || params.get('id');
     let projectData,

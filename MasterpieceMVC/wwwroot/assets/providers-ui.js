@@ -388,7 +388,7 @@
                 ${plan.guidedPlace ? `<p class="provider-request-note">${escape(providers.guideRate(plan.guidedPlace))}${plan.guidedPlace.offer ? ' · ' + escape(plan.guidedPlace.offer) : ''}</p>` : ''}` : `<input type="hidden" name="date" value="${escape(plan.date)}">`}
             <input type="hidden" name="size" value="${plan.size}"><input type="hidden" name="budget" value="${plan.budget}">
             <div class="provider-request-fields"><label class="provider-wide-field">Anything the provider should know? <small>Optional</small><textarea name="note" rows="3" maxlength="2000" placeholder="Accessibility, setup, arrival details…"></textarea></label></div>
-            <p class="provider-request-note">${escape(plan.contactName)} is sending this plan to the provider’s ${provider.type === 'events' ? 'prototype ' : ''}inbox. They will confirm availability and a quote. A request is not a confirmed booking; no payment is taken.</p>
+            <p class="provider-request-note">${escape(plan.contactName)} is sending this plan to the provider’s inbox. They will confirm availability and a quote. A request is not a confirmed booking; no payment is taken.</p>
             <p data-provider-request-error role="alert"></p><button class="btn" type="submit">${provider.type === 'guide' ? 'Send guide request' : 'Reserve'} →</button></form>`}`;
         openDialog(dialog);
     }

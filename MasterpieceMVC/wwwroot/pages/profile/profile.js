@@ -297,30 +297,12 @@
    ${artworkMarkup}
    ${imageMarkup}${options.inner || ''}</div>`;
   }
-
-  const person = id => people[id] || {
-    id,
-    name: id,
-    c: 0
-  };
   function renderAvatar(member, className = '', extraAttributes = '') {
     let avatarContents = initials(member.name);
     if (member.id === 'me' && profileState.me.avatar) {
       avatarContents = '<img src="' + escapeHtml(profileState.me.avatar) + '" alt="">';
     }
     return `<span class="av c${member.c} ${className}" title="${escapeHtml(member.name)}" ${extraAttributes}>${avatarContents}</span>`;
-  }
-
-  function renderAvatarStack(members, className = '', maximumVisible = 6) {
-    let avatarMarkup = '';
-    const visibleMembers = members.slice(0, maximumVisible);
-    for (let index = 0; index < visibleMembers.length; index++) {
-      avatarMarkup += renderAvatar(visibleMembers[index], '', 'style="--i:' + index + '"');
-    }
-    if (members.length > maximumVisible) {
-      avatarMarkup += '<span class="av sm c2" style="margin-left:-9px">+' + (members.length - maximumVisible) + '</span>';
-    }
-    return '<span class="stack ' + className + '">' + avatarMarkup + '</span>';
   }
 
   const findAlbum = id => albums.find(album => album.id === id) || albums[0];
@@ -350,7 +332,6 @@
   function refreshProfile() {
     renderProfile();
   }
-  const albumMembers = album => album.members.map(id => person(id));
 
   /* ================= shared helpers: files, photos, inputs ================= */
   const inputHandlers = {};

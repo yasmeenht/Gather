@@ -1,8 +1,6 @@
 /* Server data (rooms, contacts, invitations) and page rendering are kept separate. */
 (() => {
     'use strict';
-
-    const scriptURL = document.currentScript.src;
     const roomId = new URLSearchParams(location.search).get('room');
     const repository = {
         // X-Requested-With makes the server answer 401 instead of redirecting to the login HTML.
