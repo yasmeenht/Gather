@@ -16,10 +16,10 @@ Nothing pushed. The running demo, `finish/day-v2`, the development database and 
 | 3. New rules in the pages | Work on all pages. Preferred area and trip region reach the page correctly but do not score correctly (R17-04, R17-05) |
 | 4. Pages, accessibility, errors | Six fixes. Label colours wait for a decision |
 | 5. Documents | Scoring, AI, cycles, database and its viewer, security, configuration and testing corrected. The viewer's 56 tables and 517 columns match the real database exactly |
-| 6. Fresh install | Passed on `GatherBatch17Fresh`: [fresh-install.md](fresh-install.md) |
-| 7. Manual checklist | [manual-test-checklist.md](manual-test-checklist.md) |
-| 8. 49 tasks | [master-plan-status.md](master-plan-status.md) |
-| 9. Demo update | [demo-update.md](demo-update.md), tried on a copy |
+| 6. Fresh install | Passed on `GatherBatch17Fresh`: [fresh-install.md](../fresh-install.md) |
+| 7. Manual checklist | [manual-test-checklist.md](../manual-test-checklist.md) |
+| 8. 49 tasks | [master-plan-status.md](../master-plan-status.md) |
+| 9. Demo update | [demo-update.md](../demo-update.md), tried on a copy |
 | 10. SMTP, Zoom, weekly digest | Still required, still open |
 
 ## Blockers

@@ -65,7 +65,7 @@ The same pattern (member check → stage check → change → small DTO) repeats
 4. The result is **saved once** (`RankedBy` = `groq`, `rules` or `fake`). Members always see the saved
    top 3; it does not change under them.
 
-The points, the match percentage, the order and the reasons always come from C#. Only results saved before
+The points, the order and the reasons always come from C#. Only results saved before
 22 Dec 2026 can hold points given by the AI.
 
 Private data (names, emails, phone numbers, member notes) is not sent to the AI.

@@ -1,30 +1,27 @@
 # Known limitations and open work
 
-## Decisions waiting for Yasmeen
+Status of every planned task: [master-plan-status.md](master-plan-status.md).
 
-| Topic | Question |
-|---|---|
-| Budget privacy | In a two-person room each person can work out the other's budget from the group limit. Hide it? |
-| "Top 3 ready" notice | Members are told when voting opens, not when the top 3 is ready. Is that enough? |
-| Zoom, weekly digest | What should they do exactly? See the last table of the status page |
+## Required, blocked from outside
 
-The full list, with every task: [master-plan-status.md](master-plan-status.md).
+| | What exists | What is missing |
+|---|---|---|
+| Real email, SMTP (X05) | Code, checks and settings | An SMTP account and a test with a real mailbox. No message was ever sent |
+| Zoom meetings (X06) | A stored setting, shown as "Not active yet" | A Zoom account, its guide and a decision on who creates the meeting |
+| Weekly digest (X06) | A stored setting, shown as "Not active yet" | Who receives it, on which day, with what; then real email |
 
 ## Not finished
 
-- **Required, not built:** Zoom meetings (X06) and the weekly digest (X06). Admin settings show both as "Not active yet".
-- **Required, not configured:** real SMTP delivery (X05). Moving older photos to private storage (Q11).
-- Open backend defects: [Batch 17 review](review-claude-on-codex-batch17.md) and [Batch 16 review](review-claude-on-codex-batch16.md). Most important:
-  on one network only 12 people an hour can sign up, and the next ones are not told (R18-01).
-- Describe-it search (Q10) is built but switched off.
-- Public deployment has not started.
+- **Older partner photos (Q11):** the command that copies them to private storage is ready and tested by Codex; it has not been run on real data ([configuration.md](configuration.md#older-partner-photos)).
+- **Open backend findings:** [final handoff to Codex](handoff-codex-final.md). None blocks the demo.
+- **An admin cannot suspend one partner or hide one listing directly.** The server has no such action. An admin can reject an application, refuse a subscription,
+  suspend the owner's account, or hide a listing when somebody has reported it. The old buttons only pretended to do it and were removed.
+- Describe-it search (Q10) is built but switched off. Public deployment has not started.
 
 ## AI
 
 - Arabic wishes were not read reliably in the last measurement, and the improved version has not been measured; measured results in [ai-benchmark.md](ai-benchmark.md).
 - The free Groq limit is reached easily. Rule and template answers are then normal.
-- Rooms ranked by the AI before 22 Dec 2026 keep the AI's own points, so their first option can show a lower percentage than
-  the second. New results cannot.
 - Equal scores are common when places are similar. They are ordered by date, time and name.
 - Limits and caches are in memory: they reset on restart and are not shared between servers.
 
@@ -32,14 +29,13 @@ The full list, with every task: [master-plan-status.md](master-plan-status.md).
 
 - Distance is a straight line, never travel time, and needs map coordinates. The imported demo places have none, so a chosen
   distance filters nothing there. The map on the final page is an illustration with a link to the real one.
-- A preferred area must be written exactly like the place's area to count.
-- Saved options above the lowest budget now show "No longer available". Saved results are not changed.
+- Preferred areas match the known spellings of the current places. A new spelling must be added to `Geography.AreaAliases`.
+- A saved option that no longer fits shows "No longer available", and a changed price is shown beside the saved one. Saved results are not changed.
 - No payment is taken anywhere; subscriptions are activated by an admin.
 
 ## Code
 
-- The partner pages still load `providers-data.js` (sample listings, 10,700 lines). A real partner's page never shows them, but the file should go
-  together with the clean-up of the partner page.
-- `Views/Partners/Index.cshtml` is over 3,000 lines with its script inside.
-- `prototype.css` contains rules no page uses.
+- `Views/Partners/Index.cshtml` is now a short frame; its code is in 22 files in `wwwroot/pages/partners/workspace/`. They share the global names `HubStore`,
+  `HubUI`, `HubShell` and `HubWorkspace`, so their order in the view matters.
+- `assets/shared-pages.css` still holds some rules that only one page uses.
 - Backend folder names could be clearer: [backend-organization-proposal.md](backend-organization-proposal.md).

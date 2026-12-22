@@ -43,26 +43,32 @@ Everything else (admin seed, Groq key) still comes from your user secrets.
 ## Not covered here
 
 - Real SMTP delivery (production only; needs real credentials, not part of this check).
-- Email limits: set `MailQuota` ([configuration.md](configuration.md#email)); without it the limit is off.
+- Email limits: on by default with the approved numbers ([configuration.md](configuration.md#email)).
 - Zoom and the weekly digest: still required, waiting for their guides.
 - Batch 10 used a different, throw-away database (`GatherBatch10Test`) for automated browser tests; that run
   does not count as this fresh-install check.
 
-## Latest result: 22 Dec 2026 (automated, Batch 17)
+## Latest result: 23 Dec 2026 (automated, final code)
 
-Database `GatherBatch17Fresh`, created from nothing, on `claude/batch15` with Codex's `49fe089`, AI off, empty `App_Data`.
+Database `GatherFinalFresh`, created from nothing, AI off, empty `App_Data`.
 
 | Step | Result |
 |---|---|
-| `dotnet tool restore`, `dotnet ef database update` | 11 migrations, 8 cities, no users, rooms or partners |
-| First start | one admin created from `AdminSeed:*` |
-| `--import-demo-providers` | 14 places and 26 partners, one with free entry, none with map coordinates |
-| Register, verify by emailed code, wrong and right password | passed |
-| Restaurant, activity and trip: create → invite → preferences → top 3 → vote → lock → calendar → notification | passed for all three |
+| `dotnet ef database update` | 11 migrations, 8 cities, no users or rooms |
+| `--import-demo-providers` | 26 partners and 14 places |
+| Register, code by email file, wrong and right password | passed |
+| Restaurant, activity and trip: create → invite → preferences → top 3 → vote → lock → calendar → notification | passed |
 | Home, New to town and partner pages, signed out | passed |
 
-All 51 browser checks passed. The import also needs `App:PublicOrigin`. The launch profile sets it; a published copy must be given it.
-Not repeated here: events, reservations and memories (tested on the restored test database), and the Visual Studio profile itself.
+61 checks passed. **It found one fault, now fixed:** the import reads `assets/providers-data.js`, which had just been deleted as unused.
+
+Good to know:
+
+- The imported activity sessions are within the next 20 days. Choose dates in that time for an activity room.
+- No guide has chosen places yet, so a trip has no guide to ask until a guide adds one in the partner page.
+- The import needs `App:PublicOrigin` and the web folder. `dotnet run` sets both; a published copy needs `--webroot`.
+
+An earlier run on 22 Dec (Batch 17, `GatherBatch17Fresh`) passed all 51 checks.
 
 ## Earlier result: 22 Dec 2026 (automated, Batch 13)
 

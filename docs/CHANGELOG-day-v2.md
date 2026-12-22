@@ -149,3 +149,16 @@ Browser checks are automated (Playwright) on separate databases, not Yasmeen's m
 | C14 | One wording for loading errors, always with "Try again" | 6071720 | browser, all pages with failing API |
 | X11 | Partner settings that never worked removed from the page | 6071720 | browser, partner cycles |
 | C11, C13, X18, X19, M03 | Review, regression 6, README setup help, old documents in `history/`, updated demo copy, tracker and checklist | (docs) | links checked; demo run twice |
+
+## Final batch (23 Dec 2026, branch `claude/batch15`)
+
+| Task | Change | Commit | How tested |
+|---|---|---|---|
+| — | Merged Codex `20c50ab`: private scores and budgets, area names, trip regions, price check at reservation, ready notice, sign-up message | 5f3b87f | 450 unit tests, full browser regression |
+| C06, Q4 | Planning pages compare facts instead of scores; budgets and distances are never shown | 3ed53d8 | browser, 7 rooms, 3 widths |
+| X16, X11 | Partner page split into 22 files, small admin script instead of the prototype, real partner records | 52b1621 | browser, every partner tab and admin page |
+| X16, C15 | Sample providers, browser-only saves and unused styles removed | 844b3cb | browser, 58 pictures compared before and after |
+| C16 | The demo-place file is back for the import command | 7a255c4 | fresh installation |
+| C14 | The dashboard no longer says "Loading" forever after an error | after 7a255c4 | browser |
+| M03 | Final demo: own folder, scripts, backup, restore, movable dates | tools/demo | demo run after a restore |
+| C11, C13, C17, X18, X19 | Final handoff, regression 7, all guides, tracker, checklist, report | (docs) | links checked |

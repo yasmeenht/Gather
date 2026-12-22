@@ -13,7 +13,7 @@ Code: `claude/batch15` with Codex's `49fe089`. Port 5319, database `GatherBatch1
 | AI health with real calls | 12 | 0 |
 | Member photos and organiser cities, end to end | 28 | 0 |
 | Fixes of this batch: loading errors and keyboard 26, restarting a vote 25 | 51 | 0 |
-| Fresh install ([fresh-install.md](fresh-install.md)) | 51 | 0 |
+| Fresh install ([fresh-install.md](../fresh-install.md)) | 51 | 0 |
 | Unit tests (without `LocalDb`) | 427, 3 skipped | 0 |
 
 - **47 pages at 375, 768 and 1440 px (141 views):** no script errors, sideways scrolling or broken images.

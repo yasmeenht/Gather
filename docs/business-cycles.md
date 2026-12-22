@@ -9,7 +9,7 @@ Each cycle is one thing a person can do from start to finish. "Main code" is whe
 | BC03 | Create a room | Name, type, city, dates. Optional: describe it in one sentence | `RoomService.CreateAsync`, `create.js` | |
 | BC04 | Invitations | By link, email or user. Accept, decline, remind once, or continue without pending people | `RoomService` | invited person; reminded person |
 | BC05 | Preferences | Days, hours, budget, choices, a wish. Locked after submitting | `PreferenceService` | |
-| BC06 | Top 3 | The manager finds matches once everyone has answered. Saved once | `RecommendationService`, `CandidateService` | nobody (see limitations) |
+| BC06 | Top 3 | The manager finds matches once everyone has answered. Saved once. The group sees the order and facts, never points or budgets | `RecommendationService`, `CandidateService` | the other members |
 | BC07 | Voting | One secret ballot each. Totals appear only after the last vote. A tie can be revoted. If an option becomes unavailable, the manager can restart with the rest | `VotingService` | members, when voting opens |
 | BC08 | Final plan | The manager locks the winner; share text and calendar file. Completed after the day | `FinalPlanService`, `PlanBriefService` | the other members |
 | BC09 | Reservations | The manager asks a restaurant, activity or guide. The date and time are the locked ones (an activity uses its session) and cannot be edited. They confirm or decline | `RequestService` | partner, then all members |
@@ -48,9 +48,9 @@ partner), monthly, yearly. No online payment is taken.
 | Options come from | restaurant partners | open sessions | destinations (`places`) | offers |
 | City | must match the room | must match the room | the room's region, if chosen | only organisers who serve the room's city receive the brief |
 | Budget | strict: the lowest budget, required fee included | the same | the same | the event budget guides the offers |
-| Distance | straight line, only with a starting point | the same | not used by the page | not used |
+| Distance | straight line, only with a starting point; checked, never shown | the same | not used by the page | not used |
 | Time | first shared slot inside opening hours | the exact session | first shared slot | the room's start date, no time |
 | Voting | yes | yes | yes | no: the manager accepts an offer |
 | After locking | reserve a table | reserve the session | ask a guide | already confirmed |
 
-Results of the latest browser regression: [regression-5.md](regression-5.md).
+Results of the latest browser regression: [regression-7.md](regression-7.md).

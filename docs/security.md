@@ -11,7 +11,7 @@ The current rules in one place. Background and G-numbers: [Gather-Security-Audit
 | Answer preferences, vote | – | ✓ | ✓ | – | – |
 | Invite, find the top 3, open voting, lock, request a partner | – | – | ✓ | – | – |
 | Answer requests, edit a listing | – | – | – | own business | – |
-| Approve partners, suspend, moderate | – | – | – | – | ✓ |
+| Approve partners, suspend accounts and rooms, answer reports | – | – | – | – | ✓ |
 
 "Member" and "manager" are roles **in one room** (`room_members`), not account types. Admin is an Identity role.
 
@@ -30,7 +30,8 @@ The current rules in one place. Background and G-numbers: [Gather-Security-Audit
 - The email must be confirmed with a six-digit code. Passwords need 8 characters with an upper-case letter, a lower-case letter and a digit.
 - Five wrong passwords or codes lock the account for ten minutes.
 - Sign-up, "resend code" and forgot-password give the same answer for known and unknown emails. A reset link works once.
-- Emails are limited per hour for each sender, address and network ([numbers](configuration.md#email)).
+- Emails are limited per hour for each sender, address and network, and for one address from one network ([numbers](configuration.md#email)).
+  A sign-up over the limit gets a clear message (429) and no account.
 - A changed password or a suspension ends other sessions within about **one minute** (the sign-in cookie is rechecked every minute), not instantly.
 
 ## Requests and content
@@ -43,11 +44,13 @@ The current rules in one place. Background and G-numbers: [Gather-Security-Audit
 ## Private data
 
 - **Votes:** while a round is open the page gets who has voted, never for what. Afterwards only totals.
-- **Budgets:** the group sees the lowest submitted budget, not whose it is. In a room of two people that can still be worked out (open decision).
+- **Budgets, scores and distances:** the planning pages and the top 3 answer contain no budget amount, no score and no distance. One exception is open:
+  the fairness answer still sends the manager percentages that the page does not show ([R19-01](handoff-codex-final.md)). The page says that a limit exists, never what it is.
+  A restaurant, activity or guide sees the group size, not a budget. Only an **event** has a budget the organisers can read: the manager typed it for them.
+- **What can still be concluded:** the prices of the three options. Everyone's limit is at least the highest of them.
 - **Photos:** album and partner photos go through controllers that check access. A member's own photo is visible to that member, to people who
   share a room, and to admins; everyone else gets 404 and the page shows initials.
-- **Starting point:** never shown to the group. The group does see the longest distance to each place, from which a point can be worked
-  out, so the page rounds it to about 1 km before sending ([R17-01](review-claude-on-codex-batch16.md)).
+- **Starting point:** never shown to anyone, and neither is the distance measured from it. The page also rounds it to about 1 km before sending.
 - **AI:** names, emails, phone numbers and private notes are not sent. For the top 3 only the six group maximums and redacted wish text are sent, without saying who wrote what: no budgets, places or prices. See [ai-features.md](ai-features.md).
 
 ## Secrets

@@ -18,9 +18,9 @@ Nothing pushed. The running demo, `finish/day-v2`, the development database, Roo
 | 5. Accessibility | C12 | Labels darkened in the same colours. No real contrast failure left on 94 views |
 | 6. Placeholders and messages | C04, C14 | Loading errors made the same; partner texts about email alerts and auto-replies removed (never shown, never worked) |
 | 7. Providers and admin | X11, C13 | All four provider types and admin passed |
-| 8. Folders and documents | X18 | 28 old files moved to [`history/`](history). README has exact setup commands, a first visit and a help table |
-| 9. Updated demo | M03 | Ready on `GatherBatch18Demo` with its own backup: [demo-update.md](demo-update.md) |
-| 10. Tracker and checklist | X19 | [master-plan-status.md](master-plan-status.md), [manual-test-checklist.md](manual-test-checklist.md) (six new rows) |
+| 8. Folders and documents | X18 | 28 old files moved to [`history/`](.). README has exact setup commands, a first visit and a help table |
+| 9. Updated demo | M03 | Ready on `GatherBatch18Demo` with its own backup: [demo-update.md](../demo-update.md) |
+| 10. Tracker and checklist | X19 | [master-plan-status.md](../master-plan-status.md), [manual-test-checklist.md](../manual-test-checklist.md) (six new rows) |
 
 ## Contract requests for Codex
 
@@ -30,7 +30,7 @@ Nothing pushed. The running demo, `finish/day-v2`, the development database, Roo
 
 ## Folder structure
 
-The backend is one folder per area and easy to follow. Name improvements are proposed, not applied: [backend-organization-proposal.md](backend-organization-proposal.md).
+The backend is one folder per area and easy to follow. Name improvements are proposed, not applied: [backend-organization-proposal.md](../backend-organization-proposal.md).
 In the front end two things still surprise a newcomer: the partner page is one file of about 3,000 lines, and it loads a sample file that is not shown.
 
 ## Still required

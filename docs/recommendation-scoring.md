@@ -38,12 +38,12 @@ Everyone starts with **5 base points**. Six checks share the other **95**:
 
 Someone who gave no interest or setting counts as happy.
 
-**Budget.** With `used = price ÷ budget`, the share is `1 − 0.6 × used`: free earns 100%, exactly the budget earns 40%.
-`RuleScorer` still holds the old curve for prices above the budget, but step 1 removes those places, so it is never reached.
+**Budget.** With `used = price ÷ budget`, the share is `1 − 0.6 × used`: free earns 100%, exactly the budget earns 40%, above it 0
+(step 1 has already removed those places).
 
-**Area today.** The area must be written exactly the same. "Downtown" does not match "Downtown Amman", and a trip region such as
-"North Jordan" never matches a town, so such a choice currently lowers every option equally
-([R17-04 and R17-05](review-claude-on-codex-batch16.md)).
+**Area.** "Downtown" and "Downtown Amman" count as the same area. The known pairs are in `Geography.AreaAliases`; any other spelling must match exactly.
+
+**Trips** compare regions instead of areas: the members whose region (north, central, south) is the place's region ÷ members who chose one.
 
 ### Worked example
 
@@ -93,24 +93,28 @@ go up from one option to the next.
 An indoor place that fits everyone's interests but nobody's setting falls from 81 to 76. An outdoor place that fits everyone's setting but
 nobody's interests rises from 78 to 83 and moves to first. (Test: `AFormerNinthPlaceOptionWinsAfterTheSameWeightChangeForEveryone`.)
 
-| Shown on the page | Decided by |
+| What | Decided by |
 |---|---|
-| Which places are possible, their points, match percentage and order | C# |
+| Which places are possible, their points and their order | C# |
 | How much each part counts | C# from the wishes; the AI may move each part by up to 5 |
-| Short reasons, price, date, city | C# |
+
+## What the group sees: the order, not the points
+
+The points are saved in the database, but **the planning pages never show them and the top 3 answer does not contain them**. A score depends on the smallest budget and on
+private answers, so in a small group it could reveal them. The page shows instead:
+
+- the order (1st, 2nd, 3rd match);
+- facts everybody may know: the price, the day and time, the area, the price order of the options and the interests the *group* chose together;
+- a side-by-side table of these facts;
+- "Why these": the rules came first, then the order, then your vote;
+- one badge:
 
 | Badge | Meaning |
 |---|---|
-| Rule ranked | No AI answer was used: nobody wrote a wish, or the AI was off or unavailable |
-| Priorities checked by AI | The AI answered and kept the maximums |
-| Priorities adjusted by AI | The AI moved at least one maximum. "Why these" shows the points before and after |
-| AI ranked | An older result, see below |
+| Ranked by Gather's rules | No AI answer was used: nobody wrote a wish, or the AI was off or unavailable |
+| Ranked with AI help | The AI answered. In a new top 3 C# still gives every point; in results from before 22 Dec 2026 the AI gave them |
 
-## Older saved results
-
-A top 3 is saved once and never recalculated. Rooms ranked by the AI before this change still hold the AI's own points and order,
-so their first option can show a lower percentage than the second. The page recognises them because their saved scores have no
-`ScoringMethod`, and explains them in the old words: "AI ranked", "the match percentage comes from the AI".
+Saved results are never recalculated. If a price changes later, the saved price stays and the page adds today's price beside it.
 
 ## Step 5: save once
 
@@ -120,5 +124,11 @@ never changes for this room. If a saved option later stops fitting (price, avail
 
 ## Fairness meter (manager only)
 
-For each option and member, four yes/no checks: free then, within **their own** budget, an interest, their setting. Fit
-is the percentage of yes answers. The page shows the average and the lowest fit, never a name. No AI.
+For each option and member, four yes/no checks: free then, within **their own** budget, an interest, their setting. The manager reads **one sentence**,
+for example "Every option suits each person on at least half of their wishes". The percentages behind it include the budget check, so the
+page does not show them. The server still sends them to the manager ([R19-01](handoff-codex-final.md)). No name, no AI.
+
+## Check it yourself
+
+1. Open [scoring-flow.html](scoring-flow.html) and move the sliders.
+2. In the database: `SELECT title, match_score, rule_scores FROM recommendations WHERE room_id = …` shows the six parts of a saved result.

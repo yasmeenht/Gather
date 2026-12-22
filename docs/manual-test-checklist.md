@@ -1,7 +1,7 @@
 # Manual test checklist for Yasmeen
 
 This is the only list to use. It keeps every earlier finding and replaces `regression-checklist.md`.
-Automated runs have covered most of it, but **a row counts as verified only when you tick it**.
+Updated 23 Dec 2026 for the final version. Automated runs have covered most of it, but **a row counts as verified only when you tick it**.
 
 ## Before you start
 
@@ -36,13 +36,13 @@ Automated runs have covered most of it, but **a row counts as verified only when
 | ☐ | SYNC-04 | – | Identity packages: settled by an audit, nothing to click |
 | ☐ | SYNC-06 | Manager, `/pages/invite/invite.html?room=…`, cancel an invitation | A styled dialog with clear buttons |
 | ☐ | SYNC-07 | Omar (member), Room 20, look only | No invite, cancel or remind buttons |
-| ☐ | SYNC-09 | Admin, click through every menu item | No unfinished or prototype page |
+| ☐ | SYNC-09 | Admin, click through every menu item | Real data on every page. No button that only pretends to work |
 | ☐ | BUG-01 | Manager, room where nobody marked the last day | The plan never falls on a day nobody chose |
 | ☐ | BUG-02 | Member, Dashboard during a vote | The card shows the real count, not 0 of N |
 | ☐ | BUG-03 | Manager, Dashboard, Rooms and the room page | The same next step on all three |
 | ☐ | BUG-04 | Anyone, below 860 px | A menu or bottom bar is always there |
 | ☐ | BUG-05 | Empty database, first start | The first admin exists ([fresh-install.md](fresh-install.md)) |
-| ☐ | BUG-06 | Member, top 3 page | The badge says who chose: rules or AI-checked priorities. "AI ranked" only on old results |
+| ☐ | BUG-06 | Member, top 3 page | The badge says "Ranked by Gather’s rules" or "Ranked with AI help" |
 | ☐ | BUG-07 | Member, top 3 page before it is ready | The heading says what everyone is waiting for |
 | ☐ | BUG-08 | Admin Settings: turn off sign-ups, open Register signed out, turn it on again | The change really applies |
 | ☐ | BUG-09 | Signed out, Home, New to town, partners | No test names |
@@ -57,16 +57,16 @@ Automated runs have covered most of it, but **a row counts as verified only when
 | ☐ | Create a room, last step at 375 | The buttons do not cover the content |
 | ☐ | Preferences, step 4 | No area is chosen for you; every supported city works |
 | ☐ | Preferences, leave halfway and return | Your draft is still there |
-| ☐ | Preferences after submitting | A clear lock sign, everything read-only, the saved distance shown (for example 12 km) |
+| ☐ | Preferences after submitting | A clear lock sign, everything read-only, your own saved distance shown (for example 12 km) |
 | ☐ | Group summary (Combine) | No amounts of people who have not submitted; shared times apart from the planning dates; "No dietary requirements" when nobody has one; empty or different areas described honestly; no invented distance or travel time |
 | ☐ | Top 3 while loading | The text is readable on yellow |
-| ☐ | Top 3 cards | Each has its own day and time; "Why these options" gives facts; availability and budget labels are correct; no stray dots or dashes |
+| ☐ | Top 3 cards | Each has its own day, time and price. **No percentage, no budget amount and no distance anywhere.** "Why these 3" gives facts |
 
 ## C. New since your last test
 
 | ☐ | # | Who, where | Do | Expected |
 |---|---|---|---|---|
-| ☐ | C1 | Three members with budgets 60, 40 and 20 | Find the top 3 | Nothing above 20 JD, required fee included |
+| ☐ | C1 | Three members with budgets 60, 40 and 20 | Find the top 3 | Nothing above 20 JD, required fee included. The page never says "20" |
 | ☐ | C2 | Partner hub, business details | Add a required fee per person | New top 3 prices include it |
 | ☐ | C3 | Member, Preferences, step 4 | Choose 5 km and "Use my current location" | The text explains the straight line and the 1 km rounding. Places with a known location further away are left out |
 | ☐ | C4 | Same step | Refuse the location | A friendly message; you can go on |
@@ -84,6 +84,18 @@ Automated runs have covered most of it, but **a row counts as verified only when
 | ☐ | C17 | Labels on room cards, room page and partner hub | Read the white text on coral, green and purple | Easy to read, still Gather's colours |
 | ☐ | C18 | Vote or top 3 page, turn the network off in the browser tools, reload | Turn it on, press "Try again" | A clear message, then the page |
 | ☐ | C12 | Gallery, keyboard only | Tab to a photo, press Enter | It opens |
+| ☐ | C19 | Member (not the manager), after the manager finds the top 3 | Open the bell | "Recommendations are ready", and it opens the right page |
+| ☐ | C20 | Manager, group summary and invitation pages | Look for amounts | Whether everyone gave a budget, never how much |
+| ☐ | C21 | Partner raises a menu price or fee after a top 3 is saved | Open the top 3 | The saved price stays, with today's price beside it |
+| ☐ | C22 | The same, then the manager reserves that place although it is now above the lowest budget | | Refused with a clear message |
+| ☐ | C23 | Manager, trip room; members choose north, central or south | Find the top 3 | Places in the chosen region come first |
+| ☐ | C24 | Member prefers "Downtown" | Find the top 3 | A place in "Downtown Amman" counts as that area |
+| ☐ | C25 | Restaurant, Menu | Add, rename and delete a category; mark a dish sold out; hide it | Every change is still there after reloading |
+| ☐ | C26 | Each partner type | Open every tab, change one thing, reload | It is saved. No example data |
+| ☐ | C27 | Event organiser, a brief | Send an offer, then a changed one | The manager sees the newest version only |
+| ☐ | C28 | Manager, event in a city no organiser serves | Send the brief | "No available organiser serves …" |
+| ☐ | C29 | Admin, Partners | Open an application, read the documents, reject with a reason; approve another | The applicant sees the reason; the approved one can continue |
+| ☐ | C30 | More than two sign-ups with one address from one network within an hour | Register again | "Too many requests. Try again later." on the form |
 
 ## D. One full journey (manager and two members)
 
@@ -94,7 +106,7 @@ Automated runs have covered most of it, but **a row counts as verified only when
 | ☐ | BC03 | Create a room with "Describe your plan": the form is filled in, nothing is created yet |
 | ☐ | BC04 | Invite by link and email. Decline once. "Continue without them" |
 | ☐ | BC05 | Everyone answers, one with a wish (try Arabic). Chips show how it was understood |
-| ☐ | BC06 | Manager finds the top 3. "Why these", fairness (manager only), badge. With fewer than three: "Ways to get unstuck" for the manager only |
+| ☐ | BC06 | Manager finds the top 3. "Why these", one fairness sentence (manager only), badge. With fewer than three: "Ways to get unstuck" for the manager only |
 | ☐ | BC07 | Vote in secret; totals appear only after the last vote. Make a tie and revote |
 | ☐ | BC08 | Lock. Share message, WhatsApp, calendar file |
 | ☐ | BC09 | Ask the restaurant or guide; answer as the partner |

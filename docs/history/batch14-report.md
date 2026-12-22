@@ -71,6 +71,6 @@ The test database `GatherBatch14Test` is kept so the regression can be repeated 
 ## 8. Remaining
 
 1. Merge with Codex's branch, then repeat all tests.
-2. Decisions: [limitations.md](../limitations.md#decisions-waiting-for-yasmeen), plus R1 and R3.
+2. Decisions: [limitations.md](../limitations.md), plus R1 and R3.
 3. Zoom, weekly digest, real SMTP, older photo migration, public deployment: tracked, not started.
 4. Yasmeen's manual pass.

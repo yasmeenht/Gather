@@ -23,9 +23,9 @@ How the numbers work: [recommendation-scoring.md](recommendation-scoring.md).
 
 - **Candidate search** (`CandidateService`, SQL): city, strict budget with required fees, opening hours or real sessions on days everyone is free, and straight-line distance when a member shares a starting point (`Geography`).
 - **Rule scores** (`RuleScorer`): six checks, 0 to 100 points: [recommendation-scoring.md](recommendation-scoring.md).
-- **Fairness meter** (`FairnessCalculator`): how evenly the choice suits each member. It is served from `/api/ai/...` and shares the AI hourly limit, but it is pure C#.
+- **Fairness meter** (`FairnessCalculator`): how evenly the choice suits each member, shown to the manager as one sentence. It is served from `/api/ai/...` and shares the AI hourly limit, but it is pure C#.
 - **Conflict finding** (`ConflictFinder`): which preferences clash.
-- **Group limits** (`RoomMaxima`): the group budget limit shown on the preferences page.
+- **Weights** (`RoomMaxima`): how much each of the six checks counts. No amount from it is shown to the group.
 - **Vote counting and ties** (`VoteTally`); anonymous ballots (`VotingService`).
 - **Final plan facts, share link, calendar (.ics)** (`PlanBriefService`, `FinalPlanService`).
 - **Event offer totals** (`EventOfferService`): calculated on the server from package and feature prices.

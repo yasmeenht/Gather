@@ -1,54 +1,66 @@
-# The updated demo
+# Final demo: set up, reset, switch over
 
-**Ready on a separate copy.** The running demo (port 5299, `GatherBatch12Demo`) was not touched.
+The final demo has **its own** folder, database and port. Setting it up changes nothing in the older demo (5299, `GatherBatch12Demo`) or in Visual Studio (5224).
 
 | | |
 |---|---|
-| Database | `GatherBatch18Demo`, 11 migrations |
-| Ready state (backup) | `GatherBatch18Demo-ready.bak` in the SQL Server backup folder. Restored once to prove it works |
-| Tested with | the code of `claude/batch15`, port 5323 |
-| Accounts | the same demo accounts and passwords |
+| Program and photos | `C:\Users\user\GatherFinalDemo` (`app`, `root`) |
+| Database | `GatherFinalDemo` on the SQL Server service, 11 migrations |
+| Ready state | `GatherFinalDemo-ready.bak` in SQL Server's backup folder |
+| Scripts | `tools/demo/`: `start-demo.ps1`, `backup-demo.ps1`, `restore-demo.ps1`, `move-dates.sql` |
 
-## The rooms
+## Every day
 
-| # | Room | State | What it shows |
-|---|---|---|---|
-| 1, 2, 5, 6, 7, 8 | unchanged | as in [demo-guide.md](demo-guide.md) | |
-| ~~3~~ | removed from the copy | | Its budget of 15 JD left one option |
-| **9** | **Team lunch downtown**, 29 to 31 Dec, budgets 30, 25 and 28 JD | top 3 saved, voting not opened | Three real options: Kanoon 90% (19.93 JD), Nour Al Balad 88% (11.07), Hashem 86% (16). All fit the lowest budget |
-| **4** | Board-game night | voting open, one option lost | **Recovery.** Cipher Escape Rooms can no longer be booked. Only Maha can restart the vote with the two others |
+Start, in the project folder:
 
-Room 9 was made through the real pages and rules. The AI's free limit was used up at that moment, so its order and points come from the C# rules
-alone, and the page says so.
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\demo\start-demo.ps1
+```
 
-## Changed steps in the walkthrough
+Reset after a rehearsal (stop the demo first with Ctrl+C):
 
-| Instead of | Do | Say |
-|---|---|---|
-| 3:30, room 3 | Maha: **room 9**, top 3, "Why these options", then *Start voting* | "The budget is a hard rule: nothing above the lowest budget, fees included. C# gives every point; the AI may only shift how much each part counts." |
-| 5:00, room 4 | Maha: **room 4**. Read the yellow notice, press *Restart the vote*. Basel, Ana and Maha vote again, Maha locks | "A saved top 3 never changes. When a place is lost, the group votes again on what is left, and old votes are not reused." |
-| after a lock | Maha: *Reserve* | "The date and time come from the locked plan. The page cannot change them, and the server refuses anything else." |
-| 8:00, guide | Requests → room 7 → Start, then Confirm | unchanged |
-| 9:00, room 8 | Open *Event offers* from the room page, then accept 280 JD | unchanged |
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\demo\restore-demo.ps1
+```
 
-These steps were run from start to finish in a browser by script. A rehearsal by hand is still needed.
+**Dates.** The plans are between 23 and 31 January 2027. For a later presentation, stop the demo, set `@weeks` at the top of `move-dates.sql`, then:
 
-## Putting it live (Yasmeen, one sitting, at least a day before)
+```powershell
+sqlcmd -S localhost -E -C -b -I -d GatherFinalDemo -i tools\demo\move-dates.sql
+```
 
-The running demo reads its pages directly from the `finish/day-v2` checkout, so **merging there changes it at once**. Stop it first.
+Save that as a new ready state:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\demo\backup-demo.ps1 -Name GatherFinalDemo-ready-2
+```
+
+Then restore with the same `-Name`. The scripts refuse any database without "Demo" in its name, and a backup is never overwritten.
+
+## Bringing the code into `finish/day-v2` (Yasmeen's decision)
+
+The older demo reads its pages from this checkout, so it changes with the merge. That is why it is stopped first.
 
 | # | Step | Check |
 |---|---|---|
-| 1 | Codex's open S2 defects are fixed, merged and tested again | The latest regression has no failures |
-| 2 | Stop the demo. Copy `GatherDemo\app` and `GatherDemo\root` to a dated folder. Keep `final-demo-ready.bak` | `http://localhost:5299` does not answer |
-| 3 | Create a recovery branch from `finish/day-v2`, merge the approved branch, publish into `GatherDemo\app` | Unit tests pass |
-| 4 | Copy the new `appsettings.json` into `GatherDemo\root` | It contains `MailQuota` |
-| 5 | In `start-demo.ps1` and `restore-demo.ps1` change the database to `GatherBatch18Demo` and the backup to `GatherBatch18Demo-ready.bak`. Apply newer migrations if there are any, then back up again | Room 9 opens |
-| 6 | If visitors will register, raise `MailQuota:Verification:Ip` for the demo ([why](configuration.md#email)) | A new sign-up gets a code file |
-| 7 | Rehearse twice, restoring in between | about 12 minutes each |
+| 1 | Stop Visual Studio's run and the older demo | 5224 and 5299 do not answer |
+| 2 | Back up the development database (below) | The file exists |
+| 3 | `git branch backup/finish-before-final finish/day-v2` | `git branch` lists it |
+| 4 | On `finish/day-v2`: `git merge --no-ff claude/batch15` | No conflicts. Your own changes in `launch.json`, `appsettings.Development.json` and the tracker HTML stay as they are |
+| 5 | `dotnet test MasterpieceMVC.Tests/MasterpieceMVC.Tests.csproj --filter "FullyQualifiedName!~LocalDb"` | 450 passed, 3 skipped |
+| 6 | `dotnet ef database update --project MasterpieceMVC --configuration Release` | 11 migrations. Three new ones since the older demo |
+| 7 | Run from Visual Studio, look at Rooms 20, 21 and 22 without changing them | Same options and order as before |
+| 8 | Publish again: `dotnet publish MasterpieceMVC -c Release -o C:\Users\user\GatherFinalDemo\app` | The demo starts |
+| 9 | Your pass with [manual-test-checklist.md](manual-test-checklist.md), then one rehearsal | |
 
-**To go back:** stop the demo, check out the recovery branch, put the copied `app` and `root` back, and restore the old backup.
+**Backup of the development database.** Use the database name from your connection secret; `Gather` is the name in the README. The app must have been started
+once, so that LocalDB runs.
 
-**Dates.** Room 4 is planned for 28 to 30 Dec and room 9 for 29 to 31 Dec 2026. For a presentation after 28 Dec, make both rooms again with later dates.
+```powershell
+sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -Q "BACKUP DATABASE [Gather] TO DISK = N'$HOME\Gather-before-final.bak' WITH CHECKSUM; RESTORE VERIFYONLY FROM DISK = N'$HOME\Gather-before-final.bak' WITH CHECKSUM"
+```
 
-**Do not claim in the demo:** real email delivery, Zoom, the weekly digest, public hosting, or a measured accuracy for the current AI version.
+**Going back.** Stop the app. Restore that file with `RESTORE DATABASE [Gather] FROM DISK = … WITH REPLACE`, and open the branch `backup/finish-before-final`. Restore both
+together: the older code does not know the newer tables. The older demo needs only the older branch; its database was never changed.
+
+Also copy `MasterpieceMVC/App_Data` (uploaded photos and documents). It is not in Git and not in the database backup.
