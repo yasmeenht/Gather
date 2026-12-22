@@ -145,6 +145,7 @@ Browser checks are automated (Playwright) on separate databases, not Yasmeen's m
 | — | Merged Codex `14684a9`: reservations only at the locked time, approved email limits, safer vote recovery, Arabic wishes | c954e64 | 432 unit tests, full browser regression |
 | C14, Q11 | Fixed date and time on reservations, explained old votes and limits, neutral verification page | b47269d | browser, 3 widths |
 | C12 | Coral, green and purple labels and other pale text darkened | b47269d, 6071720 | browser, 94 views |
+| C12 | How and Features have a main heading for screen readers | aa824be | browser, 47 pages |
 | C14 | One wording for loading errors, always with "Try again" | 6071720 | browser, all pages with failing API |
 | X11 | Partner settings that never worked removed from the page | 6071720 | browser, partner cycles |
 | C11, C13, X18, X19, M03 | Review, regression 6, README setup help, old documents in `history/`, updated demo copy, tracker and checklist | (docs) | links checked; demo run twice |

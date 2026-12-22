@@ -13,7 +13,10 @@ checks ran on `GatherBatch18Demo` (port 5323).
 | Updated demo, from start to finish, on the final code | 37 | 0 |
 | Unit tests (without `LocalDb`) | 432, 3 skipped | 0 |
 
-- **47 pages at 375, 768 and 1440 px (141 views), final code:** no script errors, sideways scrolling or broken images.
+- **47 pages at 375, 768 and 1440 px (141 views), final code:** no script errors, sideways scrolling or broken images,
+  and one main heading on every page. In the last run two of the 141 views (invite at 768, preferences at 375) timed out while taking the picture;
+  both were opened again and were fine. Seven phone pages still have one or two links lower than 24 px.
+- **Order:** the How and Features headings were added after the cycles and unit tests. Only the page check was repeated for them.
 - **Script text in stored names and texts:** never ran on the 47 pages.
 - **Every page with its API failing (47):** no script errors.
 - **Contrast at 375 and 1440 px (94 views):** no real failures left. Still reported: white text on the photo of the final page, and the faint
@@ -42,6 +45,7 @@ passed in other rooms. Some small page fixes were made while the cycles ran; the
 | B33 | S3 | "We sent a six-digit code" was shown even when no email was sent. No help for people who already have an account |
 | B34 | S3 | Loading errors had different wording, and seven pages had no "Try again" |
 | B35 | S3 | Pale labels: coral, green and purple with white text (2.8 to 3.2, now 5.2 to 5.4) and ten smaller ones. The "All" filter on Features was white on light grey |
+| B36 | S4 | The How and Features pages had no main heading for screen readers |
 
 ## Not tested
 

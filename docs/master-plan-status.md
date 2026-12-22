@@ -66,7 +66,7 @@ The 49 are C01–C17, X01–X19 and Q1–Q13. AU1–AU3 (finished audits), M01�
 | X15 | AI health | done | unit, browser with real AI | – | |
 | C13 | Browser regression | done six times ([latest](regression-6.md)) | browser | – | Your manual pass |
 | X16 | Simplify the code | partial | unit, browser | – | Very large partner view, which still loads the sample file `providers-data.js` |
-| C14 | Fix frontend bugs | done for bugs found so far (B30–B35 added) | browser | – | |
+| C14 | Fix frontend bugs | done for bugs found so far (B30–B36 added) | browser | – | |
 | X17 | Fix backend bugs | partial | unit | – | Open: R18-01 to R18-05; R17-01, 03 to 07, 09, 11 to 14; H5, H7; R2, R5, R7, R8. Fixed: R17-02, 08, 10, R3, H1, H3, H6 |
 | C15 | Accepted simplifications | done for page helpers and unused files | browser | – | The partner view stays as in X16 |
 | C16 | Fresh database install | done, repeated with 11 migrations | browser | – | Your own walk-through |
