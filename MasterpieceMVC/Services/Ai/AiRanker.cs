@@ -110,7 +110,7 @@ public sealed class AiRanker(AiChatClient chat, IOptions<AiOptions> options, Rul
         var members = group.Facts.Members;
         // G-04: only the wishes leave the server, redacted and without who wrote them. Private notes never do.
         var memberText = JsonSerializer.Serialize(members
-            .Select(member => Redact(member.Wish, group.MemberNames))
+            .Select(member => WishText.PreferencesOnly(Redact(member.Wish, group.MemberNames)))
             .Where(wish => wish.Length > 0)
             .Select(wish => Short(wish, 240)), Json);
 
