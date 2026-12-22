@@ -1626,7 +1626,7 @@ textarea.in {
 .fwords button {
     font: 800 clamp(1.8rem, 4.6vw, 3.8rem) / 1 var(--disp);
     letter-spacing: -0.04em;
-    color: #b3a98f;
+    color: #857a5c;
     transition: 0.35s var(--spring);
     position: relative;
 }

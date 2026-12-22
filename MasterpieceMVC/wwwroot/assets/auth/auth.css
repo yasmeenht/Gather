@@ -57,3 +57,8 @@
     .crew-trio .crew-layla { left: 24%; }
     .crew-trio .crew-noor { left: 76%; }
 }
+
+/* The verification page: what to do when no code arrives. */
+.verifyHelp { padding: 14px 18px; border-radius: 16px; background: var(--fog); }
+.verifyHelp ul { margin: 8px 0 0; padding-inline-start: 18px; }
+.verifyHelp li + li { margin-top: 6px; }

@@ -90,7 +90,7 @@ svg{display:block}
 .btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}.btn.ghost:hover{box-shadow:inset 0 0 0 2px var(--ink)}.btn.ghost:active{box-shadow:inset 0 0 0 2px var(--ink)}
 .link{font-weight:700;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
 .chip{display:inline-flex;gap:6px;align-items:center;padding:8px 14px;border-radius:99px;background:#fff;font-weight:600;font-size:14px;border:2px solid transparent;transition:.2s;white-space:nowrap}
-button.chip:hover{rotate:-2deg}.chip.on{background:var(--ink);color:#fff;scale:1.03}
+button.chip:hover{rotate:-2deg}.chip.on{background:var(--ink);color:#fff;scale:1.03}#dfil .chip.on{background:var(--ink)!important}
 .chip.cob{background:var(--cob);color:#fff}.chip.mint{background:var(--mint)}.chip.but{background:var(--but)}.chip.lil{background:var(--lil)}.chip.coral{background:var(--coral-l);color:var(--coral-d)}.chip.ink{background:var(--ink);color:#fff}.chip.line{background:transparent;border-color:currentColor}
 .chip.sm{padding:5px 11px;font-size:12px}
 .dot{width:8px;height:8px;border-radius:50%;background:currentColor;display:inline-block}
@@ -238,7 +238,7 @@ textarea.in{resize:vertical;min-height:110px;line-height:1.5}
 /* features */
 .feat{background:var(--paper)}
 .fwords{display:flex;flex-wrap:wrap;gap:6px 26px;margin:34px 0 40px}
-.fwords button{font:800 clamp(1.8rem,4.6vw,3.8rem)/1 var(--disp);letter-spacing:-.04em;color:#b3a98f;transition:.35s var(--spring);position:relative}
+.fwords button{font:800 clamp(1.8rem,4.6vw,3.8rem)/1 var(--disp);letter-spacing:-.04em;color:#857a5c;transition:.35s var(--spring);position:relative}
 .fwords button:hover{color:var(--ink)}
 .fwords button.on{color:var(--ink);rotate:-2deg;translate:0 -4px}
 .fwords button.on::after{content:"";position:absolute;left:-4px;right:-4px;bottom:2px;height:.34em;background:var(--but);z-index:-1;border-radius:8px;animation:grow .5s var(--ease)}

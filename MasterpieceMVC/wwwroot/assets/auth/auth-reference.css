@@ -240,7 +240,7 @@ textarea.in{resize:vertical;min-height:110px;line-height:1.5}
 /* features */
 .feat{background:var(--paper)}
 .fwords{display:flex;flex-wrap:wrap;gap:6px 26px;margin:34px 0 40px}
-.fwords button{font:800 clamp(1.8rem,4.6vw,3.8rem)/1 var(--disp);letter-spacing:-.04em;color:#b3a98f;transition:.35s var(--spring);position:relative}
+.fwords button{font:800 clamp(1.8rem,4.6vw,3.8rem)/1 var(--disp);letter-spacing:-.04em;color:#857a5c;transition:.35s var(--spring);position:relative}
 .fwords button:hover{color:var(--ink)}
 .fwords button.on{color:var(--ink);rotate:-2deg;translate:0 -4px}
 .fwords button.on::after{content:"";position:absolute;left:-4px;right:-4px;bottom:2px;height:.34em;background:var(--but);z-index:-1;border-radius:8px;animation:grow .5s var(--ease)}

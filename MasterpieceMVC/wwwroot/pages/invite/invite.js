@@ -224,7 +224,9 @@
             renderContacts();
             renderMembers();
         } catch (error) {
-            if (error instanceof GatherApiError) announce(error.message, true);
+            // The limit protects people from too many emails. The room link still works.
+            if (error.status === 429) announce('You’ve reached the invitation limit for now, so this one was not sent. Try again in about an hour, or share the room link instead.', true);
+            else if (error instanceof GatherApiError) announce(error.message, true);
             else {
                 console.error(error);
                 announce('The invitation could not be saved. Please try again.', true);

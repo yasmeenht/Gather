@@ -36,7 +36,7 @@
 .partner-steps li:nth-child(2) .partner-step-number { background: #f8e6bd; color: #6a4b19; }
 .partner-steps li:nth-child(3) .partner-step-number { background: #dceee3; color: #325c45; }
 .partner-steps h3, .partner-tool-grid h3 { font-size: clamp(1.13rem, 2vw, 1.48rem); line-height: 1.18; }
-.partner-steps p, .partner-tool-grid p { color: #55566a; margin-top: 9px; line-height: 1.55; }
+.partner-steps p, .partner-tool-grid p { color: #3f4054; margin-top: 9px; line-height: 1.55; }
 .partner-tool-grid article { overflow: hidden; }
 .partner-tool-grid article > div { padding: clamp(17px, 2.8vw, 30px); }
 .partner-tool-grid img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
@@ -101,7 +101,7 @@
 .h-choose { display: flow-root; background: var(--fog); }
 .h-status { display: flow-root; }
 .h-choose .h-type { background: #fff; }
-.h-choose .h-type .btn { background: var(--tc); color: var(--ink); }
+.h-choose .h-type .btn { background: var(--tc); color: #fff; }
 .h-choose .h-type[data-type="activity"] .btn { color: #fff; }
 .partner-document { grid-template-columns: minmax(0, 1fr); }
 .field > .partner-document-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 5px 6px 5px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }

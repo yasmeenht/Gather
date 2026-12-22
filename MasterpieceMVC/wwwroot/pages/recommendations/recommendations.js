@@ -305,7 +305,7 @@
             .map((item) => `<span class="chip sm" style="background:#ffffff26;color:#fff">${escapeHtml(item)}</span>`)
             .join('')}</div></div>
 
-   <article class="rec1 mt32 rv z"><span class="chip ov" style="left:26px;top:26px;z-index:6;background:var(--but)">★ Best match for your group</span>${photo(firstItem.ph, { w: 1600, provider: firstItem, attr: window.GatherProviderUI.imageAttributes(firstItem) })}${badge(firstItem.match)}
+   <article class="rec1 mt32 rv z"><span class="chip ov" style="left:26px;top:26px;z-index:6;background:var(--but);color:var(--ink)">★ Best match for your group</span>${photo(firstItem.ph, { w: 1600, provider: firstItem, attr: window.GatherProviderUI.imageAttributes(firstItem) })}${badge(firstItem.match)}
     <div class="rin"><div><span class="cap" style="opacity:.8">${escapeHtml(window.GatherOptionText.cat(firstItem))}</span><h2 style="font-size:clamp(2.6rem,5.6vw,5rem);margin:12px 0 16px">${escapeHtml(firstItem.name)}</h2>${window.GatherPage.unavailable(firstItem)}${window.GatherProviderUI.detailsButton(firstItem)}<div class="statrow">${[
 ['pin', firstItem.area],
 ['clock', firstItem.hours],

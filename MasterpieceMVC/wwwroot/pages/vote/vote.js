@@ -233,10 +233,12 @@
         const isGone = (index) => value.R[index]?.available === false;
         // Once the vote has a winner that can still be booked, a lost option no longer matters: the result stands.
         const resultStands = value.winner != null && !isGone(value.winner);
-        const gone = room2.stage === 'vote' && !resultStands && value.allowed.some(isGone);
+        // In a tie only the tied options matter, exactly as the server decides it.
+        const deciding = value.tie || value.managerPicks ? value.top : value.allowed;
+        const gone = room2.stage === 'vote' && !resultStands && deciding.some(isGone);
         let recoveryCard = '';
         if (gone) {
-            const names = value.allowed.filter(isGone).map((index) => escapeHtml(value.R[index].name)).join(' and ');
+            const names = deciding.filter(isGone).map((index) => escapeHtml(value.R[index].name)).join(' and ');
             const left = value.R.some((item) => item.available !== false);
             const next = !left ? 'None of the saved options is available any more. If everyone agrees to change the plan, start a new Gather.'
                 : isRoomManager(room2) ? 'Restart the vote with the options that are still available. Everyone votes again.'
@@ -280,7 +282,7 @@
             return `<span class="chip sm vchip ${done ? 'mint' : 'line'}" style="${done ? '' : 'opacity:.6'}">${renderAvatar(member, 'sm')}${escapeHtml(member.name)}<span class="sr-only">${done ? ' has voted' : ' has not voted yet'}</span>${done ? icon('check') : ''}</span>`;
         })
                 .join('')}</div></div></div>
-   ${recoveryCard}${gone ? '' : tieCard}${headToHead}
+   ${changedNotice ? `<div class="card but mt32 recoveryCard" role="alert"><div><h3>The vote changed</h3><p class="sm">${escapeHtml(changedNotice)}</p></div></div>` : ''}${recoveryCard}${gone ? '' : tieCard}${headToHead}
    ${value.winner !== null ? `<div class="card cob mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div class="row g16"><span class="stamp" style="color:var(--but);font-size:1rem">winner</span><div><h3>${escapeHtml(value.R[value.winner].name)} won with ${value.counts[value.winner]} of ${value.total} votes</h3>${tieBreakLine}</div></div>${isGone(value.winner) ? '' : `<button class="btn y l" data-act="lockplan" data-r="${room2.id}" data-w="${value.winner}">Lock the final plan ${icon('check')}</button>`}</div>` : ''}
    <div class="vote-grid mt32${value.R.length === 2 ? ' two' : ''}">${value.R.map((item, index) => {
             const result = !value.allowed.includes(index);
@@ -356,12 +358,21 @@
 
     // One small POST to /voting/{action}. A refusal shows the server's message. The caller reloads either way:
     // a 409 means someone else changed the round, so the page should show what is saved now.
+    let changedNotice = '';
+    function staleVoteText(action, message) {
+        if (action !== 'cast') return message.replace(/\s*Reload[^.]*\.?$/i, '') + ' This page now shows the latest state.';
+        return /no longer available/i.test(message) ? 'That option can no longer be booked, so your vote was not saved. Choose another one.'
+            : 'Your last click was not saved, because the vote changed while this page was open. This is the current state.';
+    }
+
     async function postVoting(action, body = {}) {
         try {
             await window.gatherPost('/api/rooms/' + encodeURIComponent(currentRoom.id) + '/voting/' + action, body);
             return true;
         } catch (error) {
-            if (error instanceof window.GatherApiError) showToast(error.message);
+            // The page was older than the vote. A toast disappears, so the reloaded page explains it.
+            if (error.status === 409) changedNotice = staleVoteText(action, error.message);
+            else if (error instanceof window.GatherApiError) showToast(error.message);
             else {
                 console.error(error);
                 showToast('Changes could not be saved');
@@ -387,6 +398,7 @@
     async function votingAction(action, body = {}) {
         if (busy) return false;
         busy = true;
+        changedNotice = '';
         try {
             const ok = await postVoting(action, body);
             await reloadVoting();

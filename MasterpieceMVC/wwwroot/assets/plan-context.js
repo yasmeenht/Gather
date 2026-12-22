@@ -18,7 +18,7 @@
         const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
         const match = String(room.date || '').match(/(\d{1,2})\s+([A-Za-z]{3})/);
         if (!match || !months.includes(match[2])) return '';
-        return '2026-' + String(months.indexOf(match[2]) + 1).padStart(2, '0') + '-' + match[1].padStart(2, '0');
+        return new Date().getFullYear() + '-' + String(months.indexOf(match[2]) + 1).padStart(2, '0') + '-' + match[1].padStart(2, '0');
     }
 
     function time24(room) {
@@ -42,6 +42,12 @@
         if (/graduat/i.test(room.name)) return 'Graduation';
         if (/birthday/i.test(room.name)) return 'Birthday';
         return room.type === 'other' ? 'Private gathering' : room.type === 'tourism' ? 'Group trip' : 'Group visit';
+    }
+
+    // The date and time the group locked. The server refuses a restaurant or guide request for any other time.
+    function lockedWhen(room = currentRoom) {
+        const time = String(room?.time || '').match(/^\d{1,2}:\d{2}/) ? time24(room) : '';
+        return room?.stage === 'final' && room.plannedDate && time ? { date: room.plannedDate, time } : null;
     }
 
     function snapshot(provider, session = null, placeOverride = '') {
@@ -154,7 +160,7 @@
         });
     }
 
-    window.GatherPlanContext = { set, snapshot, recommendations, matchingSession, options:()=>currentOptions, get: () => currentRoom, occasion };
+    window.GatherPlanContext = { set, snapshot, lockedWhen, recommendations, matchingSession, options:()=>currentOptions, get: () => currentRoom, occasion };
 })();
 
 /* Batch 10: option labels without repeats. "Levantine · Restaurant · restaurant" → "Levantine · Restaurant";
