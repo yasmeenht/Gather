@@ -23,11 +23,11 @@
     function serviceCities(ws) {
         if (!ws.serviceCityIds) { loadServiceCities(ws); return ''; }
         const chosen = new Set(ws.serviceCityIds);
-        return `<form class="h-panel" data-service-cities><h2>Cities you serve</h2>
+        return `<form class="h-panel" style="margin:18px 0" data-service-cities><h2>Cities you serve</h2>
             <p class="mut">You receive event briefs only from these cities.</p>
             <div class="h-chips">${[...(HubData.cityIds || [])].map(([name, id]) => `<label class="h-consent">
                 <input type="checkbox" name="city" value="${id}" ${chosen.has(id) ? 'checked' : ''}> ${esc(name)}</label>`).join('')}</div>
-            <button type="submit" class="btn">Save cities</button></form>`;
+            <button type="submit" class="btn" style="margin-top:14px">Save cities</button></form>`;
     }
 
     async function loadServiceCities(ws) {

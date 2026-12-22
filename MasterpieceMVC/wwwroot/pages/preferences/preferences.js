@@ -693,7 +693,7 @@
             : preference.radius ? `Your starting point is added. Places with a known location further than ${preference.radius} km in a straight line are left out.`
                 : 'Your starting point is added. Choose a distance to use it.';
         return `<div style="background:#ffffff26;border-radius:20px;padding:14px 18px"><p class="sm b" id="originNote" aria-live="polite">${text}</p>
-            <div class="row g8 w mt8"><button type="button" class="chip" data-act="porigin">${preference.origin ? 'Update my location' : 'Use my current location'}</button>${preference.origin ? '<button type="button" class="chip" data-act="pnoorigin">Remove it</button>' : ''}</div></div>`;
+            <div class="row g8 w mt8"><button type="button" class="chip" style="color:var(--ink)" data-act="porigin">${preference.origin ? 'Update my location' : 'Use my current location'}</button>${preference.origin ? '<button type="button" class="chip" style="color:var(--ink)" data-act="pnoorigin">Remove it</button>' : ''}</div></div>`;
     }
 
     function shareOrigin() {

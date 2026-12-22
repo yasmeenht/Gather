@@ -318,18 +318,12 @@
     .join(
     ''
 )}</div><div class="row g8 w mt16">${firstItem.tags.map((item) => `<span class="chip sm" style="background:#ffffff26;color:#fff">${escapeHtml(item)}</span>`).join('')}</div></div>
-     <div><ul class="why" style="padding:0">${firstItem.why.map((width) => `<li>${escapeHtml(width)}</li>`).join('')}</ul></div></div></article>
+     <div><ul class="why" style="padding:0">${window.GatherPage.reasons(firstItem.why)}</ul></div></div></article>
 
    <div class="grid mt32" style="grid-template-columns:1fr 1fr;gap:30px;align-items:start">${[secondItem, color].filter(Boolean)
         .map(
    (item, index) =>
-       `<article class="rec2 rv ${index ? 'r' : 'l'}" style="--i:${index};--hr:${index ? 1 : -1}deg;margin-top:${index ? 44 : 0}px"><div style="position:relative;min-height:300px">${photo(item.ph, { cls: 'zoom', w: 700, provider: item, style: 'position:absolute;inset:0', inner: `<div class="ov" style="left:14px;top:14px;z-index:5">${sticker('#' + (index + 2), '', 'background:#fff;color:var(--ink);--r:-6deg')}</div>` })}</div><div class="tx"><div class="row sp"><span class="cap mut" style="font-size:10px">${escapeHtml(window.GatherOptionText.cat(item))}</span>${badge(item.match, 'sm')}</div><h3 style="font-size:1.8rem;margin:8px 0">${escapeHtml(item.name)}</h3>${window.GatherPage.unavailable(item)}${window.GatherProviderUI.detailsButton(item)}<div class="sm mut">${icon('pin')} ${escapeHtml([window.GatherOptionText.place(item), window.GatherOptionText.distance(item)].filter(Boolean).join(' · '))}</div>${item.hours ? `<div class="sm mut mt8 optionWhen">${icon('clock')} ${escapeHtml(item.hours)}</div>` : ''}<div class="sm b mt8">${escapeHtml(item.price)}</div><ul class="why mt16" style="padding:0;font-size:14px">${item.why
-           .slice(0, 3)
-           .map(
-               (width) =>
-                   `<li class="${/above|shortens|further|Misses|Limited|Sits|Closes/i.test(width) ? 'no' : ''}">${escapeHtml(width)}</li>`
-           )
-                       .join('')}</ul></div></article>`
+       `<article class="rec2 rv ${index ? 'r' : 'l'}" style="--i:${index};--hr:${index ? 1 : -1}deg;margin-top:${index ? 44 : 0}px"><div style="position:relative;min-height:300px">${photo(item.ph, { cls: 'zoom', w: 700, provider: item, style: 'position:absolute;inset:0', inner: `<div class="ov" style="left:14px;top:14px;z-index:5">${sticker('#' + (index + 2), '', 'background:#fff;color:var(--ink);--r:-6deg')}</div>` })}</div><div class="tx"><div class="row sp"><span class="cap mut" style="font-size:10px">${escapeHtml(window.GatherOptionText.cat(item))}</span>${badge(item.match, 'sm')}</div><h3 style="font-size:1.8rem;margin:8px 0">${escapeHtml(item.name)}</h3>${window.GatherPage.unavailable(item)}${window.GatherProviderUI.detailsButton(item)}<div class="sm mut">${icon('pin')} ${escapeHtml([window.GatherOptionText.place(item), window.GatherOptionText.distance(item)].filter(Boolean).join(' · '))}</div>${item.hours ? `<div class="sm mut mt8 optionWhen">${icon('clock')} ${escapeHtml(item.hours)}</div>` : ''}<div class="sm b mt8">${escapeHtml(item.price)}</div><ul class="why mt16" style="padding:0;font-size:14px">${window.GatherPage.reasons(item.why.slice(0, 3))}</ul></div></article>`
 )
                        .join('')}</div>
 

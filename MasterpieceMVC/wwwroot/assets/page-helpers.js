@@ -4,6 +4,7 @@
    - GatherPage.money(amount): "5 JD", "Free" for 0, "Price unavailable" when the price is unknown.
    - GatherPage.unavailable(option): the notice for a saved option that can no longer be booked (the server decides).
    - GatherPage.imageUrl(url): the address when it is a normal picture address, otherwise an empty text.
+   - GatherPage.reasons(list): the "why this place" lines, with a tick or a cross.
    A picture that cannot be loaded (deleted, or no longer allowed) is replaced by initials or by a short note. */
 (() => {
     'use strict';
@@ -50,6 +51,11 @@
             ? `<p class="optionUnavailable"><b>No longer available.</b> ${escape(option.unavailableReason || '')}</p>` : '';
     }
 
+    // The "why" list. Reasons that speak against a place get a cross instead of a tick (texts from RuleScorer).
+    const against = /^(Over|Outside|Not|Does not|In another|City unknown)\b|above|shortens|further|Misses|Limited|Sits|Closes/i;
+    const reasons = (list) => (list || [])
+        .map((text) => `<li class="${against.test(text) ? 'no' : ''}">${escape(text)}</li>`).join('');
+
     // "error" does not bubble, so this listens in the capture phase and covers markup added later too.
     document.addEventListener('error', (event) => {
         const image = event.target;
@@ -64,5 +70,5 @@
         }
     }, true);
 
-    window.GatherPage = { escape, initials, imageUrl, avatarContent, avatar, avatarStack, money, unavailable };
+    window.GatherPage = { escape, initials, imageUrl, avatarContent, avatar, avatarStack, money, unavailable, reasons };
 })();

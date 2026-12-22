@@ -296,10 +296,7 @@
                                      .join('')
            }</div>
       <div class="bd" style="padding-top:34px"><h3 style="font-size:1.7rem">${escapeHtml(item.name)}</h3>${window.GatherPage.unavailable(item)}${window.GatherProviderUI.detailsButton(item)}<div class="sm mut mt8">${icon('pin')} ${escapeHtml(item.area)}${item.rating == null ? '' : ' · ★ ' + item.rating} · ${escapeHtml(item.price)}</div>
-       <ul class="why mt16" style="padding:0;font-size:14px">${item.why
-                                     .slice(0, 2)
-                                     .map((width) => `<li>${escapeHtml(width)}</li>`)
-                                     .join('')}</ul>
+       <ul class="why mt16" style="padding:0;font-size:14px">${window.GatherPage.reasons(item.why.slice(0, 2))}</ul>
        <div class="mt16"><div class="row sp sm b"><span>${value.complete ? 'Final result' : 'Votes'}</span><span class="${value.complete ? '' : 'mut'}">${value.complete ? `${value.counts[index]} · ${Math.round((value.counts[index] / value.total) * 100)}%` : 'Hidden until everyone votes'}</span></div><div class="vb mt8 ${value.complete ? '' : 'sealed'}"><i ${value.complete ? `data-w="${(value.counts[index] / value.total) * 100}" data-delay="${300 + index * 200}"` : ''}></i></div></div>
        <button class="btn blk mt16 ${mine ? 'm' : 'k'}" data-act="castvote" data-r="${room2.id}" data-i="${index}" ${value.complete || result || isGone(index) ? 'disabled' : ''}>${mine ? icon('check') + ' Your vote' : 'Vote for this'}</button></div></article>`;
         }).join('')}</div>
