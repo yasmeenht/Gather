@@ -8,6 +8,7 @@ using MasterpieceMVC.Services.Email;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -104,9 +105,18 @@ public sealed class AccountSecurityTests : IDisposable
     public async Task ReservedAdminAddressCannotBeRegisteredEvenWithoutSeedPassword()
     {
         var result = await accounts.RegisterAsync(Form("  ADMIN@example.TEST "));
-        Assert.False(result.Succeeded);
+        Assert.Equal(AccountResult.Success, result);
         Assert.Null(await signIn.UserManager.FindByEmailAsync("admin@example.test"));
         Assert.Empty(inbox.Messages);
+    }
+
+    [Fact]
+    public async Task DuplicateAndNewSignupHaveSamePublicResultWithoutDuplicateMail()
+    {
+        Assert.Equal(AccountResult.Success, await accounts.RegisterAsync(Form()));
+        Assert.Equal(AccountResult.Success, await accounts.RegisterAsync(Form(Address.ToUpperInvariant())));
+        Assert.Single(inbox.Messages);
+        Assert.Equal(1, await database.Db.Users.CountAsync(user => user.NormalizedEmail == Address.ToUpperInvariant()));
     }
 
     [Fact]
@@ -176,7 +186,7 @@ public sealed class AccountSecurityTests : IDisposable
     {
         inbox.Fail = true;
         var registration = await accounts.RegisterAsync(Form());
-        Assert.NotNull(registration.Notice);
+        Assert.Equal(AccountResult.Success, registration);
         Assert.False((await signIn.UserManager.FindByEmailAsync(Address))!.EmailConfirmed);
         Assert.Equal(0, http.Response.Headers.SetCookie.Count);
         inbox.Fail = false;

@@ -104,6 +104,13 @@ public class Batch16PolicyTests
         var saved = await scenario.Db.Recommendations.OrderBy(r => r.Rank).ToListAsync();
         foreach (var voter in new[] { Manager, Member, Third })
             Assert.Equal(RoomResult.Ok, await scenario.Voting.CastAsync(scenario.Room.Id, voter, saved[0].Id));
+        await scenario.Db.Places.Where(p => p.Id == saved[1].PlaceId)
+            .ExecuteUpdateAsync(update => update.SetProperty(p => p.Status, "draft"));
+        Assert.Equal(RoomOutcome.Conflict,
+            (await scenario.Voting.ResetAsync(scenario.Room.Id, Manager, recoverUnavailable: true)).Outcome);
+        Assert.Single(await scenario.Db.VoteRounds.AsNoTracking().ToListAsync());
+        await scenario.Db.Places.Where(p => p.Id == saved[1].PlaceId)
+            .ExecuteUpdateAsync(update => update.SetProperty(p => p.Status, "live"));
         await scenario.Db.Places.Where(p => p.Id == saved[0].PlaceId).ExecuteUpdateAsync(update => update.SetProperty(p => p.Status, "draft"));
 
         var view = await scenario.Recommendations.GetAsync(scenario.Room.Id, Member);

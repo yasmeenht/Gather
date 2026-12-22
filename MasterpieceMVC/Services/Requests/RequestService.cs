@@ -48,6 +48,18 @@ public sealed class RequestService(GatherDbContext db)
         if (input.Date is not DateOnly date || date < today || input.Time is not TimeOnly time)
             return RoomResult.Invalid("Choose a date and time for your reservation.");
 
+        if (partner.PartnerType is "restaurant" or "guide")
+        {
+            var locked = await db.Recommendations.AsNoTracking()
+                .Where(plan => plan.RoomId == roomId && plan.IsFinal)
+                .Select(plan => new { plan.PlannedDate, plan.PlannedTime })
+                .SingleOrDefaultAsync(token);
+            if (locked?.PlannedDate is null || locked.PlannedTime is null)
+                return RoomResult.Conflict("There is no locked plan date and time for this reservation.");
+            if (date != locked.PlannedDate || time != locked.PlannedTime)
+                return RoomResult.Invalid("Use the date and time on the locked plan.");
+        }
+
         var sessionError = await CheckSessionAsync(partner.Id, partner.PartnerType, input, date, time, now, token);
         if (sessionError is not null) return sessionError;
         var guideError = await CheckGuideAsync(partner.Id, partner.PartnerType, input, token);

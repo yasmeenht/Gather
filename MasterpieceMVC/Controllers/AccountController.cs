@@ -102,11 +102,7 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
             if (quota is not null && !await quota.TakeAsync("Verification", null, model.Email, HttpContext.Connection.RemoteIpAddress, HttpContext.RequestAborted))
                 return Redirect(VerifyUrl(model.Email.Trim(), returnUrl));
             var result = await accounts.RegisterAsync(model);
-            if (result.Succeeded)
-            {
-                if (result.Notice != null) TempData[NoticeKey] = result.Notice;
-                return Redirect(VerifyUrl(model.Email.Trim(), returnUrl));
-            }
+            if (result.Succeeded) return Redirect(VerifyUrl(model.Email.Trim(), returnUrl));
             AddErrors(result);
         }
 

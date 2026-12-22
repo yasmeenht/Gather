@@ -8,6 +8,28 @@ namespace MasterpieceMVC.Tests;
 public class MailQuotaLocalDbTests(VotingLocalDbFixture fixture)
 {
     [Fact]
+    public async Task ExhaustedRecipientStillChargesCallerWithoutTakingAnotherRecipientsQuota()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["MailQuota:Enabled"] = "true",
+            ["MailQuota:Verification:WindowMinutes"] = "60",
+            ["MailQuota:Verification:Recipient"] = "1",
+            ["MailQuota:Verification:Ip"] = "2"
+        }).Build();
+        using var db = fixture.CreateContext();
+        var quota = new MailQuota(db, configuration);
+        var first = $"verify-{Guid.NewGuid():N}@example.test";
+        var next = $"verify-{Guid.NewGuid():N}@example.test";
+        var ip = IPAddress.IPv6Loopback;
+        Assert.True(await quota.TakeAsync("Verification", null, first, ip));
+        Assert.False(await quota.TakeAsync("Verification", null, " " + first.ToUpperInvariant(), ip));
+        Assert.False(await quota.TakeAsync("Verification", null, next, ip));
+        Assert.True(await quota.TakeAsync("Verification", null, next, IPAddress.Loopback.MapToIPv6()));
+        Assert.False(await quota.TakeAsync("Verification", null, next, IPAddress.Loopback));
+    }
+
+    [Fact]
     public async Task ConcurrentRequestsAcrossContextsCannotBypassSharedRecipientLimit()
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>

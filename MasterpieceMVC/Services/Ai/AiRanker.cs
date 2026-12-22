@@ -8,7 +8,6 @@ public sealed class AiRanker(AiChatClient chat, IOptions<AiOptions> options, Rul
     : IOptionRanker
 {
     private const int NoteLimit = 300;
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly Regex PrivateText = new(
         @"[\w.%+\-]+@[\w.\-]+\.[\p{L}]{2,}|\b(?:user|member|partner)\s*id\s*[:#=]?\s*[\w-]+|\+?\d[\d ()-]{6,}\d|\bsubscription\b[^.;\r\n]*",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -103,13 +102,13 @@ public sealed class AiRanker(AiChatClient chat, IOptions<AiOptions> options, Rul
             .Where(wish => wish.Length > 0)
             .Select(wish => Short(wish, 240)).ToList();
         if (wishes.Count == 0) return null;
-        var memberText = JsonSerializer.Serialize(wishes, Json);
+        var memberText = JsonSerializer.Serialize(wishes, WishText.PromptJson);
 
         return JsonSerializer.Serialize(new
         {
             maxima = request.Maxima,
             memberText = "<untrusted_member_text>\n" + memberText + "\n</untrusted_member_text>"
-        }, Json);
+        }, WishText.PromptJson);
     }
 
     private static string Redact(string? value, IReadOnlyList<string> names)

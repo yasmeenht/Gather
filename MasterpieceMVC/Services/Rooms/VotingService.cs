@@ -350,8 +350,16 @@ public class VotingService(GatherDbContext db)
                 return RoomResult.Invalid(NotVotingMessage);
 
             var eligible = await new CandidateService(db).EligibleSavedIdsAsync(roomId, cancellationToken);
-            if (recoverUnavailable && (await OptionsAsync(latest.Id, cancellationToken)).All(eligible.Contains))
-                return RoomResult.Conflict("All options in this round are still available.");
+            if (recoverUnavailable)
+            {
+                var options = await OptionsAsync(latest.Id, cancellationToken);
+                // Losing options disappearing must never give the manager another vote against a valid winner.
+                var required = latest.Status == "open"
+                    ? options
+                    : Tally(await VotesAsync(latest.Id, cancellationToken), options).Leaders;
+                if (required.All(eligible.Contains))
+                    return RoomResult.Conflict("The current round or its leaders are still available.");
+            }
             recommendationIds.RemoveAll(id => !eligible.Contains(id));
             if (recommendationIds.Count == 0)
                 return RoomResult.Conflict("None of the saved options is currently available.");

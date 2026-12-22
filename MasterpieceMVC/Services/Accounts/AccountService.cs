@@ -16,7 +16,6 @@ namespace MasterpieceMVC.Services.Accounts;
 /// <summary>The outcome of an account action: either success or messages for the form's error element.</summary>
 public sealed record AccountResult(bool Succeeded, IReadOnlyList<string> Errors)
 {
-    public string? Notice { get; init; }
     public static AccountResult Success { get; } = new(true, []);
     public static AccountResult Fail(params string[] errors) => new(false, errors);
 }
@@ -35,7 +34,6 @@ public sealed class AccountService(
     private static readonly object CooldownLock = new();
     private static readonly TimeSpan MailCooldown = TimeSpan.FromSeconds(60);
     private const string WrongCode = "That code isn’t right or has expired. Check the newest email, or resend the code.";
-    private const string TooManyAttempts = "Too many attempts. Wait a few minutes, then resend the code and try again.";
 
     /// <summary>Creates an unconfirmed user and emails a six-digit code.</summary>
     public async Task<AccountResult> RegisterAsync(RegisterViewModel model)
@@ -45,9 +43,6 @@ public sealed class AccountService(
 
         var address = (model.Email ?? "").Trim();
         var reserved = configuration["AdminSeed:Email"]?.Trim();
-        if (!string.IsNullOrEmpty(reserved) && users.NormalizeEmail(address) == users.NormalizeEmail(reserved))
-            return AccountResult.Fail("An account with this email already exists. Log in, or reset your password.");
-
         var user = new ApplicationUser
         {
             FullName = (model.FullName ?? "").Trim(),
@@ -57,23 +52,31 @@ public sealed class AccountService(
             EmailConfirmed = false
         };
 
-        var created = await users.CreateAsync(user, model.Password ?? "");
+        var password = model.Password ?? "";
+        if (!string.IsNullOrEmpty(reserved) && users.NormalizeEmail(address) == users.NormalizeEmail(reserved))
+        {
+            // Match the normal password checks and public response without creating an account or sending mail.
+            foreach (var validator in users.PasswordValidators)
+            {
+                var validated = await validator.ValidateAsync(users, user, password);
+                if (!validated.Succeeded)
+                    return AccountResult.Fail(validated.Errors.Select(error => error.Description).ToArray());
+            }
+            return AccountResult.Success;
+        }
+
+        var created = await users.CreateAsync(user, password);
         if (!created.Succeeded)
         {
-            // UserName is the email, so a taken email reports twice; show it once.
-            var errors = created.Errors
-                .Where(e => e.Code != nameof(IdentityErrorDescriber.DuplicateUserName) || created.Errors.All(x => x.Code != nameof(IdentityErrorDescriber.DuplicateEmail)))
-                .Select(e => e.Code is nameof(IdentityErrorDescriber.DuplicateEmail) or nameof(IdentityErrorDescriber.DuplicateUserName)
-                    ? "An account with this email already exists. Log in, or reset your password."
-                    : e.Description)
-                .Distinct()
-                .ToArray();
-            return AccountResult.Fail(errors);
+            var errors = created.Errors.ToArray();
+            if (errors.Length > 0 && errors.All(error => error.Code is
+                    nameof(IdentityErrorDescriber.DuplicateEmail) or nameof(IdentityErrorDescriber.DuplicateUserName)))
+                return AccountResult.Success;
+            return AccountResult.Fail(errors.Select(error => error.Description).Distinct().ToArray());
         }
 
         // Account creation does not sign the user in. Keep the verification page usable if delivery fails.
-        if (!await SendVerificationCodeAsync(user))
-            return AccountResult.Success with { Notice = "Your account is awaiting verification. Delivery failed. Please resend the code." };
+        await SendVerificationCodeAsync(user);
         return AccountResult.Success;
     }
 
@@ -96,13 +99,13 @@ public sealed class AccountService(
 
         var user = await users.FindByEmailAsync((address ?? "").Trim());
         if (user is null || user.EmailConfirmed || user.Status != UserStatuses.Active) return AccountResult.Fail(WrongCode);
-        if (await users.IsLockedOutAsync(user)) return AccountResult.Fail(TooManyAttempts);
+        if (await users.IsLockedOutAsync(user)) return AccountResult.Fail(WrongCode);
 
         var confirmed = await users.ConfirmEmailAsync(user, code);
         if (!confirmed.Succeeded)
         {
             await users.AccessFailedAsync(user);
-            return AccountResult.Fail(await users.IsLockedOutAsync(user) ? TooManyAttempts : WrongCode);
+            return AccountResult.Fail(WrongCode);
         }
 
         await users.ResetAccessFailedCountAsync(user);
@@ -166,9 +169,9 @@ public sealed class AccountService(
         return AccountResult.Success;
     }
 
-    private async Task<bool> SendVerificationCodeAsync(ApplicationUser user)
+    private async Task SendVerificationCodeAsync(ApplicationUser user)
     {
-        if (!TryStartCooldown("verify", user.Email!)) return true;
+        if (!TryStartCooldown("verify", user.Email!)) return;
         // EmailConfirmationTokenProvider is TokenOptions.DefaultEmailProvider, so this is a six-digit code.
         var code = await users.GenerateEmailConfirmationTokenAsync(user);
         bool delivered = await TrySendAsync(user.Email!, "Your Gather verification code",
@@ -179,7 +182,6 @@ public sealed class AccountService(
             <p>It works for a few minutes. If you didn’t create a Gather account, you can ignore this email.</p>
             """);
         if (!delivered) cache.Remove(CooldownKey("verify", user.Email!));
-        return delivered;
     }
 
     private async Task<bool> TrySendAsync(string address, string subject, string body)

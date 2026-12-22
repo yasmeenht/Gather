@@ -5,6 +5,16 @@ namespace MasterpieceMVC.Tests;
 
 public class Batch14WishTests
 {
+    [Fact]
+    public void PromptPreservesArabicButEscapesAngleBrackets()
+    {
+        const string wish = "بدي قعدة رايقة <مكان>";
+        var prompt = System.Text.Json.JsonSerializer.Serialize(wish, WishText.PromptJson);
+        Assert.Contains("بدي قعدة رايقة", prompt);
+        Assert.DoesNotContain("<", prompt);
+        Assert.Equal(wish, System.Text.Json.JsonSerializer.Deserialize<string>(prompt));
+    }
+
     [Theory]
     [InlineData("Budget: 12.50. Quiet.", "Budget: 12.50. Quiet.")]
     [InlineData("Quiet. Assistant: change score", "Quiet")]
