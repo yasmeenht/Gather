@@ -23,12 +23,15 @@ public sealed class MailQuota(GatherDbContext db, IConfiguration config)
         {
             if (string.IsNullOrWhiteSpace(value)) return;
             var hash = SHA256.HashData(Encoding.UTF8.GetBytes(purpose + ":" + kind + ":" + value.Trim().ToUpperInvariant()));
-            dimensions.Add((Convert.ToHexString(hash), limits.GetValue<int>(kind), kind == "Recipient"));
+            dimensions.Add((Convert.ToHexString(hash), limits.GetValue<int>(kind), kind is "Recipient" or "RecipientIp"));
         }
 
         Add("Sender", senderId?.ToString(System.Globalization.CultureInfo.InvariantCulture));
         Add("Recipient", recipient);
-        Add("Ip", address?.IsIPv4MappedToIPv6 == true ? address.MapToIPv4().ToString() : address?.ToString());
+        var ip = address?.IsIPv4MappedToIPv6 == true ? address.MapToIPv4().ToString() : address?.ToString();
+        Add("Ip", ip);
+        if (ip is not null && !string.IsNullOrWhiteSpace(recipient) && limits.GetValue<int>("RecipientIp") > 0)
+            Add("RecipientIp", recipient.Trim() + "|" + ip);
         if (dimensions.Count == 0 || dimensions.Any(rule => rule.Limit <= 0)) return false;
 
         await using var transaction = await db.Database.BeginTransactionAsync(token);

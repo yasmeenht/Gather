@@ -35,6 +35,15 @@ public class PartnerLifecycleTests
             guidePlace = listing.Id;
         }
 
+        MenuItem? dish = null;
+        if (partnerType == "restaurant")
+        {
+            var category = new MenuCategory { PartnerId = id, Name = "Lunch" };
+            dish = new MenuItem { PartnerId = id, Name = "Lunch", Category = category, Price = 27,
+                Listing = new Listing { PartnerId = id, Kind = "menu_item" } };
+            scenario.Db.MenuItems.Add(dish);
+            await scenario.Db.SaveChangesAsync();
+        }
         var time = new TimeOnly(14, 30);
         var input = new ReservationInput(id, Day, time, 3, null, null, guidePlace, null);
         var service = new RequestService(scenario.Db);
@@ -50,12 +59,32 @@ public class PartnerLifecycleTests
         Assert.Equal(RoomOutcome.Invalid, (await Send(input with { Date = Day.AddDays(1) })).Outcome);
         Assert.Equal(RoomOutcome.Invalid, (await Send(input with { Time = time.AddMinutes(15) })).Outcome);
         Assert.Empty(await scenario.Db.PartnerRequests.ToListAsync());
+        if (dish != null)
+        {
+            Assert.Equal(RoomOutcome.Conflict, (await Send(input)).Outcome);
+            dish.Price = 20;
+            await scenario.Db.SaveChangesAsync();
+        }
         Assert.Equal(RoomResult.Ok, await Send(input));
 
         var saved = await scenario.Db.PartnerRequests.AsNoTracking().SingleAsync();
         var plan = await scenario.Db.Recommendations.AsNoTracking().SingleAsync();
         Assert.Equal(plan.PlannedDate, saved.RequestedDate);
         Assert.Equal(plan.PlannedTime, saved.RequestedTime);
+
+        var wrongTime = time.AddMinutes(10);
+        await scenario.Db.PartnerRequests.ExecuteUpdateAsync(update => update.SetProperty(row => row.RequestedTime, wrongTime));
+        scenario.Db.ChangeTracker.Clear();
+        Assert.Equal(RoomOutcome.Invalid, (await service.MoveAsync(id, saved.Id, Member, ReservationAction.Confirm, default)).Outcome);
+        if (dish is not null)
+        {
+            await scenario.Db.PartnerRequests.ExecuteUpdateAsync(update => update.SetProperty(row => row.RequestedTime, time));
+            await scenario.Db.Partners.ExecuteUpdateAsync(update => update.SetProperty(row => row.MandatoryFeePerPerson, 6m));
+            scenario.Db.ChangeTracker.Clear();
+            var blocked = await service.MoveAsync(id, saved.Id, Member, ReservationAction.Confirm, default);
+            Assert.Equal(RoomOutcome.Conflict, blocked.Outcome);
+            Assert.Equal("new", (await scenario.Db.PartnerRequests.AsNoTracking().SingleAsync()).Status);
+        }
     }
 
     private static async Task<int> PartnerAsync(PlanningScenario s, string type, int owner = Member, bool subscribed = true)

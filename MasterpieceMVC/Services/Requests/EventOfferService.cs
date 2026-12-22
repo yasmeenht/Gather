@@ -34,7 +34,11 @@ public sealed class EventOfferService(GatherDbContext db)
         var partners = (await PartnerVisibility.PublicDirectory(db.Partners, PartnerVisibility.AmmanToday())
             .Where(row => row.PartnerType == "events" && row.AcceptGroups).Select(row => new { row.Id, row.OwnerId, row.CityId, row.ServiceCityIdsJson }).ToListAsync(token))
             .Where(row => Covers(row.CityId, row.ServiceCityIdsJson, cityId)).ToList();
-        if (partners.Count == 0) return RoomResult.Invalid("No event managers are currently available.");
+        if (partners.Count == 0)
+        {
+            var city = await db.Cities.Where(row => row.Id == cityId).Select(row => row.Name).SingleOrDefaultAsync(token);
+            return RoomResult.Invalid(city is null ? "No available organiser serves this city." : $"No available organiser serves {city}.");
+        }
 
         foreach (var partner in partners)
         {

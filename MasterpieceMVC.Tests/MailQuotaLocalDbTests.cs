@@ -1,4 +1,8 @@
 using System.Net;
+using MasterpieceMVC.Controllers;
+using MasterpieceMVC.Models.ViewModels.Account;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using MasterpieceMVC.Services.Email;
 using Microsoft.Extensions.Configuration;
 
@@ -27,6 +31,37 @@ public class MailQuotaLocalDbTests(VotingLocalDbFixture fixture)
         Assert.False(await quota.TakeAsync("Verification", null, next, ip));
         Assert.True(await quota.TakeAsync("Verification", null, next, IPAddress.Loopback.MapToIPv6()));
         Assert.False(await quota.TakeAsync("Verification", null, next, IPAddress.Loopback));
+    }
+
+    [Fact]
+    public async Task OneOriginCannotUseAllRecipientAllowanceAndSignUpDenialStaysOnForm()
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["MailQuota:Enabled"] = "true",
+            ["MailQuota:Verification:WindowMinutes"] = "60",
+            ["MailQuota:Verification:Recipient"] = "3",
+            ["MailQuota:Verification:RecipientIp"] = "2",
+            ["MailQuota:Verification:Ip"] = "12"
+        }).Build();
+        using var db = fixture.CreateContext();
+        var quota = new MailQuota(db, config);
+        var recipient = $"signup-{Guid.NewGuid():N}@example.test";
+        var origin = IPAddress.Parse("192.0.2.80");
+        Assert.True(await quota.TakeAsync("Verification", null, recipient, origin));
+        Assert.True(await quota.TakeAsync("Verification", null, recipient, origin));
+
+        var controller = new AccountController(null!, null!, quota);
+        var context = new DefaultHttpContext();
+        context.Connection.RemoteIpAddress = origin;
+        controller.ControllerContext = new ControllerContext { HttpContext = context };
+        var input = new RegisterViewModel { Email = recipient, Password = "not-processed", ConfirmPassword = "not-processed" };
+        Assert.IsType<ViewResult>(await controller.Register(input, null));
+        Assert.Equal(429, context.Response.StatusCode);
+        Assert.Empty(input.Password);
+        Assert.Single(controller.ModelState[string.Empty]!.Errors);
+        Assert.True(await quota.TakeAsync("Verification", null, recipient, IPAddress.Parse("192.0.2.81")));
+        Assert.False(await quota.TakeAsync("Verification", null, recipient, IPAddress.Parse("192.0.2.82")));
     }
 
     [Fact]

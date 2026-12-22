@@ -12,9 +12,9 @@ public record RecommendationItemDto(
     string? Ph,                                 // photo key; null = the page uses the room type's photo
     string Cat,
     string Area,
-    string Dist,                                // empty until a reliable distance is available
+    string Dist,                                // empty on shared responses to protect starting points
     string Price,                               // "15 JD per person"
-    int Match,
+    int? Match,
     IReadOnlyList<string> Why,
     IReadOnlyList<object[]> Scores,             // [label, percent] pairs
     string Hours,
@@ -26,7 +26,8 @@ public record RecommendationItemDto(
     RecommendationSessionDto? Session = null, string RankedBy = "rules",
     RecommendationWhyDto? Explain = null, DateOnly? SuggestedDate = null,
     TimeOnly? SuggestedTime = null, int? DurationMinutes = null, string? City = null,
-    bool? Available = null, string? UnavailableReason = null);
+    bool? Available = null, string? UnavailableReason = null,
+    decimal? CurrentPricePerPerson = null, bool PriceChanged = false);
 
 /// <summary>C06 "Why these 3": the saved rule numbers next to the final numbers, and what the AI moved.</summary>
 public record RecommendationWhyDto(
@@ -45,7 +46,7 @@ public record WhyMoveDto(string Label, int From, int To, string Reason);
 
 public record RecommendationSessionDto(int Id, DateOnly Date, string Time);
 
-/// <summary>GET/POST /api/rooms/{id}/recommendations. Message explains fewer than three; Candidates is how many passed the hard filters.</summary>
+/// <summary>GET/POST /api/rooms/{id}/recommendations. Message explains fewer than three; Candidates omits privately filtered pool sizes.</summary>
 public record RecommendationsPayloadDto(
     IReadOnlyList<RecommendationItemDto> Items,
     string? Message,

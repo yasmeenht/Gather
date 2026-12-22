@@ -60,8 +60,7 @@ public class Batch15ScoringTests
         Assert.Null(result.Fail);
         Assert.Equal(9, ranker.Count);
         Assert.Equal(3, result.Payload!.Items.Count);
-        Assert.All(result.Payload.Items, item => Assert.Equal(item.Match,
-            item.Explain!.BasePoints + item.Explain.Parts.Sum(part => part.Final)));
+        Assert.All(result.Payload.Items, item => Assert.Null(item.Match));
     }
 
     private sealed class CountCandidates : IOptionRanker

@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace MasterpieceMVC.Controllers.Api;
 
-/// <summary>Room data for the page scripts (rooms.json shape) and one small POST per room action.</summary>
+/// <summary>Room data projected for the signed-in viewer.</summary>
 [ApiController]
 [Authorize]
 // Admins manage rooms from the admin area; they never take part in one (D5).

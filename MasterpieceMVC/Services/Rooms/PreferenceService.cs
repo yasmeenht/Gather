@@ -1,3 +1,4 @@
+using MasterpieceMVC.Services.Matching;
 using MasterpieceMVC.Services.Accounts;
 using System.Text.Json;
 using MasterpieceMVC.Data;
@@ -16,7 +17,6 @@ namespace MasterpieceMVC.Services.Rooms;
 public class PreferenceService(GatherDbContext db, WishReader wishReader)
 {
     private static readonly string[] OpenStages = ["setup", "prefs", "recs"];
-    private static readonly string[] Regions = ["north", "central", "south"];
     private static readonly string[] DistanceUnits = ["km", "minutes"];
 
     private const string SuspendedMessage = "This room is suspended while an admin reviews it, so it can’t be changed right now.";
@@ -130,7 +130,7 @@ public class PreferenceService(GatherDbContext db, WishReader wishReader)
         preference.Budget = model.Budget;
         preference.Area = string.IsNullOrWhiteSpace(model.Area) ? null : model.Area.Trim();
         // Only values the CHECK constraints allow; anything else is stored as "not given".
-        preference.Region = Regions.Contains(model.Region) ? model.Region : null;
+        preference.Region = me.GatherType == "tourism" ? Geography.RegionKey(model.Region) ?? Geography.RegionKey(model.Area) : null;
         preference.MaxDistance = model.MaxDistance > 0 ? model.MaxDistance : null;
         preference.DistanceUnit = DistanceUnits.Contains(model.DistanceUnit) ? model.DistanceUnit! : "km";
         // Q6: the page stopped sending details and limits; left out means keep what is saved.

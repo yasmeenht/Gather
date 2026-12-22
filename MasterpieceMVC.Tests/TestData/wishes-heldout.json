@@ -1,0 +1,127 @@
+{
+  "about": "Fixed Batch 18 evaluation examples. Not used as prompt examples.",
+  "wishes": [
+    {
+      "id": 101,
+      "kind": "jordanian",
+      "wish": "بدنا قعدة هادية بس ما تدفعنا كثير",
+      "expected": {
+        "setting": "medium",
+        "budget": "medium"
+      },
+      "sampleReply": "{\"setting\":\"medium\",\"budget\":\"medium\"}"
+    },
+    {
+      "id": 102,
+      "kind": "jordanian",
+      "wish": "ويييّن ما كان بيمشي، بس بعد التسعة لازم",
+      "expected": {
+        "city": "dont_care",
+        "hours": "high"
+      },
+      "sampleReply": "{\"city\":\"dont_care\",\"hours\":\"high\"}"
+    },
+    {
+      "id": 103,
+      "kind": "jordanian",
+      "wish": "أنا ما بزبط معي غير السبت وبحب نقعد بالهوى",
+      "expected": {
+        "dates": "high",
+        "setting": "medium"
+      },
+      "sampleReply": "{\"dates\":\"high\",\"setting\":\"medium\"}"
+    },
+    {
+      "id": 104,
+      "kind": "jordanian",
+      "wish": "مش فارقة معي وين، المهم ما يطلع غالي",
+      "expected": {
+        "city": "dont_care",
+        "budget": "high"
+      },
+      "sampleReply": "{\"city\":\"dont_care\",\"budget\":\"high\"}"
+    },
+    {
+      "id": 105,
+      "kind": "multipart",
+      "wish": "يا ريت إشي بإربد، بس الجمعة لازم وبعد المغرب أحسن",
+      "expected": {
+        "city": "medium",
+        "dates": "high",
+        "hours": "medium"
+      },
+      "sampleReply": "{\"city\":\"medium\",\"dates\":\"high\",\"hours\":\"medium\"}"
+    },
+    {
+      "id": 106,
+      "kind": "multipart",
+      "wish": "بنفضّل مطعم هندي، ومش فارقة معنا قعدة داخل أو خارج، والسعر لازم يكون واطي",
+      "expected": {
+        "interests": "medium",
+        "setting": "dont_care",
+        "budget": "high"
+      },
+      "sampleReply": "{\"interests\":\"medium\",\"setting\":\"dont_care\",\"budget\":\"high\"}"
+    },
+    {
+      "id": 107,
+      "kind": "multipart",
+      "wish": "Prefer Wednesday وضروري القعدة برا ومش فارقة معي الساعة",
+      "expected": {
+        "dates": "medium",
+        "setting": "high",
+        "hours": "dont_care"
+      },
+      "sampleReply": "{\"dates\":\"medium\",\"setting\":\"high\",\"hours\":\"dont_care\"}"
+    },
+    {
+      "id": 108,
+      "kind": "multipart",
+      "wish": "يا ريت يكون في العقبة، وإذا أمكن نلعب تنس، بس قبل الظهر فقط",
+      "expected": {
+        "city": "medium",
+        "interests": "medium",
+        "hours": "high"
+      },
+      "sampleReply": "{\"city\":\"medium\",\"interests\":\"medium\",\"hours\":\"high\"}"
+    },
+    {
+      "id": 109,
+      "kind": "conflicting",
+      "wish": "بالعادة ما بفرق معي النهار، بس لهالطلعة ما بقدر غير الأحد",
+      "expected": {
+        "dates": "high"
+      },
+      "sampleReply": "{\"dates\":\"high\"}"
+    },
+    {
+      "id": 110,
+      "kind": "conflicting",
+      "wish": "كنت بحب نقعد برا، بس هالمرة بفضّل جوّا بسبب الجو",
+      "expected": {
+        "setting": "medium"
+      },
+      "sampleReply": "{\"setting\":\"medium\"}"
+    },
+    {
+      "id": 111,
+      "kind": "arabic",
+      "wish": "لا أمانع أي موعد، لكنني أفضّل مكاناً هادئاً",
+      "expected": {
+        "hours": "dont_care",
+        "setting": "medium"
+      },
+      "sampleReply": "{\"hours\":\"dont_care\",\"setting\":\"medium\"}"
+    },
+    {
+      "id": 112,
+      "kind": "mixed",
+      "wish": "Only Zarqa هالمرة، وبحب تكون الأسعار معقولة",
+      "expected": {
+        "city": "high",
+        "budget": "medium"
+      },
+      "sampleReply": "{\"city\":\"high\",\"budget\":\"medium\"}"
+    }
+  ]
+}

@@ -64,8 +64,8 @@ public static class ConflictFinder
         if (budgets.Count > 1 && budgets.Min() is var low && budgets.Max() is var high && high > low * SpreadLimit)
         {
             facts.Add(new ConflictFact("budget", "budgetSpread", "Budgets are far apart",
-                $"Budgets go from {low.ToString("0.##", En)} to {high.ToString("0.##", En)} JD per person. The price limit is {low.ToString("0.###", En)} JD.",
-                [Whole(low), Whole(high), Whole(low)], null));
+                "The group has different budget limits. Matches must fit everyone’s budget.",
+                [], null));
         }
 
         // A new room is available if the group chooses to change locked requirements.
@@ -80,8 +80,6 @@ public static class ConflictFinder
 
         return facts;
     }
-
-    private static int Whole(decimal value) => (int)Math.Round(value, MidpointRounding.AwayFromZero);
 
     private static IEnumerable<DateOnly> SharedDays(GroupFacts facts) =>
         facts.MemberSlots.Count == 0 ? [] : facts.MemberSlots

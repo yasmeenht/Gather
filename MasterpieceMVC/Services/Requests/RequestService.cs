@@ -5,6 +5,7 @@ using MasterpieceMVC.Models.Dtos.Requests;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Models.ViewModels.Requests;
 using MasterpieceMVC.Services.Partners;
+using MasterpieceMVC.Services.Matching;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -48,17 +49,9 @@ public sealed class RequestService(GatherDbContext db)
         if (input.Date is not DateOnly date || date < today || input.Time is not TimeOnly time)
             return RoomResult.Invalid("Choose a date and time for your reservation.");
 
-        if (partner.PartnerType is "restaurant" or "guide")
-        {
-            var locked = await db.Recommendations.AsNoTracking()
-                .Where(plan => plan.RoomId == roomId && plan.IsFinal)
-                .Select(plan => new { plan.PlannedDate, plan.PlannedTime })
-                .SingleOrDefaultAsync(token);
-            if (locked?.PlannedDate is null || locked.PlannedTime is null)
-                return RoomResult.Conflict("There is no locked plan date and time for this reservation.");
-            if (date != locked.PlannedDate || time != locked.PlannedTime)
-                return RoomResult.Invalid("Use the date and time on the locked plan.");
-        }
+        if ((partner.PartnerType is "restaurant" or "guide") &&
+            await CheckLockedScheduleAsync(roomId, date, time, token) is { } scheduleError)
+            return scheduleError;
 
         var sessionError = await CheckSessionAsync(partner.Id, partner.PartnerType, input, date, time, now, token);
         if (sessionError is not null) return sessionError;
@@ -71,6 +64,10 @@ public sealed class RequestService(GatherDbContext db)
         var totalBudget = lowestBudget * input.GroupSize;
         if (totalBudget is null or <= 0 or > 99_999_999.99m)
             return RoomResult.Invalid("A valid group size and submitted room budget are required.");
+
+        if (!await FitsCurrentPriceAsync(partner.Id, partner.PartnerType, input.SessionId, input.GuidePlaceId,
+                input.GroupSize, totalBudget.Value, token))
+            return RoomResult.Conflict("The current price is unavailable or no longer fits the group’s budget.");
 
         var request = new PartnerRequest
         {
@@ -97,6 +94,43 @@ public sealed class RequestService(GatherDbContext db)
         {
             return RoomResult.Conflict(AlreadySent);
         }
+    }
+
+    private async Task<RoomResult?> CheckLockedScheduleAsync(int roomId, DateOnly date, TimeOnly? time, CancellationToken token)
+    {
+        var plan = await db.Recommendations.AsNoTracking()
+            .Where(row => row.RoomId == roomId && row.IsFinal)
+            .Select(row => new { row.PlannedDate, row.PlannedTime }).SingleOrDefaultAsync(token);
+        if (plan?.PlannedDate is null || plan.PlannedTime is null)
+            return RoomResult.Conflict("There is no locked plan date and time for this reservation.");
+        return date != plan.PlannedDate || time != plan.PlannedTime
+            ? RoomResult.Invalid("Use the date and time on the locked plan.") : null;
+    }
+
+    private async Task<bool> FitsCurrentPriceAsync(int partnerId, string type, int? sessionId, int? guidePlaceId,
+        short size, decimal limit, CancellationToken token)
+    {
+        if (size <= 0) return false;
+        if (type != "guide")
+        {
+            var unit = await CataloguePrice.CurrentAsync(db, partnerId, null, sessionId, token);
+            return unit.HasValue && unit.Value * size <= limit;
+        }
+
+        var guide = await db.GuidePlaces.Where(row => row.ListingId == guidePlaceId && row.PartnerId == partnerId &&
+                row.Listing.Moderation == "visible")
+            .Select(row => new { row.PlaceId, row.Rate, row.RateUnit, row.DurationHours, row.Partner.MandatoryFeePerPerson })
+            .SingleOrDefaultAsync(token);
+        if (guide is null) return false;
+        decimal? guideTotal = guide.RateUnit switch
+        {
+            "session" or "group" => guide.Rate,
+            "hour" when guide.DurationHours > 0 => guide.Rate * guide.DurationHours,
+            _ => null
+        };
+        var entry = await CataloguePrice.CurrentAsync(db, null, guide.PlaceId, null, token);
+        return guideTotal.HasValue && entry.HasValue &&
+            guideTotal.Value + (entry.Value + guide.MandatoryFeePerPerson) * size <= limit;
     }
 
     private async Task<RoomResult?> CheckSessionAsync(int partnerId, string partnerType,
@@ -196,6 +230,14 @@ public sealed class RequestService(GatherDbContext db)
         var recipients = await db.RoomMembers.Where(row => row.RoomId == request.RoomId &&
                 row.Status == "joined" && row.UserId != null)
             .Select(row => row.UserId!.Value).Distinct().ToListAsync(token);
+        if (action == ReservationAction.Confirm && (partner.PartnerType is "restaurant" or "guide") &&
+            await CheckLockedScheduleAsync(request.RoomId, request.RequestedDate, request.RequestedTime, token) is { } scheduleError)
+            return scheduleError;
+
+        if (action == ReservationAction.Confirm && !await FitsCurrentPriceAsync(partnerId, partner.PartnerType,
+                request.SessionId, request.GuidePlaceId, request.GroupSize, request.TotalBudget, token))
+            return RoomResult.Conflict("The current price is unavailable or no longer fits the group’s budget.");
+
         var changesSeats = request.SessionId.HasValue && action is (ReservationAction.Confirm or ReservationAction.Undo);
 
         for (var attempt = 0; ; attempt++)
@@ -320,12 +362,12 @@ public sealed class RequestService(GatherDbContext db)
 
         return rows.Select(row => new HubInquiryDto(row.Id.ToString(CultureInfo.InvariantCulture), row.From, row.Room,
             row.GroupSize, row.RequestedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            row.RequestedTime?.ToString("HH:mm", CultureInfo.InvariantCulture), row.TotalBudget, "total",
+            row.RequestedTime?.ToString("HH:mm", CultureInfo.InvariantCulture), row.GatherType == "other" ? row.TotalBudget : null, "total",
             row.Note, StatusLabel(row.Status), row.SessionId?.ToString(CultureInfo.InvariantCulture),
             row.Held, row.UpdatedAt, row.Replies, row.Messages,
             new HubInquiryPlanDto(row.Intent,
                 row.Occasion ?? (row.GatherType switch { "activity" => "Group activity", "tourism" => "Group trip", "other" => "Event", _ => "Group meal" }),
-                row.Place, row.Area, row.TotalBudget / row.GroupSize, row.GroupSize),
+                row.Place, row.Area, row.GatherType == "other" ? row.TotalBudget / row.GroupSize : null, row.GroupSize),
             row.OfferTotal is decimal total ? new EventQuoteDto(total, row.OfferIncludes, row.OfferVersion, row.OfferLines) : null)).ToList();
     }
 

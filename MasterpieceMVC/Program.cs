@@ -13,6 +13,10 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
+if (args.Length > 0 && args[0] == LegacyHubPhotoCommand.Flag)
+    return await LegacyHubPhotoCommand.RunAsync(args, Console.Out, Console.Error,
+        Environment.GetEnvironmentVariable(LegacyHubPhotoCommand.ConnectionVariable));
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Every POST, PUT and DELETE needs an antiforgery token.

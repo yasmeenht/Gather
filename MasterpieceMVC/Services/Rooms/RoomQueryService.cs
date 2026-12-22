@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Services.Rooms;
 
-/// <summary>Reads rooms for the signed-in user in the shape the room pages already use (wwwroot/rooms.json).</summary>
+/// <summary>Room data projected for the signed-in viewer.</summary>
 public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, VotingService voting)
 {
     private const string Me = "me";
@@ -46,7 +46,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                     .ToList()))
             .ToListAsync(cancellationToken);
 
-        // The group summary for the combine page: the lowest submitted budget and every chosen label.
+        // Shared summary for the combine page. Exact budgets and personal areas are private.
         // Nobody's own budget, days or text leaves the server.
         var roomIds = rooms.Select(r => r.Id).ToList();
         // Read participation for the latest round, even after the last ballot closes it.
@@ -56,7 +56,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
             .Select(r => new
             {
                 r.RoomId, r.RoundNo, r.Status,
-                Revote = db.VoteRounds.Any(prev => prev.RoomId == r.RoomId &&
+                Revote = r.IsTieRevote ?? db.VoteRounds.Any(prev => prev.RoomId == r.RoomId &&
                     prev.RoundNo == r.RoundNo - 1 && prev.Status == "tied"),
                 Voters = r.Votes.Where(v => v.VoteRound.VoteRoundOptions.Any(o => o.RecommendationId == v.RecommendationId))
                     .Select(v => v.MemberId).ToList()
@@ -68,7 +68,6 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
             .Select(p => new
             {
                 p.Member.RoomId,
-                p.Budget, p.Area,
                 Slots = p.PreferenceSlots.Select(s => new FreeSlot(s.AvailableOn, s.FromHour, s.ToHour)).ToList(),
                 Choices = p.PreferenceChoices.Select(c => new { c.Option.Question, c.Option.Label, c.Option.SortOrder }).ToList()
             })
@@ -87,18 +86,12 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                 .ToDictionary(q => q.Key, q => (IReadOnlyList<string>)q.Select(c => c.Label).Distinct().ToList());
             var windows = ready ? SharedAvailability.Intersect(
                 group.Select(p => (IReadOnlyList<FreeSlot>)p.Slots).ToList()) : [];
-            var areas = group.Select(p => p.Area?.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            // Never publish individual answers or a partial consensus.
+            // Only publish the explicit room area, never a member’s preferred location.
             var area = string.IsNullOrWhiteSpace(room.Area) ? null : room.Area;
             var source = area != null ? "room" : !ready ? "waiting" : "unspecified";
-            if (area == null && ready && areas.All(a => !string.IsNullOrWhiteSpace(a)))
-            {
-                source = areas.Count == 1 ? "shared" : "mixed";
-                if (areas.Count == 1) area = areas[0];
-            }
             var diet = room.GatherType != "restaurant" ? "notApplicable"
                 : selections.ContainsKey("diet") ? "selected" : ready ? "none" : "waiting";
-            groupByRoom[group.Key] = new GroupPreferenceDto(group.Min(p => p.Budget),
+            groupByRoom[group.Key] = new GroupPreferenceDto(null,
                 selections, group.Count(), joined, diet, area, source, windows);
         }
 

@@ -61,8 +61,8 @@ public class Batch10MatchingTests
         var room = Assert.IsType<RoomDto>(Assert.Single((await s.Rooms.GetForUserAsync(Manager, "Test")).Rooms));
         var group = room.Preferences!["group"];
         Assert.Equal("none", group.DietStatus);
-        Assert.Equal("shared", group.AreaStatus);
-        Assert.Equal("Abdoun", group.Area);
+        Assert.Equal("unspecified", group.AreaStatus);
+        Assert.Null(group.Area);
     }
 
     [Fact]
@@ -108,7 +108,8 @@ public class Batch10MatchingTests
         Assert.Equal(RoomOutcome.Ok, (await s.Preferences.SaveAsync(s.Room.Id, Third, Answer(false, 10))).Outcome);
         var room = Assert.IsType<RoomDto>(Assert.Single((await s.Rooms.GetForUserAsync(Manager, "Test")).Rooms));
         var group = room.Preferences!["group"];
-        Assert.Equal((2, 3, 25m), (group.Submitted, group.Joined, group.Budget));
+        Assert.Equal((2, 3), (group.Submitted, group.Joined));
+        Assert.Null(group.Budget);
         Assert.Empty(group.SharedAvailability);
         Assert.Null(group.Area);
         Assert.Equal("waiting", group.AreaStatus);
@@ -124,7 +125,7 @@ public class Batch10MatchingTests
         Assert.Equal(RoomOutcome.Ok, (await s.Preferences.SaveAsync(s.Room.Id, Third, final)).Outcome);
         var room = Assert.IsType<RoomDto>(Assert.Single((await s.Rooms.GetForUserAsync(Manager, "Test")).Rooms));
         var group = room.Preferences!["group"];
-        Assert.Equal(15m, group.Budget);
+        Assert.Null(group.Budget);
         Assert.Equal(new SharedWindow(Day, 14, 20), Assert.Single(group.SharedAvailability));
         Assert.Equal("noCandidates", (await s.Recommendations.GenerateAsync(s.Room.Id, Manager, new(Generate: true))).Payload!.State);
     }

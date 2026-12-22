@@ -53,6 +53,8 @@ public class AdminPlaceService(GatherDbContext db)
 
         var place = id is { } placeId ? await db.Places.FindAsync([placeId], ct) : new Place { AddedBy = actor };
         if (place is null) return new(404);
+        if (input.PriceFrom == 0 && input.ConfirmFreeEntry != true && (id is null || place.PriceFrom != 0))
+            return new(400, "Confirm that entry is free before saving a zero price.");
         if (id is null)
         {
             var review = await db.SiteSettings.Where(s => s.SettingsId == 1).Select(s => s.ReviewNewPlaces).SingleAsync(ct);
@@ -64,7 +66,7 @@ public class AdminPlaceService(GatherDbContext db)
         place.Category = input.Category.Trim();
         place.CityId = input.CityId;
         place.Area = input.Area.Trim();
-        if (input.PriceFrom == 0 && (id is null || place.PriceFrom != 0 || input.ConfirmFreeEntry == true))
+        if (input.PriceFrom == 0 && input.ConfirmFreeEntry == true)
             place.PriceLabel = "Free entry";
         else if (id is null || place.PriceFrom != input.PriceFrom) place.PriceLabel = PriceLabel(input.PriceFrom);
         place.PriceFrom = input.PriceFrom;
