@@ -28,7 +28,7 @@
     let saved = null;
     try { saved = JSON.parse(window.GatherPreviewState.getItem('gather.create.draft.v1')); } catch (error) { /* use defaults */ }
     const defaults = {
-        name: 'Weekend with the crew',
+        name: '',
         note: '',
         type: 'restaurant',
         cover: '#3347FF',

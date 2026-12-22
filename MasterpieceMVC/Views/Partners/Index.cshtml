@@ -1980,7 +1980,7 @@ const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true
         }
         return `<section class="h-status ${request.status}" style="--tc:${type.color};--tc2:${type.color2}">${nav}
             <div class="h-status-grid"><div class="h-status-copy"><div class="h-stamp">${request.status === 'pending' ? 'IN REVIEW' : request.status.toUpperCase()}</div>
-                <div class="hand">${request.status === 'approved' ? 'welcome to the crew' : 'sit tight'}</div><h1>${headline}</h1><p>${text}</p>${timeline(request.status)}${extra}</div>
+                <div class="hand">${{ approved: 'welcome to the crew', pending: 'sit tight' }[request.status] || 'a note for you'}</div><h1>${headline}</h1><p>${text}</p>${timeline(request.status)}${extra}</div>
                 <aside class="h-live-col"><div class="hand">your card on Gather</div><div class="h-tilt">${card}</div></aside></div></section>`;
     }
 

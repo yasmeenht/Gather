@@ -328,6 +328,21 @@
             status.innerHTML = requestStatus(status.dataset.providerStatusId, status.dataset.providerStatusRoom);
             if (providers.getProvider(status.dataset.providerStatusId)?.type !== 'events') status.hidden = !status.innerHTML;
         }
+        showChosenGuide();
+    }
+
+    // Once the group has asked a guide, the final plan names that guide instead of inviting them to compare guides.
+    function showChosenGuide() {
+        const summary = document.querySelector('.provider-plan-services summary');
+        if (!summary) return;
+        const asked = [...reservationStatuses.entries()]
+            .map(([id, request]) => ({ guide: providers.getProvider(id), status: statusCode(request) }))
+            .filter(entry => entry.guide?.type === 'guide' && entry.status !== 'declined');
+        const chosen = asked.find(entry => entry.status === 'confirmed') || asked[0];
+        if (!chosen) return;
+        const confirmed = chosen.status === 'confirmed';
+        summary.querySelector('b').textContent = confirmed ? 'Your guide is ' + chosen.guide.name + '.' : 'You asked ' + chosen.guide.name + ' to guide you.';
+        summary.querySelector('em').textContent = confirmed ? 'Guide confirmed. Their replies are in Offers & replies.' : 'Waiting for their answer. You will get a notification.';
     }
 
     function preferenceTabs(room, preference, content, primaryLabel = 'Your preferences') {
