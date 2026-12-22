@@ -137,3 +137,14 @@ Browser checks are automated (Playwright) on separate databases, not Yasmeen's m
 | C14 | The starting point is rounded to about 1 km | 3238d70 | browser |
 | C12, X07 | Gallery photos open with the keyboard; profile link has a name; darker grey admin text | 3238d70 | browser, 94 views |
 | C11, C13, C16, C17, X18, X19 | Review of Codex's Batch 16, regression 5, second fresh install, manual checklist, demo update, scoring and database guides corrected | (docs) | checked against the code |
+
+## Batch 18 (22 Dec 2026, branch `claude/batch15`)
+
+| Task | Change | Commit | How tested |
+|---|---|---|---|
+| — | Merged Codex `14684a9`: reservations only at the locked time, approved email limits, safer vote recovery, Arabic wishes | c954e64 | 432 unit tests, full browser regression |
+| C14, Q11 | Fixed date and time on reservations, explained old votes and limits, neutral verification page | b47269d | browser, 3 widths |
+| C12 | Coral, green and purple labels and other pale text darkened | b47269d, 6071720 | browser, 94 views |
+| C14 | One wording for loading errors, always with "Try again" | 6071720 | browser, all pages with failing API |
+| X11 | Partner settings that never worked removed from the page | 6071720 | browser, partner cycles |
+| C11, C13, X18, X19, M03 | Review, regression 6, README setup help, old documents in `history/`, updated demo copy, tracker and checklist | (docs) | links checked; demo run twice |

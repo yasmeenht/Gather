@@ -22,13 +22,15 @@ The current rules in one place. Background and G-numbers: [Gather-Security-Audit
 | Not signed in | page: sign-in; API: 401 | |
 | Not a member of this room | **404** | does not reveal that the room exists |
 | Member without the right role | 403 | |
-| Someone changed it first | 409 | reload and look again |
+| Someone changed it first, for example a vote for an old round | 409 | the page reloads and explains; nothing was saved |
+| Too many emails or AI requests | 429 | the page says when to try again |
 
 ## Accounts
 
 - The email must be confirmed with a six-digit code. Passwords need 8 characters with an upper-case letter, a lower-case letter and a digit.
 - Five wrong passwords or codes lock the account for ten minutes.
-- Forgot-password gives the same answer for known and unknown emails. A link works once.
+- Sign-up, "resend code" and forgot-password give the same answer for known and unknown emails. A reset link works once.
+- Emails are limited per hour for each sender, address and network ([numbers](configuration.md#email)).
 - A changed password or a suspension ends other sessions within about **one minute** (the sign-in cookie is rechecked every minute), not instantly.
 
 ## Requests and content

@@ -27,29 +27,24 @@ a description of today's code.
 
 | Document | Task |
 |---|---|
-| [batch17-report.md](batch17-report.md) | The current checkpoint |
-| [review-claude-on-codex-batch16.md](review-claude-on-codex-batch16.md) | C11: open defects for Codex |
-| [regression-5.md](regression-5.md) | C13: latest browser regression |
-| [batch16-report.md](history/batch16-report.md), [regression-4.md](history/regression-4.md) | Frontend completion |
-| [batch15-scoring-report.md](history/batch15-scoring-report.md), [regression-3.md](history/regression-3.md) | The new scoring, ranking checks and open backend items |
-| [batch15-report.md](history/batch15-report.md), [regression-2.md](history/regression-2.md) | Batch 15 before the new scoring |
-| [regression-1.md](history/regression-1.md) | C13: first regression, and the unused files (since deleted) |
-| [review-claude-on-codex.md](history/review-claude-on-codex.md) | C11: earlier review of Codex's backend work |
+| [batch18-report.md](batch18-report.md) | The current checkpoint |
+| [review-claude-on-codex-batch17.md](review-claude-on-codex-batch17.md), [batch 16](review-claude-on-codex-batch16.md) | C11: open defects for Codex |
+| [regression-6.md](regression-6.md) | C13: latest browser regression |
+| [batch17-report.md](batch17-report.md), [regression-5.md](regression-5.md) | The checkpoint before |
 | [final-review.md](final-review.md) | C17: preparation only |
 
 ## History (kept as evidence, not maintained)
 
-| Document | What it was |
+Everything in [`history/`](history) describes the project at an earlier date.
+
+| In `history/` | What it was |
 |---|---|
-| `batch10-report.md` … `batch14-report.md`, `batch10-security-review.md` | Reports of earlier batches |
-| `Gather-Security-Audit.md` | The security audit whose G-numbers are used across the project |
-| `X05-security-handoff.md`, `X06-backend-handoff.md`, `api-contract-sync08.md` | Handoffs that have since been integrated |
-| `integration-batch16.md` | Steps of the Batch 16 merge, done in Batch 17 |
-| `regression-checklist.md` | Replaced by `manual-test-checklist.md` |
-| `codebase-review-plan.md` | The plan written before the cleanup batches |
-| `sample-data-remaining.md` | Sample-data audit of 6 Dec. Superseded: see its first lines |
-| `demo-scenario.md` | The earlier four-room demo. Superseded by `demo-guide.md` |
-| `Gather-plan-Dec11-22.md`, `gather-roadmap.html`, `Gather-Master-Plan.html`, `day1-guide.html`, `day2-guide.html` | Planning and study material |
-| `Gather-Master-Plan-V2.html` | The live task tracker (its progress is stored in the browser) |
-| `ui-audit-2026-12-12/`, `request-statuses.jpg` | Audit evidence and a status sketch |
-| `cleanup-audit-data.sql`, `validate-claudeDatabase.js` | Helper scripts: a data audit query and a check of the database viewer |
+| `batch10-report.md` to `batch16-report.md`, `batch15-scoring-report.md`, `regression-1.md` to `regression-4.md` | Reports and browser runs of earlier batches |
+| `review-claude-on-codex.md`, `batch10-security-review.md` | Earlier reviews. Items H5, H7 and R2 to R8 are explained there and in `regression-3.md` |
+| `X05-security-handoff.md`, `X06-backend-handoff.md`, `api-contract-sync08.md`, `integration-batch16.md` | Handoffs that have since been integrated |
+| `demo-scenario.md`, `regression-checklist.md`, `sample-data-remaining.md`, `codebase-review-plan.md` | Replaced by the current guides |
+| `Gather-plan-Dec11-22.md`, `gather-roadmap.html`, `Gather-Master-Plan.html`, `day1-guide.html`, `day2-guide.html`, `request-statuses.jpg` | Planning and study material |
+
+Still in this folder because they are in use: `Gather-Security-Audit.md` (the G-numbers), `Gather-Master-Plan-V2.html` (your own tracker; its progress
+lives in your browser), `ui-audit-2026-12-12/`, `screenshots/` (pages before the redesign), `cleanup-audit-data.sql` and
+`validate-claudeDatabase.js` (helper scripts).

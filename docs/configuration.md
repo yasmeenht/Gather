@@ -14,7 +14,7 @@ variables, with `__` instead of `:` (`Smtp__Host`).
 | `Ai:Groq:Models` | default given | Main model first, then the backup |
 | `Ai:AttemptSeconds`, `Ai:TotalSeconds` | default 8 and 15 | Time limits |
 | `Smtp:*` | outside Development | See below |
-| `MailQuota:Enabled` | recommended | Limits how many emails can be sent. **Off when missing.** See below |
+| `MailQuota:Enabled` | on by default | Limits how many emails can be sent. The approved numbers are in `appsettings.json`. See below |
 | `Demo:Password` | demo seeder only | |
 
 ## Email
@@ -28,17 +28,23 @@ variables, with `__` instead of `:` (`Smtp__Host`).
 `Smtp:Host`, `Smtp:Port` (465 = TLS from the start, 587 = STARTTLS; nothing else), `Smtp:Username`, `Smtp:Password`, `Smtp:From`.
 
 **Email limit.** Three kinds: `Invitation`, `Verification`, `Reset`. Each needs `WindowMinutes` (1 to 1440), `Recipient` and `Ip`; `Invitation`
-also needs `Sender`. When the limit is on, a missing or zero number blocks every email of that kind. The numbers below were used in tests;
-they are not an approved choice.
+also needs `Sender`. When the limit is on, a missing or zero number blocks every email of that kind. These are the **approved** numbers
+(per person who sends, per address that receives, per network):
 
 ```json
 "MailQuota": {
   "Enabled": true,
-  "Invitation":   { "WindowMinutes": 60, "Sender": 40, "Recipient": 6, "Ip": 200 },
-  "Verification": { "WindowMinutes": 60, "Recipient": 6, "Ip": 200 },
-  "Reset":        { "WindowMinutes": 60, "Recipient": 6, "Ip": 200 }
+  "Invitation":   { "WindowMinutes": 60, "Sender": 8, "Recipient": 3, "Ip": 20 },
+  "Verification": { "WindowMinutes": 60, "Recipient": 3, "Ip": 12 },
+  "Reset":        { "WindowMinutes": 60, "Recipient": 3, "Ip": 10 }
 }
 ```
+
+What people notice: an invitation over the limit shows a message and the room link still works. A new code or reset link over the limit is
+silently not sent. **A sign-up over the limit creates no account** ([R18-01](review-claude-on-codex-batch17.md)): with 12 an hour per network, the
+13th person on one Wi-Fi is affected. For a class or a demo, raise only `MailQuota:Verification:Ip` for that machine.
+
+To start counting again on a test machine: `DELETE FROM mail_quota_buckets`.
 
 **Real delivery has not been tested.** No SMTP account is configured in this project yet.
 

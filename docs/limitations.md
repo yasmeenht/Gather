@@ -5,9 +5,8 @@
 | Topic | Question |
 |---|---|
 | Budget privacy | In a two-person room each person can work out the other's budget from the group limit. Hide it? |
-| Email limit (G-11) | How many emails per hour? The rule is built but **off** until its numbers are set in the configuration |
-| Colours | White text on coral, green and purple labels has a contrast of 2.8–3.2 (4.5 is recommended). Changing it changes the brand look |
 | "Top 3 ready" notice | Members are told when voting opens, not when the top 3 is ready. Is that enough? |
+| Zoom, weekly digest | What should they do exactly? See the last table of the status page |
 
 The full list, with every task: [master-plan-status.md](master-plan-status.md).
 
@@ -15,7 +14,8 @@ The full list, with every task: [master-plan-status.md](master-plan-status.md).
 
 - **Required, not built:** Zoom meetings (X06) and the weekly digest (X06). Admin settings show both as "Not active yet".
 - **Required, not configured:** real SMTP delivery (X05). Moving older photos to private storage (Q11).
-- Defects found in the review of Codex's Batch 16: [review-claude-on-codex-batch16.md](review-claude-on-codex-batch16.md).
+- Open backend defects: [Batch 17 review](review-claude-on-codex-batch17.md) and [Batch 16 review](review-claude-on-codex-batch16.md). Most important:
+  on one network only 12 people an hour can sign up, and the next ones are not told (R18-01).
 - Describe-it search (Q10) is built but switched off.
 - Public deployment has not started.
 
@@ -38,7 +38,8 @@ The full list, with every task: [master-plan-status.md](master-plan-status.md).
 
 ## Code
 
-- `partners-store.js` is nearly empty and could be removed later.
+- The partner pages still load `providers-data.js` (sample listings, 10,700 lines). A real partner's page never shows them, but the file should go
+  together with the clean-up of the partner page.
 - `Views/Partners/Index.cshtml` is over 3,000 lines with its script inside.
 - `prototype.css` contains rules no page uses.
 - Backend folder names could be clearer: [backend-organization-proposal.md](backend-organization-proposal.md).

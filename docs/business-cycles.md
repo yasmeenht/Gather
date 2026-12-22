@@ -12,7 +12,7 @@ Each cycle is one thing a person can do from start to finish. "Main code" is whe
 | BC06 | Top 3 | The manager finds matches once everyone has answered. Saved once | `RecommendationService`, `CandidateService` | nobody (see limitations) |
 | BC07 | Voting | One secret ballot each. Totals appear only after the last vote. A tie can be revoted. If an option becomes unavailable, the manager can restart with the rest | `VotingService` | members, when voting opens |
 | BC08 | Final plan | The manager locks the winner; share text and calendar file. Completed after the day | `FinalPlanService`, `PlanBriefService` | the other members |
-| BC09 | Reservations | The manager asks a restaurant, activity or guide. They confirm or decline | `RequestService` | partner, then all members |
+| BC09 | Reservations | The manager asks a restaurant, activity or guide. The date and time are the locked ones (an activity uses its session) and cannot be edited. They confirm or decline | `RequestService` | partner, then all members |
 | BC10 | Event offers | Brief → organisers send priced offers → the manager accepts one version | `EventOfferService` | organisers, then members |
 | BC11 | Partners | Apply → admin approves or rejects with a reason → subscription → listing → publish | `PartnerApplicationService`, `SubscriptionService`, `ListingService` | the partner |
 | BC12 | Messages and notifications | One conversation per request; the bell shows unread items | `ConversationService`, `NotificationService` | the other side |

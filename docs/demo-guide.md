@@ -1,7 +1,7 @@
 # Demo guide: backend follow-up (about 12 minutes)
 
-> This guide matches the demo that is **running now** (`finish/day-v2`). Before showing the newer version, follow [demo-update.md](demo-update.md):
-> rooms 3 and 4 behave differently there.
+> This guide matches the demo that is **running now** (`finish/day-v2`). For the newer version use the prepared copy and the changed steps in
+> [demo-update.md](demo-update.md): room 3 is replaced by **room 9**, and room 4 shows how a group recovers a lost option.
 
 Everything below was prepared through the app's real flows in the demo database `GatherBatch12Demo`.
 Passwords are in the private file `C:\Users\user\GatherDemo\DEMO-ACCOUNTS.md` (outside Git).

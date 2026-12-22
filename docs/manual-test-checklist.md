@@ -75,8 +75,14 @@ Automated runs have covered most of it, but **a row counts as verified only when
 | ☐ | C7 | Everyone voted, the winner is available | Open the vote page | No restart button, only lock |
 | ☐ | C8 | Event organiser, "Cities you serve" | Leave a city out, then send a brief from a room there | It does not arrive. After adding the city it does |
 | ☐ | C9 | Upload a profile photo; look as a friend in the same room, then as a stranger | | The friend sees it, the stranger sees initials |
-| ☐ | C10 | Invite many people quickly (email limit on) | | "Too many requests", without losing the page |
+| ☐ | C10 | Manager, invite nine people by email within an hour | | The ninth shows "You’ve reached the invitation limit for now". The room link still works |
 | ☐ | C11 | Admin Settings, block `/admin/api/` in the browser tools and reload | | "This page could not load", never an empty form |
+| ☐ | C13 | Manager, locked restaurant plan, *Reserve* | Look for a date or time field | None. The locked day and time are shown with an explanation |
+| ☐ | C14 | Manager, locked trip, ask a guide | Same | Same. The guide's request shows the same day and time |
+| ☐ | C15 | Member leaves the vote page open; the manager restarts the vote because an option is gone; the member votes on the old page | | "The vote changed", nothing saved. The next click counts |
+| ☐ | C16 | Register with a new email, then with one that has an account | Compare the pages | Exactly the same text. Help for "No email after a minute?" with links to log in and reset |
+| ☐ | C17 | Labels on room cards, room page and partner hub | Read the white text on coral, green and purple | Easy to read, still Gather's colours |
+| ☐ | C18 | Vote or top 3 page, turn the network off in the browser tools, reload | Turn it on, press "Try again" | A clear message, then the page |
 | ☐ | C12 | Gallery, keyboard only | Tab to a photo, press Enter | It opens |
 
 ## D. One full journey (manager and two members)

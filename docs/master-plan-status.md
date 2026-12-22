@@ -1,7 +1,7 @@
 # Master Plan V2: where every task stands
 
-22 Dec 2026, branch `claude/batch15` (includes Codex through `49fe089`; his newer `14684a9` is not merged or reviewed). This page does not change the tracker
-(`Gather-Master-Plan-V2.html`) or its saved progress.
+22 Dec 2026 after Batch 18, branch `claude/batch15` (includes Codex through `14684a9`). **This page is the maintained tracker.** It does not change
+`Gather-Master-Plan-V2.html` or the progress saved in your browser.
 
 **How to read it**
 
@@ -61,19 +61,19 @@ The 49 are C01–C17, X01–X19 and Q1–Q13. AU1–AU3 (finished audits), M01�
 | C10 | Share message and calendar | done | unit, browser | – | |
 | X13 | Codex reviews Claude's AI code | done | – | – | |
 | X14 | Tests for the new rules | done | unit | – | |
-| C11 | Claude reviews Codex's code | done through `49fe089` ([14 findings](review-claude-on-codex-batch16.md)) | – | – | |
+| C11 | Claude reviews Codex's code | done through `14684a9` ([latest](review-claude-on-codex-batch17.md), [before](review-claude-on-codex-batch16.md)) | – | – | |
 | C12 | Interface polish | done | browser | – | |
 | X15 | AI health | done | unit, browser with real AI | – | |
-| C13 | Browser regression | done five times ([latest](regression-5.md)) | browser | – | Your manual pass |
-| X16 | Simplify the code | partial | unit, browser | – | Very large partner view; `partners-store.js` is nearly empty |
-| C14 | Fix frontend bugs | done for bugs found so far (B24–B29 added) | browser | – | |
-| X17 | Fix backend bugs | partial | unit | – | R17-01 to R17-14, H5, H7 and five R items open. H1, H3, H6 fixed |
+| C13 | Browser regression | done six times ([latest](regression-6.md)) | browser | – | Your manual pass |
+| X16 | Simplify the code | partial | unit, browser | – | Very large partner view, which still loads the sample file `providers-data.js` |
+| C14 | Fix frontend bugs | done for bugs found so far (B30–B35 added) | browser | – | |
+| X17 | Fix backend bugs | partial | unit | – | Open: R18-01 to R18-05; R17-01, 03 to 07, 09, 11 to 14; H5, H7; R2, R5, R7, R8. Fixed: R17-02, 08, 10, R3, H1, H3, H6 |
 | C15 | Accepted simplifications | done for page helpers and unused files | browser | – | The partner view stays as in X16 |
 | C16 | Fresh database install | done, repeated with 11 migrations | browser | – | Your own walk-through |
 | X18 | README and guides | done except your parts | – | – | "Why I built it", "Credits" |
 | C17 | Final review | **prepared, not done** | – | – | Needs Codex's fixes, the merge into `finish/day-v2` and your manual pass |
-| X19 | Change log and reports | done through Batch 17 | – | – | |
-| M03 | Rehearsal, backup, tag | yours | – | – | Steps ready: [demo-update.md](demo-update.md) |
+| X19 | Change log and reports | done through Batch 18 | – | – | |
+| M03 | Rehearsal, backup, tag | yours | – | – | New demo copy and steps ready: [demo-update.md](demo-update.md) |
 
 ## Optional tasks
 
@@ -89,7 +89,7 @@ The 49 are C01–C17, X01–X19 and Q1–Q13. AU1–AU3 (finished audits), M01�
 | Q8 | Listing writer | done | unit | – | |
 | Q9 | Report triage | done | unit | – | |
 | Q10 | Describe-it search | off | unit | – | Stays off for this release |
-| Q11 | Photos, avatars, mail quota | partial: photos and limit work | unit, browser | – | Email limit numbers; moving older photos |
+| Q11 | Photos, avatars, mail quota | partial: photos and the approved email limits work | unit, browser | – | Moving older photos |
 | Q12 | Vote chips, events workspace | done | browser | – | |
 | Q13 | Profile around planning | done | browser | – | Budget and favourite areas are not shown |
 | Q14 | Public deployment | not started | – | – | See below |
@@ -97,13 +97,12 @@ The 49 are C01–C17, X01–X19 and Q1–Q13. AU1–AU3 (finished audits), M01�
 ## Decisions only you can make
 
 1. Two-person rooms: should the group budget limit be hidden, since each can work out the other's budget?
-2. May a restaurant or guide be asked for a time different from the locked plan (R3)?
-3. Should members be told when the top 3 is ready, not only when voting opens?
-4. How many emails may be sent per hour? The rule is built, but its numbers are not set.
-5. Demo: replace rooms 3 and 4, or keep room 4 to show an unavailable option? ([demo-update.md](demo-update.md))
-6. May the white text on coral, green and purple labels be darker, for readability?
+2. Should members be told when the top 3 is ready, not only when voting opens?
+3. Is 12 sign-ups an hour per network enough for a class or demo? The number is approved, but the 13th person gets no account (R18-01).
+4. What exactly should Zoom and the weekly digest do?
 
-**Decided and now merged:** organiser cities, who sees a member's photo, an email limit,
+**Decided in Batch 18 and built:** the email limit numbers, reservations only at the locked date and time (R3), darker labels, demo room 3 replaced and room 4 kept.
+**Decided earlier and merged:** organiser cities, who sees a member's photo, an email limit,
 unavailable options, and the meaning of price 0. **Done:** the seven unused files are deleted.
 
 ## Not ready outside the code
