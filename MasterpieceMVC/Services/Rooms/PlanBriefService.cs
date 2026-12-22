@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using MasterpieceMVC.Data;
@@ -101,10 +102,12 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
         var facts = await FactsAsync(roomId, userId, token);
         if (facts is null) return null;
         // Cache only identical rendered facts. A corrected area or offer must not reuse the previous text.
-        var key = ("Gather.PlanBrief", roomId, JsonSerializer.Serialize(Template(facts).Lines), facts.PlanLink);
+        var template = Template(facts);
+        var fingerprint = SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new { template.Lines, facts.PlanLink }));
+        var key = ("Gather.PlanBrief", roomId, Convert.ToHexString(fingerprint));
         if (cache.TryGetValue<PlanBriefDto>(key, out var cached) && cached is not null) return cached;
 
-        var brief = await AiBriefAsync(facts, token) ?? Template(facts);
+        var brief = await AiBriefAsync(facts, token) ?? template;
         return cache.Set(key, brief, TimeSpan.FromMinutes(30));
     }
 

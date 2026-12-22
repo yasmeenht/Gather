@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using MasterpieceMVC.Data;
@@ -63,7 +64,8 @@ public sealed partial class MemoryRecapWriter(GatherDbContext db, AiTextClient a
         var facts = await FactsAsync(albumId, userId, token);
         if (facts is null) return null;
         // A name change or a replacement member can leave the head count unchanged.
-        var key = ("Gather.Recap", albumId, JsonSerializer.Serialize(facts));
+        var fingerprint = SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(facts));
+        var key = ("Gather.Recap", albumId, Convert.ToHexString(fingerprint));
         if (cache.TryGetValue<MemoryRecapDto>(key, out var cached) && cached is not null) return cached;
         var prompt = JsonSerializer.Serialize(new { hasCaptions = facts.Captions.Count > 0, people = facts.FirstNames.Count, hasPhotos = facts.PhotoCount > 0 });
         var recap = await ai.AskAsync(Instructions, prompt, reply => Accept(reply, facts), token, AiFeature.Recap) ?? Template(facts);
