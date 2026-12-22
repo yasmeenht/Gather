@@ -36,13 +36,15 @@ public class RecommendationService(
         [property: JsonPropertyName("max")] IReadOnlyDictionary<string, int>? Maxima,
         DateOnly? SuggestedDate = null, TimeOnly? SuggestedTime = null,
         bool RuleReasons = false, int? DurationMinutes = null,
-        FairnessSummary? Fairness = null, decimal? UnitPrice = null, string? ScoringMethod = null);
+        FairnessSummary? Fairness = null, decimal? UnitPrice = null, string? ScoringMethod = null, bool? ConfirmedFree = null, double? StraightLineKm = null);
 
     // Only group aggregates are saved. Member scores never leave the calculator.
     internal record FairnessSummary(int Average, int Lowest, bool Always);
     internal static FairnessSummary? SavedFairness(string? scores) => Parse<SavedScores>(scores)?.Fairness;
 
     internal static decimal? SavedPrice(string? scores) => Parse<SavedScores>(scores)?.UnitPrice;
+    internal static bool? SavedFree(string? scores) => Parse<SavedScores>(scores)?.ConfirmedFree;
+
     internal static int? SavedDuration(string? scores) => Parse<SavedScores>(scores)?.DurationMinutes;
 
     internal static bool MatchesSavedSession(string? scores, DateOnly date, TimeOnly start, int duration)
@@ -68,7 +70,7 @@ public class RecommendationService(
     {
         // Records compare collections by reference. Compare tags by value regardless of SQL order.
         var facts = current.Facts with { Tags = before.Facts.Tags };
-        return before == (current with { Facts = facts }) &&
+        return (before with { Description = null }) == (current with { Facts = facts, Description = null }) &&
             before.Facts.Tags.ToHashSet().SetEquals(current.Facts.Tags);
     }
 
@@ -242,7 +244,8 @@ public class RecommendationService(
                     SuggestedTime: candidate.Facts.Start, RuleReasons: true,
                     DurationMinutes: candidate.Facts.DurationMinutes,
                     Fairness: new FairnessSummary(fit.Average, fit.Lowest, fairness.SomeoneAlwaysCompromises),
-                    UnitPrice: candidate.Facts.PricePerPerson, ScoringMethod: "deterministic"), Json);
+                    UnitPrice: candidate.Facts.PricePerPerson, ScoringMethod: "deterministic",
+                    ConfirmedFree: candidate.Facts.PricePerPerson == 0, StraightLineKm: candidate.StraightLineKm), Json);
                 var scores = outcome.RankedBy == "rules" ? ruleScores : JsonSerializer.Serialize(
                     new SavedScores(pick.Parts, outcome.Ranking.Maxima, ScoringMethod: "deterministic"), Json);
                 db.Recommendations.Add(new Recommendation
@@ -301,7 +304,7 @@ public class RecommendationService(
         var room = await db.Rooms.AsNoTracking().Where(r => r.Id == roomId)
             .Select(r => new
             {
-                r.GatherType, r.StartDate, r.EndDate,
+                r.GatherType, r.Stage, r.StartDate, r.EndDate,
                 Joined = r.RoomMembers.Count(m => m.Status == "joined")
             })
             .FirstAsync(cancellationToken);
@@ -318,6 +321,7 @@ public class RecommendationService(
                 PartnerCategory = r.Partner != null ? r.Partner.Category : null,
                 PartnerType = r.Partner != null ? r.Partner.PartnerType : null,
                 PlaceCategory = r.Place != null ? r.Place.Category : null,
+                FreePriceLabel = r.Place != null ? r.Place.PriceLabel : null,
                 ActivityCategory = r.Session != null ? r.Session.Activity.Category : null,
                 City = r.Partner != null ? r.Partner.City.Name : r.Place != null && r.Place.City != null ? r.Place.City.Name : null,
                 SessionDate = r.Session != null ? r.Session.SessionDate : (DateOnly?)null,
@@ -337,6 +341,8 @@ public class RecommendationService(
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
 
+        var currentIds = rows.Count > 0 && room.Stage is "recs" or "vote"
+            ? await candidates.EligibleSavedIdsAsync(roomId, cancellationToken) : null;
         var groupSize = Math.Max(1, room.Joined);
         var window = $"Your dates: {Day(room.StartDate)}" + (room.EndDate != room.StartDate ? $" – {Day(room.EndDate)}" : "");
         var items = rows.Select(r =>
@@ -344,6 +350,8 @@ public class RecommendationService(
             var saved = Parse<SavedScores>(r.Scores);
             var rule = Parse<SavedScores>(r.RuleScores);
             var perPerson = rule?.UnitPrice ?? (r.EstimatedSpend is { } spend ? Math.Round(spend / groupSize, 2) : (decimal?)null);
+            if (perPerson == 0 && r.PlaceId is not null && rule?.ConfirmedFree != true && !CataloguePrice.IsExplicitlyFree(r.FreePriceLabel))
+                perPerson = null;
             IReadOnlyDictionary<string, int> parts = saved?.Parts ?? Parse<Dictionary<string, int>>(r.Scores) ?? [];
             var maxima = saved?.Maxima ?? RoomMaxima.Defaults;
             var cat = r.ActivityCategory ?? r.PartnerCategory ?? r.PlaceCategory ?? "";
@@ -361,8 +369,8 @@ public class RecommendationService(
                 PhotoKey(r.PartnerPhoto ?? r.PlacePhoto),
                 CategoryLabel(cat, kind),
                 r.Area ?? r.City ?? "",
-                "", // Dist stays empty until a real distance can be measured.
-                perPerson is null ? "Price unavailable" : (r.PartnerType == "restaurant" ? "About " : r.PlaceId is not null ? "From " : "") + $"{Money(perPerson.Value)} JD per person",
+                rule?.StraightLineKm is double km ? FormattableString.Invariant($"About {km:0.#} km straight-line from the farthest measured start") : "",
+                CataloguePrice.PerPerson(perPerson, r.PartnerType == "restaurant" ? "About " : r.PlaceId is not null ? "From " : ""),
                 r.MatchScore,
                 r.RankedBy == "groq" && rule?.RuleReasons != true
                     ? [$"Match score: {r.MatchScore} out of 100"]
@@ -377,7 +385,7 @@ public class RecommendationService(
                 r.Rating,
                 r.Reviews,
                 (r.PartnerTags.Count > 0 ? r.PartnerTags : r.PlaceTags).Take(4).ToList(),
-                r.EstimatedSpend,
+                perPerson is null ? null : r.EstimatedSpend,
                 r.SessionId,
                 r.SessionId is int sessionId && (rule?.SuggestedDate ?? r.SessionDate) is DateOnly sessionDate &&
                     (rule?.SuggestedTime ?? r.StartTime) is TimeOnly sessionTime
@@ -385,7 +393,9 @@ public class RecommendationService(
                     : null, r.RankedBy,
                 Explain(parts, maxima, rule, r.RankedBy, r.RankNote?.Contains("Unknown part") == true ? "Invalid ranking response." : r.RankNote, saved?.ScoringMethod),
                 rule?.SuggestedDate ?? r.SessionDate, rule?.SuggestedTime ?? r.StartTime,
-                rule?.DurationMinutes ?? r.Duration, r.City);
+                rule?.DurationMinutes ?? r.Duration, r.City, currentIds?.Contains(r.Id),
+                currentIds != null && !currentIds.Contains(r.Id)
+                    ? "This option no longer meets the group’s availability or eligibility requirements." : null);
         }).ToList();
 
         string? message = null;
@@ -407,7 +417,7 @@ public class RecommendationService(
     private static string FewMessage(CandidateSet set, int count)
     {
         if (count == 0) return set.EmptyReason ?? "Nothing fits everyone yet.";
-        // Replaying a saved eligible must not promise that it is still bookable.
+        // Replaying a saved shortlist must not promise that it is still bookable.
         return count == 1
             ? "One option matched when the recommendations were saved."
             : $"{count} options matched when the recommendations were saved.";

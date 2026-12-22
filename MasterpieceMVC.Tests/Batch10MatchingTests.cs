@@ -130,7 +130,7 @@ public class Batch10MatchingTests
     }
 
     [Fact]
-    public async Task UnknownPriceIsNotFreeAndCurrentToleranceIsExplicit()
+    public async Task UnknownPriceIsNotFreeAndHardCeilingIsExplicit()
     {
         using var s = new PlanningScenario(places: 4);
         await s.SubmitAsync(Manager, Member, Third);
@@ -141,7 +141,7 @@ public class Batch10MatchingTests
         places[3].PriceFrom = 37.51m;
         await s.Db.SaveChangesAsync();
         var options = (await new CandidateService(s.Db).FindAsync(s.Room.Id))!.Candidates;
-        Assert.Equal(new decimal[] { 25, 37.50m }, options.Select(c => c.Facts.PricePerPerson).Order());
+        Assert.Equal(new decimal[] { 25 }, options.Select(c => c.Facts.PricePerPerson).Order());
         Assert.Single(options, c => c.Facts.PricePerPerson <= 25);
         var saved = (await s.Recommendations.GenerateAsync(s.Room.Id, Manager, new(Generate: true))).Payload!;
         Assert.All(saved.Items, item =>

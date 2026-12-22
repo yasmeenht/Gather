@@ -1,3 +1,4 @@
+using MasterpieceMVC.Services.Matching;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -95,7 +96,8 @@ public static partial class DemoProviderImporter
             CityId = FindCity(cities, provider.City)?.Id,
             Area = Cut(provider.Area, 140) ?? "",
             PriceLabel = Cut(profile?.Price, 60),
-            PriceFrom = FirstNumber(profile?.Price) ?? 0,
+            PriceFrom = CataloguePrice.IsExplicitlyFree(profile?.Price)
+                ? 0 : FirstNumber(profile?.Price) is > 0 and var price ? price : null,
             Status = "live",
             AddedBy = adminId
         };

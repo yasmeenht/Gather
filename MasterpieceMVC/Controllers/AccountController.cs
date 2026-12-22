@@ -2,6 +2,7 @@ using MasterpieceMVC.Models;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Models.ViewModels.Account;
 using MasterpieceMVC.Services.Accounts;
+using MasterpieceMVC.Services.Email;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -10,7 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace MasterpieceMVC.Controllers;
 
 /// <summary>Sign-in: register, verify, log in and reset a password.</summary>
-public class AccountController(AccountService accounts, SignInManager<ApplicationUser> signIn) : Controller
+public class AccountController(AccountService accounts, SignInManager<ApplicationUser> signIn, MailQuota? quota = null) : Controller
 {
     private const string DashboardUrl = "/pages/dashboard/dashboard.html";
     private const string AdminDashboardUrl = "/pages/admin/dashboard/dashboard.html";
@@ -98,6 +99,8 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
         returnUrl = LocalReturnUrl(null, returnUrl);
         if (ModelState.IsValid)
         {
+            if (quota is not null && !await quota.TakeAsync("Verification", null, model.Email, HttpContext.Connection.RemoteIpAddress, HttpContext.RequestAborted))
+                return Redirect(VerifyUrl(model.Email.Trim(), returnUrl));
             var result = await accounts.RegisterAsync(model);
             if (result.Succeeded)
             {
@@ -140,7 +143,8 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
     public async Task<IActionResult> ResendCode(string? email, string? returnUrl)
     {
         returnUrl = LocalReturnUrl(null, returnUrl);
-        await accounts.ResendVerificationCodeAsync(email);
+        if (quota is null || await quota.TakeAsync("Verification", null, email, HttpContext.Connection.RemoteIpAddress, HttpContext.RequestAborted))
+            await accounts.ResendVerificationCodeAsync(email);
         TempData[NoticeKey] = "If that email is waiting for a code, a new one is on its way.";
         return Redirect(VerifyUrl(email?.Trim() ?? "", returnUrl));
     }
@@ -153,7 +157,8 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
     {
         if (!ModelState.IsValid) return View(model);
 
-        await accounts.SendPasswordResetAsync(model.Email);
+        if (quota is null || await quota.TakeAsync("Reset", null, model.Email, HttpContext.Connection.RemoteIpAddress, HttpContext.RequestAborted))
+            await accounts.SendPasswordResetAsync(model.Email);
 
         // The same answer whether or not the email has an account.
         TempData[NoticeKey] = "If an account uses that email, a reset link is on its way.";

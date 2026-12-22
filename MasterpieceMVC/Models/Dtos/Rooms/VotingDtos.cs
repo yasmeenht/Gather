@@ -32,4 +32,4 @@ public record VotingStatusDto(
 }
 
 /// <summary>POST /voting/cast: my choice. Who votes always comes from the cookie, never the body.</summary>
-public record CastVoteRequest([Range(1, int.MaxValue)] int RecommendationId);
+public record CastVoteRequest([Range(1, int.MaxValue)] int RecommendationId, [Range(1, int.MaxValue)] int? Round = null);

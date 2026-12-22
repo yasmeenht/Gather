@@ -89,7 +89,7 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
             {
                 partner.Name, tagline = partner.Tagline ?? "", description = partner.Description ?? "", city,
                 area = partner.Area ?? "", streetAddress = partner.StreetAddress ?? "", landmark = partner.Landmark ?? "",
-                partner.Phone, partner.Email, whatsapp = partner.Whatsapp ?? "", mapLocation = partner.MapUrl ?? "",
+                partner.Phone, partner.Email, partner.MandatoryFeePerPerson, whatsapp = partner.Whatsapp ?? "", mapLocation = partner.MapUrl ?? "",
                 mapCoordinates = partner.Latitude is { } lat && partner.Longitude is { } lng ? new { latitude = lat, longitude = lng } : null,
                 category = partner.Category ?? "", experience = partner.ExperienceYears, partner.MinGroup, partner.MaxGroup,
                 capacity = partner.PartnerType == "restaurant" ? new { partner.MinGroup, partner.MaxGroup, seats = partner.TotalSeats } : null,
@@ -126,6 +126,7 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
         var result = await SaveContactAsync(partner, contact, token);
         if (result.Outcome != RoomOutcome.Ok) return result;
 
+        if (input.MandatoryFeePerPerson is decimal fee) partner.MandatoryFeePerPerson = fee;
         partner.Tagline = Clean(input.Tagline);
         partner.Description = Clean(input.Description);
         partner.Landmark = Clean(input.Landmark);

@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Services.Ai;
 using MasterpieceMVC.Services.Email;
+using MasterpieceMVC.Services.Matching;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -48,6 +49,7 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
             .Where(r => r.RoomId == roomId && r.Room.GatherType != "other" && r.IsFinal && r.PlannedDate != null)
             .Select(r => new
             {
+                r.PlaceId, FreePriceLabel = r.Place != null ? r.Place.PriceLabel : null,
                 RoomName = r.Room.Name, r.Title, r.Area, r.RuleScores, r.Room.GatherType, r.PlannedDate, r.PlannedTime, r.EstimatedSpend,
                 City = r.Partner != null ? r.Partner.City.Name : r.Place != null && r.Place.City != null ? r.Place.City.Name : null,
                 Duration = r.Session != null ? r.Session.Activity.DurationMinutes : (short?)null,
@@ -68,6 +70,8 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
         var area = string.IsNullOrWhiteSpace(plan.Area) ? plan.City : plan.Area;
         var perPerson = Matching.RecommendationService.SavedPrice(plan.RuleScores) ??
             (plan.EstimatedSpend is { } spend ? Math.Round(spend / Math.Max(1, plan.Joined), 2) : (decimal?)null);
+        if (perPerson == 0 && plan.PlaceId is not null && RecommendationService.SavedFree(plan.RuleScores) != true &&
+            !CataloguePrice.IsExplicitlyFree(plan.FreePriceLabel)) perPerson = null;
         var map = "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString(plan.Title + (area is null ? "" : " " + area));
         return new PlanFacts(roomId, plan.RoomName, plan.Title, area, plan.PlannedDate!.Value, plan.PlannedTime,
             Matching.RecommendationService.SavedDuration(plan.RuleScores) ?? plan.Duration ??
@@ -116,7 +120,7 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
         var values = Values(facts);
         var lines = new List<string> { values["{place}"] + (facts.Area is null ? "" : " · " + values["{area}"]) };
         lines.Add(facts.Time is null ? values["{date}"] : $"{values["{date}"]} at {values["{time}"]}");
-        if (facts.PricePerPerson is not null) lines.Add($"About {values["{price}"]} per person");
+        if (facts.Total is null) lines.Add(CataloguePrice.PerPerson(facts.PricePerPerson, "About "));
         if (facts.Total is { } total) lines.Add($"Accepted offer: {Money(total)} JD total");
         if (facts.Diets.Count > 0)
             lines.Add("Diet notes: " + string.Join(", ", facts.Diets.Select(d => $"{d.Diet} ({People(d.People)})")));
@@ -126,7 +130,7 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
         if (facts.Area is not null) share.Append(", ").Append(values["{area}"]);
         share.Append(" · ").Append(values["{date}"]);
         if (facts.Time is not null) share.Append(" at ").Append(values["{time}"]);
-        if (facts.PricePerPerson is not null) share.Append(" · about ").Append(values["{price}"]).Append(" each");
+        if (facts.Total is null) share.Append(" · ").Append(CataloguePrice.PerPerson(facts.PricePerPerson, "About "));
         if (facts.Total is { } offerTotal) share.Append(" · ").Append(Money(offerTotal)).Append(" JD total");
         var details = " · Details: " + facts.PlanLink;
         var map = ". Map: " + facts.MapLink;

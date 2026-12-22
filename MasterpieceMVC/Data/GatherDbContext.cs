@@ -14,6 +14,7 @@ public class GatherDbContext(DbContextOptions<GatherDbContext> options)
     : IdentityDbContext<ApplicationUser, IdentityRole<int>, int>(options)
 {
     // Accounts
+    public DbSet<MailQuotaBucket> MailQuotaBuckets => Set<MailQuotaBucket>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<SavedPlace> SavedPlaces => Set<SavedPlace>();
 
@@ -96,6 +97,13 @@ public class GatherDbContext(DbContextOptions<GatherDbContext> options)
         builder.Entity<IdentityUserToken<int>>().ToTable("user_tokens");
         builder.Entity<IdentityRoleClaim<int>>().ToTable("role_claims");
 
+        builder.Entity<MailQuotaBucket>(bucket =>
+        {
+            bucket.ToTable("mail_quota_buckets");
+            bucket.HasKey(row => row.Key);
+            bucket.Property(row => row.Key).HasMaxLength(80).IsUnicode(false);
+            bucket.HasIndex(row => row.ExpiresAt);
+        });
         builder.ApplyConfigurationsFromAssembly(typeof(GatherDbContext).Assembly);
 
         // C# uses PascalCase and the database uses snake_case: PasswordHash -> password_hash.

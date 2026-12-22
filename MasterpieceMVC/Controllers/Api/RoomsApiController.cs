@@ -20,7 +20,7 @@ namespace MasterpieceMVC.Controllers.Api;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class RoomsApiController(RoomQueryService rooms, RoomService roomService, PreferenceService preferences,
     RecommendationService recommendations, VotingService voting, FinalPlanService finalPlans, RequestService requests,
-    PublicLinks links) : ControllerBase
+    PublicLinks links, MailQuota? quota = null) : ControllerBase
 {
     /// <summary>The signed-in user's rooms (joined or invited), people and latest notifications.</summary>
     [HttpGet]
@@ -70,13 +70,26 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService,
         Answer(await roomService.ContinueWithoutPendingAsync(id, User.UserId(), token));
 
     [HttpPost("{id:int}/invite-email")]
-    public async Task<IActionResult> InviteEmail(int id, InviteEmailRequest request) =>
-        // The link uses the configured public origin, never the Host header the request arrived with.
-        Answer(await roomService.InviteEmailAsync(id, User.UserId(), User.FirstName(), request.Email, links.Invitation(id)));
+    public async Task<IActionResult> InviteEmail(int id, InviteEmailRequest request)
+    {
+        var sender = User.UserId();
+        var token = HttpContext.RequestAborted;
+        if (quota is not null && (await rooms.FindForMemberAsync(id, sender)) is { IsManager: true, MyStatus: "joined" } &&
+            !await quota.TakeAsync("Invitation", sender, request.Email, HttpContext.Connection.RemoteIpAddress, token))
+            return Problem(statusCode: 429, detail: "Invitation limit reached. Try again later.");
+        return Answer(await roomService.InviteEmailAsync(id, sender, User.FirstName(), request.Email, links.Invitation(id)));
+    }
 
     [HttpPost("{id:int}/invite-user")]
-    public async Task<IActionResult> InviteUser(int id, InviteUserRequest request) =>
-        Answer(await roomService.InviteUserAsync(id, User.UserId(), User.FirstName(), request.UserId));
+    public async Task<IActionResult> InviteUser(int id, InviteUserRequest request)
+    {
+        var sender = User.UserId();
+        var token = HttpContext.RequestAborted;
+        if (quota is not null && (await rooms.FindForMemberAsync(id, sender)) is { IsManager: true, MyStatus: "joined" } &&
+            !await quota.TakeInvitationAsync(sender, request.UserId, HttpContext.Connection.RemoteIpAddress, token))
+            return Problem(statusCode: 429, detail: "Invitation limit reached. Try again later.");
+        return Answer(await roomService.InviteUserAsync(id, sender, User.FirstName(), request.UserId));
+    }
 
     [HttpPost("{id:int}/members/{memberId:int}/remind")]
     public async Task<IActionResult> Remind(int id, int memberId, CancellationToken token) =>
@@ -150,7 +163,7 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService,
     /// <summary>My vote. The voter is always the signed-in member, never an id from the body.</summary>
     [HttpPost("{id:int}/voting/cast")]
     public async Task<IActionResult> CastVote(int id, CastVoteRequest request, CancellationToken cancellationToken) =>
-        Answer(await voting.CastAsync(id, User.UserId(), request.RecommendationId, cancellationToken));
+        Answer(await voting.CastAsync(id, User.UserId(), request.RecommendationId, cancellationToken, request.Round));
 
     [HttpPost("{id:int}/voting/revote")]
     public async Task<IActionResult> Revote(int id, CancellationToken cancellationToken) =>
@@ -159,6 +172,10 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService,
     [HttpPost("{id:int}/voting/reset")]
     public async Task<IActionResult> ResetVoting(int id, CancellationToken cancellationToken) =>
         Answer(await voting.ResetAsync(id, User.UserId(), cancellationToken));
+
+    [HttpPost("{id:int}/voting/recover-unavailable")]
+    public async Task<IActionResult> RecoverUnavailable(int id, CancellationToken token) =>
+        Answer(await voting.ResetAsync(id, User.UserId(), token, recoverUnavailable: true));
 
     [HttpGet("{roomId:int}/requests")]
     public async Task<IActionResult> Reservations(int roomId, CancellationToken token) =>

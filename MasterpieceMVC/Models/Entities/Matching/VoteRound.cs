@@ -7,6 +7,8 @@ public class VoteRound
     public int RoomId { get; set; }
     public byte RoundNo { get; set; }
     /// <summary>One of: open, tied, decided, reset.</summary>
+    // Null preserves the historical inference for old rounds.
+    public bool? IsTieRevote { get; set; }
     public string Status { get; set; } = "open";
     public DateTime OpenedAt { get; set; } = DateTime.UtcNow;
     public DateTime? ClosedAt { get; set; }

@@ -25,6 +25,10 @@ public class PreferencesViewModel : IValidatableObject
 
     public string? Region { get; set; }
 
+    // Supply a verified starting pin in kilometres. Never derive an origin from area text.
+    public decimal? OriginLatitude { get; set; }
+    public decimal? OriginLongitude { get; set; }
+
     public short? MaxDistance { get; set; }
 
     public string? DistanceUnit { get; set; }

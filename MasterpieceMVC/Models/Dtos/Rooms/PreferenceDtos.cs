@@ -27,7 +27,8 @@ public record MyPreferencesDto(
     IReadOnlyList<string> Cons,
     bool Guide,
     bool Submitted,
-    string? Wish, IReadOnlyDictionary<string, string>? WishFocus);
+    string? Wish, IReadOnlyDictionary<string, string>? WishFocus,
+    decimal? OriginLatitude = null, decimal? OriginLongitude = null, string? DistanceUnit = null);
 
 public record PreferenceProgressDto(int Joined, int Submitted, int PendingInvites);
 

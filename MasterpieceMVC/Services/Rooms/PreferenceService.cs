@@ -40,7 +40,7 @@ public class PreferenceService(GatherDbContext db, WishReader wishReader)
             .Where(p => p.MemberId == me.MemberId)
             .Select(p => new
             {
-                p.Budget, p.Area, p.MaxDistance, p.Details, p.Limits, p.WantsGuide, p.SubmittedAt, p.Wishes, p.WishFocus,
+                p.Budget, p.Area, p.MaxDistance, p.OriginLatitude, p.OriginLongitude, p.DistanceUnit, p.Details, p.Limits, p.WantsGuide, p.SubmittedAt, p.Wishes, p.WishFocus,
                 Slots = p.PreferenceSlots.OrderBy(s => s.AvailableOn).Select(s => new { s.AvailableOn, s.FromHour, s.ToHour }).ToList(),
                 Choices = p.PreferenceChoices.OrderBy(c => c.Option.SortOrder).Select(c => new { c.Option.Question, c.Option.Label }).ToList()
             })
@@ -64,7 +64,7 @@ public class PreferenceService(GatherDbContext db, WishReader wishReader)
             Cons: ReadLimits(saved.Limits),
             Guide: saved.WantsGuide,
             Submitted: saved.SubmittedAt is not null,
-            Wish: saved.Wishes, WishFocus: WishLabels.Parse(saved.WishFocus));
+            Wish: saved.Wishes, WishFocus: WishLabels.Parse(saved.WishFocus), OriginLatitude: saved.OriginLatitude, OriginLongitude: saved.OriginLongitude, DistanceUnit: saved.DistanceUnit);
 
         return new PreferencesPayloadDto(
             options.GroupBy(o => o.Question)
@@ -120,7 +120,13 @@ public class PreferenceService(GatherDbContext db, WishReader wishReader)
             db.Preferences.Add(preference);
         }
 
+        var origin = MasterpieceMVC.Services.Matching.Geography.Point(model.OriginLatitude, model.OriginLongitude);
+        if ((model.OriginLatitude.HasValue || model.OriginLongitude.HasValue) && origin is null)
+            return RoomResult.Invalid("Provide both valid coordinates for your starting point.");
+
         var now = DateTime.UtcNow;
+        preference.OriginLatitude = origin?.Latitude;
+        preference.OriginLongitude = origin?.Longitude;
         preference.Budget = model.Budget;
         preference.Area = string.IsNullOrWhiteSpace(model.Area) ? null : model.Area.Trim();
         // Only values the CHECK constraints allow; anything else is stored as "not given".

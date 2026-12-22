@@ -5,12 +5,14 @@ public class Preference
 {
     public int Id { get; set; }
     public int MemberId { get; set; }
-    /// <summary>JOD per person; scored, and places over 1.5× the lowest budget are removed</summary>
+    /// <summary>JOD per person; the group’s lowest maximum is the eligibility ceiling</summary>
     public decimal Budget { get; set; }
     /// <summary>Preferred neighbourhood</summary>
     public string? Area { get; set; }
     /// <summary>Trips only; null means anywhere. One of: north, central, south.</summary>
     public string? Region { get; set; }
+    public decimal? OriginLatitude { get; set; }
+    public decimal? OriginLongitude { get; set; }
     public short? MaxDistance { get; set; }
     /// <summary>One of: km, minutes.</summary>
     public string DistanceUnit { get; set; } = "km";
