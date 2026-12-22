@@ -93,6 +93,9 @@ public class Batch18PolicyTests
         var prefs = Assert.IsType<RoomDto>(Assert.Single(payload.Rooms)).Preferences!["group"];
         Assert.Null(prefs.Budget);
         Assert.Null(prefs.Area);
+        Assert.Empty(prefs.Selections);
+        Assert.Empty(prefs.SharedAvailability);
+        Assert.Equal("shared", prefs.AvailabilityStatus);
         var generate = new GenerateRecommendationsRequest(Generate: true);
         var result = await s.Recommendations.GenerateAsync(s.Room.Id, Manager, generate);
         Assert.Null(result.Fail);

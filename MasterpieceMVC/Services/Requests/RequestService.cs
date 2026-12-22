@@ -16,6 +16,8 @@ public enum ReservationAction { Start, Confirm, Decline, Undo }
 
 public sealed class RequestService(GatherDbContext db)
 {
+    private const string WithdrawalNotice = "Reservation request withdrawn";
+
     private const string SeatConflict = "Someone booked at the same time. Please check the seats again.";
     private const string AlreadySent = "You already sent this partner a request.";
     private const string InvalidMove = "This request can't change that way.";
@@ -190,7 +192,9 @@ public sealed class RequestService(GatherDbContext db)
                 row.Status, row.GroupSize, row.UpdatedAt, row.RequestMessages.Where(message => message.Side == "partner")
                     .OrderByDescending(message => message.CreatedAt).ThenByDescending(message => message.Id)
                     .Select(message => message.Body).FirstOrDefault(), row.Id,
-                canWithdraw && (row.Status == "new" || row.Status == "in_progress"))).ToListAsync(token);
+                canWithdraw && (row.Status == "new" || row.Status == "in_progress"),
+                row.Status == "declined" && row.Notifications.Any(notice => notice.Kind == "request_status" &&
+                    notice.Title == WithdrawalNotice))).ToListAsync(token);
     }
 
     public async Task<RoomResult> WithdrawAsync(int roomId, int requestId, int userId, CancellationToken token)
@@ -222,7 +226,7 @@ public sealed class RequestService(GatherDbContext db)
         db.Notifications.Add(new Notification
         {
             UserId = request.Partner.OwnerId, ActorId = userId, RoomId = roomId, RequestId = requestId,
-            PartnerId = request.PartnerId, Kind = "request_status", Title = "Reservation request withdrawn", Detail = request.Room.Name
+            PartnerId = request.PartnerId, Kind = "request_status", Title = WithdrawalNotice, Detail = request.Room.Name
         });
         await db.SaveChangesAsync(token);
         await transaction.CommitAsync(token);

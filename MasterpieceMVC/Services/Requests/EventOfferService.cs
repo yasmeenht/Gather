@@ -265,6 +265,7 @@ public sealed class EventOfferService(GatherDbContext db)
     {
         var partner = await OwnedOrganisers(partnerId, userId).SingleOrDefaultAsync(token);
         if (partner is null) return RoomResult.NotFound;
+        if (partner.Status != "active") return RoomResult.Forbidden("Your partner account is read-only.");
         if (ids is null || ids.Count > 30 || ids.Any(id => id <= 0) || ids.Distinct().Count() != ids.Count)
             return RoomResult.Invalid("Provide up to 30 distinct service cities.");
         var cities = ids.ToArray();

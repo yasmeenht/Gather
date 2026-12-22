@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Services.Partners;
+using MasterpieceMVC.Services.Admin;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,7 +23,7 @@ public class SubscriptionLocalDbTests(VotingLocalDbFixture database)
         var partner = new Partner
         {
             Owner = owner, PartnerType = "restaurant", CityId = 1, Name = "Subscription test",
-            Email = owner.Email!, Phone = "0790000000",
+            Email = owner.Email!, Phone = "0790000000", IsPublished = true, SetupDoneAt = now,
             Application = new PartnerApplication
             {
                 User = owner, PartnerType = "restaurant", Status = "approved", CityId = 1,
@@ -74,6 +75,33 @@ public class SubscriptionLocalDbTests(VotingLocalDbFixture database)
         var repeat = await new SubscriptionService(second).ActivateAsync(renewal.Id, reviewers[1 - winner].Id, token);
         Assert.Equal(RoomResult.Conflict("This request was already handled."), repeat);
         Assert.Equal(1, await db.Notifications.CountAsync(row => row.PartnerId == partner.Id, token));
+
+        // Suspension must satisfy SQL Server's publication constraint and preserve the paid period.
+        var suspend = new AdminStatusInput("suspended", "Policy review");
+        await using var firstModerator = database.CreateContext();
+        await using var secondModerator = database.CreateContext();
+        var moderation = await Task.WhenAll(
+            new AdminPartnerModeration(firstModerator).SetStatusAsync(reviewers[0].Id, partner.Id, suspend, token),
+            new AdminPartnerModeration(secondModerator).SetStatusAsync(reviewers[1].Id, partner.Id, suspend, token));
+        Assert.All(moderation, answer => Assert.Equal(204, answer.StatusCode));
+        Assert.Equal(2, await db.Notifications.CountAsync(row => row.PartnerId == partner.Id, token));
+
+        var listing = new Listing { PartnerId = partner.Id, Kind = "menu_item", Moderation = "visible" };
+        db.Listings.Add(listing);
+        await db.SaveChangesAsync(token);
+        var admin = new AdminPartnerModeration(db);
+        Assert.Equal(204, (await admin.HideListingAsync(reviewers[0].Id, partner.Id, listing.Id, "Policy review", token)).StatusCode);
+        Assert.Equal("hidden", (await db.Listings.AsNoTracking().SingleAsync(row => row.Id == listing.Id, token)).Moderation);
+        var suspended = await db.Partners.AsNoTracking().SingleAsync(row => row.Id == partner.Id, token);
+        Assert.Equal("suspended", suspended.Status);
+        Assert.False(suspended.IsPublished);
+        db.ChangeTracker.Clear();
+        Assert.Equal(204, (await admin.SetStatusAsync(reviewers[0].Id, partner.Id, new("active", "Review completed"), token)).StatusCode);
+        var restored = await db.Partners.AsNoTracking().SingleAsync(row => row.Id == partner.Id, token);
+        Assert.Equal("active", restored.Status);
+        Assert.False(restored.IsPublished);
+        Assert.Equal(saved.EndsOn, await db.PartnerSubscriptions.Where(row => row.Id == renewal.Id)
+            .Select(row => row.EndsOn).SingleAsync(token));
     }
 
     private static ApplicationUser TestUser(string role)

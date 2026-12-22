@@ -68,8 +68,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
             .Select(p => new
             {
                 p.Member.RoomId,
-                Slots = p.PreferenceSlots.Select(s => new FreeSlot(s.AvailableOn, s.FromHour, s.ToHour)).ToList(),
-                Choices = p.PreferenceChoices.Select(c => new { c.Option.Question, c.Option.Label, c.Option.SortOrder }).ToList()
+                Slots = p.PreferenceSlots.Select(s => new FreeSlot(s.AvailableOn, s.FromHour, s.ToHour)).ToList()
             })
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
@@ -80,19 +79,15 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
             var room = byId[group.Key];
             var joined = room.Members.Count(m => m.Status == "joined");
             bool ready = group.Count() == joined;
-            var selections = group.SelectMany(p => p.Choices)
-                .OrderBy(c => c.SortOrder)
-                .GroupBy(c => c.Question)
-                .ToDictionary(q => q.Key, q => (IReadOnlyList<string>)q.Select(c => c.Label).Distinct().ToList());
             var windows = ready ? SharedAvailability.Intersect(
                 group.Select(p => (IReadOnlyList<FreeSlot>)p.Slots).ToList()) : [];
             // Only publish the explicit room area, never a member’s preferred location.
             var area = string.IsNullOrWhiteSpace(room.Area) ? null : room.Area;
             var source = area != null ? "room" : !ready ? "waiting" : "unspecified";
-            var diet = room.GatherType != "restaurant" ? "notApplicable"
-                : selections.ContainsKey("diet") ? "selected" : ready ? "none" : "waiting";
+            var diet = room.GatherType != "restaurant" ? "notApplicable" : ready ? "private" : "waiting";
+            var availability = !ready ? "waiting" : windows.Count > 0 ? "shared" : "none";
             groupByRoom[group.Key] = new GroupPreferenceDto(null,
-                selections, group.Count(), joined, diet, area, source, windows);
+                new Dictionary<string, IReadOnlyList<string>>(), group.Count(), joined, diet, area, source, [], availability);
         }
 
         var people = new Dictionary<string, PersonDto> { [Me] = new(Me, myName, userId % 6) };
@@ -286,21 +281,21 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
         return members;
     }
 
-    public async Task<RoomAccessDto?> FindForMemberAsync(int roomId, int userId)
+    public async Task<RoomAccessDto?> FindForMemberAsync(int roomId, int userId, CancellationToken cancellationToken = default)
     {
-        if (await AccountRoles.IsAdministratorAsync(db, userId)) return null;
+        if (await AccountRoles.IsAdministratorAsync(db, userId, cancellationToken)) return null;
         var room = db.Rooms.AsNoTracking().Where(r => r.Id == roomId);
         var joined = await JoinedRooms(room, userId)
             .Select(r => new RoomAccessDto(r.Id, r.Name, r.Stage,
                 r.RoomMembers.Any(m => m.UserId == userId && m.Role == "manager"), "joined",
                 r.RoomMembers.Any(m => m.UserId == userId && m.Role == "guest")))
-            .FirstOrDefaultAsync();
+            .FirstOrDefaultAsync(cancellationToken);
         if (joined is not null) return joined;
 
         return await PendingRooms(room, userId)
             .Select(r => new RoomAccessDto(r.Id, r.Name, "setup", false, "invited",
                 r.GatherType == "other" && r.Stage == "final"))
-            .FirstOrDefaultAsync();
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     // Legacy empty recs rooms can still resolve invitations until a shortlist exists.

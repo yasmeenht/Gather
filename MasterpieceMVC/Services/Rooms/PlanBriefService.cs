@@ -14,7 +14,7 @@ namespace MasterpieceMVC.Services.Rooms;
 
 /// <summary>The facts of a locked plan. Built only by C#; the AI never supplies a number.</summary>
 public sealed record PlanFacts(int RoomId, string RoomName, string Place, string? Area, DateOnly Date, TimeOnly? Time,
-    int? DurationMinutes, decimal? PricePerPerson, IReadOnlyList<(string Diet, int People)> Diets, string MapLink, string PlanLink,
+    int? DurationMinutes, decimal? PricePerPerson, string MapLink, string PlanLink,
     decimal? Total = null);
 
 /// <summary>GET /api/ai/rooms/{id}/plan-brief. Source is "ai" or "template".</summary>
@@ -58,15 +58,6 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
             .FirstOrDefaultAsync(token);
         if (plan is null) return await EventFactsAsync(roomId, token);
 
-        // Diet needs as counts of people per tag, never who.
-        var diets = await db.PreferenceChoices.AsNoTracking()
-            .Where(c => c.Preference.Member.RoomId == roomId && c.Preference.Member.Status == "joined" &&
-                c.Preference.SubmittedAt != null && c.Option.Question == "diet")
-            .Select(c => new { c.Preference.MemberId, Tags = c.Option.OptionTags.Select(t => t.Tag.Name).ToList() })
-            .ToListAsync(token);
-        var dietCounts = diets.SelectMany(d => d.Tags.Select(tag => (Tag: tag, d.MemberId))).Distinct()
-            .GroupBy(d => d.Tag).OrderBy(g => g.Key).Select(g => (g.Key, g.Count())).ToList();
-
         var area = string.IsNullOrWhiteSpace(plan.Area) ? plan.City : plan.Area;
         var perPerson = Matching.RecommendationService.SavedPrice(plan.RuleScores) ??
             (plan.EstimatedSpend is { } spend ? Math.Round(spend / Math.Max(1, plan.Joined), 2) : (decimal?)null);
@@ -75,7 +66,7 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
         var map = "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString(plan.Title + (area is null ? "" : " " + area));
         return new PlanFacts(roomId, plan.RoomName, plan.Title, area, plan.PlannedDate!.Value, plan.PlannedTime,
             Matching.RecommendationService.SavedDuration(plan.RuleScores) ?? plan.Duration ??
-                (plan.GatherType == "restaurant" ? 120 : null), perPerson, dietCounts, map, new Uri(links.Origin, $"/pages/final/final.html?room={roomId}").AbsoluteUri);
+                (plan.GatherType == "restaurant" ? 120 : null), perPerson, map, new Uri(links.Origin, $"/pages/final/final.html?room={roomId}").AbsoluteUri);
     }
 
     /// <summary>
@@ -96,7 +87,7 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
             ? await db.Cities.Where(c => c.Id == offer.CityId).Select(c => c.Name).FirstOrDefaultAsync(token)
             : offer.Area;
         var map = "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString(offer.Name + (area is null ? "" : " " + area));
-        return new PlanFacts(roomId, offer.RoomName, offer.Name, area, offer.OfferDate!.Value, null, null, null, [], map,
+        return new PlanFacts(roomId, offer.RoomName, offer.Name, area, offer.OfferDate!.Value, null, null, null, map,
             new Uri(links.Origin, $"/pages/final/final.html?room={roomId}").AbsoluteUri, offer.OfferTotal);
     }
 
@@ -122,8 +113,6 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
         lines.Add(facts.Time is null ? values["{date}"] : $"{values["{date}"]} at {values["{time}"]}");
         if (facts.Total is null) lines.Add(CataloguePrice.PerPerson(facts.PricePerPerson, "About "));
         if (facts.Total is { } total) lines.Add($"Accepted offer: {Money(total)} JD total");
-        if (facts.Diets.Count > 0)
-            lines.Add("Diet notes: " + string.Join(", ", facts.Diets.Select(d => $"{d.Diet} ({People(d.People)})")));
         lines.Add("Map: " + facts.MapLink);
 
         var share = new StringBuilder($"Our plan is set! {values["{place}"]}");
@@ -145,7 +134,7 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
         var values = Values(facts);
         var available = SharePlaceholders.Where(values.ContainsKey).ToArray();
         // Only which facts exist leaves the server, never the facts or any name.
-        var prompt = JsonSerializer.Serialize(new { available, dietNotes = facts.Diets.Count > 0 });
+        var prompt = JsonSerializer.Serialize(new { available });
         return await ai.AskAsync(Instructions, prompt, reply => Accept(reply, facts), token, AiFeature.PlanBrief);
     }
 
@@ -224,7 +213,6 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
 
     private static string Money(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
-    private static string People(int n) => n == 1 ? "1 person" : $"{n} people";
 
     // RFC 5545: escape backslash, semicolon, comma and newlines; fold lines longer than 75 octets.
     private static string Escape(string value) =>

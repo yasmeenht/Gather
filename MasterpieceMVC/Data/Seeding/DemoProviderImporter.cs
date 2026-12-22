@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MasterpieceMVC.Data.Seeding;
 
 /// <summary>
-/// Development only. Imports wwwroot/assets/providers-data.js into the database:
+/// Development only. Imports Data/Seeding/Fixtures/providers.json into the database:
 /// destinations become places; every other provider becomes a user, an approved application, a published partner
 /// with hours, tags, photos, listings and a yearly subscription. Safe to run again: existing ones are skipped.
 /// <code>dotnet run --project MasterpieceMVC -- --import-demo-providers</code>
@@ -23,7 +23,7 @@ public static partial class DemoProviderImporter
 
     private static readonly string[] Weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-    public static async Task RunAsync(IServiceProvider services, string webRootPath)
+    public static async Task RunAsync(IServiceProvider services, string contentRootPath)
     {
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<GatherDbContext>();
@@ -32,7 +32,7 @@ public static partial class DemoProviderImporter
         var admin = (await users.GetUsersInRoleAsync(AppRoles.Admin)).OrderBy(u => u.Id).FirstOrDefault()
             ?? throw new InvalidOperationException("No admin exists. Set AdminSeed:Email and AdminSeed:Password in user-secrets first.");
 
-        var providers = ReadProviders(Path.Combine(webRootPath, "assets", "providers-data.js"));
+        var providers = ReadProviders(Path.Combine(contentRootPath, "Data", "Seeding", "Fixtures", "providers.json"));
         var cities = await db.Cities.AsNoTracking().ToListAsync();
         var tagIdsByName = (await db.Tags.AsNoTracking().ToListAsync())
             .GroupBy(t => t.Name.Trim(), StringComparer.OrdinalIgnoreCase)
@@ -342,25 +342,11 @@ public static partial class DemoProviderImporter
 
     // ---------- reading the file ----------
 
-    /// <summary>The file is JavaScript: take the object after "window.GatherProviderData =" up to its closing "};".</summary>
     private static List<ProviderJson> ReadProviders(string path)
     {
-        var text = File.ReadAllText(path);
-        const string marker = "window.GatherProviderData =";
-        var start = text.IndexOf(marker, StringComparison.Ordinal);
-        if (start < 0) throw new InvalidOperationException($"'{marker}' not found in {path}.");
-        start += marker.Length;
-        var end = text.IndexOf("\n};", start, StringComparison.Ordinal);
-        if (end < 0) throw new InvalidOperationException($"The closing '}};' was not found in {path}.");
-        var json = text[start..(end + 2)].Trim();
-
-        var file = JsonSerializer.Deserialize<ProviderFile>(json, new JsonSerializerOptions
-        {
-            PropertyNameCaseInsensitive = true,
-            AllowTrailingCommas = true,
-            ReadCommentHandling = JsonCommentHandling.Skip
-        });
-        return file?.Providers ?? throw new InvalidOperationException("No providers in the file.");
+        using var stream = File.OpenRead(path);
+        var file = JsonSerializer.Deserialize<ProviderFile>(stream, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        return file?.Providers ?? throw new InvalidOperationException("The demo fixture has no providers.");
     }
 
     // ---------- helpers ----------
