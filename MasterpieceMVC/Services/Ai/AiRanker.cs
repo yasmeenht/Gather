@@ -59,16 +59,19 @@ public sealed class AiRanker(AiChatClient chat, IOptions<AiOptions> options, Rul
             attempt.CancelAfter(TimeSpan.FromSeconds(config.AttemptSeconds));
 
             string? reason;
+            AiOutcome failure;
             try
             {
                 var reply = await chat.CompleteAsync(groq, models[i], Instructions, prompt, attempt.Token);
                 attempt.Token.ThrowIfCancellationRequested();
                 reason = reply.Error;
+                failure = AiDiagnostics.Rejected(reply.Status);
                 if (reason is null)
                 {
                     var check = AiResponseValidator.Validate(reply.Text, sentIds, request.Maxima, ruleReasons);
                     if (check.Ranking is { } ranking)
                     {
+                        chat.Record(AiFeature.Ranking, i > 0, AiOutcome.Accepted);
                         var notes = new List<string>();
                         if (i > 0) notes.Add("backup model");
                         if (check.ReplacedReasons > 0) notes.Add($"rule reasons shown for {check.ReplacedReasons} option(s)");
@@ -79,17 +82,21 @@ public sealed class AiRanker(AiChatClient chat, IOptions<AiOptions> options, Rul
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
+                failure = AiOutcome.Timeout;
                 reason = "timeout";
             }
             catch (HttpRequestException)
             {
+                failure = AiOutcome.Network;
                 reason = "HTTP request failed";
             }
             catch (IOException)
             {
+                failure = AiOutcome.Network;
                 reason = "HTTP response could not be read";
             }
 
+            chat.Record(AiFeature.Ranking, i > 0, failure);
             failures.Add(label + ": " + Short(Redact(reason, request.Group.MemberNames), 120));
         }
 

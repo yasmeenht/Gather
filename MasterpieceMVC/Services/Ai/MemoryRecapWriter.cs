@@ -62,10 +62,11 @@ public sealed partial class MemoryRecapWriter(GatherDbContext db, AiTextClient a
     {
         var facts = await FactsAsync(albumId, userId, token);
         if (facts is null) return null;
-        var key = $"Gather.Recap.{albumId}.{facts.PhotoCount}.{string.Join('|', facts.Captions)}.{facts.FirstNames.Count}";
+        // A name change or a replacement member can leave the head count unchanged.
+        var key = ("Gather.Recap", albumId, JsonSerializer.Serialize(facts));
         if (cache.TryGetValue<MemoryRecapDto>(key, out var cached) && cached is not null) return cached;
         var prompt = JsonSerializer.Serialize(new { hasCaptions = facts.Captions.Count > 0, people = facts.FirstNames.Count, hasPhotos = facts.PhotoCount > 0 });
-        var recap = await ai.AskAsync(Instructions, prompt, reply => Accept(reply, facts), token) ?? Template(facts);
+        var recap = await ai.AskAsync(Instructions, prompt, reply => Accept(reply, facts), token, AiFeature.Recap) ?? Template(facts);
         return cache.Set(key, recap, TimeSpan.FromHours(1));
     }
 

@@ -139,7 +139,7 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
         var available = SharePlaceholders.Where(values.ContainsKey).ToArray();
         // Only which facts exist leaves the server, never the facts or any name.
         var prompt = JsonSerializer.Serialize(new { available, dietNotes = facts.Diets.Count > 0 });
-        return await ai.AskAsync(Instructions, prompt, reply => Accept(reply, facts), token);
+        return await ai.AskAsync(Instructions, prompt, reply => Accept(reply, facts), token, AiFeature.PlanBrief);
     }
 
     /// <summary>
