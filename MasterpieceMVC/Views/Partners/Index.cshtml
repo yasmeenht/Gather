@@ -2926,7 +2926,7 @@ if(ws.partnerId&&a!=='copy-hours'){
             else {q.step=step;q.error='';}
             WS.refresh();
         } else if(!await HubApi.change(ws,'setup',{step}))return;
-        if(step===5){S.state.wsTab='profile';WS.refresh();}
+        if(step===5){S.state.wsTab=ws.published?'profile':'preview';WS.refresh();} // a finished setup is still a draft, and Publish is on the preview
         else if(steps(ws)[step]?.tab==='menu') HubApi.loadMenu(ws);
     } finally { t.disabled=false; }
     return;
