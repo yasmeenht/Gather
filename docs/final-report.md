@@ -20,7 +20,7 @@ Not complete: X06 (Zoom, digest), X17 (small backend findings), Q11 (older photo
 | Codex `20c50ab` | Merged without conflicts. No backend file changed afterwards |
 | Private recommendation analysis | Prices, days, areas and shared interests side by side. No score, budget or distance |
 | Partners and admin | Every tab uses real data. The 3,000-line partner page is now 22 files; the admin prototype is gone |
-| Cleanup | About 14,000 lines fewer in the front end |
+| Cleanup | About 3,400 lines fewer in the front end, and no page loads the 10,000-line sample file any more |
 | Defects | B37 to B41 fixed: [regression-7.md](regression-7.md) |
 | Fresh install, backup, migration, restore | Tested, except the steps on the development database: [fresh-install.md](fresh-install.md), [demo-update.md](demo-update.md) |
 | Final demo | Its own copy on port 5300, plans from 23 to 31 January 2027, with a real AI answer in room 3: [demo-guide.md](demo-guide.md) |
