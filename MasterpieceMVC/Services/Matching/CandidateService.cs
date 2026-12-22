@@ -71,7 +71,7 @@ public class CandidateService(GatherDbContext db)
                 $"No open session fits your dates, your group of {group.GroupSize} and a price of {cap} JD or less."),
             "tourism" => (await DestinationsAsync(group, cancellationToken), "destination",
                 $"No destination {(group.Region is null ? "" : "in your region ")}has a listed price of {cap} JD or less."),
-            _ => (new List<Candidate>(), "", "Event offers come from partners. This opens on Day 7.")
+            _ => (new List<Candidate>(), "", RecommendationService.EventMessage)
         };
         // Batch 11 (M1): a restaurant or activity room set in a city only gets places in that city.
         // The city check stays in the score, but a place in another city is never offered. Trips use the region.
