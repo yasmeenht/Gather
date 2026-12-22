@@ -18,12 +18,12 @@ public sealed class MailQuota(GatherDbContext db, IConfiguration config)
         int minutes = limits.GetValue<int>("WindowMinutes");
         if (minutes is < 1 or > 1440) return false;
 
-        var dimensions = new List<(string Key, int Limit)>();
+        var dimensions = new List<(string Key, int Limit, bool Recipient)>();
         void Add(string kind, string? value)
         {
             if (string.IsNullOrWhiteSpace(value)) return;
             var hash = SHA256.HashData(Encoding.UTF8.GetBytes(purpose + ":" + kind + ":" + value.Trim().ToUpperInvariant()));
-            dimensions.Add((Convert.ToHexString(hash), limits.GetValue<int>(kind)));
+            dimensions.Add((Convert.ToHexString(hash), limits.GetValue<int>(kind), kind == "Recipient"));
         }
 
         Add("Sender", senderId?.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -48,13 +48,18 @@ public sealed class MailQuota(GatherDbContext db, IConfiguration config)
         var keys = dimensions.Select(rule => rule.Key).ToArray();
         // Keep the tracking context reusable even when the same scoped service is called twice.
         var existing = await db.MailQuotaBuckets.Where(row => keys.Contains(row.Key)).ToDictionaryAsync(row => row.Key, token);
-        if (dimensions.Any(rule => existing.TryGetValue(rule.Key, out var row) && row.ExpiresAt > now && row.Used >= rule.Limit))
+        bool AtLimit((string Key, int Limit, bool Recipient) rule) =>
+            existing.TryGetValue(rule.Key, out var row) && row.ExpiresAt > now && row.Used >= rule.Limit;
+
+        if (dimensions.Any(rule => !rule.Recipient && AtLimit(rule)))
         {
             foreach (var row in existing.Values) db.Entry(row).State = EntityState.Detached;
             return false;
         }
 
-        foreach (var rule in dimensions)
+        bool recipientBlocked = dimensions.Any(rule => rule.Recipient && AtLimit(rule));
+        // An exhausted address must not let callers evade their own limit with repeated attempts.
+        foreach (var rule in dimensions.Where(rule => !recipientBlocked || !rule.Recipient))
         {
             if (!existing.TryGetValue(rule.Key, out var row))
             {
@@ -70,9 +75,10 @@ public sealed class MailQuota(GatherDbContext db, IConfiguration config)
             row.Used++;
         }
         await db.SaveChangesAsync(token);
+        await db.Database.ExecuteSqlInterpolatedAsync($"DELETE TOP (64) FROM mail_quota_buckets WHERE expires_at <= {now}", token);
         await transaction.CommitAsync(token);
         foreach (var row in existing.Values) db.Entry(row).State = EntityState.Detached;
-        return true;
+        return !recipientBlocked;
     }
 
     public async Task<bool> TakeInvitationAsync(int sender, int target, IPAddress? ip, CancellationToken token)

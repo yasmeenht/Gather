@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Services.Rooms;
 
-public enum RoomOutcome { Ok, NotFound, Forbidden, Invalid, Conflict }
+public enum RoomOutcome { Ok, NotFound, Forbidden, Invalid, Conflict, Throttled }
 
 /// <summary>What a room action did: Ok, or why not, with a message the page can show.</summary>
 public sealed record RoomResult(RoomOutcome Outcome, string? Message = null)
@@ -25,7 +25,7 @@ public sealed record RoomResult(RoomOutcome Outcome, string? Message = null)
 /// The rules for membership, invitations and room settings. The caller passes the signed-in user's id
 /// (always from the cookie); non-members get NotFound, members who aren't the manager get Forbidden.
 /// </summary>
-public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSender email, ILogger<RoomService> logger)
+public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSender email, ILogger<RoomService> logger, MailQuota? quota = null)
 {
     private static readonly TimeZoneInfo Amman = TimeZoneInfo.FindSystemTimeZoneById("Asia/Amman");
     private static readonly string[] OpenStages = ["setup", "prefs"];
@@ -175,13 +175,15 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
     /// Invite by email. When a user with that confirmed email exists, the row is linked to them and they get a notification.
     /// A development email is written either way.
     /// </summary>
-    public async Task<RoomResult> InviteEmailAsync(int roomId, int userId, string actorFirstName, string address, string roomLink)
+    public async Task<RoomResult> InviteEmailAsync(int roomId, int userId, string actorFirstName, string address, string roomLink, IPAddress? remoteIp = null, CancellationToken token = default)
     {
         var (room, fail) = await ManagedRoomAsync(roomId, userId);
         if (fail is not null) return fail;
         if (CanEnter(room!) is { } closed) return closed;
 
         var normalized = (address ?? "").Trim().ToLowerInvariant();
+        if (quota is not null && !await quota.TakeAsync("Invitation", userId, normalized, remoteIp, token))
+            return new(RoomOutcome.Throttled, "Invitation limit reached. Try again later.");
         var upper = normalized.ToUpperInvariant();
         var target = await db.Users
             .Where(u => u.NormalizedEmail == upper && u.EmailConfirmed)
@@ -228,7 +230,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
     }
 
     /// <summary>Invite a contact: only someone who is already joined in another room with the manager.</summary>
-    public async Task<RoomResult> InviteUserAsync(int roomId, int userId, string actorFirstName, int targetUserId)
+    public async Task<RoomResult> InviteUserAsync(int roomId, int userId, string actorFirstName, int targetUserId, IPAddress? remoteIp = null, CancellationToken token = default)
     {
         var (room, fail) = await ManagedRoomAsync(roomId, userId);
         if (fail is not null) return fail;
@@ -241,6 +243,8 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
             && m.Room.RoomMembers.Any(me => me.UserId == userId && me.Status == "joined"));
         if (!sharesARoom) return RoomResult.Invalid("You can only invite people you already share a room with. Use their email instead.");
 
+        if (quota is not null && !await quota.TakeInvitationAsync(userId, targetUserId, remoteIp, token))
+            return new(RoomOutcome.Throttled, "Invitation limit reached. Try again later.");
         var row = await db.RoomMembers.FirstOrDefaultAsync(m => m.RoomId == roomId && m.UserId == targetUserId);
         if (row is { Status: "joined" or "invited" }) return RoomResult.Invalid(AlreadyIn);
         if (row is null)

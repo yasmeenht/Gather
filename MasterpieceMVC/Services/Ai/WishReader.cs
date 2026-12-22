@@ -54,7 +54,7 @@ public sealed class WishReader(AiChatClient chat, IOptions<AiOptions> options, I
         var text = Regex.Replace(wish, @"[\w.%+\-]+@[\w.\-]+\.[\p{L}]{2,}|\+?\d[\d ()-]{6,}\d", "[redacted]");
         text = WishText.PreferencesOnly(text);
         if (text.Length == 0) return new(new Dictionary<string, string>(), attempts);
-        var message = "<untrusted_wish>\n" + JsonSerializer.Serialize(text) + "\n</untrusted_wish>";
+        var message = "<untrusted_wish>\n" + JsonSerializer.Serialize(text, WishText.PromptJson) + "\n</untrusted_wish>";
         using var total = CancellationTokenSource.CreateLinkedTokenSource(token);
         total.CancelAfter(TimeSpan.FromSeconds(config.TotalSeconds));
         foreach (var model in groq.AttemptModels())

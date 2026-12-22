@@ -20,7 +20,7 @@ namespace MasterpieceMVC.Controllers.Api;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class RoomsApiController(RoomQueryService rooms, RoomService roomService, PreferenceService preferences,
     RecommendationService recommendations, VotingService voting, FinalPlanService finalPlans, RequestService requests,
-    PublicLinks links, MailQuota? quota = null) : ControllerBase
+    PublicLinks links) : ControllerBase
 {
     /// <summary>The signed-in user's rooms (joined or invited), people and latest notifications.</summary>
     [HttpGet]
@@ -70,26 +70,14 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService,
         Answer(await roomService.ContinueWithoutPendingAsync(id, User.UserId(), token));
 
     [HttpPost("{id:int}/invite-email")]
-    public async Task<IActionResult> InviteEmail(int id, InviteEmailRequest request)
-    {
-        var sender = User.UserId();
-        var token = HttpContext.RequestAborted;
-        if (quota is not null && (await rooms.FindForMemberAsync(id, sender)) is { IsManager: true, MyStatus: "joined" } &&
-            !await quota.TakeAsync("Invitation", sender, request.Email, HttpContext.Connection.RemoteIpAddress, token))
-            return Problem(statusCode: 429, detail: "Invitation limit reached. Try again later.");
-        return Answer(await roomService.InviteEmailAsync(id, sender, User.FirstName(), request.Email, links.Invitation(id)));
-    }
+    public async Task<IActionResult> InviteEmail(int id, InviteEmailRequest request) =>
+        Answer(await roomService.InviteEmailAsync(id, User.UserId(), User.FirstName(), request.Email,
+            links.Invitation(id), HttpContext.Connection.RemoteIpAddress, HttpContext.RequestAborted));
 
     [HttpPost("{id:int}/invite-user")]
-    public async Task<IActionResult> InviteUser(int id, InviteUserRequest request)
-    {
-        var sender = User.UserId();
-        var token = HttpContext.RequestAborted;
-        if (quota is not null && (await rooms.FindForMemberAsync(id, sender)) is { IsManager: true, MyStatus: "joined" } &&
-            !await quota.TakeInvitationAsync(sender, request.UserId, HttpContext.Connection.RemoteIpAddress, token))
-            return Problem(statusCode: 429, detail: "Invitation limit reached. Try again later.");
-        return Answer(await roomService.InviteUserAsync(id, sender, User.FirstName(), request.UserId));
-    }
+    public async Task<IActionResult> InviteUser(int id, InviteUserRequest request) =>
+        Answer(await roomService.InviteUserAsync(id, User.UserId(), User.FirstName(), request.UserId,
+            HttpContext.Connection.RemoteIpAddress, HttpContext.RequestAborted));
 
     [HttpPost("{id:int}/members/{memberId:int}/remind")]
     public async Task<IActionResult> Remind(int id, int memberId, CancellationToken token) =>
@@ -199,6 +187,7 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService,
         RoomOutcome.Ok => NoContent(),
         RoomOutcome.NotFound => NotFoundProblem(),
         RoomOutcome.Forbidden => Problem(statusCode: StatusCodes.Status403Forbidden, detail: result.Message),
+        RoomOutcome.Throttled => Problem(statusCode: StatusCodes.Status429TooManyRequests, detail: result.Message),
         RoomOutcome.Conflict => Problem(statusCode: StatusCodes.Status409Conflict, detail: result.Message),
         _ => Problem(statusCode: StatusCodes.Status400BadRequest, detail: result.Message)
     };

@@ -14,6 +14,50 @@ public class PartnerLifecycleTests
 {
     private static readonly DateOnly Today = PartnerVisibility.AmmanToday();
 
+    [Theory]
+    [InlineData("restaurant")]
+    [InlineData("guide")]
+    public async Task ReservationMustUseTheLockedSchedule(string partnerType)
+    {
+        using var scenario = new PlanningScenario();
+        await scenario.SubmitAsync(Manager, Member, Third);
+        await scenario.Db.Rooms.ExecuteUpdateAsync(row => row.SetProperty(r => r.Stage, "final"));
+        int id = await PartnerAsync(scenario, partnerType);
+        int place = await scenario.Db.Places.Select(p => p.Id).FirstAsync();
+        int? guidePlace = null;
+        if (partnerType == "guide")
+        {
+            var listing = new Listing { PartnerId = id, Kind = "guide_place", Moderation = "visible" };
+            scenario.Db.Listings.Add(listing);
+            await scenario.Db.SaveChangesAsync();
+            scenario.Db.GuidePlaces.Add(new GuidePlace { ListingId = listing.Id, PartnerId = id, PlaceId = place });
+            await scenario.Db.SaveChangesAsync();
+            guidePlace = listing.Id;
+        }
+
+        var time = new TimeOnly(14, 30);
+        var input = new ReservationInput(id, Day, time, 3, null, null, guidePlace, null);
+        var service = new RequestService(scenario.Db);
+        Task<RoomResult> Send(ReservationInput request) => service.CreateAsync(scenario.Room.Id, Manager, request, default);
+        Assert.Equal(RoomOutcome.Conflict, (await Send(input)).Outcome);
+
+        scenario.Db.Recommendations.Add(new Recommendation
+        {
+            RoomId = scenario.Room.Id, Rank = 1, PlaceId = place, Title = "Locked place",
+            IsFinal = true, PlannedDate = Day, PlannedTime = time, LockedBy = Manager, LockedAt = DateTime.UtcNow
+        });
+        await scenario.Db.SaveChangesAsync();
+        Assert.Equal(RoomOutcome.Invalid, (await Send(input with { Date = Day.AddDays(1) })).Outcome);
+        Assert.Equal(RoomOutcome.Invalid, (await Send(input with { Time = time.AddMinutes(15) })).Outcome);
+        Assert.Empty(await scenario.Db.PartnerRequests.ToListAsync());
+        Assert.Equal(RoomResult.Ok, await Send(input));
+
+        var saved = await scenario.Db.PartnerRequests.AsNoTracking().SingleAsync();
+        var plan = await scenario.Db.Recommendations.AsNoTracking().SingleAsync();
+        Assert.Equal(plan.PlannedDate, saved.RequestedDate);
+        Assert.Equal(plan.PlannedTime, saved.RequestedTime);
+    }
+
     private static async Task<int> PartnerAsync(PlanningScenario s, string type, int owner = Member, bool subscribed = true)
     {
         var partner = new Partner
@@ -226,6 +270,10 @@ public class PartnerLifecycleTests
         Assert.Equal("confirmed", (await s.Db.PartnerRequests.SingleAsync(r => r.Id == request)).Status);
         Assert.Equal("final", (await s.Db.Rooms.SingleAsync()).Stage);
         Assert.False(Assert.Single((await service.GetAsync(room, Manager, default))!.Offers).CanAccept);
+
+        var notified = await s.Db.Notifications.Where(n => n.RoomId == room && n.Kind == "plan_locked")
+            .OrderBy(n => n.UserId).Select(n => n.UserId).ToListAsync();
+        Assert.Equal(new[] { Member, Third }, notified);
 
         // The accepted offer becomes the plan's facts: share message and calendar for event rooms too.
         var briefs = new PlanBriefService(s.Db, s.Rooms, new AiTextClient(new AiChatClient(new HttpClient()),
