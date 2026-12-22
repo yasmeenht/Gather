@@ -2,18 +2,18 @@
 
 **This is not the final review.** It can be done only after Codex's branch is merged and tested together with this one, and after Yasmeen's manual pass.
 
-## Readiness by area (22 Dec 2026, branch `claude/batch14`)
+## Readiness by area (22 Dec 2026, branch `claude/batch15`)
 
 | Area | State | Missing before "ready" |
 |---|---|---|
 | Accounts and security | automated checks pass | real email; manual pass |
 | Planning (create → final plan) | automated checks pass | price-0 wording; manual pass |
-| Voting | automated checks pass | manual tie and revote |
-| Partners and reservations | automated checks pass | publish a new listing by hand |
+| Voting | automated checks pass, now with ties and revotes | manual pass |
+| Partners and reservations | automated checks pass, now with a new listing and a restaurant table | manual pass |
 | Events | automated checks pass | decision on city scope |
 | Memories | automated checks pass | manual pass |
 | Admin | automated checks pass | manual pass |
-| AI | works with fallbacks | Codex's branch; rate limit; decision R1 |
+| AI | works with fallbacks | Codex's Batch 15 scoring; rate limit; a new accuracy run |
 | Documentation | complete for this branch | "Why I built it" and "Credits" by Yasmeen; update after the merge |
 | Deployment | not started | see [configuration.md](configuration.md#deployment) |
 
@@ -29,5 +29,6 @@
 
 ## Order of the remaining work
 
-1. Codex finishes and reports. 2. Merge both branches into `finish/day-v2`; run all tests and the browser regression again. 3. Fix H1 and H2, decide R1 and R3.
+1. Codex finishes Batch 15 and reports. 2. Merge it into `claude/batch15`, update the panel wording and the scoring guide, run everything again, then merge into
+`finish/day-v2`. 3. Fix H1–H3, decide R3.
 4. Manual pass by Yasmeen. 5. Complete this review.

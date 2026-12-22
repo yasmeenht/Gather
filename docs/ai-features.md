@@ -44,8 +44,13 @@ How the numbers work: [recommendation-scoring.md](recommendation-scoring.md).
    compromise 20. They are kept in memory and reset when the app restarts.
 5. **Saved once.** The top 3 is generated once per room and saved with `RankedBy` (`groq`, `rules`
    or `fake`). Everyone votes on the same list.
-6. **Visible to the admin.** Statistics → AI health shows how often each fallback happened, how often
-   the backup model was needed, and the current setup (never the key).
+6. **Visible to the admin.** Statistics → AI health keeps three things apart:
+
+   | Shown | Where it comes from | What it does not say |
+   |---|---|---|
+   | Answers since the app last started: coverage, main and backup model, failed tries | `AiDiagnostics`, memory of this server | whether an answer was right |
+   | Saved Top 3 rankings of the last 7 days | the database | anything about the other AI features |
+   | Accuracy | not on the page: measured separately in `ai-benchmark.md` | |
 
 ## Accuracy and limits (measured 22 Dec 2026, details in `ai-benchmark.md`)
 
@@ -55,4 +60,6 @@ How the numbers work: [recommendation-scoring.md](recommendation-scoring.md).
   read perfectly; **Arabic wishes mostly came back empty**.
 - Rankings depend on the same quota. While the demo data was prepared, three rooms were ranked by the
   AI and two used the rule fallback. Both are normal outcomes.
-- The test set is small (20 wishes) and labelled by us.
+- That run used 20 wishes and the instructions of that time. The set now has 32 (more Arabic and mixed) and the
+  instructions changed, so **the current version has not been measured with the real AI**.
+- The set is small and labelled by us.

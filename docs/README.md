@@ -18,6 +18,7 @@ a description of today's code.
 | Configure email, AI, or a server | [configuration.md](configuration.md) |
 | Run or write tests | [testing.md](testing.md), manual list in [regression-checklist.md](regression-checklist.md) |
 | Give the demo | [demo-guide.md](demo-guide.md) |
+| See where every planned task stands | [master-plan-status.md](master-plan-status.md) |
 | See what is unfinished | [limitations.md](limitations.md) |
 | See the proposed backend folders | [backend-organization-proposal.md](backend-organization-proposal.md) (not applied) |
 | See what changed | [CHANGELOG-day-v2.md](CHANGELOG-day-v2.md) |
@@ -26,8 +27,9 @@ a description of today's code.
 
 | Document | Task |
 |---|---|
-| [batch14-report.md](batch14-report.md) | Batch 14 results |
-| [regression-1.md](regression-1.md) | C13: numbered bugs from the browser regression |
+| [batch15-report.md](batch15-report.md) | Batch 15 results |
+| [regression-2.md](regression-2.md) | C13: latest browser regression and the backend handoff |
+| [regression-1.md](regression-1.md) | C13: first regression, and the files waiting for approval |
 | [review-claude-on-codex.md](review-claude-on-codex.md) | C11: review of Codex's backend work |
 | [final-review.md](final-review.md) | C17: preparation only |
 
@@ -35,7 +37,7 @@ a description of today's code.
 
 | Document | What it was |
 |---|---|
-| `batch10-report.md` … `batch13-report.md`, `batch10-security-review.md` | Reports of earlier batches |
+| `batch10-report.md` … `batch14-report.md`, `batch10-security-review.md` | Reports of earlier batches |
 | `Gather-Security-Audit.md` | The security audit whose G-numbers are used across the project |
 | `X05-security-handoff.md`, `X06-backend-handoff.md`, `api-contract-sync08.md` | Handoffs that have since been integrated |
 | `codebase-review-plan.md` | The plan written before the cleanup batches |

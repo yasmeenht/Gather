@@ -12,6 +12,8 @@
 | "Top 3 ready" notice | Members are told when voting opens, not when the top 3 is ready. Is that enough? |
 | Old homepage and sample files | May they be deleted? See [regression-1.md](regression-1.md#files-waiting-for-approval) |
 
+The full list, with every task: [master-plan-status.md](master-plan-status.md).
+
 ## Not finished
 
 - Zoom meetings and the weekly digest (shown as pending in admin settings).
@@ -21,9 +23,10 @@
 
 ## AI
 
-- Arabic wishes are not read reliably; measured results in [ai-benchmark.md](ai-benchmark.md).
+- Arabic wishes were not read reliably in the last measurement, and the improved version has not been measured; measured results in [ai-benchmark.md](ai-benchmark.md).
 - The free Groq limit is reached easily. Rule and template answers are then normal.
-- In an AI ranking the match percentage is the AI's points, not the rule score.
+- In an AI ranking the match percentage is the AI's points, not the rule score. The first option can therefore show a
+  lower percentage than the second.
 - Limits and caches are in memory: they reset on restart and are not shared between servers.
 
 ## Planning

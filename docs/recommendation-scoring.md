@@ -3,6 +3,9 @@
 Code: `CandidateService` (filter), `RuleScorer` (points), `RoomMaxima` (weights), `AiRanker` / `RuleRanker`
 (order), `RecommendationService` (save). Play with the numbers in [scoring-flow.html](scoring-flow.html).
 
+> This page describes the code on this branch. Codex is preparing a safer scoring step on another branch. Step 4
+> must be rewritten when that is merged, not before.
+
 ## Step 1: remove what cannot work
 
 An option is removed when any of these is true:

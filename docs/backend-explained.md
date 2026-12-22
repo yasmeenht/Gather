@@ -94,7 +94,7 @@ Private data (names, emails, phone numbers, member notes) is not sent to the AI.
 
 ## 7. How it is tested
 
-- `MasterpieceMVC.Tests`: 419 xUnit tests on SQLite in memory. They call the services directly.
+- `MasterpieceMVC.Tests`: 435 xUnit tests on SQLite in memory. They call the services directly.
   Run them with:
   `dotnet test MasterpieceMVC.Tests/MasterpieceMVC.Tests.csproj --filter "FullyQualifiedName!~LocalDb"`
 - Tests named `LocalDb` need a real SQL Server and are left out of the normal run.

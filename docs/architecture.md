@@ -49,6 +49,13 @@ setup ──► prefs ──► recs ──► vote ──► final ──► do
 - **Row versions** detect that a session or a room changed while someone was looking at it (HTTP 409).
 - **The top 3 is saved once.** It is never recalculated for a room that has one.
 
+## AI helpers
+
+Every AI call goes through `Services/Ai/`. `AiTextClient` and `AiRanker` try the main model, then the backup.
+`WishText` drops sentences that try to give the model orders. `AiDiagnostics` counts how each try
+ended (feature, main or backup, result). It keeps numbers only, in memory, and starts again from zero at every restart.
+More: [ai-features.md](ai-features.md).
+
 ## Front-end files
 
 | File in `wwwroot/assets/` | Used for |

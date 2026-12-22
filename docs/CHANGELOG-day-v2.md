@@ -99,3 +99,14 @@ Browser checks are automated (Playwright) on separate databases, not Yasmeen's m
 | C14 | Final plan names the guide; real photo counts; soonest plan first; no invented room name; rejected-partner wording; admin icon | fc05762 | browser |
 | C14 | AI percentages show "%" | 3a3b128 | browser |
 | C11, C13, C17, X18 | Documentation index and guides, regression report, review of Codex's work, final-review preparation. AI documents corrected: in AI rankings the points are the AI's and the reasons are C#'s | (docs) | checked against the code |
+
+## Batch 15 (22 Dec 2026, branch `claude/batch15`, not merged into `finish/day-v2` yet)
+
+| Task | Change | Commit | How tested |
+|---|---|---|---|
+| — | Merged Codex through 617bdc5: AI diagnostics, safer wish text, more Arabic wishes, plan cache fixes | 036b93a | 435 unit tests, full browser regression |
+| X15 | AI health separates live answers, saved rankings and accuracy | 99ae34c | browser with real AI calls, 3 widths |
+| C06 | "Why these" says who gave the points; no technical notes for members | c52bdf1 | browser |
+| C14 | Lock form starts from the saved day and time that fit everyone | cbe12da | browser, tie and restaurant cycles |
+| C14 | Finished partner setup opens the preview, where Publish is | 0ecac24 | browser, new-listing cycle |
+| C13, C17, X18, X19 | Regression 2, status of every planned task, three environments, updated AI and architecture guides | (docs) | checked against the code |

@@ -7,7 +7,7 @@ dotnet test MasterpieceMVC.Tests/MasterpieceMVC.Tests.csproj --filter "FullyQual
 ```
 
 - Uses SQLite in memory: no database to prepare, a few seconds to run.
-- Latest result on this branch: **419 passed, 2 skipped, 0 failed**. The skipped tests call the real AI and need `GATHER_LIVE_AI=1`.
+- Latest result on this branch: **435 passed, 3 skipped, 0 failed** (22 Dec 2026). The skipped tests call the real AI and need `GATHER_LIVE_AI=1`.
 - **Always keep the filter.** Tests with `LocalDb` in their name create and delete databases on a real SQL Server.
 - If Visual Studio is running the app and the build says a file is locked, add `-p:OutDir=<another folder>/`.
 
@@ -26,10 +26,22 @@ by the browser runs.
 
 ## Browser tests
 
-Batches 10 to 14 used Playwright scripts at 375, 768 and 1440 px, against a **separate** database, port and `App_Data`
-folder. The scripts are not in the repository yet. The latest results are in [regression-1.md](regression-1.md).
+Batches 10 to 15 used Playwright scripts at 375, 768 and 1440 px, against a **separate** database, port and `App_Data`
+folder. The scripts are not in the repository yet. The latest results are in [regression-2.md](regression-2.md).
 
 To test by hand use [regression-checklist.md](regression-checklist.md).
+
+## Three environments, never mixed
+
+| | Development | Testing | Demonstration |
+|---|---|---|---|
+| Purpose | daily work in Visual Studio | automated browser runs | showing the project |
+| Database | the LocalDB one in your own settings | a new `GatherBatch…Test` copy each time | `GatherBatch12Demo` |
+| Port | 5224 | 5311, 5315 | 5299 |
+| Files (`App_Data`) | in the project | a temporary folder | in the demo folder |
+| May be broken or reset | no | yes | only with `restore-demo.ps1` |
+
+Unit tests use none of these: they create SQLite databases in memory.
 
 ## Two different claims
 

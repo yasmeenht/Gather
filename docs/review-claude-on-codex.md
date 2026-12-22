@@ -32,7 +32,12 @@ None found.
 | R7 | `RequestService.CreateAsync` | About 90 lines of checks for four partner types. A small method per type would be easier to read |
 | R8 | Codex branch, `WishText.PreferencesOnly` | Dropping sentences by pattern can also drop a real wish. It is described as an extra defence, which is right; keep it out of accuracy claims |
 
-## After Codex finishes
+## Update, Batch 15
+
+Codex's work through `617bdc5` is now merged on `claude/batch15`, built and tested (435 unit tests, full browser regression). No conflict, no
+new "must fix". R1 is being handled in Codex's Batch 15. R2–R8 are still open.
+
+## After Codex finishes (done in Batch 15)
 
 `docs/ai-features.md`, `docs/recommendation-scoring.md` and `docs/testing.md` describe `e0fb4ce`. After merging, update the test count, the Arabic results and
 the AI health fields.

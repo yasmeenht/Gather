@@ -31,7 +31,7 @@ variables, with `__` instead of `:` (`Smtp__Host`).
 ## Demo environment
 
 The demo runs on its own database (`GatherBatch12Demo`) and port (5299). Steps: [demo-guide.md](demo-guide.md). It does
-not touch the development database.
+not touch the development database. How it differs from development and testing: [testing.md](testing.md#three-environments-never-mixed).
 
 ## Deployment
 
