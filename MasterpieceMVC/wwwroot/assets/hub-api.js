@@ -79,7 +79,8 @@
             name: p.name, tagline: p.tagline, description: p.description, area: p.area, city: p.city,
             streetAddress: p.streetAddress, landmark: p.landmark, phone: p.phone, email: p.email, whatsapp: p.whatsapp,
             mapLocation: p.mapLocation, latitude: p.mapCoordinates?.latitude, longitude: p.mapCoordinates?.longitude,
-            category: p.category, priceRange: priceRanges[p.price], experience: number(p.experience)
+            category: p.category, priceRange: priceRanges[p.price], experience: number(p.experience),
+            mandatoryFeePerPerson: number(p.mandatoryFeePerPerson)
         }, null, false);
     }
 

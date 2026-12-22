@@ -10,6 +10,7 @@
         const { application, cities } = await response.json();
         HubData.cities = cities.map(city => city.name);
         cityIds = new Map(cities.map(city => [city.name, city.id]));
+        HubData.cityIds = cityIds;
         const own = application && { ...application, id: String(application.id),
             submitted: new Date(application.submitted).toLocaleDateString(),
             proof: Object.fromEntries(Object.entries(application.proof).map(([kind, proof]) =>

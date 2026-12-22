@@ -1,7 +1,8 @@
 /* Small helpers every page shares. _Layout loads this file right after api.js.
    - GatherPage.escape(text): makes text safe to put into markup. Use it for everything a person typed.
    - GatherPage.avatar(member) and avatarStack(list): the round picture, or initials when there is no picture.
-   - GatherPage.money(amount): "5 JD", "Free" for 0, "Price not listed" when the price is unknown.
+   - GatherPage.money(amount): "5 JD", "Free" for 0, "Price unavailable" when the price is unknown.
+   - GatherPage.unavailable(option): the notice for a saved option that can no longer be booked (the server decides).
    - GatherPage.imageUrl(url): the address when it is a normal picture address, otherwise an empty text.
    A picture that cannot be loaded (deleted, or no longer allowed) is replaced by initials or by a short note. */
 (() => {
@@ -39,8 +40,14 @@
     }
 
     function money(amount) {
-        if (amount === null || amount === undefined || amount === '' || !Number.isFinite(Number(amount))) return 'Price not listed';
+        if (amount === null || amount === undefined || amount === '' || !Number.isFinite(Number(amount))) return 'Price unavailable';
         return Number(amount) === 0 ? 'Free' : Number(amount) + ' JD';
+    }
+
+    // available is true, false, or missing when the server did not check (older results and locked plans).
+    function unavailable(option) {
+        return option?.available === false
+            ? `<p class="optionUnavailable"><b>No longer available.</b> ${escape(option.unavailableReason || '')}</p>` : '';
     }
 
     // "error" does not bubble, so this listens in the capture phase and covers markup added later too.
@@ -57,5 +64,5 @@
         }
     }, true);
 
-    window.GatherPage = { escape, initials, imageUrl, avatarContent, avatar, avatarStack, money };
+    window.GatherPage = { escape, initials, imageUrl, avatarContent, avatar, avatarStack, money, unavailable };
 })();

@@ -18,8 +18,9 @@ function placeEditor(place){
     const select = (key, label, options) => `<label class="field mt16"><span>${label}</span><select class="in" name="${key}">${options.join('')}</select></label>`;
     modal(`<div class="row sp"><h3>${place?'Edit place':'Add a place'}</h3><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div>
         <form data-form="adminplace" data-id="${place?.id ?? ''}" class="mt16">
-        ${[['n','Name',120],['c','Category',80],['a','Location',140],['priceFrom','Price from (JD)',0],['website','Website URL',500],['reservation','Reservation link',500],['notes','Curated notes',1000]].map(([key,label,max])=>
-            `<label class="field mt16"><span>${label}</span><input class="in" name="${key}" value="${esc(String(value(key)))}" ${max?'maxlength="'+max+'"':''} ${['n','a','c'].includes(key)?'required':''} ${['website','reservation'].includes(key)?'type="url"':key==='priceFrom'?'type="number" min="0" max="99999999.99" step="0.01"':''}></label>`).join('')}
+        ${[['n','Name',120],['c','Category',80],['a','Location',140],['priceFrom','Price from (JD), empty when unknown',0],['mandatoryFeePerPerson','Required fee per person (JD)',0],['website','Website URL',500],['reservation','Reservation link',500],['notes','Curated notes',1000]].map(([key,label,max])=>
+            `<label class="field mt16"><span>${label}</span><input class="in" name="${key}" value="${esc(String(value(key)))}" ${max?'maxlength="'+max+'"':''} ${['n','a','c'].includes(key)?'required':''} ${['website','reservation'].includes(key)?'type="url"':['priceFrom','mandatoryFeePerPerson'].includes(key)?'type="number" min="0" max="99999999.99" step="0.01"':''}></label>`).join('')}
+        <label class="row g8 mt16"><input type="checkbox" name="confirmFreeEntry"> <span>Entry is free (use with a price of 0)</span></label>
         ${select('kind','Kind',['venue','destination'].map(kind=>option(kind,kind==='venue'?'Venue':'Destination',kind===value('kind'))))}
         ${select('cityId','City',[option('','No city',!value('cityId')),...GatherAdminData.cities().map(city=>option(city.id,city.name,city.id===value('cityId')))])}
         ${select('townSection','Town section',[['','None'],['local_favorites','Local favorites'],['things_to_do','Things to do'],['cultural_spots','Cultural spots'],['meeting_places','Meeting places']].map(([key,label])=>option(key,label,key===value('townSection'))))}
@@ -36,6 +37,8 @@ FORM.adminplace=async form=>{
         await gatherPost('/admin/api/places'+(form.dataset.id?'/'+form.dataset.id:''),{
             name:values.n,kind:values.kind,category:values.c,area:values.a,
             cityId:values.cityId?Number(values.cityId):null,priceFrom:values.priceFrom?Number(values.priceFrom):null,
+            mandatoryFeePerPerson:values.mandatoryFeePerPerson?Number(values.mandatoryFeePerPerson):null,
+            confirmFreeEntry:values.confirmFreeEntry==='on'&&values.priceFrom!==''&&Number(values.priceFrom)===0,
             website:values.website,reservation:values.reservation,notes:values.notes,townSection:values.townSection||null
         });
         closeModal();

@@ -58,3 +58,7 @@
 
 /* A photo that could not be loaded (page-helpers.js). */
 .photoMissing { display: grid; place-items: center; min-height: 140px; padding: 16px; color: var(--mut); font-size: 13px; text-align: center; }
+
+/* A saved option that can no longer be booked (page-helpers.js). */
+.optionUnavailable { margin: 12px 0 0; padding: 10px 14px; border-radius: 14px; background: var(--coral-l); color: var(--ink); font-size: 14px; }
+.recoveryCard { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; justify-content: space-between; }

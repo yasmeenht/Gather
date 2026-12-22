@@ -229,6 +229,19 @@
             tieCard = `<div class="card but mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div class="row g16"><span style="font-size:44px">⚖️</span><div><h3>It’s a tie!</h3><p class="sm">${leaderNames} each have ${value.max} votes. ${isRoomManager(room2) ? 'Run a quick revote between them.' : 'The manager will start a quick revote between them.'}</p></div></div><button class="btn k" data-act="revote" data-r="${room2.id}" data-top="${value.top.join(',')}">${icon('shuffle')}Revote between tied options</button></div>`;
         }
 
+        // The server marks saved options that can no longer be booked. Only the manager may restart the vote without them.
+        const isGone = (index) => value.R[index]?.available === false;
+        const gone = room2.stage === 'vote' && value.allowed.some(isGone);
+        let recoveryCard = '';
+        if (gone) {
+            const names = value.allowed.filter(isGone).map((index) => escapeHtml(value.R[index].name)).join(' and ');
+            const left = value.R.some((item) => item.available !== false);
+            const next = !left ? 'None of the saved options is available any more. If everyone agrees to change the plan, start a new Gather.'
+                : isRoomManager(room2) ? 'Restart the vote with the options that are still available. Everyone votes again.'
+                    : 'The manager can restart the vote with the options that are still available.';
+            recoveryCard = `<div class="card but mt32 rv recoveryCard" role="status"><div><h3>${names} can no longer be booked</h3><p class="sm">${next}</p></div>${left && isRoomManager(room2) ? '<button class="btn k" data-act="recovervote">Restart the vote</button>' : ''}</div>`;
+        }
+
         // Q2: on a tie, compare the tied options part by part from their saved points. C# already decided the rule.
         let headToHead = '';
         if ((value.tie || value.tieBreak === 'match') && value.top.length >= 2) {
@@ -265,8 +278,8 @@
             return `<span class="chip sm vchip ${done ? 'mint' : 'line'}" style="${done ? '' : 'opacity:.6'}">${renderAvatar(member, 'sm')}${escapeHtml(member.name)}<span class="sr-only">${done ? ' has voted' : ' has not voted yet'}</span>${done ? icon('check') : ''}</span>`;
         })
                 .join('')}</div></div></div>
-   ${tieCard}${headToHead}
-   ${value.winner !== null ? `<div class="card cob mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div class="row g16"><span class="stamp" style="color:var(--but);font-size:1rem">winner</span><div><h3>${escapeHtml(value.R[value.winner].name)} won with ${value.counts[value.winner]} of ${value.total} votes</h3>${tieBreakLine}</div></div><button class="btn y l" data-act="lockplan" data-r="${room2.id}" data-w="${value.winner}">Lock the final plan ${icon('check')}</button></div>` : ''}
+   ${recoveryCard}${gone ? '' : tieCard}${headToHead}
+   ${value.winner !== null ? `<div class="card cob mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div class="row g16"><span class="stamp" style="color:var(--but);font-size:1rem">winner</span><div><h3>${escapeHtml(value.R[value.winner].name)} won with ${value.counts[value.winner]} of ${value.total} votes</h3>${tieBreakLine}</div></div>${isGone(value.winner) ? '' : `<button class="btn y l" data-act="lockplan" data-r="${room2.id}" data-w="${value.winner}">Lock the final plan ${icon('check')}</button>`}</div>` : ''}
    <div class="vote-grid mt32${value.R.length === 2 ? ' two' : ''}">${value.R.map((item, index) => {
             const result = !value.allowed.includes(index);
             const mine = me === index;
@@ -282,13 +295,13 @@
                          )
                                      .join('')
            }</div>
-      <div class="bd" style="padding-top:34px"><h3 style="font-size:1.7rem">${escapeHtml(item.name)}</h3>${window.GatherProviderUI.detailsButton(item)}<div class="sm mut mt8">${icon('pin')} ${escapeHtml(item.area)}${item.rating == null ? '' : ' · ★ ' + item.rating} · ${escapeHtml(item.price)}</div>
+      <div class="bd" style="padding-top:34px"><h3 style="font-size:1.7rem">${escapeHtml(item.name)}</h3>${window.GatherPage.unavailable(item)}${window.GatherProviderUI.detailsButton(item)}<div class="sm mut mt8">${icon('pin')} ${escapeHtml(item.area)}${item.rating == null ? '' : ' · ★ ' + item.rating} · ${escapeHtml(item.price)}</div>
        <ul class="why mt16" style="padding:0;font-size:14px">${item.why
                                      .slice(0, 2)
                                      .map((width) => `<li>${escapeHtml(width)}</li>`)
                                      .join('')}</ul>
        <div class="mt16"><div class="row sp sm b"><span>${value.complete ? 'Final result' : 'Votes'}</span><span class="${value.complete ? '' : 'mut'}">${value.complete ? `${value.counts[index]} · ${Math.round((value.counts[index] / value.total) * 100)}%` : 'Hidden until everyone votes'}</span></div><div class="vb mt8 ${value.complete ? '' : 'sealed'}"><i ${value.complete ? `data-w="${(value.counts[index] / value.total) * 100}" data-delay="${300 + index * 200}"` : ''}></i></div></div>
-       <button class="btn blk mt16 ${mine ? 'm' : 'k'}" data-act="castvote" data-r="${room2.id}" data-i="${index}" ${value.complete || result ? 'disabled' : ''}>${mine ? icon('check') + ' Your vote' : 'Vote for this'}</button></div></article>`;
+       <button class="btn blk mt16 ${mine ? 'm' : 'k'}" data-act="castvote" data-r="${room2.id}" data-i="${index}" ${value.complete || result || isGone(index) ? 'disabled' : ''}>${mine ? icon('check') + ' Your vote' : 'Vote for this'}</button></div></article>`;
         }).join('')}</div>
    ${sealedNote}
   </div></div>`;
@@ -363,7 +376,7 @@
         try {
             const fresh = (await repository.load()).rooms.find((room) => room.id === currentRoom.id);
             if (fresh) Object.assign(currentRoom, fresh);
-            await repository.voting(currentRoom);
+            await Promise.all([repository.voting(currentRoom), repository.recommendations(currentRoom)]);
         } catch (error) {
             console.error(error);
             showToast('We couldn’t refresh the vote. Reload the page.');
@@ -388,7 +401,7 @@
         const item = getRoomRecommendations(currentRoom)[Number(button.dataset.i)];
         if (!item) return;
         const wasComplete = getVotingStatus(currentRoom).complete;
-        if (!(await votingAction('cast', { recommendationId: item.id }))) return;
+        if (!(await votingAction('cast', { recommendationId: item.id, round: currentRoom.voting?.round }))) return;
         // Confetti only when the server says this vote closed the round.
         const closed = !wasComplete && getVotingStatus(currentRoom).complete;
         showToast(closed ? 'That was the last vote — the totals are in' : 'Vote cast — results stay sealed');
@@ -397,6 +410,10 @@
 
     async function restartTiedVote2() {
         if (await votingAction('revote')) showToast('Revote started — only tied options remain');
+    }
+
+    async function recoverVote() {
+        if (await votingAction('recover-unavailable')) showToast('The vote started again with the available options');
     }
 
     function lockFinalPlan2(button) {
@@ -507,6 +524,8 @@
         actionHandlers.castvote = castMemberVote2;
 
         actionHandlers.revote = restartTiedVote2;
+
+        actionHandlers.recovervote = recoverVote;
 
         actionHandlers.lockplan = lockFinalPlan2;
     }

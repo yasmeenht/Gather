@@ -145,6 +145,8 @@
         for (const group of (PCFG[currentRoom.type] || PCFG.other).groups) preference.sel[group.g] = [...(mine.sel[group.g] || [])];
         if (mine.area) preference.area = mine.area;
         if (mine.radius) preference.radius = mine.radius;
+        preference.origin = mine.originLatitude != null && mine.originLongitude != null
+            ? { latitude: Number(mine.originLatitude), longitude: Number(mine.originLongitude) } : null;
         preference.text = mine.text || '';
         preference.cons = [...(mine.cons || [])];
         preference.guide = mine.guide;
@@ -168,6 +170,9 @@
             region: trip ? TRIP_REGIONS[preference.area] || null : null,
             maxDistance: preference.radius || null,
             distanceUnit: trip ? 'minutes' : 'km',
+            // Only a point the member chose to share. It is never guessed from the area name.
+            originLatitude: trip ? null : preference.origin?.latitude ?? null,
+            originLongitude: trip ? null : preference.origin?.longitude ?? null,
             wantsGuide: Boolean(preference.guide),
             wishes: (preference.wish || '').trim() || null
         };
@@ -194,7 +199,7 @@
         if (!saved || typeof saved !== 'object') return;
         const preference = getCurrentPreferences();
         if (saved.av) preference.av = readAvailability(saved.av);
-        for (const key of ['budget', 'area', 'radius', 'text', 'guide', 'wish']) if (key in saved) preference[key] = saved[key];
+        for (const key of ['budget', 'area', 'radius', 'origin', 'text', 'guide', 'wish']) if (key in saved) preference[key] = saved[key];
         if (Array.isArray(saved.cons)) preference.cons = [...saved.cons];
         if (saved.sel && typeof saved.sel === 'object') Object.assign(preference.sel, saved.sel);
     }
@@ -423,8 +428,9 @@
                 budget: BUDGET_MIDDLE,
                 sel: {},
                 area: '',
-                // Batch 12: no distance until the member picks one (matching does not use distance).
+                // No distance until the member picks one, and no starting point until they share it.
                 radius: null,
+                origin: null,
                 text: '',
                 wish: '',
                 cons: [],
@@ -622,7 +628,7 @@
    <div class="grid mt32" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:34px;align-items:center">
     <div><div class="cap" style="opacity:.7">Up to</div><div class="bignum"><span id="bnum">${preference.budget}</span><small>JD<br>per person</small></div>
      <input class="rangebig mt24" id="brange" type="range" min="5" max="60" step="1" value="${preference.budget}" style="--v:${((preference.budget - 5) / 55) * 100}%"><div class="ticks" style="color:var(--ink);opacity:.7"><span>5 JD</span><span>20</span><span>40</span><span>60 JD</span></div>
-     <div class="row g8 mt24" style="background:#ffffffcc;border-radius:20px;padding:14px 18px">${icon('lock')}<span class="sm b" style="color:var(--ink)">The lowest budget in the group sets the limit. Places above it score lower, and nothing over 1.5× that limit is suggested.</span></div></div>
+     <div class="row g8 mt24" style="background:#ffffffcc;border-radius:20px;padding:14px 18px">${icon('lock')}<span class="sm b" style="color:var(--ink)">This is a strict maximum. The lowest budget in the group is the limit, and nothing above it is suggested.</span></div></div>
     <div class="card" style="color:var(--ink);rotate:1.5deg"><div class="row sp"><b class="d" style="font-size:1.4rem">Group limit</b><span class="chip but">up to <b id="gcap">${caption}</b> JD</span></div>
       <div class="dots mt16" id="bdots">${others.map((member) => `<div class="d" title="${escapeHtml(member.name)}" style="background:var(--lil);display:grid;place-items:center;font:800 15px var(--disp)">${escapeHtml(member.name.split(' ')[0][0] || '?')}<span style="position:absolute;bottom:-18px;font:600 10px var(--body)">${member.prefs ? 'answered' : 'waiting'}</span></div>`).join('')}<div class="d" style="background:var(--ink);color:#fff;display:grid;place-items:center;font:800 15px var(--disp)">You<span id="mybud" style="position:absolute;bottom:-18px;font:600 10px var(--body);color:var(--ink)">${preference.budget}</span></div></div>
       <p class="sm mut" id="gnote" style="margin-top:40px">${escapeHtml(groupBudgetNote(room2))} Other people’s budgets are never shown.</p></div></div>`;
@@ -677,7 +683,27 @@
       <div class="row sp"><div class="cap mut">${trip ? 'Longest drive you’d do' : 'How far will you go?'}</div><button class="chip sm ${preference.radius ? '' : 'ink'}" data-act="pnodist">${trip ? 'Any time' : 'Any distance'}</button></div>
       <div class="bignum" style="font-size:5rem;margin:6px 0 10px"><span id="rlab">${distanceLabel(preference.radius, trip)}</span><small id="runit" style="font-size:.28em">${preference.radius && !trip ? 'km' : ''}</small></div>
       <input class="rangebig" id="rrange" type="range" min="${scale.min}" max="${scale.max}" step="${scale.step}" value="${sliderValue}" aria-valuetext="${distanceLabel(preference.radius, trip)}" style="--v:${((sliderValue - scale.min) / (scale.max - scale.min)) * 100}%"><div class="ticks"><span>${trip ? '30 min' : '2 km'}</span><span>${trip ? '2.5 h' : '20 km'}</span><span>${trip ? '5 h' : '40 km'}</span></div></div>
-     <div class="row g8" style="background:#ffffff26;border-radius:20px;padding:14px 18px">${icon('compass')}<span class="sm b">Optional. It is shared with your group, but Gather doesn’t measure distances or travel times, so it doesn’t filter places.</span></div></div></div>`;
+     ${trip ? `<div class="row g8" style="background:#ffffff26;border-radius:20px;padding:14px 18px">${icon('compass')}<span class="sm b">Optional. Gather doesn’t measure travel times, so this doesn’t filter places.</span></div>` : originPanel(preference)}</div></div>`;
+    }
+
+    // Distance is checked only from a point the member shares, in a straight line, by the server.
+    function originPanel(preference) {
+        const text = !preference.origin
+            ? 'Optional. To use your distance, add your starting point. Without one, distance doesn’t filter places.'
+            : preference.radius ? `Your starting point is added. Places with a known location further than ${preference.radius} km in a straight line are left out.`
+                : 'Your starting point is added. Choose a distance to use it.';
+        return `<div style="background:#ffffff26;border-radius:20px;padding:14px 18px"><p class="sm b" id="originNote" aria-live="polite">${text}</p>
+            <div class="row g8 w mt8"><button type="button" class="chip" data-act="porigin">${preference.origin ? 'Update my location' : 'Use my current location'}</button>${preference.origin ? '<button type="button" class="chip" data-act="pnoorigin">Remove it</button>' : ''}</div></div>`;
+    }
+
+    function shareOrigin() {
+        const preference = getCurrentPreferences();
+        if (!navigator.geolocation) return showToast('This browser can’t share a location.');
+        navigator.geolocation.getCurrentPosition(({ coords }) => {
+            // Three decimals is about 100 metres: enough for a distance in km, without an exact address.
+            preference.origin = { latitude: Number(coords.latitude.toFixed(3)), longitude: Number(coords.longitude.toFixed(3)) };
+            refreshPage();
+        }, () => showToast('Your location wasn’t shared. You can continue without it.'), { timeout: 10000 });
     }
 
     // Neighbourhood chips exist only for Amman; every other city gets "Anywhere in <city>" plus the room's own area.
@@ -1098,6 +1124,8 @@
                 const unit = queryElement('#runit');
                 unit && (unit.textContent = trip ? '' : 'km');
                 queryElement('[data-act=pnodist]')?.classList.remove('ink');
+                const panel = queryElement('#originNote')?.parentElement;
+                if (panel) panel.outerHTML = originPanel(preference);
             }
         });
     }
@@ -1128,6 +1156,8 @@
 
         AREAS_TRIP = [['Anywhere in Jordan',45,48],['North Jordan',30,22],['Central Jordan',48,50],['South Jordan',60,82]];
         actionHandlers.parea = handleParea;
+        actionHandlers.porigin = shareOrigin;
+        actionHandlers.pnoorigin = () => { getCurrentPreferences().origin = null; refreshPage(); };
         actionHandlers.pnodist = () => { getCurrentPreferences().radius = null; refreshPage(); };
     }
 
