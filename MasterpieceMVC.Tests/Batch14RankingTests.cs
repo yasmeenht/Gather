@@ -12,7 +12,7 @@ public class Batch14RankingTests(ITestOutputHelper output)
         var day = PlanningScenario.Day;
         var facts = new GroupFacts(day, day, "Amman", 20,
             [[new(day, 10, 17)], [new(day, 11, 16)]],
-            [new(20, ["Quiet"], ["Outdoor"]), new(30, ["Games"], ["Indoor"])]);
+            [new(20, ["Quiet"], ["Outdoor"], Wish: "Outdoor seating is important"), new(30, ["Games"], ["Indoor"])]);
         var group = new GroupContext(1, "restaurant", null, 2, 120, facts, ["Vegan"], []);
         var options = new[] { 10m, 15m, 20m }.Select((price, i) =>
         {
@@ -43,6 +43,6 @@ public class Batch14RankingTests(ITestOutputHelper output)
         Assert.Equal("groq", result.RankedBy);
         Assert.True(result.Note?.Contains("backup model"));
         Assert.Equal([1, 2, 3], result.Ranking.Picks.Select(p => p.CandidateId).Order());
-        Assert.All(result.Ranking.Picks, p => Assert.Equal(5 + p.Parts.Values.Sum(), p.Total));
+        Assert.All(result.Ranking.Picks, p => Assert.Equal(p.Parts.Values.Sum(), p.Total));
     }
 }

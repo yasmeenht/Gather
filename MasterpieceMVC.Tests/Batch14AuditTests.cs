@@ -20,9 +20,9 @@ public class Batch14AuditTests
         var request = Batch14RankingTests.Synthetic();
         // Half the members match interests and setting. Base + dates + hours + city + interests + setting = 73.
         // At 10, 15 and 20 JD the tightest budget earns 10.5, 8.25 and 6 points.
-        Assert.Equal([84, 81, 79], request.Shortlist.Select(o => o.RuleScore.Score));
+        Assert.Equal([84, 81, 79], request.Candidates.Select(o => o.RuleScore.Score));
         var group = request.Group.Facts;
-        var options = request.Shortlist.Select(x => x.Candidate.Facts).ToArray();
+        var options = request.Candidates.Select(x => x.Candidate.Facts).ToArray();
         var fit = FairnessCalculator.Measure(group, options);
         Assert.All(fit.Options, item => Assert.Equal((75, 50), item));
         Assert.False(fit.SomeoneAlwaysCompromises);

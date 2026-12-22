@@ -141,7 +141,7 @@ public class Batch12MatchingLocalDbTests(VotingLocalDbFixture database)
         public Task<OptionRankingResult> RankAsync(OptionRankingRequest request, CancellationToken cancellationToken = default)
         {
             Calls++;
-            Assert.Equal("Fits exactly", Assert.Single(request.Shortlist).Candidate.Title);
+            Assert.Equal("Fits exactly", Assert.Single(request.Candidates).Candidate.Title);
             return new RuleRanker().RankAsync(request, cancellationToken);
         }
     }

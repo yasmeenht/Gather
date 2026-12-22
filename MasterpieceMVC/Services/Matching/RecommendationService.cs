@@ -19,9 +19,8 @@ public class RecommendationService(
 {
     public const string InvitationWaitingMessage = "Wait for pending invitations to be accepted or declined before finding matches.";
     public const string WaitingMessage = "Waiting for everyone's preferences.";
-    public const string EventMessage = "Event offers come from partners. This opens on Day 7.";
+    public const string EventMessage = "Event recommendations come from partner offers in the room.";
     private const int Keep = 3;
-    private const int ShortlistSize = 8;
     // Readable JSON in SQL ("everyone's", not "everyone's"); the column is only read by this app.
     private static readonly JsonSerializerOptions Json = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, byte> Generating = new();
@@ -37,7 +36,7 @@ public class RecommendationService(
         [property: JsonPropertyName("max")] IReadOnlyDictionary<string, int>? Maxima,
         DateOnly? SuggestedDate = null, TimeOnly? SuggestedTime = null,
         bool RuleReasons = false, int? DurationMinutes = null,
-        FairnessSummary? Fairness = null, decimal? UnitPrice = null);
+        FairnessSummary? Fairness = null, decimal? UnitPrice = null, string? ScoringMethod = null);
 
     // Only group aggregates are saved. Member scores never leave the calculator.
     internal record FairnessSummary(int Average, int Lowest, bool Always);
@@ -62,6 +61,9 @@ public class RecommendationService(
         return string.Join(" · ", parts.Distinct(StringComparer.OrdinalIgnoreCase));
     }
 
+    private static (int? Partner, int? Place, int? Session) OptionKey(Candidate option) =>
+        (option.PartnerId, option.PlaceId, option.SessionId);
+
     private static bool SameOption(Candidate before, Candidate current)
     {
         // Records compare collections by reference. Compare tags by value regardless of SQL order.
@@ -72,7 +74,7 @@ public class RecommendationService(
 
     // C06: rule numbers next to the final numbers for one saved option. Moved maxima only when the AI ranked it.
     private static RecommendationWhyDto Explain(IReadOnlyDictionary<string, int> finalParts, IReadOnlyDictionary<string, int> finalMaxima,
-        SavedScores? rule, string rankedBy, string? note)
+        SavedScores? rule, string rankedBy, string? note, string? scoringMethod)
     {
         var ruleParts = rule?.Parts ?? finalParts;
         var ruleMaxima = rule?.Maxima ?? finalMaxima;
@@ -83,7 +85,7 @@ public class RecommendationService(
             ? parts.Where(p => p.RuleMax != p.FinalMax).Select(p => new WhyMoveDto(p.Label, p.RuleMax, p.FinalMax,
                 p.FinalMax > p.RuleMax ? "Given more weight in this ranking." : "Given less weight in this ranking.")).ToList()
             : [];
-        return new RecommendationWhyDto(parts, moved, 5 + parts.Sum(p => p.Rule), note);
+        return new RecommendationWhyDto(parts, moved, RuleScorer.Base + parts.Sum(p => p.Rule), note, scoringMethod);
     }
 
     // C06 "How we read the wishes": how many people marked each part, never who.
@@ -177,19 +179,14 @@ public class RecommendationService(
         if (set.Candidates.Count == 0)
             return (new RecommendationsPayloadDto([], FewMessage(set, 0), 0, "noCandidates"), null);
 
-        var maxima = RoomMaxima.Calculate(wishFocuses.Select(Parse<Dictionary<string, string>>)
+        var maxima = RoomMaxima.Calculate(wishFocuses.Select(WishLabels.Parse)
             .OfType<IReadOnlyDictionary<string, string>>());
-        // The ranker sees only the eight highest-scoring eligible candidates.
-        var shortlist = set.Candidates
+        // Score the full eligible pool. Adjusted weights can change which options reach the top three.
+        var eligible = set.Candidates
             .Select(c => new RankedCandidate(c, RuleScorer.Score(set.Group.Facts, c.Facts, maxima)))
-            .OrderByDescending(x => x.RuleScore.Score)
-            .ThenBy(x => x.Candidate.Facts.Date ?? DateOnly.MaxValue)
-            .ThenBy(x => x.Candidate.Facts.Start ?? TimeOnly.MaxValue)
-            .ThenBy(x => x.Candidate.Title, StringComparer.OrdinalIgnoreCase)
-            .Take(ShortlistSize)
             .ToList();
 
-        var outcome = await ranker.RankAsync(new OptionRankingRequest(set.Group, maxima, shortlist), cancellationToken);
+        var outcome = await ranker.RankAsync(new OptionRankingRequest(set.Group, maxima, eligible), cancellationToken);
 
         if (outcome.Ranking.Picks.Count == 0)
             return (null, RoomResult.Conflict("No results were saved. Please try again."));
@@ -221,19 +218,22 @@ public class RecommendationService(
             // Availability, prices and catalogue visibility can change during the provider call.
             var latest = await candidates.FindAsync(roomId, cancellationToken);
             var ids = outcome.Ranking.Picks.Select(p => p.CandidateId).ToList();
+            var latestByKey = latest?.Candidates.ToDictionary(OptionKey);
             if (!wishFocuses.SequenceEqual(await focuses.ToListAsync(cancellationToken)) ||
                 latest == null || latest.Group.GroupSize != set.Group.GroupSize ||
                 ids.Count > 3 || ids.Distinct().Count() != ids.Count ||
-                ids.Any(id => id < 1 || id > shortlist.Count ||
-                    !latest.Candidates.Any(c => SameOption(shortlist[id - 1].Candidate, c))))
+                ids.Any(id => id < 1 || id > eligible.Count) ||
+                latestByKey == null || latestByKey.Count != eligible.Count ||
+                eligible.Any(entry => !latestByKey.TryGetValue(OptionKey(entry.Candidate), out var current) ||
+                    !SameOption(entry.Candidate, current)))
                 return (null, RoomResult.Conflict("Options changed during matching. No results were saved. Try again."));
 
             var fairness = FairnessCalculator.Measure(set.Group.Facts,
-                ids.Select(id => shortlist[id - 1].Candidate.Facts).ToList());
+                ids.Select(id => eligible[id - 1].Candidate.Facts).ToList());
             var rank = (byte)1;
             foreach (var pick in outcome.Ranking.Picks)
             {
-                var (candidate, ruleScore) = shortlist[pick.CandidateId - 1];
+                var (candidate, ruleScore) = eligible[pick.CandidateId - 1];
                 // SQL Server reserves planned_date and planned_time for a locked final plan.
                 // Keep the original suggestion with the rule facts for both ranking paths.
                 var fit = fairness.Options[rank - 1];
@@ -242,9 +242,9 @@ public class RecommendationService(
                     SuggestedTime: candidate.Facts.Start, RuleReasons: true,
                     DurationMinutes: candidate.Facts.DurationMinutes,
                     Fairness: new FairnessSummary(fit.Average, fit.Lowest, fairness.SomeoneAlwaysCompromises),
-                    UnitPrice: candidate.Facts.PricePerPerson), Json);
+                    UnitPrice: candidate.Facts.PricePerPerson, ScoringMethod: "deterministic"), Json);
                 var scores = outcome.RankedBy == "rules" ? ruleScores : JsonSerializer.Serialize(
-                    new SavedScores(pick.Parts, outcome.Ranking.Maxima), Json);
+                    new SavedScores(pick.Parts, outcome.Ranking.Maxima, ScoringMethod: "deterministic"), Json);
                 db.Recommendations.Add(new Recommendation
                 {
                     RoomId = roomId,
@@ -256,8 +256,7 @@ public class RecommendationService(
                     Area = candidate.Area is null ? null : Cut(candidate.Area, 140),
                     MatchScore = (byte)pick.Total,
                     EstimatedSpend = candidate.Facts.PricePerPerson * set.Group.GroupSize,
-                    // A model can repeat private wishes or invent a venue amenity without using any digits.
-                    // Keep its validated ranking, but explain the match using only calculated facts.
+                    // Scores and explanations come from facts evaluated by C#.
                     Reasons = JsonSerializer.Serialize(ruleScore.Reasons, Json),
                     Scores = scores,
                     RuleScores = ruleScores,
@@ -384,7 +383,7 @@ public class RecommendationService(
                     (rule?.SuggestedTime ?? r.StartTime) is TimeOnly sessionTime
                     ? new RecommendationSessionDto(sessionId, sessionDate, sessionTime.ToString("HH:mm", CultureInfo.InvariantCulture))
                     : null, r.RankedBy,
-                Explain(parts, maxima, rule, r.RankedBy, r.RankNote?.Contains("Unknown part") == true ? "Invalid ranking response." : r.RankNote),
+                Explain(parts, maxima, rule, r.RankedBy, r.RankNote?.Contains("Unknown part") == true ? "Invalid ranking response." : r.RankNote, saved?.ScoringMethod),
                 rule?.SuggestedDate ?? r.SessionDate, rule?.SuggestedTime ?? r.StartTime,
                 rule?.DurationMinutes ?? r.Duration, r.City);
         }).ToList();
@@ -408,7 +407,7 @@ public class RecommendationService(
     private static string FewMessage(CandidateSet set, int count)
     {
         if (count == 0) return set.EmptyReason ?? "Nothing fits everyone yet.";
-        // Replaying a saved shortlist must not promise that it is still bookable.
+        // Replaying a saved eligible must not promise that it is still bookable.
         return count == 1
             ? "One option matched when the recommendations were saved."
             : $"{count} options matched when the recommendations were saved.";

@@ -74,6 +74,10 @@ public class RecommendationWhyTests
 
         Assert.Equal("groq", payload.Items[0].RankedBy);
         var moves = why.Moved.ToDictionary(m => m.Label);
+        Assert.Equal("deterministic", why.ScoringMethod);
+        Assert.Equal(5, why.BasePoints);
+        Assert.All(payload.Items, item => Assert.Equal(item.Match,
+            item.Explain!.BasePoints + item.Explain.Parts.Sum(part => part.Final)));
         Assert.Equal(2, moves.Count);
         Assert.Equal("Given less weight in this ranking.", moves["Hours"].Reason);
         Assert.Equal("Given more weight in this ranking.", moves["Dates"].Reason);   // the private reason never reaches the page
@@ -100,22 +104,18 @@ public class RecommendationWhyTests
         Assert.All(legacy!.Items, item => Assert.Equal($"Match score: {item.Match} out of 100", Assert.Single(item.Why)));
     }
 
-    // Stands in for a Groq answer that already passed the validator, except one stored reason that is private.
+    // Use the same scoring path as accepted weights. Inject private prose to test that it is ignored.
     private sealed class MovingRanker : IOptionRanker
     {
-        public async Task<OptionRankingResult> RankAsync(OptionRankingRequest request, CancellationToken cancellationToken = default)
+        public Task<OptionRankingResult> RankAsync(OptionRankingRequest request, CancellationToken cancellationToken = default)
         {
-            var rules = await new RuleRanker().RankAsync(request, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
             var maxima = request.Maxima.ToDictionary(p => p.Key, p => p.Value);
             maxima["dates"] += 5;
             maxima["hours"] -= 5;
-            var picks = rules.Ranking.Picks.Select(pick =>
-            {
-                var parts = AiResponseValidator.Parts.ToDictionary(p => p, p => Math.Min(pick.Parts[p], maxima[p]));
-                return pick with { Parts = parts, Total = 5 + parts.Values.Sum(), Reasons = ["Lina wants a private dinner"] };
-            }).ToList();
-            var reasons = new Dictionary<string, string> { ["dates"] = "Call Member 2 on +962 79 123 4567", ["hours"] = "Few places open late" };
-            return new OptionRankingResult(new AiRanking(maxima, reasons, picks), "groq");
+            var result = RuleRanker.Calculate(request, maxima, "groq");
+            var picks = result.Ranking.Picks.Select(pick => pick with { Reasons = ["Lina wants a private dinner"] }).ToList();
+            return Task.FromResult(result with { Ranking = result.Ranking with { Picks = picks } });
         }
     }
 }

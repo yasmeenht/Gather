@@ -32,12 +32,14 @@ public record RecommendationWhyDto(
     IReadOnlyList<WhyPartDto> Parts,
     IReadOnlyList<WhyMoveDto> Moved,
     int RuleTotal,
-    string? Note);
+    string? Note,
+    string? ScoringMethod = null,
+    int BasePoints = 5);
 
 /// <summary>One scoring part: rule points of rule maximum, final points of final maximum.</summary>
 public record WhyPartDto(string Part, string Label, int Rule, int RuleMax, int Final, int FinalMax);
 
-/// <summary>A maximum the AI moved (at most ±5), with its checked reason.</summary>
+/// <summary>A maximum the AI moved (at most ±5), with a factual description of the change.</summary>
 public record WhyMoveDto(string Label, int From, int To, string Reason);
 
 public record RecommendationSessionDto(int Id, DateOnly Date, string Time);
