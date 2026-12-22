@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace MasterpieceMVC.Models.Dtos.Rooms;
 
-/// <summary>GET /api/rooms: the same shape as wwwroot/rooms.json, built for the signed-in user ("me").</summary>
+/// <summary>Room data projected for the signed-in viewer.</summary>
 public record RoomsPayloadDto(
     IReadOnlyDictionary<string, PersonDto> People,
     JsonElement Types,

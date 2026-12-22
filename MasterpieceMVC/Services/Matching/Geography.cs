@@ -10,7 +10,29 @@ public static class Geography
         latitude is >= -90 and <= 90 && longitude is >= -180 and <= 180 &&
         (latitude != 0 || longitude != 0) ? new(latitude.Value, longitude.Value) : null;
 
-    public static string AreaKey(string? area) => string.Join(' ',
+    private static readonly IReadOnlyDictionary<string, string> AreaAliases = new Dictionary<string, string>
+    {
+        ["DOWNTOWN AMMAN"] = "DOWNTOWN",
+        ["ABDOUN, AMMAN"] = "ABDOUN",
+        ["JABAL AMMAN, 2ND CIRCLE"] = "JABAL AMMAN",
+        ["JABAL WEIBDEH, AMMAN"] = "JABAL WEIBDEH"
+    };
+
+    public static string AreaKey(string? area)
+    {
+        var key = Key(area);
+        return AreaAliases.GetValueOrDefault(key, key);
+    }
+
+    public static string? RegionKey(string? value) => Key(value) switch
+    {
+        "NORTH" or "NORTH JORDAN" => "north",
+        "CENTRAL" or "CENTRAL JORDAN" => "central",
+        "SOUTH" or "SOUTH JORDAN" => "south",
+        _ => null
+    };
+
+    private static string Key(string? area) => string.Join(' ',
         (area ?? "").Normalize(NormalizationForm.FormKC)
             .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToUpperInvariant();
 

@@ -5,6 +5,7 @@ using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Dtos.Rooms;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Services.Ai;
+using MasterpieceMVC.Services.Accounts;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.EntityFrameworkCore;
 
@@ -36,7 +37,7 @@ public class RecommendationService(
         [property: JsonPropertyName("max")] IReadOnlyDictionary<string, int>? Maxima,
         DateOnly? SuggestedDate = null, TimeOnly? SuggestedTime = null,
         bool RuleReasons = false, int? DurationMinutes = null,
-        FairnessSummary? Fairness = null, decimal? UnitPrice = null, string? ScoringMethod = null, bool? ConfirmedFree = null, double? StraightLineKm = null);
+        FairnessSummary? Fairness = null, decimal? UnitPrice = null, string? ScoringMethod = null, bool? ConfirmedFree = null);
 
     // Only group aggregates are saved. Member scores never leave the calculator.
     internal record FairnessSummary(int Average, int Lowest, bool Always);
@@ -74,22 +75,6 @@ public class RecommendationService(
             before.Facts.Tags.ToHashSet().SetEquals(current.Facts.Tags);
     }
 
-    // C06: rule numbers next to the final numbers for one saved option. Moved maxima only when the AI ranked it.
-    private static RecommendationWhyDto Explain(IReadOnlyDictionary<string, int> finalParts, IReadOnlyDictionary<string, int> finalMaxima,
-        SavedScores? rule, string rankedBy, string? note, string? scoringMethod)
-    {
-        var ruleParts = rule?.Parts ?? finalParts;
-        var ruleMaxima = rule?.Maxima ?? finalMaxima;
-        var parts = ScoreBars.Select(b => new WhyPartDto(b.Part, b.Label,
-            ruleParts.GetValueOrDefault(b.Part), ruleMaxima.GetValueOrDefault(b.Part, RoomMaxima.Defaults[b.Part]),
-            finalParts.GetValueOrDefault(b.Part), finalMaxima.GetValueOrDefault(b.Part, RoomMaxima.Defaults[b.Part]))).ToList();
-        var moved = rankedBy == "groq"
-            ? parts.Where(p => p.RuleMax != p.FinalMax).Select(p => new WhyMoveDto(p.Label, p.RuleMax, p.FinalMax,
-                p.FinalMax > p.RuleMax ? "Given more weight in this ranking." : "Given less weight in this ranking.")).ToList()
-            : [];
-        return new RecommendationWhyDto(parts, moved, RuleScorer.Base + parts.Sum(p => p.Rule), note, scoringMethod);
-    }
-
     // C06 "How we read the wishes": how many people marked each part, never who.
     private async Task<IReadOnlyList<string>> WishSummaryAsync(int roomId, CancellationToken cancellationToken)
     {
@@ -100,7 +85,7 @@ public class RecommendationService(
         var labels = focuses.Select(Ai.WishLabels.Parse).OfType<IReadOnlyDictionary<string, string>>().ToList();
         static string People(int n) => n == 1 ? "1 person" : $"{n} people";
         var lines = new List<string>();
-        foreach (var (part, label) in ScoreBars)
+        foreach (var (part, label) in ScoreBars.Where(item => item.Part is not ("city" or "budget")))
         {
             var high = labels.Count(l => l.GetValueOrDefault(part) == "high");
             var medium = labels.Count(l => l.GetValueOrDefault(part) == "medium");
@@ -245,7 +230,7 @@ public class RecommendationService(
                     DurationMinutes: candidate.Facts.DurationMinutes,
                     Fairness: new FairnessSummary(fit.Average, fit.Lowest, fairness.SomeoneAlwaysCompromises),
                     UnitPrice: candidate.Facts.PricePerPerson, ScoringMethod: "deterministic",
-                    ConfirmedFree: candidate.Facts.PricePerPerson == 0, StraightLineKm: candidate.StraightLineKm), Json);
+                    ConfirmedFree: candidate.Facts.PricePerPerson == 0), Json);
                 var scores = outcome.RankedBy == "rules" ? ruleScores : JsonSerializer.Serialize(
                     new SavedScores(pick.Parts, outcome.Ranking.Maxima, ScoringMethod: "deterministic"), Json);
                 db.Recommendations.Add(new Recommendation
@@ -267,6 +252,17 @@ public class RecommendationService(
                     RankNote = outcome.Note
                 });
             }
+            var administrators = AccountRoles.AdministratorIds(db);
+            var recipients = await db.RoomMembers.AsNoTracking()
+                .Where(member => member.RoomId == roomId && member.Status == "joined" && member.Role != "guest" && member.UserId != userId &&
+                    !administrators.Contains(member.UserId!.Value) &&
+                    member.User != null && member.User.Status == "active" && member.User.PushEnabled)
+                .Select(member => member.UserId!.Value).Distinct().ToListAsync(cancellationToken);
+            db.Notifications.AddRange(recipients.Select(recipient => new Notification
+            {
+                UserId = recipient, ActorId = userId, RoomId = roomId, Kind = "your_turn",
+                Title = "Recommendations are ready", Detail = writableRoom.Name
+            }));
             writableRoom.Stage = "recs";
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -317,7 +313,7 @@ public class RecommendationService(
             .Select(r => new
             {
                 r.Id, r.Rank, r.PartnerId, r.PlaceId, r.SessionId, r.Title, r.Area,
-                r.MatchScore, r.EstimatedSpend, r.Reasons, r.Scores, r.RankedBy, r.RuleScores, r.RankNote,
+                r.EstimatedSpend, r.RankedBy, r.RuleScores,
                 PartnerCategory = r.Partner != null ? r.Partner.Category : null,
                 PartnerType = r.Partner != null ? r.Partner.PartnerType : null,
                 PlaceCategory = r.Place != null ? r.Place.Category : null,
@@ -345,15 +341,13 @@ public class RecommendationService(
             ? await candidates.EligibleSavedIdsAsync(roomId, cancellationToken) : null;
         var groupSize = Math.Max(1, room.Joined);
         var window = $"Your dates: {Day(room.StartDate)}" + (room.EndDate != room.StartDate ? $" – {Day(room.EndDate)}" : "");
-        var items = rows.Select(r =>
+        var items = new List<RecommendationItemDto>(rows.Count);
+        foreach (var r in rows)
         {
-            var saved = Parse<SavedScores>(r.Scores);
             var rule = Parse<SavedScores>(r.RuleScores);
             var perPerson = rule?.UnitPrice ?? (r.EstimatedSpend is { } spend ? Math.Round(spend / groupSize, 2) : (decimal?)null);
             if (perPerson == 0 && r.PlaceId is not null && rule?.ConfirmedFree != true && !CataloguePrice.IsExplicitlyFree(r.FreePriceLabel))
                 perPerson = null;
-            IReadOnlyDictionary<string, int> parts = saved?.Parts ?? Parse<Dictionary<string, int>>(r.Scores) ?? [];
-            var maxima = saved?.Maxima ?? RoomMaxima.Defaults;
             var cat = r.ActivityCategory ?? r.PartnerCategory ?? r.PlaceCategory ?? "";
             var kind = r.PartnerType == "restaurant" ? "Restaurant" : r.PartnerType == "activity" ? "Activity" : "Destination";
             var hours = r.SessionId != null && (rule?.SuggestedDate ?? r.SessionDate) is { } date &&
@@ -362,25 +356,18 @@ public class RecommendationService(
                 : r.SessionId is null && rule?.SuggestedDate is { } matched
                     ? $"{Day(matched)}" + (rule.SuggestedTime is { } at ? $" · {at.ToString("HH:mm", CultureInfo.InvariantCulture)}" : "") + " · everyone is free"
                     : window;
-            return new RecommendationItemDto(
+            var currentPrice = await CataloguePrice.CurrentAsync(db, r.PartnerId, r.PlaceId, r.SessionId, cancellationToken);
+            if (currentPrice.HasValue) currentPrice = Math.Round(currentPrice.Value, 2);
+            items.Add(new RecommendationItemDto(
                 r.Id, r.Rank,
                 r.PartnerId is { } partnerId ? $"partner-{partnerId}" : $"place-{r.PlaceId}",
                 r.Title,
                 PhotoKey(r.PartnerPhoto ?? r.PlacePhoto),
                 CategoryLabel(cat, kind),
                 r.Area ?? r.City ?? "",
-                rule?.StraightLineKm is double km ? FormattableString.Invariant($"About {km:0.#} km straight-line from the farthest measured start") : "",
+                "",
                 CataloguePrice.PerPerson(perPerson, r.PartnerType == "restaurant" ? "About " : r.PlaceId is not null ? "From " : ""),
-                r.MatchScore,
-                r.RankedBy == "groq" && rule?.RuleReasons != true
-                    ? [$"Match score: {r.MatchScore} out of 100"]
-                    : Parse<List<string>>(r.Reasons) ?? [],
-                ScoreBars.Select(b =>
-                {
-                    var max = maxima.GetValueOrDefault(b.Part);
-                    if (max <= 0) max = RoomMaxima.Defaults[b.Part];
-                    return new object[] { b.Label, (int)Math.Round(100.0 * parts.GetValueOrDefault(b.Part) / max) };
-                }).ToList(),
+                null, [], [],
                 hours,
                 r.Rating,
                 r.Reviews,
@@ -391,12 +378,13 @@ public class RecommendationService(
                     (rule?.SuggestedTime ?? r.StartTime) is TimeOnly sessionTime
                     ? new RecommendationSessionDto(sessionId, sessionDate, sessionTime.ToString("HH:mm", CultureInfo.InvariantCulture))
                     : null, r.RankedBy,
-                Explain(parts, maxima, rule, r.RankedBy, r.RankNote?.Contains("Unknown part") == true ? "Invalid ranking response." : r.RankNote, saved?.ScoringMethod),
+                null,
                 rule?.SuggestedDate ?? r.SessionDate, rule?.SuggestedTime ?? r.StartTime,
                 rule?.DurationMinutes ?? r.Duration, r.City, currentIds?.Contains(r.Id),
                 currentIds != null && !currentIds.Contains(r.Id)
-                    ? "This option no longer meets the group’s availability or eligibility requirements." : null);
-        }).ToList();
+                    ? "This option no longer meets the group’s availability or eligibility requirements." : null,
+                currentPrice, currentPrice.HasValue && perPerson.HasValue && currentPrice != perPerson));
+        }
 
         string? message = null;
         if (items.Count < Keep)
@@ -408,9 +396,9 @@ public class RecommendationService(
         if (items.Count == 0)
         {
             if (candidateCount == 0) return new RecommendationsPayloadDto([], message, 0, "noCandidates");
-            return new RecommendationsPayloadDto([], "The manager can now find the top 3.", candidateCount, "ready");
+            return new RecommendationsPayloadDto([], "The manager can now find the top 3.", null, "ready");
         }
-        return new RecommendationsPayloadDto(items, message, candidateCount, WishSummary: await WishSummaryAsync(roomId, cancellationToken));
+        return new RecommendationsPayloadDto(items, message, null, WishSummary: await WishSummaryAsync(roomId, cancellationToken));
     }
 
     /// <summary>Why there are fewer than three: what removes a place (CandidateService).</summary>
@@ -445,8 +433,6 @@ public class RecommendationService(
 
     private static string Duration(int minutes) =>
         minutes % 60 == 0 ? $"{minutes / 60} h" : minutes < 60 ? $"{minutes} min" : $"{minutes / 60} h {minutes % 60} min";
-
-    private static string Money(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
     private static string Cut(string value, int max) => value.Length <= max ? value : value[..max];
 }

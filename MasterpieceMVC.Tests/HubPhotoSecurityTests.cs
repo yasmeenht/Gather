@@ -156,6 +156,19 @@ public sealed class HubPhotoSecurityTests : IDisposable
     }
 
     [Fact]
+    public async Task SharedGalleryAndMenuPhotoRequiresOneOwnerAcrossEveryUse()
+    {
+        s.Db.GalleryPhotos.Add(new GalleryPhoto { Url = Url, PartnerId = partner.Id });
+        s.Db.Listings.Add(new Listing { PartnerId = partner.Id, Kind = "menu_item",
+            MenuItem = new MenuItem { PartnerId = partner.Id, PhotoUrl = Url } });
+        await s.Db.SaveChangesAsync();
+        Assert.Equal(partner.Id, (await LegacyHubPhotos.OwnerAsync(s.Db, file, default))!.PartnerId);
+        s.Db.GalleryPhotos.Add(new GalleryPhoto { Url = Url, PartnerId = partner.Id + 1 });
+        await s.Db.SaveChangesAsync();
+        Assert.Null(await LegacyHubPhotos.OwnerAsync(s.Db, file, default));
+    }
+
+    [Fact]
     public async Task MenuCannotClaimAnotherUploadByCopyingItsUrl()
     {
         var category = new MenuCategory { PartnerId = partner.Id, Name = "Lunch" };

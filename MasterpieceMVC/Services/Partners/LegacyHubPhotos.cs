@@ -22,13 +22,14 @@ internal static class LegacyHubPhotos
         var url = HubService.PhotoPrefix + file;
         var gallery = await db.GalleryPhotos.AsNoTracking().Where(p => p.Url == url)
             .Select(p => new { PartnerId = p.PartnerId ?? (int?)p.EventPackage!.PartnerId ?? (int?)p.PartnerEvent!.PartnerId,
-                Visible = p.EventPackage == null || !p.EventPackage.IsHidden }).Take(2).ToListAsync(token);
+                Visible = p.EventPackage == null || !p.EventPackage.IsHidden }).ToListAsync(token);
         var menu = await db.MenuItems.AsNoTracking().Where(p => p.PhotoUrl == url)
-            .Select(p => new { p.PartnerId, Visible = p.Listing.Moderation == "visible" }).Take(2).ToListAsync(token);
-        if (gallery.Count + menu.Count != 1) return null;
-        if (gallery.Count == 1)
-            return gallery[0].PartnerId is int partnerId ? new(partnerId, gallery[0].Visible) : null;
-        return new(menu[0].PartnerId, menu[0].Visible);
+            .Select(p => new { p.PartnerId, Visible = p.Listing.Moderation == "visible" }).ToListAsync(token);
+        var owners = gallery.Select(photo => (photo.PartnerId, photo.Visible))
+            .Concat(menu.Select(photo => (PartnerId: (int?)photo.PartnerId, photo.Visible))).ToList();
+        if (owners.Count == 0 || owners[0].PartnerId is not int id || owners.Any(photo => photo.PartnerId != id))
+            return null;
+        return new(id, owners.Any(photo => photo.Visible));
     }
 
     // Operate on verified isolated source/target directories supplied by the caller. No database updates.

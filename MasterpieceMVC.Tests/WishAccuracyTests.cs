@@ -11,9 +11,9 @@ public class WishAccuracyTests(ITestOutputHelper output)
     public sealed record LabelledWish(int Id, string Kind, string Wish, Dictionary<string, string> Expected, string SampleReply);
     private sealed record WishFile(string About, List<LabelledWish> Wishes);
 
-    public static IReadOnlyList<LabelledWish> Load()
+    public static IReadOnlyList<LabelledWish> Load(string file = "wishes.json")
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "TestData", "wishes.json");
+        var path = Path.Combine(AppContext.BaseDirectory, "TestData", file);
         return JsonSerializer.Deserialize<WishFile>(File.ReadAllText(path), new JsonSerializerOptions(JsonSerializerDefaults.Web))!.Wishes;
     }
 
@@ -31,7 +31,7 @@ public class WishAccuracyTests(ITestOutputHelper output)
     [Fact]
     public void SampleRepliesParseToTheExpectedLabels()
     {
-        foreach (var wish in Load())
+        foreach (var wish in Load().Concat(Load("wishes-heldout.json")))
         {
             var labels = WishLabels.Parse(wish.SampleReply);
             Assert.True(labels is not null, $"wish {wish.Id} did not parse");
@@ -72,16 +72,21 @@ public class WishAccuracyTests(ITestOutputHelper output)
         var backup = new WishMetrics();
         var expected = AiResponseValidator.Parts.ToDictionary(p => p, _ => 0);
         var correct = AiResponseValidator.Parts.ToDictionary(p => p, _ => 0);
-        var wishes = Environment.GetEnvironmentVariable("GATHER_WISH_SUITE") == "extended"
-            ? Load().Where(wish => wish.Id > 32).ToArray()
-            : Load();
+        var suite = Environment.GetEnvironmentVariable("GATHER_WISH_SUITE");
+        var wishes = suite switch
+        {
+            "heldout" => Load("wishes-heldout.json"),
+            "heldout-remaining" => Load("wishes-heldout.json").Where(wish => wish.Id > 103).ToArray(),
+            "extended" => Load().Where(wish => wish.Id > 32).ToArray(),
+            _ => Load()
+        };
         var byKind = wishes.Select(w => w.Kind).Distinct().ToDictionary(k => k, _ => new WishMetrics());
         var latencies = new List<long>();
         int recovered = 0, backupAttempts = 0;
         foreach (var wish in wishes)
         {
             // Space synthetic requests instead of bursting through the provider quota.
-            if (metrics.Total > 0) await Task.Delay(TimeSpan.FromSeconds(6));
+            if (metrics.Total > 0) await Task.Delay(TimeSpan.FromSeconds(suite?.StartsWith("heldout", StringComparison.Ordinal) == true ? 12 : 6));
             var result = await reader.ReadDetailedAsync(wish.Wish, default);
             metrics.Add(wish.Expected, result.Labels);
             byKind[wish.Kind].Add(wish.Expected, result.Labels);

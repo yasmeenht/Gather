@@ -78,7 +78,7 @@ public class CompromiseTests
     {
         var places = Enumerable.Range(0, 4).Select(i => Place("P" + i, Fri)).ToList();
         var budget = Assert.Single(ConflictFinder.Find(Funnel([Free(Fri), Free(Fri)], [8, 20], [], places)), f => f.Type == "budgetSpread");
-        Assert.Equal([8, 20, 8], budget.Numbers);
+        Assert.Empty(budget.Numbers);
         Assert.Empty(ConflictFinder.Find(Funnel([Free(Fri), Free(Fri)], [10, 15], [], places)));   // The spread warning has its own threshold
     }
 

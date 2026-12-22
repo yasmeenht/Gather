@@ -66,6 +66,32 @@ public class RoomInvitationRulesLocalDbTests(VotingLocalDbFixture database)
     }
 
     [Fact]
+    public async Task ConcurrentGenerationSavesOneReadyNotificationForTheJoinedRecipient()
+    {
+        await using var db = database.CreateContext();
+        var seed = await SetupAsync(db);
+        Assert.Equal(RoomResult.Ok, await Membership(db).AcceptAsync(seed.Room, seed.Friend));
+        db.ChangeTracker.Clear();
+        Assert.Equal(RoomResult.Ok, await new PreferenceService(db, null!)
+            .SaveAsync(seed.Room, seed.Friend, PlanningScenario.Answer()));
+        db.Places.Add(new Place { Name = "Concurrency venue", Kind = "destination", Category = "Park", Status = "live", PriceFrom = 10m });
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        await using var other = database.CreateContext();
+        var first = new RecommendationService(db, new CandidateService(db), Queries(db), new RuleRanker());
+        var second = new RecommendationService(other, new CandidateService(other), Queries(other), new RuleRanker());
+        var attempts = await Task.WhenAll(first.GenerateAsync(seed.Room, seed.Manager, new(Generate: true)),
+            second.GenerateAsync(seed.Room, seed.Manager, new(Generate: true)));
+        Assert.Contains(attempts, result => result.Payload?.Items.Count > 0);
+
+        var notice = Assert.Single(await db.Notifications.AsNoTracking()
+            .Where(row => row.RoomId == seed.Room && row.Kind == "your_turn").ToListAsync());
+        Assert.Equal(seed.Friend, notice.UserId);
+        Assert.Equal(1, await db.Recommendations.CountAsync(row => row.RoomId == seed.Room && row.Title == "Concurrency venue"));
+    }
+
+    [Fact]
     public async Task TwoRemindersCreateOnlyOneUnreadNudge()
     {
         await using var db = database.CreateContext();

@@ -59,16 +59,15 @@ public class CandidateService(GatherDbContext db)
         if (group.Facts.MemberSlots.Count != group.GroupSize)
             return new CandidateFunnel(new CandidateSet(group, [], "Waiting for submitted availability."), [], []);
 
-        var cap = Money(group.Facts.LowestBudget);
         var today = PartnerVisibility.AmmanToday();
         var (found, kind, empty) = group.GatherType switch
         {
             "restaurant" => (await RestaurantsAsync(group, today, cancellationToken), "restaurant",
-                $"No restaurant fits the group and price limit of {cap} JD per person."),
+                $"No restaurant fits the group and everyone’s price limit."),
             "activity" => (await ActivitiesAsync(group, today, cancellationToken, specificSession), "activity",
-                $"No open session fits your dates, your group of {group.GroupSize} and a price of {cap} JD or less."),
+                $"No open session fits your dates, your group of {group.GroupSize} and everyone’s price limit."),
             "tourism" => (await DestinationsAsync(group, cancellationToken), "destination",
-                $"No destination {(group.Region is null ? "" : "in your region ")}has a listed price of {cap} JD or less."),
+                $"No destination {(group.Region is null ? "" : "in your region ")}has a known price within everyone’s limit."),
             _ => (new List<Candidate>(), "", RecommendationService.EventMessage)
         };
         // Batch 11 (M1): a restaurant or activity room set in a city only gets places in that city.
@@ -81,7 +80,7 @@ public class CandidateService(GatherDbContext db)
         if (found.Count > 0)
         {
             found = WithinSelectedRadii(found, group.Facts.Members);
-            if (found.Count == 0) empty = "No option falls inside the selected straight-line distances.";
+            if (found.Count == 0) empty = "No option meets the group’s requirements.";
         }
         if (found.Count == 0) return new CandidateFunnel(new CandidateSet(group, [], empty), found, []);
 
@@ -136,7 +135,7 @@ public class CandidateService(GatherDbContext db)
             .OrderBy(p => p.MemberId)
             .Select(p => new
             {
-                p.Budget, p.Details, p.Wishes, p.Area, p.MaxDistance, p.DistanceUnit, p.OriginLatitude, p.OriginLongitude,
+                p.Budget, p.Details, p.Wishes, p.Area, p.Region, p.MaxDistance, p.DistanceUnit, p.OriginLatitude, p.OriginLongitude,
                 MemberName = p.Member.User == null ? null : p.Member.User.FullName,
                 Slots = p.PreferenceSlots.Select(s => new FreeSlot(s.AvailableOn, s.FromHour, s.ToHour)).ToList(),
                 Choices = p.PreferenceChoices.Select(c => new
@@ -160,7 +159,7 @@ public class CandidateService(GatherDbContext db)
                 .Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
             a.Choices.Where(c => SettingQuestions.Contains(c.Question)).Select(c => c.Label).Distinct().ToList(),
             a.Details, a.Wishes, a.Area, Geography.Point(a.OriginLatitude, a.OriginLongitude),
-            a.DistanceUnit == "km" ? a.MaxDistance : null))
+            a.DistanceUnit == "km" ? a.MaxDistance : null, a.Region))
             .ToList();
 
         var facts = new GroupFacts(
@@ -169,7 +168,7 @@ public class CandidateService(GatherDbContext db)
             room.GatherType == "tourism" ? null : room.City,
             answers.Count == 0 ? 0 : answers.Min(a => a.Budget),
             answers.Select(a => (IReadOnlyList<FreeSlot>)a.Slots).ToList(),
-            members);
+            members, Tourism: room.GatherType == "tourism");
 
         var dietNeeds = choices.Where(c => c.Question == DietQuestion).SelectMany(c => c.Tags)
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -301,7 +300,7 @@ public class CandidateService(GatherDbContext db)
             .Select(p => new
             {
                 p.Id, p.Name, p.Area, p.Category, p.Description, p.PriceLabel, p.Latitude, p.Longitude,
-                City = p.City != null ? p.City.Name : "",
+                City = p.City != null ? p.City.Name : "", Region = p.City != null ? p.City.Region : null,
                 BasePrice = p.PriceFrom!.Value, Price = p.PriceFrom!.Value + p.MandatoryFeePerPerson,
                 Tags = p.PlaceTags.Select(t => t.Tag.Name).ToList()
             })
@@ -312,7 +311,7 @@ public class CandidateService(GatherDbContext db)
         {
             var facts = new CandidateFacts(p.City, p.Price, date, start, group.TripMinutes,
                 p.Tags.Contains("Outdoor", StringComparer.OrdinalIgnoreCase) || p.Tags.Contains("Nature", StringComparer.OrdinalIgnoreCase),
-                p.Tags, p.Area, Geography.Point(p.Latitude, p.Longitude));
+                p.Tags, p.Area, Geography.Point(p.Latitude, p.Longitude), p.Region);
             return new Candidate(null, p.Id, null, p.Name, p.Area, facts, p.Category, p.Description);
         }).ToList();
     }
@@ -413,5 +412,4 @@ public class CandidateService(GatherDbContext db)
         return chosen is null ? 480 : Minutes(chosen);
     }
 
-    private static string Money(decimal value) => value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
 }

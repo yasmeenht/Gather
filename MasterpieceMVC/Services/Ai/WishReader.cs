@@ -30,6 +30,9 @@ public sealed class WishReader(AiChatClient chat, IOptions<AiOptions> options, I
         بس between clauses can mean "but". ما بهمني / مش فارقة معي means dont_care for its topic.
         عمان and عمّان refer to Amman in a location request. برا / جوّا mean outdoor / indoor seating.
         In mixed text, check each clause separately, including after و or بس. A minimum or latest time is hours.
+        Interpret colloquial cost language: عالقد / سعره خفيف suggest a low price; ما بهمني السعر is indifference.
+        Detect an explicit change of mind: a preference for this outing takes precedence over a past or usual preference.
+        Check day, time, place, price, activity and atmosphere separately, even if several appear in one sentence.
         Distinguish a cost preference from an interest. Do not infer a cuisine just because food is mentioned with a price.
         Interpret dialect by meaning, not script. Return the English keys and values even for Arabic.
         General indifference or no concrete preference means {}. Leave all unmentioned keys out.

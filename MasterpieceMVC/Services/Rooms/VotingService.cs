@@ -84,7 +84,6 @@ public class VotingService(GatherDbContext db)
         var tie = round.Status == "tied";
         int? winner = tally.WinnerId is int winnerId && indexOf.TryGetValue(winnerId, out var winnerIndex) ? winnerIndex : null;
         string? tieBreak = null;
-        IReadOnlyList<int>? matchScores = null;
         var managerPicks = false;
 
         if (tie)
@@ -94,7 +93,6 @@ public class VotingService(GatherDbContext db)
             {
                 // A tied revote: the highest match score wins; equal scores too, and the manager picks.
                 var leaders = recommendations.Where(r => tally.Leaders.Contains(r.Id)).OrderBy(r => r.Rank).ToList();
-                matchScores = leaders.Select(r => (int)r.MatchScore).ToList();
                 var best = leaders.Max(r => r.MatchScore);
                 var atBest = leaders.Where(r => r.MatchScore == best).ToList();
                 if (atBest.Count == 1)
@@ -111,7 +109,7 @@ public class VotingService(GatherDbContext db)
         }
 
         return new VotingStatusDto(round.RoundNo, round.Status, revote, allowed, joined.Count, votes.Count, votedBy, null,
-            true, counts, top, tie, winner, managerPicks, tieBreak, matchScores);
+            true, counts, top, tie, winner, managerPicks, tieBreak, null);
     }
 
     /// <summary>

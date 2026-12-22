@@ -100,10 +100,16 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
         if (ModelState.IsValid)
         {
             if (quota is not null && !await quota.TakeAsync("Verification", null, model.Email, HttpContext.Connection.RemoteIpAddress, HttpContext.RequestAborted))
-                return Redirect(VerifyUrl(model.Email.Trim(), returnUrl));
-            var result = await accounts.RegisterAsync(model);
-            if (result.Succeeded) return Redirect(VerifyUrl(model.Email.Trim(), returnUrl));
-            AddErrors(result);
+            {
+                Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                ModelState.AddModelError("", "Too many requests. Try again later.");
+            }
+            else
+            {
+                var result = await accounts.RegisterAsync(model);
+                if (result.Succeeded) return Redirect(VerifyUrl(model.Email.Trim(), returnUrl));
+                AddErrors(result);
+            }
         }
 
         ViewData["ReturnUrl"] = returnUrl;
