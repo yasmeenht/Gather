@@ -5,7 +5,7 @@ using Xunit.Abstractions;
 
 namespace MasterpieceMVC.Tests;
 
-/// <summary>X10: "How do you know your AI works?" 20 labelled wishes, an offline check and an optional live score.</summary>
+/// <summary>X10: "How do you know your AI works?" 32 labelled wishes, an offline check and an optional live score.</summary>
 public class WishAccuracyTests(ITestOutputHelper output)
 {
     public sealed record LabelledWish(int Id, string Kind, string Wish, Dictionary<string, string> Expected, string SampleReply);
@@ -21,7 +21,8 @@ public class WishAccuracyTests(ITestOutputHelper output)
     public void TheSetCoversEveryKindAndOnlyValidLabels()
     {
         var wishes = Load();
-        Assert.Equal(20, wishes.Count);
+        Assert.Equal(32, wishes.Count);
+        Assert.Equal(32, wishes.Select(w => w.Id).Distinct().Count());
         Assert.Equal(["arabic", "english", "indifference", "injection", "mixed", "slang"], wishes.Select(w => w.Kind).Distinct().Order());
         Assert.All(wishes, w => Assert.NotNull(WishLabels.Parse(JsonSerializer.Serialize(w.Expected))));
     }
