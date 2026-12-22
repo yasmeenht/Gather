@@ -212,11 +212,16 @@
         window.GatherMotion.navigate(destination('#/' + route));
     }
 
-    // Honest source label (C05/F3): only a live model ranking says "AI ranked".
-    function rankingBadge(rankedBy) {
-        if (rankedBy === 'groq') return 'AI ranked';
-        if (rankedBy === 'fake') return 'Demo ranking (offline)';
-        return 'Rule ranked';
+    // Since Batch 15 Gather calculates every score and orders by it; the AI may only adjust how much each part counts.
+    // Older saved results have no scoringMethod: there the AI gave the points and chose the order, so they keep their old words.
+    const isCalculated = (item) => item?.explain?.scoringMethod === 'deterministic';
+
+    // Honest source label (C05/F3): only a live model answer mentions the AI.
+    function rankingBadge(item) {
+        if (item?.rankedBy === 'fake') return 'Demo ranking (offline)';
+        if (item?.rankedBy !== 'groq') return 'Rule ranked';
+        if (!isCalculated(item)) return 'AI ranked';
+        return item.explain.moved.length ? 'Priorities adjusted by AI' : 'Priorities checked by AI';
     }
 
     // C06 "Why these 3": the saved rule numbers next to the final numbers. Collapsed by default (details/summary).
@@ -239,34 +244,56 @@
     }
 
     // The saved note is technical ("main: HTTP 429 · backup: timeout"). Members get the meaning; admins see the note in AI health.
-    function rankingNote(note, rankedBy) {
+    function rankingNote(item) {
+        const note = item.explain?.note;
         if (!note) return '';
-        if (rankedBy === 'groq') return note.includes('backup model') ? 'Gather’s second AI model made this ranking because the first was not available.' : '';
-        return rankedBy === 'rules' && /AI ranking is off/.test(note) ? 'AI ranking was off.' : 'The AI was not available, so Gather’s rules chose the order.';
+        if (item.rankedBy === 'fake') return 'Offline demo: no AI was called.';
+        if (item.rankedBy === 'groq') {
+            if (!note.includes('backup model')) return '';
+            return `Gather’s second AI model ${isCalculated(item) ? 'answered' : 'made this ranking'} because the first was not available.`;
+        }
+        if (/AI ranking is off/.test(note)) return isCalculated(item) ? 'The AI was off, so the priorities were not adjusted.' : 'AI ranking was off.';
+        return isCalculated(item) ? 'The AI was not available, so the priorities were not adjusted.' : 'The AI was not available, so Gather’s rules chose the order.';
+    }
+
+    // What decided these results, in one paragraph.
+    function methodText(item) {
+        const checks = 'Gather’s rules check every place against your group’s dates, hours, budget, city, interests and setting. ';
+        if (item.rankedBy === 'groq' && !isCalculated(item)) return checks + 'The AI then chose the order and gave its own points for each part, so the match percentage comes from the AI. Gather checked that every part stayed within its limit. The rules decided which places were allowed and wrote the short reasons.';
+        if (!isCalculated(item)) return checks + 'No AI changed these numbers.';
+        const scored = 'Gather calculated every score and put the highest first. ';
+        if (item.rankedBy !== 'groq') return checks + scored + 'No AI adjusted the points.';
+        return checks + scored + (item.explain.moved.length
+            ? 'From the group’s wishes, the AI adjusted how much each part counts, by 5 points at most and equally for every place. It did not score or choose any place.'
+            : 'The AI read the group’s wishes and left the importance of each part as it was. It did not score or choose any place.');
     }
 
     function whyPanel(room2, recommendations, sameScore) {
         if (!recommendations.some((item) => item.explain)) return '';
         const count = recommendations.length;
-        const source = recommendations[0].rankedBy;
-        const note = rankingNote(recommendations[0].explain?.note, source);
+        const first = recommendations[0];
+        const calculated = isCalculated(first);
+        const aiUsed = first.rankedBy === 'groq';
+        const note = rankingNote(first);
+        const hasTie = !sameScore && calculated && recommendations.some((item, index) => index && item.match === recommendations[index - 1].match);
+        const finalHeading = aiUsed ? (calculated ? 'After AI priorities' : 'AI') : 'Final';
         const wishes = room2.wishSummary || [];
         const differs = sameScore
-            ? `<p class="mt16"><b>All ${count} options score the same.</b> They differ in place, price and time: compare the cards above.</p>`
-            : '';
+            ? `<p class="mt16"><b>${count === 2 ? 'Both' : `All ${count}`} options score the same.</b> They differ in place, price and time: compare the cards above.${calculated ? ' Equal scores are ordered by earliest date, then time, then name.' : ''}</p>`
+            : hasTie ? '<p class="sm mut mt16">Equal scores are ordered by earliest date, then time, then name.</p>' : '';
         const option = (item, index) => {
             const why = item.explain;
             if (!why) return '';
             const rows = why.parts.map((part) => `<tr><th scope="row">${escapeHtml(part.label)}</th><td>${part.rule} / ${part.ruleMax}</td><td>${part.final} / ${part.finalMax}</td></tr>`).join('');
             const moved = why.moved.length
-                ? `<p class="sm b mt16">How much each part could count</p><ul class="sm mt8">${why.moved.map((move) => `<li>${escapeHtml(move.label)}: ${move.from} → ${move.to} points · ${escapeHtml(move.reason)}</li>`).join('')}</ul>`
+                ? `<p class="sm b mt16">${calculated ? 'What the AI adjusted, for every place' : 'How much each part could count'}</p><ul class="sm mt8">${why.moved.map((move) => `<li>${escapeHtml(move.label)}: ${move.from} → ${move.to} points · ${escapeHtml(move.reason)}</li>`).join('')}</ul>`
                 : '';
             return `<details class="whyOption mt16"><summary><b>#${index + 1} ${escapeHtml(item.name)}</b>${sameScore ? '' : ` · ${item.match}%`}</summary>
-                <table class="whyTable mt16"><thead><tr><th scope="col">Part</th><th scope="col">Rules</th><th scope="col">${source === 'groq' ? 'AI' : 'Final'}</th></tr></thead>
-                <tbody>${rows}<tr><th scope="row">Base</th><td>5</td><td>5</td></tr><tr class="whyTotal"><th scope="row">Total</th><td>${why.ruleTotal}</td><td>${item.match}</td></tr></tbody></table>${moved}</details>`;
+                <table class="whyTable mt16"><thead><tr><th scope="col">Part</th><th scope="col">Rules</th><th scope="col">${finalHeading}</th></tr></thead>
+                <tbody>${rows}<tr><th scope="row">Base</th><td>${why.basePoints}</td><td>${why.basePoints}</td></tr><tr class="whyTotal"><th scope="row">Total</th><td>${why.ruleTotal}</td><td>${item.match}</td></tr></tbody></table>${moved}</details>`;
         };
-        return `<section class="card mt48 rv whyPanel" aria-labelledby="whyHeading"><div class="row sp w g16"><h3 id="whyHeading" style="font-size:1.8rem">Why these ${count}</h3><span class="chip sm lil">${rankingBadge(source)}</span></div>
-            <p class="sm mut mt8">Gather’s rules check every place against your group’s dates, hours, budget, city, interests and setting. ${source === 'groq' ? 'The AI then chose the order and gave its own points for each part, so the match percentage comes from the AI. Gather checked that every part stayed within its limit. The rules decided which places were allowed and wrote the short reasons.' : 'No AI changed these numbers.'}</p>
+        return `<section class="card mt48 rv whyPanel" aria-labelledby="whyHeading"><div class="row sp w g16"><h3 id="whyHeading" style="font-size:1.8rem">${count === 1 ? 'Why this one' : `Why these ${count}`}</h3><span class="chip sm lil">${rankingBadge(first)}</span></div>
+            <p class="sm mut mt8">${methodText(first)}</p>
             ${note ? `<p class="sm mut mt8">${escapeHtml(note)}</p>` : ''}
             ${wishes.length ? `<p class="sm b mt16">How we read the wishes</p><ul class="sm mt8">${wishes.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>` : ''}
             ${differs}${recommendations.map(option).join('')}</section>`;
@@ -319,7 +346,7 @@
                        .join('')}</div>
 
    <div class="grid mt48" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:stretch">
-    <div class="card rv l"><div class="row sp"><h3 style="font-size:1.8rem">Side by side</h3><span class="chip sm lil">${rankingBadge(recommendations[0]?.rankedBy)}</span></div><div class="cmp mt24">${recommendations.map((item, index) => `<div><div class="row g8 b" style="margin-bottom:8px"><span style="width:12px;height:12px;border-radius:50%;background:${['var(--coral)', 'var(--cob)', 'var(--mint-d)'][index]}"></span>${escapeHtml(item.name)}</div>${item.scores.map((value) => `<div class="cr"><span>${value[0]}</span><div class="meter"><i data-w="${value[1]}" data-delay="${300 + index * 150}" style="background:${['var(--coral)', 'var(--cob)', 'var(--mint-d)'][index]}"></i></div><b>${value[1]}</b></div>`).join('')}</div>`).join('<div style="height:10px"></div>')}</div></div>
+    <div class="card rv l"><div class="row sp"><h3 style="font-size:1.8rem">Side by side</h3><span class="chip sm lil">${rankingBadge(recommendations[0])}</span></div><div class="cmp mt24">${recommendations.map((item, index) => `<div><div class="row g8 b" style="margin-bottom:8px"><span style="width:12px;height:12px;border-radius:50%;background:${['var(--coral)', 'var(--cob)', 'var(--mint-d)'][index]}"></span>${escapeHtml(item.name)}</div>${item.scores.map((value) => `<div class="cr"><span>${value[0]}</span><div class="meter"><i data-w="${value[1]}" data-delay="${300 + index * 150}" style="background:${['var(--coral)', 'var(--cob)', 'var(--mint-d)'][index]}"></i></div><b>${value[1]}</b></div>`).join('')}</div>`).join('<div style="height:10px"></div>')}</div></div>
     <div class="mapbox rv r" style="min-height:420px">${mapSvg({
 w: 700,
 h: 520,
@@ -601,7 +628,11 @@ labels: mapPins(recommendations).slice(0, recommendations.length).map(([x, y], i
         const waiting = window.GatherPlanWaiting.state(currentRoom);
         if (waiting) { content.innerHTML = window.GatherPlanWaiting.view(currentRoom, waiting); return; }
         if (!matching.length || matching.length < 3) {
-            content.innerHTML = window.GatherProviderUI.matchingFallback(currentRoom,matching,currentRoom.recommendationMessage); window.GatherCompromise?.mount(content, currentRoom.id);
+            content.innerHTML = window.GatherProviderUI.matchingFallback(currentRoom,matching,currentRoom.recommendationMessage);
+            const sameScore = matching.length > 1 && matching.every((item) => item.match === matching[0].match);
+            if (matching.length) content.querySelector('.page').insertAdjacentHTML('beforeend', whyPanel(currentRoom, matching, sameScore));
+            // Advice for a stuck group makes no sense once the group is voting or finished.
+            if (!['vote', 'final', 'done'].includes(currentRoom.stage)) window.GatherCompromise?.mount(content, currentRoom.id);
             initializePlanningMarkup(); return;
         }
         window.GatherPlanContext.set(currentRoom, matching[currentRoom.winner ?? 0], matching);

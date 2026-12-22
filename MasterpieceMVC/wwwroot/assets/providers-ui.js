@@ -12,12 +12,18 @@
     let reservationRoomId;
     let statusFetch = 0;
 
+    // "2026-12-12" → "Sat 12 Dec" (built as a local date so the day does not shift).
+    function dayLabel(isoDate) {
+        const [year, month, day] = String(isoDate || '').split('-').map(Number);
+        return day ? new Date(year, month - 1, day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+    }
+
     /* ---------- CARD ACTIONS ---------- */
     function detailsButton(item) {
         const provider = providers.findProvider(item);
         if (!provider) return '';
         const label = provider.type === 'restaurant' ? 'Photos & menu' : 'Photos & details';
-        return `<button type="button" class="provider-open" data-provider-open="${escape(provider.id)}">${label} <span aria-hidden="true">↗</span></button>${item.session ? `<span class="chip sm mint" style="margin:8px 0">Session: ${escape(item.session.date)} · ${escape(item.session.time)}</span>` : ''}`;
+        return `<button type="button" class="provider-open" data-provider-open="${escape(provider.id)}">${label} <span aria-hidden="true">↗</span></button>${item.session ? `<span class="chip sm mint" style="margin:8px 0">Session: ${escape(dayLabel(item.session.date))} · ${escape(item.session.time)}</span>` : ''}`;
     }
 
     function imageAttributes(item) {
@@ -111,7 +117,7 @@
         const pick = (room?.recommendations || window.GatherPlanContext.options())?.find((item) => item.providerId === provider.id);
         const session = pick?.session;
         return `<div class="provider-session-intro"><span class="provider-eyebrow">Matched to your group</span><h3>${session ? 'A session that fits the plan.' : 'Your group comes first.'}</h3><p>${session ? 'This session is included in the option your group votes on. No separate selection is needed.' : 'Gather checks the group’s dates, hours, budget and available places before suggesting an activity.'}</p></div>
-            ${session ? `<article class="provider-session"><div><b>${escape(provider.name)}</b><p>${escape(session.date)} · ${escape(session.time)}</p><span>Room for all ${room.size} people</span></div></article>` : ''}
+            ${session ? `<article class="provider-session"><div><b>${escape(provider.name)}</b><p>${escape(dayLabel(session.date))} · ${escape(session.time)}</p><span>Room for all ${room.size} people</span></div></article>` : ''}
             <p class="provider-request-note">${room?.stage === 'final' ? 'Your selected plan can now be sent to the provider.' : 'Vote and lock your group’s choice before reserving places.'}</p>`;
     }
 
@@ -518,7 +524,7 @@
             : 'No saved option fits the group right now.');
         const next = canOpenVote ? '<button class="btn" data-act="openvote">Start voting →</button>'
             : items.length && room.stage === 'recs' ? '<p class="sm mut">The room manager will open voting.</p>' : '';
-        return `<div class="page wrap"><a class="chip" href="${roomUrl}">← ${escape(room.name)}</a><h1 class="mt24" style="font-size:clamp(3rem,7vw,6rem)">${items.length ? 'Options that fit.' : 'Nothing fits right now.'}</h1><p class="mut mt16">${escape(lead)}</p><div class="grid g2 mt32">${items.map(item=>`<article class="vcard"><div class="bd"><h3>${escape(item.name)}</h3><p class="sm mut mt16">${escape(item.area)} · ${escape(item.price)}</p><p class="chip sm mint mt16">${item.session ? escape(item.session.date || '') + ' · ' + escape(item.session.time || '') : escape(item.hours || '')}</p>${detailsButton(item)}</div></article>`).join('')}</div><div class="row g16 w mt32"><a class="btn w" href="${roomUrl}">Back to room</a>${next}</div></div>`;
+        return `<div class="page wrap"><a class="chip" href="${roomUrl}">← ${escape(room.name)}</a><h1 class="mt24" style="font-size:clamp(3rem,7vw,6rem)">${items.length ? 'Options that fit.' : 'Nothing fits right now.'}</h1><p class="mut mt16">${escape(lead)}</p><div class="grid g2 mt32">${items.map(item=>`<article class="vcard"><div class="bd"><h3>${escape(item.name)}</h3><p class="sm mut mt16">${escape(item.area)} · ${escape(item.price)}</p><p class="chip sm mint mt16">${item.session ? escape(dayLabel(item.session.date)) + ' · ' + escape(item.session.time || '') : escape(item.hours || '')}</p>${detailsButton(item)}</div></article>`).join('')}</div><div class="row g16 w mt32"><a class="btn w" href="${roomUrl}">Back to room</a>${next}</div></div>`;
     }
 
     /* ---------- EVENTS ---------- */
