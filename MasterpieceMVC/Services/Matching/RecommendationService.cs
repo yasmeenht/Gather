@@ -26,20 +26,12 @@ public class RecommendationService(
     private static readonly JsonSerializerOptions Json = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, byte> Generating = new();
 
-    private static readonly (string Part, string Label)[] ScoreBars =
-    [
-        ("dates", "Dates"), ("hours", "Hours"), ("budget", "Budget"),
-        ("city", "City"), ("interests", "Interests"), ("setting", "Setting")
-    ];
-
     private sealed record SavedScores(
         [property: JsonPropertyName("parts")] IReadOnlyDictionary<string, int>? Parts,
         [property: JsonPropertyName("max")] IReadOnlyDictionary<string, int>? Maxima,
         DateOnly? SuggestedDate = null, TimeOnly? SuggestedTime = null,
         bool RuleReasons = false, int? DurationMinutes = null,
-        FairnessSummary? Fairness = null, decimal? UnitPrice = null, string? ScoringMethod = null, bool? ConfirmedFree = null, PublicMatchEvidence? PublicEvidence = null);
-
-    private sealed record PublicMatchEvidence(bool InterestMatch, bool DietCovered);
+        FairnessSummary? Fairness = null, decimal? UnitPrice = null, string? ScoringMethod = null, bool? ConfirmedFree = null);
 
     // Only group aggregates are saved. Member scores never leave the calculator.
     internal record FairnessSummary(int Average, int Lowest, bool Always);
@@ -75,30 +67,6 @@ public class RecommendationService(
         var facts = current.Facts with { Tags = before.Facts.Tags };
         return (before with { Description = null }) == (current with { Facts = facts, Description = null }) &&
             before.Facts.Tags.ToHashSet().SetEquals(current.Facts.Tags);
-    }
-
-    // C06 "How we read the wishes": how many people marked each part, never who.
-    private async Task<IReadOnlyList<string>> WishSummaryAsync(int roomId, CancellationToken cancellationToken)
-    {
-        var focuses = await db.Preferences.AsNoTracking()
-            .Where(p => p.Member.RoomId == roomId && p.Member.Status == "joined" && p.SubmittedAt != null)
-            .Select(p => p.WishFocus)
-            .ToListAsync(cancellationToken);
-        var labels = focuses.Select(Ai.WishLabels.Parse).OfType<IReadOnlyDictionary<string, string>>().ToList();
-        static string People(int n) => n == 1 ? "1 person" : $"{n} people";
-        var lines = new List<string>();
-        foreach (var (part, label) in ScoreBars.Where(item => item.Part is not ("city" or "budget")))
-        {
-            var high = labels.Count(l => l.GetValueOrDefault(part) == "high");
-            var medium = labels.Count(l => l.GetValueOrDefault(part) == "medium");
-            var none = labels.Count(l => l.GetValueOrDefault(part) == "dont_care");
-            var bits = new List<string>();
-            if (high > 0) bits.Add($"important to {People(high)}");
-            if (medium > 0) bits.Add($"a bit important to {People(medium)}");
-            if (none > 0) bits.Add($"doesn’t matter to {People(none)}");
-            if (bits.Count > 0) lines.Add($"{label}: {string.Join(", ", bits)}");
-        }
-        return lines;
     }
 
     /// <summary>The saved top 3. Null when I'm not a joined member.</summary>
@@ -232,11 +200,7 @@ public class RecommendationService(
                     DurationMinutes: candidate.Facts.DurationMinutes,
                     Fairness: new FairnessSummary(fit.Average, fit.Lowest, fairness.SomeoneAlwaysCompromises),
                     UnitPrice: candidate.Facts.PricePerPerson, ScoringMethod: "deterministic",
-                    ConfirmedFree: candidate.Facts.PricePerPerson == 0,
-                    PublicEvidence: new PublicMatchEvidence(
-                        set.Group.Facts.Members.Any(member => member.Interests.Any(interest =>
-                            candidate.Facts.Tags.Contains(interest, StringComparer.OrdinalIgnoreCase))),
-                        set.Group.DietNeeds.Count > 0)), Json);
+                    ConfirmedFree: candidate.Facts.PricePerPerson == 0), Json);
                 var scores = outcome.RankedBy == "rules" ? ruleScores : JsonSerializer.Serialize(
                     new SavedScores(pick.Parts, outcome.Ranking.Maxima, ScoringMethod: "deterministic"), Json);
                 db.Recommendations.Add(new Recommendation
@@ -406,7 +370,7 @@ public class RecommendationService(
             if (candidateCount == 0) return new RecommendationsPayloadDto([], message, 0, "noCandidates");
             return new RecommendationsPayloadDto([], "The manager can now find the top 3.", null, "ready");
         }
-        return new RecommendationsPayloadDto(items, message, null, WishSummary: await WishSummaryAsync(roomId, cancellationToken));
+        return new RecommendationsPayloadDto(items, message, null);
     }
 
     // Build public explanations from saved group-level facts. Never parse old prose, scores, private
@@ -422,10 +386,6 @@ public class RecommendationService(
                 : $"A shared time was available for the full {minutes} visit when saved.");
         }
 
-        if (saved?.PublicEvidence?.InterestMatch == true)
-            reasons.Add("The listing matched some of the group’s selected interests when saved.");
-        if (saved?.PublicEvidence?.DietCovered == true)
-            reasons.Add("The listing covered the group’s submitted dietary requirements when saved.");
         if (priceChanged)
             reasons.Add("The catalogue estimate has changed since this option was saved.");
         return reasons;

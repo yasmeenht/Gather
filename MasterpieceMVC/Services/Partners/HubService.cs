@@ -109,7 +109,6 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
             settings = new { partner.AcceptGroups, bookingLink = partner.BookingUrl ?? "" },
             listingData.Menu, listingData.Activities, listingData.Sessions, listingData.Offers, listingData.Service,
             listingData.Destinations,
-            packages = Array.Empty<object>(), programs = Array.Empty<object>(), departures = Array.Empty<object>(),
             counts = new { listings = listingData.Count, requests = requests.Count },
             eventProfile,
             subscriptionState = subscription?.State,

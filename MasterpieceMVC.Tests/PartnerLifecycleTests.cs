@@ -92,6 +92,26 @@ public class PartnerLifecycleTests
         var declined = Assert.Single((await service.ForRoomAsync(scenario.Room.Id, Manager, default))!);
         Assert.Equal("We are closed.", declined.LatestReply);
         Assert.False(declined.CanWithdraw);
+        Assert.False(declined.Withdrawn);
+    }
+
+    [Fact]
+    public async Task WithdrawnReservationsRemainDistinguishableAfterThePartnerReadsTheNotice()
+    {
+        using var scenario = new PlanningScenario();
+        var partnerId = await PartnerAsync(scenario, "restaurant");
+        var pending = new PartnerRequest { RoomId = scenario.Room.Id, PartnerId = partnerId,
+            RequestedBy = Manager, RequestedDate = Day, GroupSize = 3, TotalBudget = 60m };
+        scenario.Db.PartnerRequests.Add(pending);
+        await scenario.Db.SaveChangesAsync();
+        var service = new RequestService(scenario.Db);
+
+        Assert.Equal(RoomResult.Ok, await service.WithdrawAsync(scenario.Room.Id, pending.Id, Manager, default));
+        Assert.True(await new NotificationService(scenario.Db).ReadAsync(Member, null, default));
+        var item = Assert.Single((await service.ForRoomAsync(scenario.Room.Id, Third, default))!);
+        Assert.Equal("declined", item.Status);
+        Assert.True(item.Withdrawn);
+        Assert.False(item.CanWithdraw);
     }
 
     private static async Task<int> PartnerAsync(PlanningScenario s, string type, int owner = Member, bool subscribed = true)
@@ -272,6 +292,7 @@ public class PartnerLifecycleTests
         Assert.Equal(RoomOutcome.Forbidden, (await Accept(Member)).Outcome);
         await s.Db.Partners.Where(p => p.Id == id).ExecuteUpdateAsync(u => u.SetProperty(p => p.Status, "suspended"));
         s.Db.ChangeTracker.Clear();
+        Assert.Equal(RoomOutcome.Forbidden, (await service.SaveCoverageAsync(id, Member, [], default)).Outcome);
         var blocked = await service.GetAsync(room, Manager, default);
         Assert.False(blocked!.CanRequestChanges);
         Assert.False(Assert.Single(blocked.Offers).CanAccept);

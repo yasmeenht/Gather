@@ -12,7 +12,7 @@ namespace MasterpieceMVC.Tests;
 public class PlanBriefTests
 {
     private static readonly PlanFacts Facts = new(21, "Friday, dinner; all", "Sufra", "Rainbow St", new DateOnly(2030, 5, 10),
-        new TimeOnly(19, 30), 120, 12.5m, [("Vegan", 2)], "https://maps.example.test/?q=Sufra",
+        new TimeOnly(19, 30), 120, 12.5m, "https://maps.example.test/?q=Sufra",
         "https://gather.example.test/pages/final/final.html?room=21");
 
     [Fact]
@@ -69,10 +69,10 @@ public class PlanBriefTests
     }
 
     [Fact]
-    public void TemplateListsDietCountsWithoutNames()
+    public void TemplateOnlyListsShareableFacts()
     {
         var brief = PlanBriefService.Template(Facts);
-        Assert.Contains("Diet notes: Vegan (2 people)", brief.Lines);
+        Assert.DoesNotContain(brief.Lines, line => line.Contains("Diet", StringComparison.OrdinalIgnoreCase));
         Assert.Contains("About 12.5 JD per person", brief.Lines);
         Assert.True(brief.Share.Length <= 600);
     }
@@ -95,7 +95,7 @@ public class PlanBriefTests
     [Fact]
     public void EventPlanShowsTheAcceptedTotalAndNoInventedTimeOrPerPersonPrice()
     {
-        var facts = Facts with { Place = "Bright Day Events", Time = null, DurationMinutes = null, PricePerPerson = null, Diets = [], Total = 280m };
+        var facts = Facts with { Place = "Bright Day Events", Time = null, DurationMinutes = null, PricePerPerson = null, Total = 280m };
         var brief = PlanBriefService.Template(facts);
         Assert.Contains("Accepted offer: 280 JD total", brief.Lines);
         Assert.DoesNotContain(brief.Lines, line => line.Contains("per person") || line.Contains(" at "));

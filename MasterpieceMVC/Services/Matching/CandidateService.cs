@@ -92,7 +92,7 @@ public class CandidateService(GatherDbContext db)
         // Diet is a must: the place needs every dietary tag any member chose.
         var safe = dated.Where(c => group.DietNeeds.All(need => c.Facts.Tags.Contains(need, StringComparer.OrdinalIgnoreCase))).ToList();
         if (safe.Count == 0)
-            return new CandidateFunnel(new CandidateSet(group, [], $"No {kind} covers everyone's diet: {string.Join(", ", group.DietNeeds)}."), found, dated);
+            return new CandidateFunnel(new CandidateSet(group, [], "No option meets all of the group’s requirements."), found, dated);
 
         return new CandidateFunnel(new CandidateSet(group, safe, null), found, dated);
     }

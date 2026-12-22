@@ -37,4 +37,5 @@ public record PreferenceProgressDto(int Joined, int Submitted, int PendingInvite
 /// No member's own budget, days or text.
 /// </summary>
 public record GroupPreferenceDto(decimal? Budget, IReadOnlyDictionary<string, IReadOnlyList<string>> Selections,
-    int Submitted, int Joined, string DietStatus, string? Area, string AreaStatus, IReadOnlyList<SharedWindow> SharedAvailability);
+    int Submitted, int Joined, string DietStatus, string? Area, string AreaStatus, IReadOnlyList<SharedWindow> SharedAvailability,
+    string AvailabilityStatus = "waiting");

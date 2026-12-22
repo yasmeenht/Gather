@@ -6,6 +6,7 @@
     <UserSecretsId>96be0997-557f-40af-9d2c-62180dafd889</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <Content Update="Data/Seeding/Fixtures/providers.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Remove="App_Data/mail/**" />
     <None Remove="App_Data/mail/**" />
     <PackageReference Include="MailKit" Version="5.1.1" />

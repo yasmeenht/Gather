@@ -13,7 +13,7 @@ public class Batch14PlanTests
     [Fact]
     public void EventShareAlwaysKeepsTotalAndACompleteLink()
     {
-        var facts = new PlanFacts(100, "Event", "Venue", null, Day, null, null, null, [],
+        var facts = new PlanFacts(100, "Event", "Venue", null, Day, null, null, null,
             "https://example.test/" + new string('x', 800), "https://example.test/plan", 91.25m);
         var template = PlanBriefService.Template(facts);
         Assert.Contains("91.25 JD total", template.Share);

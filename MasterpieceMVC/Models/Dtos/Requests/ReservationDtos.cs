@@ -2,7 +2,7 @@ namespace MasterpieceMVC.Models.Dtos.Requests;
 
 public sealed record RoomReservationDto(
     string PartnerId, string PartnerName, string Status, short Size, DateTime UpdatedAt, string? LatestReply,
-    int Id, bool CanWithdraw);
+    int Id, bool CanWithdraw, bool Withdrawn);
 
 public sealed record HubInquiryDto(
     string Id, string From, string Room, short Size, string Date, string? Time, decimal? Budget,

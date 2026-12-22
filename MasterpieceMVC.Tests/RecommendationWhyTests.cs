@@ -50,8 +50,7 @@ public class RecommendationWhyTests
 
         var payload = (await s.Recommendations.GenerateAsync(s.Room.Id, Manager, Generate)).Payload!;
 
-        Assert.Equal(["Setting: doesn’t matter to 1 person"], payload.WishSummary);
-        Assert.DoesNotContain(payload.WishSummary!, line => line.Contains("Member"));
+        Assert.Null(payload.WishSummary);
         Assert.False(await s.Db.Recommendations.AnyAsync(r => r.IsFinal));            // a matched day is not a locked plan
         Assert.All(payload.Items, AssertNoScoreDisclosure);
         Assert.All(await s.Db.Recommendations.ToListAsync(), AssertSavedPoints);

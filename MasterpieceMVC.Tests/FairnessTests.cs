@@ -44,12 +44,14 @@ public class FairnessTests
         await s.SubmitAsync(Manager, Member);
         await s.As(Manager).ContinueWithoutPending(s.Room.Id, default);
         await s.Recommendations.GenerateAsync(s.Room.Id, Manager, new GenerateRecommendationsRequest(Generate: true));
-        var service = new FairnessService(s.Db, s.Rooms, new CandidateService(s.Db));
+        var service = new FairnessService(s.Db, s.Rooms);
 
         Assert.Equal(CompromiseService.Access.Forbidden, (await service.ForManagerAsync(s.Room.Id, Member)).Access);
         Assert.Equal(CompromiseService.Access.NotFound, (await service.ForManagerAsync(s.Room.Id, 999)).Access);
         var (_, result) = await service.ForManagerAsync(s.Room.Id, Manager);
-        Assert.NotEmpty(result!.Options);
+        Assert.NotEmpty(result!.Sentence);
+        using var json = System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(result));
+        Assert.Equal(new[] { "Sentence", "Source" }, json.RootElement.EnumerateObject().Select(p => p.Name));
         Assert.Equal("template", result.Source);
         Assert.DoesNotContain("Member", result.Sentence);
     }

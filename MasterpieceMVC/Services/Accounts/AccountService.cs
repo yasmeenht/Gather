@@ -52,20 +52,14 @@ public sealed class AccountService(
             EmailConfirmed = false
         };
 
-        var password = model.Password ?? "";
+        var passwordCheck = await ValidatePasswordAsync(user, model.Password ?? "");
+        if (!passwordCheck.Succeeded) return passwordCheck;
+        // Match the public response without creating an account or sending mail to the reserved address.
         if (!string.IsNullOrEmpty(reserved) && users.NormalizeEmail(address) == users.NormalizeEmail(reserved))
-        {
-            // Match the normal password checks and public response without creating an account or sending mail.
-            foreach (var validator in users.PasswordValidators)
-            {
-                var validated = await validator.ValidateAsync(users, user, password);
-                if (!validated.Succeeded)
-                    return AccountResult.Fail(validated.Errors.Select(error => error.Description).ToArray());
-            }
             return AccountResult.Success;
-        }
 
-        var created = await users.CreateAsync(user, password);
+        // Verification is the first time a password is stored for a public registration.
+        var created = await users.CreateAsync(user);
         if (!created.Succeeded)
         {
             var errors = created.Errors.ToArray();
@@ -95,7 +89,7 @@ public sealed class AccountService(
     /// Confirms the email with the six-digit code. Wrong codes count towards Identity's lockout,
     /// so the code cannot be guessed. On success, links waiting room invitations and signs the user in.
     /// </summary>
-    public async Task<AccountResult> VerifyEmailAsync(string address, string code)
+    public async Task<AccountResult> VerifyEmailAsync(string address, string code, string password)
     {
         code = new string((code ?? "").Where(char.IsDigit).ToArray());
         if (code.Length != 6) return AccountResult.Fail("Enter all six digits of the verification code.");
@@ -104,14 +98,27 @@ public sealed class AccountService(
         if (user is null || user.EmailConfirmed || user.Status != UserStatuses.Active) return AccountResult.Fail(WrongCode);
         if (await users.IsLockedOutAsync(user)) return AccountResult.Fail(WrongCode);
 
-        var confirmed = await users.ConfirmEmailAsync(user, code);
-        if (!confirmed.Succeeded)
+        if (!await users.VerifyUserTokenAsync(user, users.Options.Tokens.EmailConfirmationTokenProvider,
+                UserManager<ApplicationUser>.ConfirmEmailTokenPurpose, code))
         {
             await users.AccessFailedAsync(user);
             return AccountResult.Fail(WrongCode);
         }
 
-        await users.ResetAccessFailedCountAsync(user);
+        var passwordCheck = await ValidatePasswordAsync(user, password);
+        if (!passwordCheck.Succeeded) return passwordCheck;
+
+        // Identity saves the credential and confirmation together using the user's concurrency stamp.
+        // An unconfirmed signup must never choose the verified account's password.
+        user.PasswordHash = users.PasswordHasher.HashPassword(user, password);
+        user.AccessFailedCount = 0;
+        var confirmed = await users.ConfirmEmailAsync(user, code);
+        if (!confirmed.Succeeded)
+        {
+            db.Entry(user).State = EntityState.Detached;
+            return AccountResult.Fail(WrongCode);
+        }
+
         await AttachInvitationsAsync(user);
 
         if (!await signIn.CanSignInAsync(user))
@@ -170,6 +177,19 @@ public sealed class AccountService(
         await users.ResetAccessFailedCountAsync(user);
         await users.SetLockoutEndDateAsync(user, null);
         return AccountResult.Success;
+    }
+
+    private async Task<AccountResult> ValidatePasswordAsync(ApplicationUser user, string password)
+    {
+        if (password.Length is < 8 or > 100)
+            return AccountResult.Fail("Choose a password of 8 to 100 characters.");
+        var errors = new List<string>();
+        foreach (var validator in users.PasswordValidators)
+        {
+            var validated = await validator.ValidateAsync(users, user, password);
+            errors.AddRange(validated.Errors.Select(error => error.Description));
+        }
+        return errors.Count == 0 ? AccountResult.Success : AccountResult.Fail(errors.Distinct().ToArray());
     }
 
     private async Task NotifyExistingAccountAsync(string address)

@@ -58,6 +58,7 @@ builder.Services.AddScoped<MasterpieceMVC.Services.Memories.PhotoService>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Memories.AlbumService>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Admin.AdminUserService>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Admin.AdminRoomService>();
+builder.Services.AddScoped<MasterpieceMVC.Services.Admin.AdminPartnerModeration>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Admin.AdminPlaceService>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Admin.ReportService>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Admin.AdminDashboardService>();
@@ -156,7 +157,7 @@ if (args.Contains(DemoProviderImporter.Flag))
         Console.Error.WriteLine("The demo provider import runs only in Development.");
         return 1;
     }
-    await DemoProviderImporter.RunAsync(app.Services, app.Environment.WebRootPath);
+    await DemoProviderImporter.RunAsync(app.Services, app.Environment.ContentRootPath);
     return 0;
 }
 

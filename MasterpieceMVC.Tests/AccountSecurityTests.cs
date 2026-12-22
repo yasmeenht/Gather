@@ -91,7 +91,7 @@ public sealed class AccountSecurityTests : IDisposable
     public async Task MaintenanceOnlyAllowsAdministratorSignIn()
     {
         await accounts.RegisterAsync(Form());
-        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code)).Succeeded);
+        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code, Password)).Succeeded);
         var user = await signIn.UserManager.FindByEmailAsync(Address);
         var settings = await database.Db.SiteSettings.FindAsync((byte)1);
         settings!.MaintenanceMode = true;
@@ -127,7 +127,29 @@ public sealed class AccountSecurityTests : IDisposable
         Assert.Equal(AccountResult.Success, await accounts.RegisterAsync(Form(Address.ToUpperInvariant())));
         Assert.Single(inbox.Messages);
         Assert.False((await signIn.UserManager.FindByEmailAsync(Address))!.EmailConfirmed);
-        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code)).Succeeded);
+        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code, Password)).Succeeded);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EmailProofSavesTheVerifierCredentialInsteadOfAnyUnconfirmedCredential(bool legacy)
+    {
+        const string initialPassword = "Initial-Test-Password9";
+        if (legacy)
+        {
+            var pending = new ApplicationUser { FullName = "Pending", Email = Address, UserName = Address };
+            Assert.True((await signIn.UserManager.CreateAsync(pending, initialPassword)).Succeeded);
+        }
+        Assert.True((await accounts.RegisterAsync(Form())).Succeeded);
+        var user = (await signIn.UserManager.FindByEmailAsync(Address))!;
+        Assert.Equal(legacy, user.PasswordHash is not null);
+        Assert.False((await accounts.VerifyEmailAsync(Address, inbox.Code, "")).Succeeded);
+        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code, Password)).Succeeded);
+        var verified = (await signIn.UserManager.FindByEmailAsync(Address))!;
+        Assert.True(verified.EmailConfirmed);
+        Assert.True(await signIn.UserManager.CheckPasswordAsync(verified, Password));
+        Assert.False(await signIn.UserManager.CheckPasswordAsync(verified, initialPassword));
     }
 
     [Fact]
@@ -157,11 +179,11 @@ public sealed class AccountSecurityTests : IDisposable
         Assert.Equal(0, http.Response.Headers.SetCookie.Count);
         await accounts.ResendVerificationCodeAsync(Address.ToUpperInvariant());
         Assert.Single(inbox.Messages);
-        Assert.False((await accounts.VerifyEmailAsync(Address, inbox.WrongCode)).Succeeded);
-        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code)).Succeeded);
+        Assert.False((await accounts.VerifyEmailAsync(Address, inbox.WrongCode, Password)).Succeeded);
+        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code, Password)).Succeeded);
         Assert.True(user.EmailConfirmed);
         Assert.True(http.Response.Headers.SetCookie.Count > 0);
-        Assert.False((await accounts.VerifyEmailAsync(Address, inbox.Code)).Succeeded);
+        Assert.False((await accounts.VerifyEmailAsync(Address, inbox.Code, Password)).Succeeded);
         Assert.True((await signIn.PasswordSignInAsync(user, Password, false, true)).Succeeded);
     }
 
@@ -173,11 +195,11 @@ public sealed class AccountSecurityTests : IDisposable
         Assert.NotNull(user);
         user.Status = "suspended";
         await database.Db.SaveChangesAsync();
-        Assert.False((await accounts.VerifyEmailAsync(Address, inbox.Code)).Succeeded);
+        Assert.False((await accounts.VerifyEmailAsync(Address, inbox.Code, Password)).Succeeded);
         Assert.False(user.EmailConfirmed);
         user.Status = "active";
         await database.Db.SaveChangesAsync();
-        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code)).Succeeded);
+        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code, Password)).Succeeded);
         Assert.True(await signIn.ValidateSecurityStampAsync(user, user.SecurityStamp));
         user.Status = "suspended";
         await database.Db.SaveChangesAsync();
@@ -189,7 +211,7 @@ public sealed class AccountSecurityTests : IDisposable
     public async Task WrongPasswordsLockAnOtherwiseConfirmedAccount()
     {
         await accounts.RegisterAsync(Form());
-        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code)).Succeeded);
+        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code, Password)).Succeeded);
         for (int i = 0; i < 5; i++)
             await signIn.PasswordSignInAsync(Address, "incorrect", false, true);
         Assert.True((await signIn.PasswordSignInAsync(Address, Password, false, true)).IsLockedOut);
@@ -200,10 +222,10 @@ public sealed class AccountSecurityTests : IDisposable
     {
         await accounts.RegisterAsync(Form());
         for (int i = 0; i < 5; i++)
-            Assert.False((await accounts.VerifyEmailAsync(Address, inbox.WrongCode)).Succeeded);
+            Assert.False((await accounts.VerifyEmailAsync(Address, inbox.WrongCode, Password)).Succeeded);
         var user = await signIn.UserManager.FindByEmailAsync(Address);
         Assert.True(await signIn.UserManager.IsLockedOutAsync(user!));
-        Assert.False((await accounts.VerifyEmailAsync(Address, inbox.Code)).Succeeded);
+        Assert.False((await accounts.VerifyEmailAsync(Address, inbox.Code, Password)).Succeeded);
         Assert.Equal(0, http.Response.Headers.SetCookie.Count);
     }
 
@@ -217,7 +239,7 @@ public sealed class AccountSecurityTests : IDisposable
         Assert.Equal(0, http.Response.Headers.SetCookie.Count);
         inbox.Fail = false;
         await accounts.ResendVerificationCodeAsync(Address);
-        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code)).Succeeded);
+        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code, Password)).Succeeded);
         inbox.Fail = true;
         await accounts.SendPasswordResetAsync(Address);
         Assert.Single(inbox.Messages);
@@ -230,7 +252,7 @@ public sealed class AccountSecurityTests : IDisposable
         await accounts.SendPasswordResetAsync("absent@example.test");
         await accounts.SendPasswordResetAsync(Address);
         Assert.Single(inbox.Messages);
-        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code)).Succeeded);
+        Assert.True((await accounts.VerifyEmailAsync(Address, inbox.Code, Password)).Succeeded);
         await accounts.SendPasswordResetAsync(Address);
         await accounts.SendPasswordResetAsync(Address);
         Assert.Equal(2, inbox.Messages.Count);

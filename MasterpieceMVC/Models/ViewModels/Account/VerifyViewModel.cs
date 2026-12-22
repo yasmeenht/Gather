@@ -11,5 +11,10 @@ public class VerifyViewModel
     /// <summary>The six OTP boxes, each posted as "Digits".</summary>
     public List<string?> Digits { get; set; } = [];
 
+    [Required(ErrorMessage = "Choose the password for your verified account.")]
+    [StringLength(100)]
+    [DataType(DataType.Password)]
+    public string Password { get; set; } = "";
+
     public string Code => string.Concat(Digits.Select(d => d?.Trim() ?? ""));
 }
