@@ -1,5 +1,5 @@
-/* Temporary front-end state for pages that are not connected to the database yet.
-   It lasts until the browser tab closes. Remove this file once no script uses GatherPreviewState. */
+/* Keeps an unfinished create-room draft and an invitation code for this browser tab only.
+   Everything that is saved for good lives on the server. */
 (() => {
     const memory = new Map();
     let storage = null;

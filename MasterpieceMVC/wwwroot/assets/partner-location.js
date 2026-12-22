@@ -77,7 +77,6 @@
             profile.mapCoordinates = coordinates(link);
             input.value = link;
         } else if (!input.matches('.h-ws [data-pf]')) return;
-        window.PartnersStore?.save();
     });
 
     document.addEventListener('click', event => {

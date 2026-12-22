@@ -1,113 +1,22 @@
-/* One saved partner snapshot connects public listings, provider accounts and requests. */
+/* The visible partners and places, read once from GET /api/providers.
+   The server already leaves out hidden, unpublished and unsubscribed partners. */
 (() => {
     'use strict';
-    const STORAGE_KEY = 'gather.partners.v1';
-    const SESSION_KEY = 'gather.provider.session.v1';
-    // Member pages (preferences, combine, recommendations) do not load providers-data.js:
-    // they read the visible partners from GET /api/providers once. The partner hub and legacy admin partner tabs still use the sample file.
-    const fromServer = !window.GatherProviderData;
-    const samples = fromServer ? [] : window.GatherProviderData.providers;
     const assetRoot = document.currentScript.src ? new URL('./', document.currentScript.src) : new URL('assets/', location.href);
-    let serverSnapshot = null;
+    let list = [];
+    let loading = null;
 
-    function loadFromServer() {
+    function load() {
         return fetch('/api/providers', { credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
             .then(response => {
                 if (!response.ok) throw new Error('GET /api/providers returned ' + response.status);
                 return response.json();
             })
-            .then(list => {
-                samples.push(...list);
-                serverSnapshot = { version: 1, applicationId: null, myApplicationIds: [], reports: [], promos: [],
-                    // The server only returns visible partners, so every one is an approved request.
-                    requests: list.map(provider => ({ id: provider.id, typeId: provider.type, status: 'approved',
-                        business: provider.name, owner: provider.name, city: provider.city, area: provider.area,
-                        details: {}, proof: {}, submitted: '', reason: '' })),
-                    workspaces: Object.fromEntries(list.map(provider => [provider.id, provider.workspace])) };
-            })
-            .catch(error => {
-                console.error('Providers could not be loaded.', error);
-                serverSnapshot = { version: 1, requests: [], applicationId: null, myApplicationIds: [], workspaces: {}, reports: [], promos: [] };
-            });
+            .then(rows => { list = rows; })
+            .catch(error => console.error('Providers could not be loaded.', error));
     }
 
-    /* ---------- SHARED DATA ---------- */
-    function readSnapshot() {
-        if (fromServer) return serverSnapshot || { version: 1, requests: [], applicationId: null, myApplicationIds: [], workspaces: {}, reports: [], promos: [] };
-        try {
-            const saved = JSON.parse(window.GatherPreviewState.getItem(STORAGE_KEY));
-            if (saved?.version === 1 && Array.isArray(saved.requests)) return saved;
-        } catch (error) { /* A damaged demo save falls back to the sample accounts. */ }
-        return { version: 1, requests: [], applicationId: null, myApplicationIds: [], workspaces: {}, reports: [], promos: [] };
-    }
-
-    function writeSnapshot(snapshot) {
-        snapshot.savedAt = new Date().toISOString();
-        window.GatherPreviewState.setItem(STORAGE_KEY, JSON.stringify(snapshot));
-        window.dispatchEvent(new Event('gather:providers-changed'));
-    }
-
-    // Seed missing accounts once. Never replace a provider's saved edits.
-    function seedAccounts() {
-        const snapshot = readSnapshot();
-        snapshot.workspaces ||= {};
-        let changed = false;
-        for (const provider of samples) {
-            if (snapshot.requests.some(request => request.id === provider.id)) {
-                const workspace = snapshot.workspaces[provider.id];
-                if (provider.type === 'guide' && workspace?.service && !Array.isArray(workspace.service.places)) {
-                    workspace.service.places = structuredClone(provider.workspace.service.places || []);
-                    changed = true;
-                }
-                // Enrich old sample accounts once; keep edited menus, galleries and sessions.
-                if (workspace && !workspace.catalogSessionsV2) {
-                    if (!workspace.sessions?.length && provider.workspace.sessions?.length &&
-                        workspace.activities?.some(activity => activity.id === provider.workspace.sessions[0].activityId)) {
-                        workspace.sessions = structuredClone(provider.workspace.sessions);
-                    }
-                    workspace.catalogSessionsV2 = true; changed = true;
-                }
-                if (workspace?.service && !workspace.serviceCatalogV2) {
-                    const legacyScope = provider.type === 'guide'
-                        ? 'Local guiding for your chosen itinerary, historical interpretation and neighbourhood walks. Transport and entrance tickets are arranged separately.'
-                        : 'Birthday and graduation planning, decorations, venue coordination and supplier arrangements around your group’s brief.';
-                    if (workspace.service.scope === legacyScope) {
-                        workspace.service.scope = provider.workspace.service.scope;
-                        workspace.service.pricing = provider.workspace.service.pricing;
-                    }
-                    workspace.profile.expertise ||= provider.workspace.profile.expertise;
-                    workspace.profile.experience ||= provider.workspace.profile.experience;
-                    workspace.serviceCatalogV2 = true;
-                    changed = true;
-                }
-                continue;
-            }
-            snapshot.requests.push({ id: provider.id, typeId: provider.type, status: 'approved',
-                business: provider.name, owner: provider.name, email: provider.email,
-                phone: provider.workspace.profile.phone, city: provider.city, area: provider.area,
-                details: {}, proof: {}, submitted: 'Sample account', reason: '' });
-            const workspace = structuredClone(provider.workspace);
-            if (provider.activityCategory && provider.planType !== 'other') {
-                const today = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Amman',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-                for (let day = 0; day < 14; day++) {
-                    const date = new Date(today+'T12:00:00'); date.setDate(date.getDate()+day);
-                    const iso = date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
-                    for (const time of ['15:00','18:00','20:00']) workspace.sessions.push({id:provider.id+'-demo-'+iso+'-'+time,
-                        activityId:workspace.activities[0].id,date:iso,time,capacity:24,booked:4,status:'open'});
-                }
-            }
-            workspace.catalogSessionsV2 = true;
-            workspace.serviceCatalogV2 = true;
-            // The reference's Umm Qais photo is a bundled image, shared with its plan hero.
-            for (const photo of [...workspace.gallery, ...(workspace.menu?.items || [])]) {
-                if (photo.url.startsWith('../../assets/')) photo.url = new URL(photo.url.slice(13), assetRoot).href;
-            }
-            snapshot.workspaces[provider.id] = workspace;
-            changed = true;
-        }
-        if (changed) writeSnapshot(snapshot);
-    }
-
+    /* ---------- OFFERS AND FACTS ---------- */
     function offerDate(days = 0) {
         const today = new Intl.DateTimeFormat('en-CA', {
             timeZone: 'Asia/Amman', year: 'numeric', month: '2-digit', day: '2-digit'
@@ -120,38 +29,6 @@
     function offerStatus(offer, date = offerDate()) {
         if (offer.ended || offer.end < date) return 'expired';
         return offer.start > date ? 'scheduled' : 'active';
-    }
-
-    /* ---------- SUBSCRIPTION PREVIEW DATA ----------
-       The unfinished hub and pricing pages still read browser-local preview data. */
-    function subscriptionPlans() {
-        return {
-            trial: {id: 'trial', name: 'Free month', tag: 'New partners', chip: 'mint', months: 1, price: 0, per: 'month', note: 'Try Gather once, with nothing to pay.'},
-            monthly: {id: 'monthly', name: 'Monthly', tag: 'Flexible', chip: 'lil', months: 1, price: 15, per: 'month', note: 'Pay one month at a time. Nothing renews by itself.'},
-            yearly: {id: 'yearly', name: 'Yearly', tag: 'Best value', chip: 'but', months: 12, price: 150, per: 'year', note: 'Twelve months with one payment.'}
-        };
-    }
-
-    function subscriptionState(workspace) {
-        const today = offerDate();
-        const shown = item => item.status !== 'active' ? item.status :
-            item.startsOn > today ? 'scheduled' : item.endsOn < today ? 'expired' : 'active';
-        const all = (workspace?.subscriptions || []).map(item => ({...item, shown: shown(item)}));
-        const current = all.find(item => item.shown === 'active');
-        const pending = all.find(item => item.status === 'pending');
-        const last = all.at(-1);
-        const ends = all.filter(item => item.status === 'active').map(item => item.endsOn).sort().at(-1) || '';
-        const status = current ? 'active' : pending ? 'pending' : last?.status === 'rejected' ? 'rejected' : ends && ends < today ? 'expired' : 'none';
-        return {status, current, pending, last, endsOn: ends,
-            daysLeft: current ? Math.round((new Date(ends) - new Date(today)) / 86400000) + 1 : 0,
-            canTry: !all.some(item => item.plan === 'trial' && item.status !== 'rejected') && !all.some(item => item.status === 'active'),
-            history: all.reverse()};
-    }
-
-    // Destinations are places added by Gather, so they never need a subscription.
-    function hasSubscription(id, workspace) {
-        if (fromServer) return true;   // PartnerVisibility already checked the subscription on the server.
-        return samples.some(provider => provider.id === id && (provider.destination || !workspace?.subscriptions)) || subscriptionState(workspace).status === 'active';
     }
 
     function groupOffers(provider, date = offerDate()) {
@@ -179,31 +56,25 @@
         return name;
     }
 
+    /* ---------- FINDING A PROVIDER ---------- */
     function getProvider(id) {
-        const sample = samples.find(provider => provider.id === id || provider.name === id || provider.aliases?.includes(id));
-        const snapshot = readSnapshot();
-        const request = snapshot.requests.find(request => request.id === (sample?.id || id));
-        const workspace = snapshot.workspaces?.[request?.id];
-        if (!request || !workspace) return null;
-        // Existing tags are provider-authored facts; use them when older saves lack structured fields.
-        const profile = {...workspace.profile};
+        const row = list.find(provider => provider.id === id || provider.name === id || provider.aliases?.includes(id));
+        if (!row) return null;
+        // Tags are provider-authored facts; use them where the structured fields are empty.
+        const profile = {...row.workspace.profile};
         const tags = profile.tags || [];
         if (!profile.dietary) profile.dietary = tags.filter(tag => /vegetarian|vegan|gluten|allerg/i.test(tag));
         if (!profile.atmosphere) profile.atmosphere = tags.filter(tag => /quiet|lively|rooftop|garden/i.test(tag));
         if (!profile.environment) profile.environment = tags.filter(tag => /indoor|outdoor/i.test(tag));
-        const publicWorkspace = {...workspace, profile};
-        return { ...sample, id: request.id, type: request.typeId, name: workspace.profile.name,
-            email: workspace.profile.email, city: workspace.profile.city, area: workspace.profile.area,
-            category: workspace.profile.category || sample?.category || request.typeId,
-            activityCategory: workspace.profile.category || sample?.activityCategory || request.details?.category,
-            tags: listingFacts(profile),
-            description: workspace.profile.description, photos: workspace.gallery || [], workspace: publicWorkspace,
-            status: request.status, published: workspace.published };
+        const workspace = {...row.workspace, profile};
+        return {...row, name: profile.name, email: profile.email, city: profile.city, area: profile.area,
+            category: profile.category || row.category || row.type, activityCategory: profile.category || row.activityCategory,
+            tags: listingFacts(profile), description: profile.description, photos: workspace.gallery || [], workspace,
+            published: workspace.published};
     }
 
     function isPublic(provider) {
-        if (!provider || provider.status !== 'approved' || !provider.published) return false;
-        if (!hasSubscription(provider.id, provider.workspace)) return false;
+        if (!provider?.published) return false;
         const service = provider.workspace.service;
         return !service || (service.mod?.status !== 'hidden' && service.active !== false && service.status !== 'paused');
     }
@@ -213,10 +84,9 @@
         return getProvider(item.providerId || item.id) || getProvider(item.name || item);
     }
 
-    function available(type) {
-        return readSnapshot().requests.filter(request => request.typeId === type)
-            .map(request => getProvider(request.id)).filter(isPublic);
-    }
+    function all() { return list.map(provider => getProvider(provider.id)).filter(isPublic); }
+
+    function available(type) { return all().filter(provider => provider.type === type); }
 
     function guidePlaces(provider) {
         return Array.isArray(provider?.workspace.service?.places) ? provider.workspace.service.places.filter(place => place.mod?.status !== 'hidden') : [];
@@ -239,77 +109,15 @@
             ['Water & swimming', 'deadsea'], ['Music & entertainment', 'friends2'], ['Open to anything', 'friends2']];
     }
 
-    /* ---------- DEMO SIGN-IN ---------- */
-
-    function session() {
-        try {
-            const provider = getProvider(window.GatherPreviewState.getItem(SESSION_KEY));
-            return provider?.destination ? null : provider;
-        }
-        catch (error) { return null; }
-    }
-
-    function signOut() { window.GatherPreviewState.removeItem(SESSION_KEY); }
-
     function photoURL(key) {
-        const url = fromServer
-            ? (key === 'sunset' ? 'img/sunset.jpg' : key ? 'img/providers/' + key + '.jpg' : '')
-            : window.GatherProviderData.photos?.[key];
+        const url = key === 'sunset' ? 'img/sunset.jpg' : key ? 'img/providers/' + key + '.jpg' : '';
         return url ? new URL(url, assetRoot).href : '';
     }
 
-    /* ---------- REQUESTS TO THE SAME PROVIDER INBOX ---------- */
-    function sendRequest(id, values, roomId, plan = null) {
-        const provider = getProvider(id);
-        if (!isPublic(provider)) throw new Error('This provider is not available for new requests.');
-        const brief = plan?.intent === 'brief' && provider.type === 'events' && plan.type === 'other';
-        const chosen = plan?.stage === 'final' && (plan.winningProviderId === id || plan.type === 'tourism' && provider.type === 'guide');
-        if (!brief && !chosen) throw new Error('Your group must vote and lock a choice before contacting this provider.');
-        if (provider.type === 'guide' && !guideCovers(provider, plan?.place)) {
-            throw new Error('This guide does not list your chosen place. Choose a guide who covers this destination.');
-        }
-        const existing = provider.workspace.inquiries?.find(request => request.roomId === roomId &&
-            (request.plan?.intent === plan?.intent || provider.type === 'events'));
-        const acceptingOffer = existing?.plan?.intent === 'brief' && chosen;
-        // Sending twice opens the same conversation and never creates another booking.
-        if (existing && existing.status !== 'Declined' && !acceptingOffer) return existing;
-        if (!Number.isInteger(Number(values.size)) || Number(values.size) < 1) throw new Error('Use a positive whole group size.');
-        if (provider.type === 'activity' && !plan?.sessionId) throw new Error('This plan has no available session. Update the group preferences before reserving.');
-        if (plan?.sessionId) {
-            const session = provider.workspace.sessions?.find(item => item.id === plan.sessionId);
-            if (!session || session.status !== 'open' || Number(values.size) > session.capacity - (session.booked || 0)) {
-                throw new Error('There are not enough places in this session. Choose another session or ask the provider.');
-            }
-        }
-        const snapshot = readSnapshot();
-        const workspace = snapshot.workspaces[id];
-        const request = { id: 'inquiry-' + Date.now().toString(36), from: values.name,
-            room: plan?.name || values.occasion || 'Group plan', roomId, date: values.date, time: plan?.time,
-            plan, unitId: plan?.sessionId || undefined, size: Number(values.size),
-            budget: Number(values.budget), note: values.note, status: 'New', replies: [], timeline: [],
-            budgetScope: 'total',
-            ref: provider.type === 'guide' ? 'Guiding: ' + (plan?.place || 'Group trip') : provider.type === 'events' ? 'Event planning brief' :
-                'Reservation request' + (plan?.sessionLabel ? ' · ' + plan.sessionLabel : '') };
-        workspace.inquiries ||= [];
-        if (existing) {
-            // Update the entry inside the snapshot being saved, not a separate public copy.
-            const savedRequest = workspace.inquiries.find(entry => entry.id === existing.id);
-            Object.assign(savedRequest, {status: 'New', plan, unitId: request.unitId, date: request.date,
-                time: request.time, size: request.size, budget: request.budget, note: request.note,
-                offerReady: acceptingOffer ? false : existing.offerReady});
-            writeSnapshot(snapshot);
-            return savedRequest;
-        }
-        workspace.inquiries.unshift(request);
-        writeSnapshot(snapshot);
-        return request;
-    }
-
-    if (!fromServer) seedAccounts();
-    // Pages await this before their first render.
-    const ready = fromServer ? loadFromServer() : Promise.resolve();
-    window.GatherProviders = { STORAGE_KEY, ready, samples, readSnapshot, getProvider, findProvider,
-        isPublic, available, guidePlaces, guideRate, guideCovers, activityCategories, activityGroup, listingFacts, offerDate, offerStatus, groupOffers, signOut, session,
-        sendRequest, photoURL, hasSubscription,
-        subscriptions: {plans: subscriptionPlans, state: subscriptionState} };
+    window.GatherProviders = {
+        // Pages await this before their first render. The list is only requested when a page asks for it.
+        get ready() { return loading ??= load(); },
+        getProvider, findProvider, isPublic, all, available, guidePlaces, guideRate, guideCovers, activityCategories, activityGroup,
+        listingFacts, offerDate, offerStatus, groupOffers, photoURL
+    };
 })();

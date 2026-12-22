@@ -15,7 +15,6 @@
     });
     document.addEventListener('change', event => {
         if (event.target.matches('[data-menu-category]')) HubStore.set({ menuCat: event.target.value });
-        if (event.target.matches('.h-ws [data-hr]')) window.PartnersStore?.save();
     });
     let landingObserver;
 
@@ -85,7 +84,7 @@
         if (!field || !workspace) return;
         const record = workspace.type === 'events' ? workspace.service : workspace.profile;
         record[field] = [...document.querySelectorAll(`[data-listing-field="${field}"]:checked`)].map(input => input.value);
-        if (workspace.partnerId) HubApi.tags(workspace, field);
+        HubApi.tags(workspace, field);
         const focusSelector = `[data-listing-field="${field}"]`;
         const index = Array.from(document.querySelectorAll(focusSelector)).indexOf(event.target);
         HubWorkspace.refresh();
@@ -155,10 +154,7 @@
             `<textarea class="in" rows="3" data-service="${key}">${escape(value || '')}</textarea>` :
             `<input class="in" data-service="${key}" value="${escape(value || '')}">`}</label>`;
     }
-    const guideDestinations = [...new Set(GatherProviders.samples.filter(provider => provider.destination).map(provider => provider.name))].sort();
-    const destinationsFor = workspace => workspace.partnerId
-        ? workspace.destinations.map(place => [String(place.id), place.name])
-        : guideDestinations.map(name => [name, name]);
+    const destinationsFor = workspace => workspace.destinations.map(place => [String(place.id), place.name]);
     workspaceUI.guideDetails = workspace => {
         const panel = HubWS.kinds.guide.profilePanel(workspace, {
             input: (label, key, value, extra = '') => `<label class="field"><span>${label}</span><input class="in" data-pf="${key}" value="${escape(value)}" ${extra}></label>`
@@ -170,7 +166,7 @@
         workspace.service.places ||= [];
         return `<section class="h-panel guide-destinations"><div class="h-row-between"><div><h2>Places I guide</h2><p class="mut">Select a destination to set its rate. Travelers will find you on matching plans.</p></div><button class="btn small" data-guide-place-add>Add a place</button></div>
             <div class="guide-destination-options">${destinationsFor(workspace).map(([id, name]) => {
-                const selected = workspace.service.places.some(place => workspace.partnerId ? String(place.placeId) === id : place.name === name);
+                const selected = workspace.service.places.some(place => String(place.placeId) === id);
                 return `<button type="button" class="h-pick-chip ${selected ? 'on' : ''}" aria-pressed="${selected}" data-guide-destination="${escape(id)}">${selected ? '✓ ' : ''}${escape(name)}</button>`;
             }).join('')}</div>
             <div class="guide-editor-list">${workspace.service.places.map(entry => `<article class="guide-editor-place"><div><h3>${escape(entry.name)}</h3><p>${escape(GatherProviders.guideRate(entry))}${entry.duration ? ' · ' + escape(entry.duration) + ' hours' : ''}</p><p class="mut">${escape(entry.notes || '')}</p>${entry.offer ? `<p class="guide-offer-note">${escape(entry.offer)}</p>` : ''}</div><div class="h-mini"><button data-guide-place-edit="${escape(entry.id)}">Edit</button><button data-guide-place-remove="${escape(entry.id)}">Remove</button></div></article>`).join('') || '<p class="mut mt24">Select a place to add your first guiding rate.</p>'}</div></section>
@@ -191,7 +187,7 @@
 
     function editPlace(workspace, entry, selectedName) {
         const destinations = destinationsFor(workspace);
-        const selected = workspace.partnerId && entry ? String(entry.placeId) : entry?.name;
+        const selected = entry && String(entry.placeId);
         if (entry?.name && !destinations.some(([id]) => id === selected)) destinations.push([selected, entry.name]);
         HubUI.openForm({title: entry ? 'Edit guided place' : 'Add a place you guide', submitLabel: 'Save place',
             values: entry ? {...entry, name: selected, rateUnit: entry.rateUnit || 'group'} : {name: selectedName || destinations[0]?.[0], rateUnit: 'session'},
@@ -203,16 +199,10 @@
                 {key: 'notes', label: 'What is included? (optional)', type: 'textarea', ph: 'Walking tour, heritage sites, accessibility…'},
                 {key: 'offer', label: 'Offer for this destination (optional)', ph: 'e.g. Include a short neighborhood walk'}],
             onSave: values => {
-                if (workspace.partnerId) return HubApi.change(workspace, entry ? 'guide-places/' + entry.id + '/edit' : 'guide-places/add', {
+                return HubApi.change(workspace, entry ? 'guide-places/' + entry.id + '/edit' : 'guide-places/add', {
                     placeId: Number(values.name), price: values.price, rateUnit: values.rateUnit, duration: Number.isFinite(values.duration) ? values.duration : null,
                     notes: values.notes, offer: values.offer
                 }, 'Place saved to your public guide listing.');
-                const duplicate = workspace.service.places.some(place => place.id !== entry?.id && place.name === values.name);
-                if (duplicate) return HubShell.toast('This place is already listed. Edit its existing entry.');
-                if (entry) Object.assign(entry, values);
-                else workspace.service.places.push({id: HubWS.uid('place'), ...values});
-                workspaceUI.refresh();
-                HubShell.toast('Place saved to your public guide listing.');
             }});
     }
     document.addEventListener('click', event => {
@@ -220,28 +210,18 @@
         if (!workspace || workspace.type !== 'guide' || workspace.readOnly) return;
         const destination = event.target.closest('[data-guide-destination]');
         if (destination) {
-            const name = destination.dataset.guideDestination;
-            return editPlace(workspace, workspace.service.places.find(place => workspace.partnerId ? String(place.placeId) === name : place.name === name), name);
+            const id = destination.dataset.guideDestination;
+            return editPlace(workspace, workspace.service.places.find(place => String(place.placeId) === id), id);
         }
         if (event.target.closest('[data-guide-place-add]')) return editPlace(workspace);
         const edit = event.target.closest('[data-guide-place-edit]');
         if (edit) return editPlace(workspace, workspace.service.places.find(place => place.id === edit.dataset.guidePlaceEdit));
         const remove = event.target.closest('[data-guide-place-remove]');
         if (remove) {
-            if (workspace.partnerId) return HubApi.change(workspace, 'guide-places/' + remove.dataset.guidePlaceRemove + '/remove');
-            workspace.service.places = workspace.service.places.filter(place => place.id !== remove.dataset.guidePlaceRemove);
-            workspaceUI.refresh();
+            return HubApi.change(workspace, 'guide-places/' + remove.dataset.guidePlaceRemove + '/remove');
         }
     });
 
-    const eventBoard = HubWS.kinds.events.board;
-    eventBoard.moves = {
-        New: [['event-quote', 'Send an offer', 'btn small'], ['inq-reply', 'Reply', 'btn ghost small'], ['inq-decline', 'Decline', 'btn ghost small']],
-        'In progress': [['event-quote', 'Update offer', 'btn small'], ['inq-confirm', 'Confirm reservation', 'btn small'], ['inq-reply', 'Reply', 'btn ghost small'], ['inq-decline', 'Decline', 'btn ghost small']],
-        Confirmed: [['inq-reply', 'Reply', 'btn ghost small']],
-        Declined: [['inq-reopen', 'Reopen', 'btn ghost small']]
-    };
-    eventBoard.extra = request => request.quote ? `<div class="h-reply"><b>Your offer · ${request.quote.total} JD total</b><p>${escape(request.quote.includes)}</p></div>` : '';
     function openOfferBoard(workspace, request) {
         if (workspace.readOnly) return;
         const packages = workspace.eventProfile.packages.filter(item => !item.isHidden);
@@ -339,25 +319,7 @@
     workspaceUI.actions['event-quote'] = (button, workspace) => {
         const request = workspace.inquiries.find(item => item.id === button.dataset.id);
         if (!request || request.plan?.intent !== 'brief') return HubShell.toast('This offer has already moved to a reservation.');
-        if (workspace.partnerId) return openOfferBoard(workspace, request);
-        const rooms = JSON.parse(GatherPreviewState.getItem('gather.rooms.created.v1') || '{"rooms":[]}').rooms;
-        const room = rooms.find(item => item.id === request.roomId);
-        if (room && ['vote','final','done'].includes(room.stage)) return HubShell.toast('Voting has started. The submitted prices are now fixed for this plan.');
-        HubUI.openForm({title: 'Your offer for ' + request.room, submitLabel: 'Send offer',
-            values: request.quote || {total: '', includes: ''},
-            fields: [{key: 'total', label: 'Total event price (JD)', type: 'number', min: 1, step: 0.5, required: true},
-                {key: 'includes', label: 'What this price includes', type: 'textarea', required: true, ph: 'Describe the setup and services included in your total price'}],
-            onSave: values => {
-                if (!Number.isFinite(values.total) || values.total <= 0 || !values.includes.trim()) return HubShell.toast('Enter a price and what it includes.');
-                request.quote = {total: values.total, includes: values.includes.trim(), date: request.date, at: Date.now()};
-                request.offerReady = true;
-                request.status = 'In progress';
-                const text = `Offer: ${values.total} JD total for ${request.date}. Includes: ${values.includes.trim()}`;
-                request.replies.push(text);
-                (request.timeline ||= []).push({from: 'provider', text, at: Date.now()});
-                workspaceUI.refresh();
-                HubShell.toast('Offer sent. It can now appear in the group’s shortlist.');
-            }});
+        return openOfferBoard(workspace, request);
     };
 })();
 
@@ -370,10 +332,7 @@
             const active = !['Confirmed', 'Declined'].includes(request.status);
             const actions = [];
             if (active && brief && !workspace.readOnly) actions.push(['event-quote', request.quote ? 'Update offer' : 'Send an offer', 'btn small']);
-            if (active && !brief && !workspace.partnerId) actions.push(['inq-confirm', 'Confirm reservation', 'btn small']);
             if (request.status !== 'Declined' && !workspace.readOnly) actions.push(['inq-reply', 'Reply', 'btn ghost small']);
-            if (active && !workspace.partnerId) actions.push(['inq-decline', 'Decline', 'btn ghost small']);
-            if (request.status === 'Declined' && !workspace.partnerId) actions.push(['inq-reopen', 'Reopen', 'btn ghost small']);
             return `<article class="h-panel event-manager-request"><div class="h-row-between"><div><h2>${escape(request.room)}</h2><p class="mut">${escape(request.from)} · ${escape(request.plan?.occasion || 'Event')}</p></div><span class="chip sm ${request.status === 'Confirmed' ? 'mint' : 'lil'}">${brief && request.quote ? 'Offer sent' : !brief && active ? 'Reservation requested' : escape(request.status)}</span></div>
                 <div class="event-brief-facts"><span>${escape(request.date)}</span><span>${request.budget} JD total budget</span><span>${request.size} guests</span></div>
                 ${request.quote ? `<div class="h-reply"><b>Your offer · ${request.quote.total} JD total</b><p>${escape(request.quote.includes)}</p></div>` : '<p class="mut">Review the date and send a total price with what it includes.</p>'}
@@ -392,7 +351,7 @@
             done:Boolean(workspace.service?.scope?.trim() && workspace.service?.availability?.trim()), tab:'services', required:true}
     ]);
     HubWS.kinds.guide.listings = workspace => (workspace.service?.places || []).map(place =>
-        ({id:place.id, title:place.name, sub:GatherProviders.guideRate(place), item:workspace.partnerId ? place : workspace.service, kind:'Guided place'}));
+        ({id:place.id, title:place.name, sub:GatherProviders.guideRate(place), item:place, kind:'Guided place'}));
 })();
 HubWS.kinds.events.tabs = HubWS.kinds.events.tabs.map(([key, label]) => [key, key === 'inquiries' ? 'Event requests' : label]);
 
@@ -400,8 +359,8 @@ HubWS.kinds.events.tabs = HubWS.kinds.events.tabs.map(([key, label]) => [key, ke
 (() => {
     const escape = HubVisuals.esc;
     const page = workspace => workspace.publishGate?.subscriptionUrl ||
-        'subscription.html?partner=' + encodeURIComponent(workspace.partnerId || HubStore.state.wsId);
-    const stateOf = workspace => workspace.subscriptionState || GatherProviders.subscriptions.state(workspace);
+        'subscription.html?partner=' + encodeURIComponent(workspace.partnerId);
+    const stateOf = workspace => workspace.subscriptionState;
 
     function banner(workspace) {
         const state = stateOf(workspace);
@@ -420,14 +379,4 @@ HubWS.kinds.events.tabs = HubWS.kinds.events.tabs.map(([key, label]) => [key, ke
     const render = HubWorkspace.render;
     HubWorkspace.render = state => render(state).replace(/<main class="h-ws-main[^"]*">/, match => match + banner(state.workspace));
 
-    const publish = HubWorkspace.actions.publish;
-    HubWorkspace.actions.publish = (target, workspace, state) => {
-        if (workspace.partnerId || workspace.published || stateOf(workspace).status === 'active') return publish(target, workspace, state);
-        HubUI.info('<div class="hand" style="font-size:24px;color:var(--tc)">one more step</div><h2>Activate your subscription</h2><p class="mut">Groups can see your listing once your subscription is active. You can keep editing everything until then.</p><a class="btn mt24" href="' + page(workspace) + '">Choose a plan</a>');
-    };
-
-    const isLive = HubWS.isLive;
-    HubWS.isLive = (state, listing) => isLive(state, listing) && GatherProviders.hasSubscription(listing.wsId, state.workspaces[listing.wsId]);
-    // Partners pay one subscription, so paid promotion of single listings is off for now.
-    HubWorkspace.promoMini = () => '';
 })();

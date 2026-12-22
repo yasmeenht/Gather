@@ -15,8 +15,7 @@
             submitted: new Date(application.submitted).toLocaleDateString(),
             proof: Object.fromEntries(Object.entries(application.proof).map(([kind, proof]) =>
                 [kind, proof.downloadUrl ? proof : proof.text])) };
-        const samples = state.requests.filter(request => /^s\d+$/.test(request.id));
-        set({ requests: own ? [own, ...samples] : samples, myApplicationIds: own ? [own.id] : [],
+        set({ requests: own ? [own] : [], myApplicationIds: own ? [own.id] : [],
             applicationId: own?.id ?? null, editingId: null });
         return own;
     }

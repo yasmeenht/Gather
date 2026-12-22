@@ -188,7 +188,6 @@
     lx: 0,
     ly: 0
   }));
-  const gatherChatRow = chatRows[chatRows.length - 1];
 
   /* ---------- floating cards (anchored beside the phone) ---------- */
   const floatingCards = [['f-cafe', 'L', 0, .119, 210, 86], ['f-act', 'R', 0, .153, 168, 128], ['f-cal', 'R', 1, .255, 138, 112], ['f-bud', 'L', 1, .289, 150, 46], ['f-poll', 'L', 2, .323, 178, 100], ['f-quiet', 'R', 2, .357, 190, 46]].map(appearanceProgress => ({
@@ -608,10 +607,6 @@
     });
   }
   function renderBoardEntrance(progress) {
-    const getBoardPosition = (key, w, h) => {
-      const progressOffset = boardLayout.pos[key];
-      return [boardLayout.x0 + progressOffset[0] * boardLayout.bs, boardLayout.y0 + progressOffset[1] * boardLayout.bs, progressOffset[2]];
-    };
     Object.keys(boardElements).forEach(key => {
       const progressOffset = boardLayout.pos[key],
         element = boardElements[key];
