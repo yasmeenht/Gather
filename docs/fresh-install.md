@@ -44,17 +44,17 @@ Everything else (admin seed, Groq key) still comes from your user secrets.
 
 - Real SMTP delivery (production only; needs real credentials, not part of this check).
 - Email limits: on by default with the approved numbers ([configuration.md](configuration.md#email)).
-- Zoom and the weekly digest: still required, waiting for their guides.
+- Jitsi calls and the weekly digest: switched off until a protected host and real email exist ([configuration.md](configuration.md)).
 - Batch 10 used a different, throw-away database (`GatherBatch10Test`) for automated browser tests; that run
   does not count as this fresh-install check.
 
 ## Latest result: 23 Dec 2026 (automated, final code)
 
-Database `GatherFinalFresh2`, code with Codex's `fbc1956`, created from nothing, AI off, empty `App_Data`.
+Database `GatherFinalFresh3`, code with Codex's `0a07420`, created from nothing, AI off, empty `App_Data`.
 
 | Step | Result |
 |---|---|
-| `dotnet ef database update` | 11 migrations, 8 cities, no users or rooms |
+| `dotnet ef database update` | 12 migrations, 8 cities, no users or rooms |
 | `--import-demo-providers` | 26 partners and 14 places |
 | Register, code by email file, wrong and right password | passed |
 | Restaurant, activity and trip: create → invite → preferences → top 3 → vote → lock → calendar → notification | passed |

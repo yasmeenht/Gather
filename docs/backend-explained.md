@@ -29,13 +29,13 @@ tests can call directly, without a browser.
 | `Controllers/` | Page controllers (return Razor views) | `RoomsController.cs` |
 | `Controllers/Api/` | JSON endpoints the page scripts call | `RoomsApiController.cs` |
 | `Areas/Admin/` | Admin pages and APIs; every controller inherits `AdminControllerBase` (admins only) | `AdminControllerBase.cs` |
-| `Services/Rooms` | Rooms, preferences, voting, final plan, share brief | `RoomService`, `VotingService`, `PlanBriefService` |
+| `Services/Rooms` | Rooms, preferences, voting, final plan, share brief, video calls (`JitsiMeetings`) | `RoomService`, `VotingService`, `PlanBriefService` |
 | `Services/Matching` | Finding and scoring places | `CandidateService`, `RuleScorer`, `RecommendationService` |
 | `Services/Ai` | Everything that talks to the AI, and its fallbacks | `AiRanker`, `RuleRanker`, `AiResponseValidator` |
 | `Services/Partners` | Partner applications, listings, subscriptions, the partner hub | `PartnerApplicationService` |
 | `Services/Requests` | Requests to partners, event offers, messages, notifications | `EventOfferService` |
 | `Services/Admin` | Admin screens, reports, AI health | `AiHealthService` |
-| `Services/Email` | Sending mail (file in development, SMTP in production) | `GatherSecurity` |
+| `Services/Email` | Sending mail (file in development, SMTP in production), the weekly summary (`WeeklyDigest`, checked every five minutes by a background worker) | `GatherSecurity` |
 | `Data/` | `GatherDbContext`, table configurations, migrations, seeders | `GatherDbContext.cs` |
 | `Models/` | Entities (tables) and DTOs | `Entities/Rooms/Room.cs` |
 

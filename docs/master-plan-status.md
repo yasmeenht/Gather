@@ -1,6 +1,6 @@
 # Master Plan V2: where every task stands
 
-Final functionality batch based on `d96df48`. **This page is the maintained tracker.** The HTML task descriptions are updated separately. Browser-saved progress is preserved.
+23 Dec 2026, final functionality batch, branch `claude/batch15` (includes Codex through `0a07420`). **This page is the maintained tracker.** It does not change `Gather-Master-Plan-V2.html` or the progress saved in your browser.
 
 **How to read it**
 

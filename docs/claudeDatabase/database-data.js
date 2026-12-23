@@ -157,6 +157,8 @@
         bit('push_enabled', 1),
         bit('email_my_turn', 1, 'Email me when it is my turn'),
         bit('show_in_suggestions', 0, 'Show me in friends’ invite suggestions'),
+        bit('weekly_digest_opt_in', 0, 'Email me a weekly summary'),
+        c('last_digest_week', 'DATE', 'null', { note: 'Sunday of the last week a summary was sent; prevents a second one' }),
         createdAt(),
         c('user_name', 'NVARCHAR(256)', '', { note: 'Identity sign-in name; Gather stores the email here' }),
         c('normalized_user_name', 'NVARCHAR(256)', 'uq null', { note: 'Identity: upper-case copy used for lookups' }),

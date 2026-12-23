@@ -19,6 +19,8 @@ The pages call these addresses with `fetch`. All answers are JSON. Code: `Contro
 | `POST /{id}/members/{memberId}/remind`, `/revoke`, `/remove` | manager | Look after the member list |
 | `POST /{id}/continue-without-pending` | manager | Go on without people who have not answered the invitation |
 | `POST /{id}/edit`, `/{id}/meeting`, `/{id}/meeting/clear` | manager | Room details and meeting link |
+| `POST /{id}/meeting/jitsi` | manager | Schedule a call on the protected Jitsi server (`at`, `version`) |
+| `GET /{id}/meeting/jitsi` | joined member | The call's address, from 15 minutes before until 24 hours after the start. Never cached, never part of the room data |
 | `GET` / `PUT /{id}/preferences` | member | My own answers. Others only appear without names |
 | `GET /{id}/recommendations` | member | The saved top 3, without scores or budgets |
 | `POST /{id}/recommendations` | manager | Find the top 3. Works once per room |
@@ -81,8 +83,8 @@ Becoming a partner: `/api/partner-applications` (`GET /mine`, `POST /`, `POST /{
 
 ## Admin: `/admin/api`
 
-`/users`, `/rooms`, `/places`, `/reports`, `/dashboard`, `/settings`: lists and details, plus status changes that need a
-reason. Partner and subscription decisions are ordinary form posts in `Areas/Admin/Controllers/`.
+`/users`, `/rooms`, `/places`, `/partners`, `/reports`, `/dashboard`, `/settings`: lists and details, plus status changes that need a
+reason, for example `POST /partners/{id}/listings/{listingId}/hide` and `/restore`. Partner and subscription decisions are ordinary form posts in `Areas/Admin/Controllers/`.
 
 ## Not in this list
 

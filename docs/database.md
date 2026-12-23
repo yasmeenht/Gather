@@ -1,6 +1,6 @@
 # Database
 
-SQL Server, created by EF Core migrations (`MasterpieceMVC/Data/Migrations`, eleven migrations). Table rules
+SQL Server, created by EF Core migrations (`MasterpieceMVC/Data/Migrations`, twelve migrations). Table rules
 are in `Data/Configurations`, one file per area. Names in the database use `snake_case`; C# uses `PascalCase`.
 
 You do not need to learn every table. Learn the **room chain** first; the rest hangs off it.
@@ -60,6 +60,9 @@ rooms ── albums ─< photos ─< photo_tags, photo_likes
 | `partners.service_city_ids_json` | Cities an event organiser serves. Empty means the home city |
 | `vote_rounds.is_tie_revote` | Tells a tie revote from a restart after an option became unavailable |
 | `mail_quota_buckets` | Emails sent per sender, recipient and address in a time window. Keys are hashes, not addresses |
+
+Added on 23 Dec 2026 (one migration): `users.weekly_digest_opt_in` (off by default) and `users.last_digest_week`, the last week a member got the summary.
+Video calls need no new column: `rooms.meeting_link` holds a secret room key, never the call's real address.
 
 ## Rules the database enforces itself
 

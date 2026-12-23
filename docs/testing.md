@@ -7,7 +7,7 @@ dotnet test MasterpieceMVC.Tests/MasterpieceMVC.Tests.csproj --filter "FullyQual
 ```
 
 - Uses SQLite in memory: no database to prepare, a few seconds to run.
-- Latest result: **461 passed, 3 skipped, 0 failed** (23 Dec 2026, with Codex's `fbc1956`). The skipped tests call the real AI and need `GATHER_LIVE_AI=1`.
+- Latest result: **470 passed, 3 skipped, 0 failed** (23 Dec 2026, with Codex's `0a07420`). The skipped tests call the real AI and need `GATHER_LIVE_AI=1`.
 - **Always keep the filter.** Tests with `LocalDb` in their name create and delete databases on a real SQL Server.
 - If Visual Studio is running the app and the build says a file is locked, add `-p:OutDir=<another folder>/`.
 

@@ -64,4 +64,4 @@ Rooms 3, 4, 7 and 8 can be used once. After a rehearsal, run `restore-demo.ps1`.
 - **Rooms 4 and 7** were ranked on an earlier version, when the AI still gave the points. A saved result keeps its label.
 - **Dates:** the planned dates were moved later in the database, and room 6 back, so that the plans are in the future and the album can exist.
 - **Partners** are example businesses with stock photos.
-- **Not finished:** real email delivery, Zoom, the weekly digest and public hosting. Do not show them as working.
+- **Not finished:** real email delivery and public hosting. Jitsi calls and the weekly digest are built but switched off: say so, do not show them as live.

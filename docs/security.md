@@ -55,6 +55,8 @@ The current rules in one place. Background and G-numbers: [Gather-Security-Audit
 - **What can still be concluded:** the prices of the three options. Everyone's limit is at least the highest of them.
 - **Photos:** album and partner photos go through controllers that check access. A member's own photo is visible to that member, to people who
   share a room, and to admins; everyone else gets 404 and the page shows initials.
+- **Video calls:** the room data contains no call address. Joined members ask for it, only from 15 minutes before until 24 hours after the start; the server
+  creates a random room name, and the address carries no personal data. Who may enter is decided by the Jitsi server, so Gather accepts only a protected one.
 - **Starting point:** never shown to anyone, and neither is the distance measured from it. The page also rounds it to about 1 km before sending.
 - **AI:** names, emails, phone numbers and private notes are not sent. For the top 3 only the six group maximums and redacted wish text are sent, without saying who wrote what: no budgets, places or prices. See [ai-features.md](ai-features.md).
 

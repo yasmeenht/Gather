@@ -7,15 +7,13 @@ Status of every planned task: [master-plan-status.md](master-plan-status.md).
 | | What exists | What is missing |
 |---|---|---|
 | Real email, SMTP (X05) | Code, checks and settings | An SMTP account and a test with a real mailbox. No message was ever sent |
-| Zoom meetings (X06) | A stored setting, shown as "Not active yet" | A Zoom account, its guide and a decision on who creates the meeting |
-| Weekly digest (X06) | A stored setting, shown as "Not active yet" | Who receives it, on which day, with what; then real email |
+| Video calls with Jitsi (X06) | Complete, switched off until a protected host is set | A protected Jitsi server, checked admission rules and a real call between two people. Until then managers paste their own meeting link |
+| Weekly digest (X06) | Complete, switched off. Tested with emails written to files | Real email, then the two switches in [configuration.md](configuration.md#weekly-digest-x06) |
 
 ## Not finished
 
-- **Older partner photos (Q11):** the command that copies them to private storage is ready and tested by Codex; it has not been run on real data ([configuration.md](configuration.md#older-partner-photos)).
+- **Older partner photos (Q11):** the command that copies them to private storage is ready and tested by Codex; it has not been run on real data ([configuration.md](configuration.md#legacy-partner-photos-q11)).
 - **Open backend findings:** [final handoff to Codex](handoff-codex-final.md). None blocks the demo.
-- **A listing hidden by an admin stays hidden.** No page and no address can show it again, and a review the owner asks for is saved but reaches nobody
-  (R21-01). The dialog says so before hiding. A suspended *partner* can be restored.
 - Describe-it search (Q10) is built but switched off. Public deployment has not started.
 
 ## AI

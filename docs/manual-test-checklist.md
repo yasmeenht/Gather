@@ -101,8 +101,13 @@ Updated 23 Dec 2026 for the final version. Automated runs have covered most of i
 | ☐ | C32 | Manager, locked plan with a request that has no answer | *Withdraw request*, first "Keep it", then really | Nothing changes, then "Request withdrawn". You can ask again. Members see no button |
 | ☐ | C33 | Partner, Inquiries, *Decline* | Write a reason; do it once without one | The whole group reads the reason. Without one it says who declined |
 | ☐ | C34 | Admin, Partners → Directory, *Review* | Suspend a partner with a reason, then restore | The listing leaves Gather and the owner reads the reason. After restoring, the owner publishes again |
-| ☐ | C35 | Admin, the same window | Hide one dish | The owner sees "Hidden by Gather" with the reason. **It cannot be shown again yet**, so use a dish you do not need |
+| ☐ | C35 | Admin, the same window | Hide one dish | The owner sees "Hidden by Gather" with the reason and can press *Request a review* |
 | ☐ | C36 | Member, top 3 | Read the reasons on each card | "A shared time was available…"; if a price changed, today's price beside the saved one |
+| ☐ | C37 | Admin, after C35 | Open the partner again: "Review requested". Press *Restore* and write a reason | The dish is back, and the owner gets a notification with your reason |
+| ☐ | C38 | New account, code page | The page also asks for your name | The name typed here is the one in your profile |
+| ☐ | C39 | Manager, room page, *Schedule a meeting* | Past time; a link without https; then a good link. Edit it, then *Cancel meeting* | The first two are refused. Members see the time and *Join*, but no edit button. Cancelling asks first |
+| ☐ | C40 | Profile → Settings | Turn on "Email me a weekly Gather summary", reload | It stays on. It is off for everyone at the start |
+| ☐ | C41 | Admin settings, "Meetings and email" | Read both rows, save, reload | Jitsi says it is waiting for a protected server. Nothing else changed |
 
 ## D. One full journey (manager and two members)
 
@@ -131,7 +136,7 @@ Updated 23 Dec 2026 for the final version. Automated runs have covered most of i
 | ☐ | No sideways scrolling at 375, and the bottom bar marks the right tab |
 | ☐ | Tab reaches every button, you can see where you are, Escape or Close shuts every dialog |
 | ☐ | Archive and Messages without data show one clear button |
-| ☐ | Zoom and the weekly digest say "Not active yet" in admin settings |
+| ☐ | On a phone, open dialogs on the room page are above the bottom menu |
 | ☐ | Describe-it search does not appear (Q10 stays off) |
 
 ## F. Cannot be tested yet, but required
@@ -139,5 +144,5 @@ Updated 23 Dec 2026 for the final version. Automated runs have covered most of i
 | Feature | Task | What is missing |
 |---|---|---|
 | Real email | X05 | An SMTP account. Then: register, reset and invite with a real mailbox |
-| Zoom meetings | X06 | The guide, an account and a decision on who creates the meeting |
-| Weekly digest | X06 | Recipients, day and content, then real email |
+| Jitsi video call | X06 | A protected host. Then: two people in one call, a third without permission is refused, camera and microphone allowed and denied, phone and computer |
+| Weekly digest by real email | X06 | Real email. Then: one approved mailbox gets one email a week; the links open Gather |

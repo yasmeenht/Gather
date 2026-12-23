@@ -173,3 +173,5 @@ Browser checks are automated (Playwright) on separate databases, not Yasmeen's m
 | X11, X07 | Admin partner directory: every partner, suspend, restore, hide a listing | 153d8bc | browser |
 | X05 | Password field on the code page; withdrawn and declined named separately; owners see why a dish or service is hidden | after 6cf0375 | browser |
 | X18 | API overview; all guides brought to the final behaviour | (docs) | checked against the code |
+| X06, X17, Q11 | Merged Codex `0a07420`: Jitsi calls (off until a protected host is set), weekly digest (off), restoring hidden listings, name on the code page | 3cd14f7 | 470 unit tests, browser |
+| X06 | On a phone the bottom menu covered the lower part of a call (B47) | after 3cd14f7 | browser |

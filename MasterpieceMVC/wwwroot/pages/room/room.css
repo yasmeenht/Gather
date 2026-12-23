@@ -1143,11 +1143,15 @@ textarea.in {
     inset: 0;
     background: #0e163080;
     backdrop-filter: blur(6px);
-    z-index: 150;
+    z-index: 210; /* above the phone menu (200), which would cover the call's buttons */
     display: grid;
     place-items: center;
     padding: 20px;
     animation: fade 0.25s;
+}
+/* "Cancel this meeting?" opens on top of the meeting form. */
+.confirmScrim {
+    z-index: 220;
 }
 @keyframes fade {
     from {

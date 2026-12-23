@@ -17,6 +17,17 @@ variables, with `__` instead of `:` (`Smtp__Host`).
 | `MailQuota:Enabled` | on by default | Limits how many emails can be sent. The approved numbers are in `appsettings.json`. See below |
 | `Demo:Password` | demo seeder only | |
 
+## Switching on the parts that wait for something
+
+Each one needs Yasmeen's approval first. The details are in the sections below.
+
+| Part | Steps | Finished when |
+|---|---|---|
+| **Real email** | 1. `dotnet user-secrets set` for `Smtp:Host`, `Smtp:Port`, `Smtp:Username`, `Smtp:Password`, `Smtp:From`. 2. `Smtp:Enabled=true`, and `App:PublicOrigin` = the real address. 3. Register with **one** mailbox of your own | The code arrives and its link opens Gather |
+| **Jitsi calls** | 1. Get a Jitsi server where every guest must sign in or be admitted (not `meet.jit.si`). 2. Try it signed out, with a wrong account and with the right one. 3. `Jitsi:Origin=https://…`, then `Jitsi:AccessPolicyVerified=true`. 4. Admin settings: *Jitsi Meet* | Two people talk, and a third without permission stays outside |
+| **Weekly digest** | 1. Real email first. 2. `Digest:Run=true`, if wanted `Digest:Day` and `Digest:Time`. 3. Admin settings: *Weekly email digest*. 4. Members switch it on in their profile | One approved mailbox gets one email, and none after a restart |
+| **Older photos** | 1. Back up the database and `App_Data`. 2. Run the command on a **copy** and read its list. 3. `--copy` on the copy, check. 4. Only then the live folder | The list says `alreadyCopied`, and drafts are not public |
+
 ## Jitsi Meet (X06)
 
 Set `Jitsi:Origin` to a dedicated, protected HTTPS Jitsi origin. Turn on `Jitsi:AccessPolicyVerified` only after validating the provider's access controls, then enable **Jitsi Meet** in Admin Settings. Public `meet.jit.si` is excluded. The sample used its public IFrame API with a fixed room name. Gather uses a fresh server-generated identifier and a cross-origin frame, with a new-tab fallback for provider sign-in or browsers that block embedding. Gather never loads the provider's JavaScript into its own origin.
@@ -64,6 +75,8 @@ The digest includes upcoming plans and, if **Email me when it’s my turn** is e
 
 ### Legacy partner photos (Q11)
 
+Photos uploaded before 20 Dec 2026 may still be in a public folder. The command has only been run on test data so far.
+
 1. Back up the database and take a versioned copy of both legacy and protected photo trees. Restore the database into a separate LocalDB database named `Gather_Tests_<32-character GUID>`. Use fresh staging directories named `legacy-hub` and `protected-hub` under one staging root. Copy the respective photo snapshots into them.
 2. Set `GATHER_LEGACY_PHOTO_COPY_DB` to that LocalDB copy only. Run `dotnet run --project MasterpieceMVC -- --prepare-legacy-hub-photos <staging-root>` and keep its JSON inventory beside the backups. Inspect every `unverifiedOwner`, `unsupported` and `conflict`; verify ownership before any exception is handled. Exit 2 means a destination content conflict. Dry-run makes no writes.
 3. On those copies only, repeat with `--copy` and rerun the dry-run. Valid copied files should become `alreadyCopied`; unknown files stay in staging for review. The tool never overwrites a destination, deletes an original or edits a database. Check owner, authorized reviewer, public listing and forbidden anonymous access for drafts.
@@ -73,18 +86,6 @@ The digest includes upcoming plans and, if **Email me when it’s my turn** is e
 
 The final demo has its own folder, database (`GatherFinalDemo`) and port (5300): [demo-update.md](demo-update.md), [demo-guide.md](demo-guide.md).
 How it differs from development and testing: [testing.md](testing.md#three-environments-never-mixed).
-
-## Older partner photos
-
-Photos uploaded before 20 Dec 2026 may still be in a public folder. This command lists them, and copies them to private storage with `--copy`. It never deletes
-or changes the originals, and for safety it only accepts a **copy** of the database named `Gather_Tests_<32 characters>` on LocalDB:
-
-```powershell
-$env:GATHER_LEGACY_PHOTO_COPY_DB = "<connection string of the copy>"
-dotnet run --project MasterpieceMVC -- --prepare-legacy-hub-photos "<staging folder>"
-```
-
-The staging folder contains `legacy-hub` with a copy of the old files. It has only been run on test data so far.
 
 ## Deployment
 
@@ -96,6 +97,6 @@ The staging folder contains `legacy-hub` with a copy of the old files. It has on
 4. Keep `App_Data` (photos, application documents) on storage that is backed up and survives a new release. It is outside Git.
 5. Keep the Data Protection keys between releases, or everyone is signed out.
 6. Stay on **one** server: AI limits, AI caches and the mail cooldown are kept in that server's memory.
-7. Move older photos to private storage ([above](#older-partner-photos)).
+7. Move older photos to private storage ([above](#legacy-partner-photos-q11)).
 
 The demo commands (`--import-demo-providers`, `--seed-demo`) are for Development only.
