@@ -18,7 +18,7 @@ Graduation project · Amman, Jordan · ASP.NET Core MVC on .NET 10.
 |---|---|
 | **Visitor** | Homepage story, How it works, Town (public places), pricing, register with email verification |
 | **Group member** | Join by invitation, add preferences (dates, hours, budget, interests, setting), see the top 3 and *why*, vote in secret, see the final plan, share it, add it to a calendar, upload photos to the shared album, archive and profile |
-| **Room manager** | Everything a member can do, plus create the room, invite and cancel invitations, continue without pending invitees, find the top 3 once, see the compromise assistant and fairness meter, run a revote, lock the final plan, send requests to partners and accept offers |
+| **Room manager** | Everything a member can do, plus create the room, invite and cancel invitations, continue without pending invitees, find the top 3 once, see the compromise assistant and fairness note, run a revote, lock the final plan, send requests to partners (and withdraw them), accept offers |
 | **Partner** (restaurant, activity, guide, events) | Apply, build a listing (wizard, opening hours, photos, menu or sessions), subscribe, answer group requests, send event offers, use the AI listing draft |
 | **Admin** | Users, rooms, partners and places, reports (with an AI triage suggestion), statistics with the AI health card, settings that are really enforced, maintenance mode. Admins never take part in rooms. |
 
@@ -32,7 +32,7 @@ Graduation project · Amman, Jordan · ASP.NET Core MVC on .NET 10.
 
 ## Setup (step by step)
 
-> Checked on a brand-new database on 22 Dec 2026 (C16, automated browser run; see
+> Checked on a brand-new database on 23 Dec 2026 (C16, automated browser run; see
 > [docs/fresh-install.md](docs/fresh-install.md)). Use that page to repeat it without touching your development data.
 
 1. Install the .NET 10 SDK and Visual Studio 2022+ with the *ASP.NET and web development* workload
@@ -45,6 +45,15 @@ Graduation project · Amman, Jordan · ASP.NET Core MVC on .NET 10.
    - `Demo:Password`: only needed for the demo seeder
    - `Smtp:Host`, `Smtp:Port` (465 or 587), `Smtp:Username`, `Smtp:Password`, `Smtp:From`: production only.
      In Development, emails are written to `MasterpieceMVC/App_Data/mail` instead of being sent.
+
+   In a terminal opened in the project folder (choose your own values; the password needs 8 characters with an upper-case letter, a lower-case letter and a digit):
+
+   ```powershell
+   dotnet user-secrets set "ConnectionStrings:Gather" "Server=(localdb)\MSSQLLocalDB;Database=Gather;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True" --project MasterpieceMVC
+   dotnet user-secrets set "AdminSeed:Email" "admin@example.com" --project MasterpieceMVC
+   dotnet user-secrets set "AdminSeed:Password" "<your password>" --project MasterpieceMVC
+   dotnet user-secrets set "AdminSeed:FullName" "Admin" --project MasterpieceMVC
+   ```
 4. Restore the EF tool once (`dotnet tool restore`), then create the database:
    `dotnet ef database update --project MasterpieceMVC`.
    If Visual Studio is running the app, add `--configuration Release` so the build does not hit the locked Debug files.
@@ -53,6 +62,18 @@ Graduation project · Amman, Jordan · ASP.NET Core MVC on .NET 10.
 6. Optional demo places and partners: `dotnet run --project MasterpieceMVC -- --import-demo-providers` (then it exits).
 7. Optional demo rooms (Development only): `dotnet run --project MasterpieceMVC -- --seed-demo`.
    It prepares rooms at each stage through the real planning services, then exits.
+
+**First visit.** Register with any address, then open the newest file in `MasterpieceMVC/App_Data/mail` to read the
+six-digit code. Enter it together with the password you want. The admin signs in on the same login page and opens `/admin`.
+
+**If something goes wrong**
+
+| You see | Do |
+|---|---|
+| "Could not copy … the file is in use" | The app is running in Visual Studio. Stop it, or add `--configuration Release` |
+| "Cannot open database" | Step 4 was not run, or the connection secret has another name |
+| No code after registering | Look in `App_Data/mail`. Only 12 sign-ups an hour are accepted from one network: later ones get no code and no account, so register again after an hour ([limits](docs/configuration.md#email)) |
+| No places in the top 3 | Run step 6, and use dates and a budget that fit (from 25 JD in Amman) |
 
 ## Email (SMTP)
 
@@ -87,11 +108,14 @@ Controllers/        MVC pages and Controllers/Api (JSON for the pages)
 Areas/Admin/        admin pages and admin APIs (AdminControllerBase: admins only)
 Services/           business rules, one folder per area:
   Accounts  Rooms  Matching  Ai  Partners  Requests  Memories  Admin  Email
-Data/               GatherDbContext, configurations, migrations, seeders
+Middleware/         maintenance mode
+Data/               GatherDbContext, configurations, migrations, Seeding/ (first admin, demo data)
 Models/             entities and DTOs
 Views/              Razor shells; wwwroot/pages/<page>/ holds each page's JS and CSS
-wwwroot/assets/     shared scripts and styles (api.js, room-actions.js, empty-state.js, ...)
+wwwroot/assets/     shared scripts and styles (fonts.css, shared-pages.css, page-art.js, api.js, room-actions.js, ...)
 ```
+
+More: [docs/architecture.md](docs/architecture.md).
 
 **Request lifecycle.** A Razor view renders the page shell. The page script calls `/api/...` with the
 antiforgery header (`assets/api.js`). Controllers check who the caller is, call one service, and return
@@ -102,7 +126,7 @@ a DTO. Services hold the rules (stage guards, role checks, transactions) and tal
 
 ## Database overview
 
-About 50 tables. The main groups are:
+56 tables. The main groups are:
 - accounts (Identity)
 - rooms (members, invitations, preferences, slots)
 - matching (candidates, recommendations, ranking runs)
@@ -114,7 +138,9 @@ About 50 tables. The main groups are:
 
 ## AI design: "AI proposes, C# decides"
 
-- C# collects the facts and does all filtering and scoring. The AI only re-orders, explains or words.
+- C# collects the facts and does all filtering and rule scoring. From the members' wishes the AI may only adjust how
+  much each of six parts counts, by 5 points at most. C# then scores every option, orders them and writes the reasons.
+  See [docs/recommendation-scoring.md](docs/recommendation-scoring.md).
 - Every AI answer is parsed as JSON and checked:
   - only known fields and values
   - short, safe text with no contact details or links
@@ -127,11 +153,11 @@ About 50 tables. The main groups are:
 - With AI off, or no key, every feature still works through its fallback. The admin AI health card shows:
   - how often fallbacks happen;
   - how often the backup model was needed;
-  - how often Gather's own reasons replaced the AI's;
+  - answers and failures since the app last started;
   - the current setup (on/off, key yes/no, number of models, time limits; never the key or the model names).
 - Measured accuracy and its limits: [docs/ai-benchmark.md](docs/ai-benchmark.md).
 - Features:
-  - ranking with reasons
+  - reading wishes and adjusting priorities
   - "Why these options"
   - compromise assistant
   - final-plan brief
@@ -139,36 +165,32 @@ About 50 tables. The main groups are:
   - wish preview
   - listing draft
   - memory recap
-  - fairness meter
+  - fairness note
   - report triage
 
   Describe-it search is built but deferred from this release.
 
 ## Security notes
 
-- Email verification is required before sign-in. Accounts must be active.
+- Email verification is required before sign-in. Accounts must be active. The password is saved only together with the right code.
 - Strict role separation: admins never take part in rooms, and partners only see their own data.
 - Votes are anonymous. Only totals are shown, after everyone has voted.
 - Preferences are locked after submission.
 - Antiforgery on every state-changing request, and output escaping in page scripts.
 - Partner photos are stored privately and served through an authorizing controller.
-- Details and open items: `docs/Gather-Security-Audit.md`.
+- Current rules: [docs/security.md](docs/security.md). Audit history: `docs/Gather-Security-Audit.md`.
 
 ## Known limitations
 
-- Zoom meetings and the weekly digest are planned but not active yet (shown as pending in admin settings).
-- AI usage limits are in memory and per server.
-- The mail cooldown works within one server only.
-- Who may see avatars (G-10) and mail quotas (G-11) are open decisions.
-- Describe-it search (Q10) is implemented but switched off for this release.
-- Reading wishes written in Arabic is not reliable yet (see the AI benchmark).
-- Real SMTP delivery and the migration of older photos to private storage are tracked separately.
-- Open product decisions (not invented in code):
-  - budget privacy in two-person rooms
-  - whether event briefs go only to organisers in the room's city
-  - unavailable-recommendation recovery
+- **Required and still open:** real email delivery (no SMTP account yet) and a protected server for Jitsi video calls.
+  Video calls and the weekly digest are built, tested without outside services, and switched off.
+- AI usage limits and the mail cooldown are kept in one server's memory, so Gather must run on one server.
+- Describe-it search (Q10) is built but switched off for this release.
+- Open decisions and defects: [docs/limitations.md](docs/limitations.md).
 
 ## More documentation
+
+The full index, including what is current and what is history: **[docs/README.md](docs/README.md)**.
 
 | Document | What it covers |
 |---|---|
@@ -176,7 +198,13 @@ About 50 tables. The main groups are:
 | [docs/ai-benchmark.md](docs/ai-benchmark.md) | Live AI accuracy results and their limitations |
 | [docs/fresh-install.md](docs/fresh-install.md) | Proving the setup on an empty, separate database (C16) |
 | [docs/Gather-Security-Audit.md](docs/Gather-Security-Audit.md) | Security review and open items |
-| [docs/demo-scenario.md](docs/demo-scenario.md) | The prepared demonstration rooms and accounts |
+| [docs/business-cycles.md](docs/business-cycles.md) | The 15 things users can do, from start to finish |
+| [docs/api.md](docs/api.md) | All API addresses and who may use them |
+| [docs/database.md](docs/database.md) | Tables, relationships and database rules |
+| [docs/configuration.md](docs/configuration.md) | Settings, email and deployment checklist |
+| [docs/testing.md](docs/testing.md) | Running and adding tests |
+| [docs/limitations.md](docs/limitations.md) | Open decisions and unfinished work |
+| [docs/demo-guide.md](docs/demo-guide.md) | The 12-minute demo |
 | [docs/CHANGELOG-day-v2.md](docs/CHANGELOG-day-v2.md) | What changed on this branch and how it was tested |
 
 ## Credits and AI-assisted development

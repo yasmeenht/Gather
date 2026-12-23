@@ -1,11 +1,11 @@
 // C09: compromise options for the manager when the group is stuck (few or no options).
-// Read-only: the buttons only open pages; nobody's answers change here. Members get 403 and see nothing.
+// Read-only: the buttons only open pages; nobody's answers change here. Pages mount it for the manager only (the server answers 403 to anyone else).
 (() => {
     const escapeText = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
     const action = (factId, roomId) => {
         const room = encodeURIComponent(roomId);
         if (factId === 'time') return `<a class="btn s w" href="../room/room.html?room=${room}">Remind members to add days</a>`;
-        if (factId === 'budget' || factId.startsWith('diet-')) return `<a class="btn s w" href="../combine/combine.html?room=${room}">Review my answers</a>`;
+        if (factId === 'budget' || factId === 'requirements' || factId.startsWith('diet-')) return `<a class="btn s w" href="../combine/combine.html?room=${room}">Review my answers</a>`;
         return '';
     };
 

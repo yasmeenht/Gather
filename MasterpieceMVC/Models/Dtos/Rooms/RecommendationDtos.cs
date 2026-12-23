@@ -12,9 +12,9 @@ public record RecommendationItemDto(
     string? Ph,                                 // photo key; null = the page uses the room type's photo
     string Cat,
     string Area,
-    string Dist,                                // empty until a reliable distance is available
+    string Dist,                                // empty on shared responses to protect starting points
     string Price,                               // "15 JD per person"
-    int Match,
+    int? Match,
     IReadOnlyList<string> Why,
     IReadOnlyList<object[]> Scores,             // [label, percent] pairs
     string Hours,
@@ -25,24 +25,28 @@ public record RecommendationItemDto(
     int? SessionId,
     RecommendationSessionDto? Session = null, string RankedBy = "rules",
     RecommendationWhyDto? Explain = null, DateOnly? SuggestedDate = null,
-    TimeOnly? SuggestedTime = null, int? DurationMinutes = null, string? City = null);
+    TimeOnly? SuggestedTime = null, int? DurationMinutes = null, string? City = null,
+    bool? Available = null, string? UnavailableReason = null,
+    decimal? CurrentPricePerPerson = null, bool PriceChanged = false);
 
 /// <summary>C06 "Why these 3": the saved rule numbers next to the final numbers, and what the AI moved.</summary>
 public record RecommendationWhyDto(
     IReadOnlyList<WhyPartDto> Parts,
     IReadOnlyList<WhyMoveDto> Moved,
     int RuleTotal,
-    string? Note);
+    string? Note,
+    string? ScoringMethod = null,
+    int BasePoints = 5);
 
 /// <summary>One scoring part: rule points of rule maximum, final points of final maximum.</summary>
 public record WhyPartDto(string Part, string Label, int Rule, int RuleMax, int Final, int FinalMax);
 
-/// <summary>A maximum the AI moved (at most ±5), with its checked reason.</summary>
+/// <summary>A maximum the AI moved (at most ±5), with a factual description of the change.</summary>
 public record WhyMoveDto(string Label, int From, int To, string Reason);
 
 public record RecommendationSessionDto(int Id, DateOnly Date, string Time);
 
-/// <summary>GET/POST /api/rooms/{id}/recommendations. Message explains fewer than three; Candidates is how many passed the hard filters.</summary>
+/// <summary>GET/POST /api/rooms/{id}/recommendations. Message explains fewer than three; Candidates omits privately filtered pool sizes.</summary>
 public record RecommendationsPayloadDto(
     IReadOnlyList<RecommendationItemDto> Items,
     string? Message,

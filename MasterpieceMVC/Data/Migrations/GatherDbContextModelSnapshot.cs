@@ -17,7 +17,7 @@ namespace MasterpieceMVC.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -409,6 +409,10 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnType("nvarchar(600)")
                         .HasColumnName("interests");
 
+                    b.Property<DateOnly?>("LastDigestWeek")
+                        .HasColumnType("date")
+                        .HasColumnName("last_digest_week");
+
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("bit")
                         .HasColumnName("lockout_enabled");
@@ -481,6 +485,12 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)")
                         .HasColumnName("user_name");
+
+                    b.Property<bool>("WeeklyDigestOptIn")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("weekly_digest_opt_in");
 
                     b.HasKey("Id");
 
@@ -975,6 +985,29 @@ namespace MasterpieceMVC.Data.Migrations
                     b.HasIndex("TagId");
 
                     b.ToTable("listing_tags", (string)null);
+                });
+
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.MailQuotaBucket", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(80)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(80)")
+                        .HasColumnName("key");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("expires_at");
+
+                    b.Property<int>("Used")
+                        .HasColumnType("int")
+                        .HasColumnName("used");
+
+                    b.HasKey("Key");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.ToTable("mail_quota_buckets", (string)null);
                 });
 
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.MenuCategory", b =>
@@ -1591,6 +1624,13 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnType("decimal(9,6)")
                         .HasColumnName("longitude");
 
+                    b.Property<decimal>("MandatoryFeePerPerson")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("mandatory_fee_per_person");
+
                     b.Property<string>("MapUrl")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)")
@@ -1630,6 +1670,11 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("varchar(20)")
                         .HasColumnName("price_range");
+
+                    b.Property<string>("ServiceCityIdsJson")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("service_city_ids_json");
 
                     b.Property<DateTime?>("SetupDoneAt")
                         .HasColumnType("datetime2(0)")
@@ -2464,6 +2509,13 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnType("decimal(9,6)")
                         .HasColumnName("longitude");
 
+                    b.Property<decimal>("MandatoryFeePerPerson")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("mandatory_fee_per_person");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -2598,6 +2650,16 @@ namespace MasterpieceMVC.Data.Migrations
                     b.Property<int>("MemberId")
                         .HasColumnType("int")
                         .HasColumnName("member_id");
+
+                    b.Property<decimal?>("OriginLatitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)")
+                        .HasColumnName("origin_latitude");
+
+                    b.Property<decimal?>("OriginLongitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)")
+                        .HasColumnName("origin_longitude");
 
                     b.Property<string>("Region")
                         .HasMaxLength(20)
@@ -4715,6 +4777,10 @@ namespace MasterpieceMVC.Data.Migrations
                     b.Property<DateTime?>("ClosedAt")
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("closed_at");
+
+                    b.Property<bool?>("IsTieRevote")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_tie_revote");
 
                     b.Property<DateTime>("OpenedAt")
                         .ValueGeneratedOnAdd()

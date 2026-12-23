@@ -13,7 +13,7 @@ public sealed class NotificationService(GatherDbContext db)
             .Take(20).Select(row => new { row.Id, row.Title, row.Detail, row.Kind, row.CreatedAt, row.ReadAt,
                 row.RoomId, row.RequestId, row.PartnerId, row.ActorId, ActorName = row.Actor == null ? null : row.Actor.FullName }).ToListAsync(token);
         return rows.Select(row => new BellNotificationDto(row.Id, row.Title, row.Detail, row.Kind,
-            row.CreatedAt, row.ReadAt, Link(row.RoomId, row.RequestId, row.PartnerId), row.ActorName, (row.ActorId ?? 0) % 6)).ToList();
+            row.CreatedAt, row.ReadAt, Link(row.Kind, row.RoomId, row.RequestId, row.PartnerId), row.ActorName, (row.ActorId ?? 0) % 6)).ToList();
     }
 
     public Task<int> CountAsync(int userId, CancellationToken token) =>
@@ -28,10 +28,12 @@ public sealed class NotificationService(GatherDbContext db)
         return true;
     }
 
-    private static string? Link(int? roomId, int? requestId, int? partnerId)
+    private static string? Link(string kind, int? roomId, int? requestId, int? partnerId)
     {
         if (partnerId.HasValue)
             return "/pages/partners/partners.html?workspace=true" + (requestId.HasValue ? $"&request={requestId}" : "");
+        if (roomId.HasValue && kind == "your_turn")
+            return $"/pages/recommendations/recommendations.html?room={roomId}";
         if (roomId.HasValue && requestId.HasValue)
             return $"/pages/messages/messages.html?room={roomId}&request={requestId}";
         return roomId.HasValue ? $"/pages/room/room.html?room={roomId}" : null;

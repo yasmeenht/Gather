@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MasterpieceMVC.Services.Admin;
 
 public sealed record AdminPlaceRow(int Id, string N, string C, string A, string Pr, string St, string? Ph,
-    string Kind, int? CityId, decimal? PriceFrom, string? Website, string? Reservation, string? Notes, string? TownSection);
+    string Kind, int? CityId, decimal? PriceFrom, string? Website, string? Reservation, string? Notes, string? TownSection, decimal MandatoryFeePerPerson = 0);
 public sealed record AdminPlaceCity(int Id, string Name);
 
 public class AdminPlaceService(GatherDbContext db)
@@ -30,14 +30,14 @@ public class AdminPlaceService(GatherDbContext db)
             .Select(p => new
             {
                 p.Id, p.Name, p.Category, p.Area, p.PriceFrom, p.PriceLabel, p.Status, p.Kind, p.CityId,
-                p.WebsiteUrl, p.ReservationUrl, p.Notes, p.TownSection,
+                p.WebsiteUrl, p.ReservationUrl, p.Notes, p.TownSection, p.MandatoryFeePerPerson,
                 Photo = p.GalleryPhotos.OrderByDescending(g => g.IsCover).ThenBy(g => g.SortOrder)
                     .Select(g => g.Url).FirstOrDefault()
             }).ToListAsync(ct);
         return new(paging.Total, paging.Page, paging.Size, rows.Select(p => new AdminPlaceRow(
             p.Id, p.Name, p.Category, p.Area, p.PriceLabel ?? PriceLabel(p.PriceFrom) ?? "—",
             AdminPaging.Label(p.Status), p.Photo, p.Kind, p.CityId, p.PriceFrom, p.WebsiteUrl,
-            p.ReservationUrl, p.Notes, p.TownSection)).ToList());
+            p.ReservationUrl, p.Notes, p.TownSection, p.MandatoryFeePerPerson)).ToList());
     }
 
     public Task<List<AdminPlaceCity>> CitiesAsync(CancellationToken ct) =>
@@ -53,6 +53,8 @@ public class AdminPlaceService(GatherDbContext db)
 
         var place = id is { } placeId ? await db.Places.FindAsync([placeId], ct) : new Place { AddedBy = actor };
         if (place is null) return new(404);
+        if (input.PriceFrom == 0 && input.ConfirmFreeEntry != true && (id is null || place.PriceFrom != 0))
+            return new(400, "Confirm that entry is free before saving a zero price.");
         if (id is null)
         {
             var review = await db.SiteSettings.Where(s => s.SettingsId == 1).Select(s => s.ReviewNewPlaces).SingleAsync(ct);
@@ -64,8 +66,11 @@ public class AdminPlaceService(GatherDbContext db)
         place.Category = input.Category.Trim();
         place.CityId = input.CityId;
         place.Area = input.Area.Trim();
-        if (id is null || place.PriceFrom != input.PriceFrom) place.PriceLabel = PriceLabel(input.PriceFrom);
+        if (input.PriceFrom == 0 && input.ConfirmFreeEntry == true)
+            place.PriceLabel = "Free entry";
+        else if (id is null || place.PriceFrom != input.PriceFrom) place.PriceLabel = PriceLabel(input.PriceFrom);
         place.PriceFrom = input.PriceFrom;
+        if (input.MandatoryFeePerPerson is decimal fee) place.MandatoryFeePerPerson = fee;
         place.WebsiteUrl = AdminUrls.Optional(input.Website);
         place.ReservationUrl = AdminUrls.Optional(input.Reservation);
         place.Notes = AdminUrls.Optional(input.Notes);

@@ -10,12 +10,12 @@
         const { application, cities } = await response.json();
         HubData.cities = cities.map(city => city.name);
         cityIds = new Map(cities.map(city => [city.name, city.id]));
+        HubData.cityIds = cityIds;
         const own = application && { ...application, id: String(application.id),
             submitted: new Date(application.submitted).toLocaleDateString(),
             proof: Object.fromEntries(Object.entries(application.proof).map(([kind, proof]) =>
                 [kind, proof.downloadUrl ? proof : proof.text])) };
-        const samples = state.requests.filter(request => /^s\d+$/.test(request.id));
-        set({ requests: own ? [own, ...samples] : samples, myApplicationIds: own ? [own.id] : [],
+        set({ requests: own ? [own] : [], myApplicationIds: own ? [own.id] : [],
             applicationId: own?.id ?? null, editingId: null });
         return own;
     }

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Caching.Memory;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -9,8 +10,11 @@ namespace MasterpieceMVC.Services.Ai;
 /// One chat call to Groq's OpenAI-style API. Returns the reply text, or a short error.
 /// Never logs the key or the prompt (its HTTP loggers are removed in Program.cs).
 /// </summary>
-public sealed class AiChatClient(HttpClient http)
+public sealed class AiChatClient(HttpClient http, IMemoryCache? cache = null)
 {
+    internal void Record(AiFeature feature, bool backup, AiOutcome outcome) =>
+        AiDiagnostics.Record(cache, feature, backup, outcome);
+
     internal async Task<(string? Text, string? Error, int? Status)> CompleteAsync(
         GroqOptions groq, string model, string system, string user, CancellationToken cancellationToken)
     {

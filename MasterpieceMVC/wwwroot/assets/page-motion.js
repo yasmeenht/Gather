@@ -104,7 +104,7 @@
 
     document.addEventListener('click',event => {
         if (adminPage) return;
-        if (event.target.closest('[data-provider-open],[data-provider-request],[data-provider-plan]')) return;
+        if (event.target.closest('[data-provider-open],[data-provider-request],[data-provider-withdraw],[data-provider-plan]')) return;
         if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         const link = event.target.closest('a[href]');
         if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;

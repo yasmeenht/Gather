@@ -1,4 +1,4 @@
-/* Gather admin improvements. Uses the prototype's existing components and action dispatcher. */
+/* Shared admin helpers: filters, paging, confirmations and signing out. */
 // Only the settings the admin form edits (X06); GET /admin/api/settings replaces these on load.
 const ADMIN_DEFAULTS={maintenance:false,signups:true,maxParticipants:null,galleries:true,reviewPlaces:true,photoReporting:true,zoom:false,digest:false,partnerMonthly:15,partnerYearly:150};
 let siteSettings={...ADMIN_DEFAULTS};

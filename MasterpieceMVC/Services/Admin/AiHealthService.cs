@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Caching.Memory;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Services.Ai;
 using Microsoft.EntityFrameworkCore;
@@ -13,19 +14,20 @@ public sealed record AiSetupDto(bool Enabled, bool OfflineDemo, bool KeyConfigur
 /// <summary>X15 admin "AI health": how rankings were made in the last 7 days. Rankings 0 means no data yet.</summary>
 public sealed record AiHealthDto(int Rankings, int AiPercent, int RulePercent, int DemoPercent,
     IReadOnlyList<AiHealthReasonDto> TopFallbackReasons, IReadOnlyList<AiHealthRankingDto> Latest,
-    int BackupRankings = 0, int RuleReasonRankings = 0, AiSetupDto? Setup = null);
+    int BackupRankings = 0, int RuleReasonRankings = 0, AiSetupDto? Setup = null,
+    IReadOnlyList<AiAttemptCount>? InstanceAttempts = null);
 
 /// <summary>
 /// One room generates its options once, so each room's rank-1 row stands for one ranking.
 /// RankedBy: "groq" (AI), "rules" (fallback or AI off), "fake" (offline demo). Read-only.
 /// </summary>
-public sealed class AiHealthService(GatherDbContext db, IOptions<AiOptions>? options = null)
+public sealed class AiHealthService(GatherDbContext db, IOptions<AiOptions>? options = null, IMemoryCache? cache = null)
 {
     public async Task<AiHealthDto> SummaryAsync(DateTime nowUtc, CancellationToken token = default)
     {
         var since = nowUtc.AddDays(-7);
         var rankings = await db.Recommendations.AsNoTracking()
-            .Where(r => r.Rank == 1 && r.CreatedAt >= since)
+            .Where(r => r.Rank == 1 && r.RequestId == null && r.CreatedAt >= since && r.CreatedAt <= nowUtc)
             .OrderByDescending(r => r.CreatedAt)
             .Select(r => new AiHealthRankingDto(r.RoomId, r.RankedBy, r.RankNote, r.CreatedAt))
             .ToListAsync(token);
@@ -50,6 +52,6 @@ public sealed class AiHealthService(GatherDbContext db, IOptions<AiOptions>? opt
 
         return new AiHealthDto(rankings.Count, Percent("groq"), Percent("rules"), Percent("fake"), reasons,
             rankings.Take(10).Select(r => r with { CreatedAt = DateTime.SpecifyKind(r.CreatedAt, DateTimeKind.Utc) }).ToList(),
-            rankings.Count(r => AiNote(r, "backup model")), rankings.Count(r => AiNote(r, "rule reasons shown")), setup);
+            rankings.Count(r => AiNote(r, "backup model")), rankings.Count(r => AiNote(r, "rule reasons shown")), setup, AiDiagnostics.Snapshot(cache));
     }
 }

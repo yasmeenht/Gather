@@ -21,11 +21,14 @@ public class Partner
     public string? Category { get; set; }
     /// <summary>One of: low, medium, high.</summary>
     public string? PriceRange { get; set; }
+    // Null means the legacy home-city policy. An explicit empty list declares no coverage.
+    public string? ServiceCityIdsJson { get; set; }
     public int CityId { get; set; }
     public string? Area { get; set; }
     public string? StreetAddress { get; set; }
     public string? Landmark { get; set; }
     public string? MapUrl { get; set; }
+    public decimal MandatoryFeePerPerson { get; set; }
     public decimal? Latitude { get; set; }
     public decimal? Longitude { get; set; }
     public string Email { get; set; } = "";

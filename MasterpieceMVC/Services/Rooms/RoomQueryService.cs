@@ -9,8 +9,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Services.Rooms;
 
-/// <summary>Reads rooms for the signed-in user in the shape the room pages already use (wwwroot/rooms.json).</summary>
-public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, VotingService voting)
+/// <summary>Room data projected for the signed-in viewer.</summary>
+public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, VotingService voting, JitsiMeetings? jitsi = null)
 {
     private const string Me = "me";
     private static readonly TimeZoneInfo Amman = TimeZoneInfo.FindSystemTimeZoneById("Asia/Amman");
@@ -46,7 +46,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                     .ToList()))
             .ToListAsync(cancellationToken);
 
-        // The group summary for the combine page: the lowest submitted budget and every chosen label.
+        // Shared summary for the combine page. Exact budgets and personal areas are private.
         // Nobody's own budget, days or text leaves the server.
         var roomIds = rooms.Select(r => r.Id).ToList();
         // Read participation for the latest round, even after the last ballot closes it.
@@ -56,7 +56,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
             .Select(r => new
             {
                 r.RoomId, r.RoundNo, r.Status,
-                Revote = db.VoteRounds.Any(prev => prev.RoomId == r.RoomId &&
+                Revote = r.IsTieRevote ?? db.VoteRounds.Any(prev => prev.RoomId == r.RoomId &&
                     prev.RoundNo == r.RoundNo - 1 && prev.Status == "tied"),
                 Voters = r.Votes.Where(v => v.VoteRound.VoteRoundOptions.Any(o => o.RecommendationId == v.RecommendationId))
                     .Select(v => v.MemberId).ToList()
@@ -68,9 +68,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
             .Select(p => new
             {
                 p.Member.RoomId,
-                p.Budget, p.Area,
-                Slots = p.PreferenceSlots.Select(s => new FreeSlot(s.AvailableOn, s.FromHour, s.ToHour)).ToList(),
-                Choices = p.PreferenceChoices.Select(c => new { c.Option.Question, c.Option.Label, c.Option.SortOrder }).ToList()
+                Slots = p.PreferenceSlots.Select(s => new FreeSlot(s.AvailableOn, s.FromHour, s.ToHour)).ToList()
             })
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
@@ -81,27 +79,19 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
             var room = byId[group.Key];
             var joined = room.Members.Count(m => m.Status == "joined");
             bool ready = group.Count() == joined;
-            var selections = group.SelectMany(p => p.Choices)
-                .OrderBy(c => c.SortOrder)
-                .GroupBy(c => c.Question)
-                .ToDictionary(q => q.Key, q => (IReadOnlyList<string>)q.Select(c => c.Label).Distinct().ToList());
             var windows = ready ? SharedAvailability.Intersect(
                 group.Select(p => (IReadOnlyList<FreeSlot>)p.Slots).ToList()) : [];
-            var areas = group.Select(p => p.Area?.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            // Never publish individual answers or a partial consensus.
+            // Only publish the explicit room area, never a member’s preferred location.
             var area = string.IsNullOrWhiteSpace(room.Area) ? null : room.Area;
             var source = area != null ? "room" : !ready ? "waiting" : "unspecified";
-            if (area == null && ready && areas.All(a => !string.IsNullOrWhiteSpace(a)))
-            {
-                source = areas.Count == 1 ? "shared" : "mixed";
-                if (areas.Count == 1) area = areas[0];
-            }
-            var diet = room.GatherType != "restaurant" ? "notApplicable"
-                : selections.ContainsKey("diet") ? "selected" : ready ? "none" : "waiting";
-            groupByRoom[group.Key] = new GroupPreferenceDto(group.Min(p => p.Budget),
-                selections, group.Count(), joined, diet, area, source, windows);
+            var diet = room.GatherType != "restaurant" ? "notApplicable" : ready ? "private" : "waiting";
+            var availability = !ready ? "waiting" : windows.Count > 0 ? "shared" : "none";
+            groupByRoom[group.Key] = new GroupPreferenceDto(null,
+                new Dictionary<string, IReadOnlyList<string>>(), group.Count(), joined, diet, area, source, [], availability);
         }
 
+        var jitsiAvailable = jitsi?.Ready == true && await db.SiteSettings.AnyAsync(
+            setting => setting.SettingsId == 1 && setting.MeetingsOn, cancellationToken);
         var people = new Dictionary<string, PersonDto> { [Me] = new(Me, myName, userId % 6) };
         string PersonKey(int id) => id == userId ? Me : "u" + id;
 
@@ -142,9 +132,19 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
             }).ToList();
 
             var meet = room.MeetingAt is DateTime at && !string.IsNullOrEmpty(room.MeetingLink)
-                ? new MeetDto(true, Day(DateOnly.FromDateTime(ToAmman(at))), ToAmman(at).ToString("h:mm tt", En), room.MeetingLink,
+                ? new MeetDto(true, Day(DateOnly.FromDateTime(ToAmman(at))), ToAmman(at).ToString("h:mm tt", En), JitsiMeetings.IsManaged(room.MeetingLink) ? null : room.MeetingLink,
                     ToAmman(at).ToString("yyyy-MM-dd", En), ToAmman(at).ToString("HH:mm", En))
                 : new MeetDto(false);
+            var managedMeeting = JitsiMeetings.IsManaged(room.MeetingLink);
+            meet = meet with
+            {
+                Managed = managedMeeting,
+                CanScheduleJitsi = jitsiAvailable && room.Moderation == "active" && room.Stage != "done",
+                JitsiAvailability = !managedMeeting || room.MeetingAt is not DateTime start ? null
+                    : room.Stage == "done" ? "ended"
+                    : !jitsiAvailable || room.Moderation != "active" ? "unavailable"
+                    : JitsiMeetings.JoinWindow(start, DateTime.UtcNow)
+            };
 
             lockedPlans.TryGetValue(room.Id, out var plan);
             eventPlans.TryGetValue(room.Id, out var eventPlan);
@@ -249,7 +249,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
     public static IQueryable<Room> JoinedRooms(IQueryable<Room> rooms, int userId) =>
         rooms.Where(r => r.RoomMembers.Any(m => m.UserId == userId && m.Status == "joined"));
 
-    private static IQueryable<Room> PendingRooms(IQueryable<Room> rooms, int userId) =>
+    internal static IQueryable<Room> PendingRooms(IQueryable<Room> rooms, int userId) =>
         rooms.Where(r => r.Moderation == "active" &&
             (r.GatherType == "other" || !r.Recommendations.Any()) &&
             (r.Stage == "setup" || r.Stage == "prefs" || r.Stage == "recs" ||
@@ -293,21 +293,21 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
         return members;
     }
 
-    public async Task<RoomAccessDto?> FindForMemberAsync(int roomId, int userId)
+    public async Task<RoomAccessDto?> FindForMemberAsync(int roomId, int userId, CancellationToken cancellationToken = default)
     {
-        if (await AccountRoles.IsAdministratorAsync(db, userId)) return null;
+        if (await AccountRoles.IsAdministratorAsync(db, userId, cancellationToken)) return null;
         var room = db.Rooms.AsNoTracking().Where(r => r.Id == roomId);
         var joined = await JoinedRooms(room, userId)
             .Select(r => new RoomAccessDto(r.Id, r.Name, r.Stage,
                 r.RoomMembers.Any(m => m.UserId == userId && m.Role == "manager"), "joined",
                 r.RoomMembers.Any(m => m.UserId == userId && m.Role == "guest")))
-            .FirstOrDefaultAsync();
+            .FirstOrDefaultAsync(cancellationToken);
         if (joined is not null) return joined;
 
         return await PendingRooms(room, userId)
             .Select(r => new RoomAccessDto(r.Id, r.Name, "setup", false, "invited",
                 r.GatherType == "other" && r.Stage == "final"))
-            .FirstOrDefaultAsync();
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     // Legacy empty recs rooms can still resolve invitations until a shortlist exists.

@@ -64,7 +64,7 @@ All of them use C# facts, checked JSON or placeholders, an hourly limit and a te
 - Room titles no longer underlined.
 
 ## Tests and tooling
-- 354 tests pass and 1 live AI test is skipped by default.
+- At that point 354 tests passed (latest count: see [testing.md](testing.md)).
 - The demo seeder tests run alone, which fixes an intermittent failure (`86994df`).
 - `--seed-demo` runs only in Development, then exits.
 
@@ -88,3 +88,90 @@ All of them use C# facts, checked JSON or placeholders, an hourly limit and a te
 | X18 | README: SMTP, AI limits, docs index; backend explainer; AI benchmark | (docs) | reviewed |
 
 Browser checks are automated (Playwright) on separate databases, not Yasmeen's manual testing.
+
+## Batch 14 (22 Dec 2026, branch `claude/batch14`, not merged yet)
+
+| Task | Change | Commit | How tested |
+|---|---|---|---|
+| C15, X16 | Unreachable prototype code removed from ten page scripts and the admin script | b0481b8 | 48 page snapshots compared, browser |
+| C15 | Fonts, shared page styles and icons kept once instead of copied into each page | eacaabf | 48 page snapshots compared, browser |
+| C14, X16 | Event rooms fill the page, no empty chips, honest map, headings and names for screen readers, hidden hub demo screens removed | 75962c1 | browser, 141 page views |
+| C14 | Final plan names the guide; real photo counts; soonest plan first; no invented room name; rejected-partner wording; admin icon | fc05762 | browser |
+| C14 | AI percentages show "%" | 3a3b128 | browser |
+| C11, C13, C17, X18 | Documentation index and guides, regression report, review of Codex's work, final-review preparation. AI documents corrected: in AI rankings the points are the AI's and the reasons are C#'s | (docs) | checked against the code |
+
+## Batch 15 (22 Dec 2026, branch `claude/batch15`, not merged into `finish/day-v2` yet)
+
+| Task | Change | Commit | How tested |
+|---|---|---|---|
+| — | Merged Codex through 617bdc5: AI diagnostics, safer wish text, more Arabic wishes, plan cache fixes | 036b93a | 435 unit tests, full browser regression |
+| X15 | AI health separates live answers, saved rankings and accuracy | 99ae34c | browser with real AI calls, 3 widths |
+| C06 | "Why these" says who gave the points; no technical notes for members | c52bdf1 | browser |
+| C14 | Lock form starts from the saved day and time that fit everyone | cbe12da | browser, tie and restaurant cycles |
+| C14 | Finished partner setup opens the preview, where Publish is | 0ecac24 | browser, new-listing cycle |
+| C13, C17, X18, X19 | Regression 2, status of every planned task, three environments, updated AI and architecture guides | (docs) | checked against the code |
+| — | Merged Codex 98ffffc: C# scores and orders every eligible place; the AI may only adjust six group maximums by up to 5 | e3a3ea6 | 416 unit tests, ranking checks, full browser regression |
+| C06 | Badges and "Why these" for the new method, older results keep their wording; one- and two-option rooms explained | cec7949 | browser, 5 older rooms, 3 widths |
+| X15 | AI health wording for the new method | 2e0cba8 | browser with real AI |
+| C13, C17, X18, X19 | Regression 3, scoring guide and interactive scoring page rewritten | (docs) | interactive page run through every preset |
+
+## Batch 16 (22 Dec 2026, branch `claude/batch15`, needs Codex's `49fe089`)
+
+| Task | Change | Commit | How tested |
+|---|---|---|---|
+| Q5, C15 | Seven unused files deleted | 17f06dd | browser |
+| X16 | Partner page without sample data, fake buttons or a fixed date | 17e60ff | browser |
+| C14, C15 | Shared page helpers; people's names and text can no longer run as code | 16abd05 | injection test on 47 pages |
+| C06, C08, C10, C13, Q9 | Screens for strict budgets, prices and fees, starting point, organiser cities, unavailable options and restarting a vote | a0042a3 | browser, trial merge with `49fe089` |
+| C14 | A cross for reasons against a place; readable buttons | ad6d8fe | browser |
+| C06, C14 | One- and two-option rooms show distance and unavailable notices | bd6fa96 | browser |
+| C13, C17, X18, X19 | Regression 4, integration steps, updated statuses | (docs) | checked against the code |
+
+## Batch 17 (22 Dec 2026, branch `claude/batch15`)
+
+| Task | Change | Commit | How tested |
+|---|---|---|---|
+| — | Merged Codex `49fe089`: strict budgets with fees, distance, organiser cities, unavailable options, photo privacy, email limit | 23d3514 | 427 unit tests, full browser regression |
+| C14, X06 | Admin pages say when loading failed; settings can no longer be saved from default values | 3238d70 | browser, all admin pages with failing API |
+| C14 | A finished vote keeps its result when only a losing option is unavailable | 3238d70 | browser |
+| C14 | The starting point is rounded to about 1 km | 3238d70 | browser |
+| C12, X07 | Gallery photos open with the keyboard; profile link has a name; darker grey admin text | 3238d70 | browser, 94 views |
+| C11, C13, C16, C17, X18, X19 | Review of Codex's Batch 16, regression 5, second fresh install, manual checklist, demo update, scoring and database guides corrected | (docs) | checked against the code |
+
+## Batch 18 (22 Dec 2026, branch `claude/batch15`)
+
+| Task | Change | Commit | How tested |
+|---|---|---|---|
+| — | Merged Codex `14684a9`: reservations only at the locked time, approved email limits, safer vote recovery, Arabic wishes | c954e64 | 432 unit tests, full browser regression |
+| C14, Q11 | Fixed date and time on reservations, explained old votes and limits, neutral verification page | b47269d | browser, 3 widths |
+| C12 | Coral, green and purple labels and other pale text darkened | b47269d, 6071720 | browser, 94 views |
+| C12 | How and Features have a main heading for screen readers | aa824be | browser, 47 pages |
+| C14 | One wording for loading errors, always with "Try again" | 6071720 | browser, all pages with failing API |
+| X11 | Partner settings that never worked removed from the page | 6071720 | browser, partner cycles |
+| C11, C13, X18, X19, M03 | Review, regression 6, README setup help, old documents in `history/`, updated demo copy, tracker and checklist | (docs) | links checked; demo run twice |
+
+## Final batch (23 Dec 2026, branch `claude/batch15`)
+
+| Task | Change | Commit | How tested |
+|---|---|---|---|
+| — | Merged Codex `20c50ab`: private scores and budgets, area names, trip regions, price check at reservation, ready notice, sign-up message | 5f3b87f | 450 unit tests, full browser regression |
+| C06, Q4 | Planning pages compare facts instead of scores; budgets and distances are never shown | 3ed53d8 | browser, 7 rooms, 3 widths |
+| X16, X11 | Partner page split into 22 files, small admin script instead of the prototype, real partner records | 52b1621 | browser, every partner tab and admin page |
+| X16, C15 | Sample providers, browser-only saves and unused styles removed | 844b3cb | browser, 58 pictures compared before and after |
+| C16 | The demo-place file is back for the import command | 7a255c4 | fresh installation |
+| C14 | The dashboard no longer says "Loading" forever after an error | after 7a255c4 | browser |
+| M03 | Final demo: own folder, scripts, backup, restore, movable dates | tools/demo | demo run after a restore |
+| C11, C13, C17, X18, X19 | Final handoff, regression 7, all guides, tracker, checklist, report | (docs) | links checked |
+
+## Final integration (23 Dec 2026, branch `claude/batch15`)
+
+| Task | Change | Commit | How tested |
+|---|---|---|---|
+| — | Merged Codex `7f4b356`: withdrawing, decline reasons, saved explanations, sign-up notices, `Middleware/` and `Data/Seeding/` | 064a774 | browser |
+| BC09, C06 | Withdraw button, reason when declining, saved explanations on the cards | c69e00f | browser, 3 widths, simultaneous clicks |
+| — | Merged Codex `fbc1956`: password only with email proof, private group answers, admin control of partners, demo data out of the public folder | 6cf0375 | 461 unit tests, full browser regression |
+| X11, X07 | Admin partner directory: every partner, suspend, restore, hide a listing | 153d8bc | browser |
+| X05 | Password field on the code page; withdrawn and declined named separately; owners see why a dish or service is hidden | after 6cf0375 | browser |
+| X18 | API overview; all guides brought to the final behaviour | (docs) | checked against the code |
+| X06, X17, Q11 | Merged Codex `0a07420`: Jitsi calls (off until a protected host is set), weekly digest (off), restoring hidden listings, name on the code page | 3cd14f7 | 470 unit tests, browser |
+| X06 | On a phone the bottom menu covered the lower part of a call (B47) | after 3cd14f7 | browser |

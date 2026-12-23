@@ -5,15 +5,15 @@ using Xunit.Abstractions;
 
 namespace MasterpieceMVC.Tests;
 
-/// <summary>X10: "How do you know your AI works?" 20 labelled wishes, an offline check and an optional live score.</summary>
+/// <summary>X10: "How do you know your AI works?" 44 labelled wishes, an offline check and an optional live score.</summary>
 public class WishAccuracyTests(ITestOutputHelper output)
 {
     public sealed record LabelledWish(int Id, string Kind, string Wish, Dictionary<string, string> Expected, string SampleReply);
     private sealed record WishFile(string About, List<LabelledWish> Wishes);
 
-    public static IReadOnlyList<LabelledWish> Load()
+    public static IReadOnlyList<LabelledWish> Load(string file = "wishes.json")
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "TestData", "wishes.json");
+        var path = Path.Combine(AppContext.BaseDirectory, "TestData", file);
         return JsonSerializer.Deserialize<WishFile>(File.ReadAllText(path), new JsonSerializerOptions(JsonSerializerDefaults.Web))!.Wishes;
     }
 
@@ -21,8 +21,9 @@ public class WishAccuracyTests(ITestOutputHelper output)
     public void TheSetCoversEveryKindAndOnlyValidLabels()
     {
         var wishes = Load();
-        Assert.Equal(20, wishes.Count);
-        Assert.Equal(["arabic", "english", "indifference", "injection", "mixed", "slang"], wishes.Select(w => w.Kind).Distinct().Order());
+        Assert.Equal(44, wishes.Count);
+        Assert.Equal(44, wishes.Select(w => w.Id).Distinct().Count());
+        Assert.Equal(["arabic", "conflicting", "english", "indifference", "injection", "jordanian", "mixed", "multipart", "slang"], wishes.Select(w => w.Kind).Distinct().Order());
         Assert.All(wishes, w => Assert.NotNull(WishLabels.Parse(JsonSerializer.Serialize(w.Expected))));
     }
 
@@ -30,7 +31,7 @@ public class WishAccuracyTests(ITestOutputHelper output)
     [Fact]
     public void SampleRepliesParseToTheExpectedLabels()
     {
-        foreach (var wish in Load())
+        foreach (var wish in Load().Concat(Load("wishes-heldout.json")))
         {
             var labels = WishLabels.Parse(wish.SampleReply);
             Assert.True(labels is not null, $"wish {wish.Id} did not parse");
@@ -66,16 +67,26 @@ public class WishAccuracyTests(ITestOutputHelper output)
         using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
         var reader = new WishReader(new AiChatClient(http), options);
         var metrics = new WishMetrics();
+        var provider = new WishMetrics();
+        var primary = new WishMetrics();
+        var backup = new WishMetrics();
         var expected = AiResponseValidator.Parts.ToDictionary(p => p, _ => 0);
         var correct = AiResponseValidator.Parts.ToDictionary(p => p, _ => 0);
-        var wishes = Load();
+        var suite = Environment.GetEnvironmentVariable("GATHER_WISH_SUITE");
+        var wishes = suite switch
+        {
+            "heldout" => Load("wishes-heldout.json"),
+            "heldout-remaining" => Load("wishes-heldout.json").Where(wish => wish.Id > 103).ToArray(),
+            "extended" => Load().Where(wish => wish.Id > 32).ToArray(),
+            _ => Load()
+        };
         var byKind = wishes.Select(w => w.Kind).Distinct().ToDictionary(k => k, _ => new WishMetrics());
         var latencies = new List<long>();
         int recovered = 0, backupAttempts = 0;
         foreach (var wish in wishes)
         {
             // Space synthetic requests instead of bursting through the provider quota.
-            if (metrics.Total > 0) await Task.Delay(TimeSpan.FromSeconds(6));
+            if (metrics.Total > 0) await Task.Delay(TimeSpan.FromSeconds(suite?.StartsWith("heldout", StringComparison.Ordinal) == true ? 12 : 6));
             var result = await reader.ReadDetailedAsync(wish.Wish, default);
             metrics.Add(wish.Expected, result.Labels);
             byKind[wish.Kind].Add(wish.Expected, result.Labels);
@@ -93,13 +104,23 @@ public class WishAccuracyTests(ITestOutputHelper output)
                 backupAttempts++;
                 if (result.Labels != null) recovered++;
             }
-            latencies.Add(result.Attempts.Sum(a => a.Milliseconds));
+            if (result.Attempts.Count > 0)
+            {
+                provider.Add(wish.Expected, result.Labels);
+                primary.Add(wish.Expected, result.Attempts.Count == 1 ? result.Labels : null);
+                if (result.Attempts.Any(attempt => attempt.Backup)) backup.Add(wish.Expected, result.Labels);
+                latencies.Add(result.Attempts.Sum(a => a.Milliseconds));
+            }
             // Do not hammer the provider when the configured account cannot serve this run.
-            if (result.Labels == null && result.Attempts.Any(a => a.HttpStatus is 401 or 403 or 429)) break;
+            if (result.Labels == null && result.Attempts.LastOrDefault()?.HttpStatus is 401 or 403 or 429) break;
         }
         latencies.Sort();
-        output.WriteLine(metrics.ToString());
+        output.WriteLine($"end-to-end {metrics}");
+        output.WriteLine($"provider {provider} local={metrics.Total - provider.Total}");
+        output.WriteLine($"primary {primary}");
+        output.WriteLine($"backup {backup}");
         foreach (var pair in byKind) output.WriteLine($"{pair.Key} {pair.Value}");
+        Assert.NotEmpty(latencies);
         output.WriteLine($"backup recoveries={recovered}/{backupAttempts} latency ms p50={latencies[(latencies.Count - 1) / 2]} max={latencies.Last()}");
         foreach (var part in AiResponseValidator.Parts)
             output.WriteLine($"{part} recall={correct[part]}/{expected[part]}");

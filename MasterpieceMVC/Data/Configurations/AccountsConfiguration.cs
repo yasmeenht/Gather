@@ -27,6 +27,8 @@ public class ApplicationUserConfiguration : IEntityTypeConfiguration<Application
         builder.Property(x => x.Interests).HasMaxLength(600).HasColumnType("nvarchar(600)");
         builder.Property(x => x.PushEnabled).HasColumnType("bit").HasDefaultValue(true);
         builder.Property(x => x.EmailMyTurn).HasColumnType("bit").HasDefaultValue(true);
+        builder.Property(x => x.WeeklyDigestOptIn).HasColumnType("bit").HasDefaultValue(false);
+        builder.Property(x => x.LastDigestWeek).HasColumnType("date");
         builder.Property(x => x.ShowInSuggestions).HasColumnType("bit").HasDefaultValue(false);
         builder.Property(x => x.CreatedAt).HasColumnType("datetime2(0)").HasDefaultValueSql("SYSUTCDATETIME()");
         builder.Property(x => x.Email).HasMaxLength(254).HasColumnType("nvarchar(254)").IsRequired();

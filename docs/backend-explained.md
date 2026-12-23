@@ -1,6 +1,6 @@
 # Gather's backend, explained simply
 
-A guide for tomorrow's backend follow-up. It assumes you know basic C# and MVC, but not this codebase.
+A first read for a new developer. The wider picture is in [architecture.md](architecture.md). It assumes you know basic C# and MVC, but not this codebase.
 
 ## 1. The big picture in one sentence
 
@@ -29,13 +29,13 @@ tests can call directly, without a browser.
 | `Controllers/` | Page controllers (return Razor views) | `RoomsController.cs` |
 | `Controllers/Api/` | JSON endpoints the page scripts call | `RoomsApiController.cs` |
 | `Areas/Admin/` | Admin pages and APIs; every controller inherits `AdminControllerBase` (admins only) | `AdminControllerBase.cs` |
-| `Services/Rooms` | Rooms, preferences, voting, final plan, share brief | `RoomService`, `VotingService`, `PlanBriefService` |
+| `Services/Rooms` | Rooms, preferences, voting, final plan, share brief, video calls (`JitsiMeetings`) | `RoomService`, `VotingService`, `PlanBriefService` |
 | `Services/Matching` | Finding and scoring places | `CandidateService`, `RuleScorer`, `RecommendationService` |
 | `Services/Ai` | Everything that talks to the AI, and its fallbacks | `AiRanker`, `RuleRanker`, `AiResponseValidator` |
 | `Services/Partners` | Partner applications, listings, subscriptions, the partner hub | `PartnerApplicationService` |
 | `Services/Requests` | Requests to partners, event offers, messages, notifications | `EventOfferService` |
 | `Services/Admin` | Admin screens, reports, AI health | `AiHealthService` |
-| `Services/Email` | Sending mail (file in development, SMTP in production) | `GatherSecurity` |
+| `Services/Email` | Sending mail (file in development, SMTP in production), the weekly summary (`WeeklyDigest`, checked every five minutes by a background worker) | `GatherSecurity` |
 | `Data/` | `GatherDbContext`, table configurations, migrations, seeders | `GatherDbContext.cs` |
 | `Models/` | Entities (tables) and DTOs | `Entities/Rooms/Room.cs` |
 
@@ -55,17 +55,20 @@ The same pattern (member check → stage check → change → small DTO) repeats
 
 ## 4. How the top 3 is chosen ("AI proposes, C# decides")
 
-1. `CandidateService` asks SQL for places that fit the room's **city, budget and opening hours** on
-   days when everyone is free. This filtering is plain C# and SQL, never AI.
+1. `CandidateService` asks SQL for places that fit the room's **city, opening hours and lowest budget** (strict, required fee
+   included) on days when everyone is free, and drops places too far from a shared starting point. This filtering is plain C# and SQL, never AI.
 2. `RuleScorer` gives each candidate a score from the group's preferences (interests, setting, budget fit).
-3. An `IOptionRanker` re-orders the best candidates and writes short reasons:
-   - `AiRanker` asks Groq, with a **main** and a **backup** model, 8 s per attempt and 15 s in total;
-   - `AiResponseValidator` throws away any answer with unknown ids, links, contact details or unsafe text;
-   - if anything fails, `RuleRanker` gives the rule-based order and reasons instead.
+3. An `IOptionRanker` sets the final weights, scores **all** candidates and keeps the best three (full calculation: [recommendation-scoring.md](recommendation-scoring.md)):
+   - if someone wrote a wish, `AiRanker` asks Groq how much each of the six parts should count, with a **main** and a **backup** model, 8 s per attempt and 15 s in total;
+   - `AiResponseValidator` accepts only six maximums, each moved by at most 5 and adding up to 95;
+   - `RuleRanker` calculates every score and the order, with the AI's weights or, if anything fails, without them.
 4. The result is **saved once** (`RankedBy` = `groq`, `rules` or `fake`). Members always see the saved
    top 3; it does not change under them.
 
-Private data (names, emails, phone numbers, member notes) is never sent to the AI.
+The points, the order and the reasons always come from C#. Only results saved before
+22 Dec 2026 can hold points given by the AI.
+
+Private data (names, emails, phone numbers, member notes) is not sent to the AI.
 
 ## 5. Security rules you should be able to explain
 
@@ -91,7 +94,7 @@ Private data (names, emails, phone numbers, member notes) is never sent to the A
 
 ## 7. How it is tested
 
-- `MasterpieceMVC.Tests`: 419 xUnit tests on SQLite in memory. They call the services directly.
+- `MasterpieceMVC.Tests`: 416 xUnit tests on SQLite in memory. They call the services directly.
   Run them with:
   `dotnet test MasterpieceMVC.Tests/MasterpieceMVC.Tests.csproj --filter "FullyQualifiedName!~LocalDb"`
 - Tests named `LocalDb` need a real SQL Server and are left out of the normal run.
@@ -102,7 +105,7 @@ Private data (names, emails, phone numbers, member notes) is never sent to the A
 ## 8. Questions you may be asked, with short answers
 
 - **Why not let the AI choose the place?** It can invent places or ignore the budget. C# filters
-  first, so the AI can only re-order real options that already fit.
+  first, so the AI can only choose among real options that already fit.
 - **What happens when Groq is down?** The rule-based ranker answers. The admin AI health card shows how
   often this happens and how often the backup model was needed.
 - **Why save the top 3?** So everyone votes on the same list, and the AI is called once per room, not

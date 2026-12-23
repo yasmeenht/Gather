@@ -84,7 +84,6 @@ public class VotingService(GatherDbContext db)
         var tie = round.Status == "tied";
         int? winner = tally.WinnerId is int winnerId && indexOf.TryGetValue(winnerId, out var winnerIndex) ? winnerIndex : null;
         string? tieBreak = null;
-        IReadOnlyList<int>? matchScores = null;
         var managerPicks = false;
 
         if (tie)
@@ -94,7 +93,6 @@ public class VotingService(GatherDbContext db)
             {
                 // A tied revote: the highest match score wins; equal scores too, and the manager picks.
                 var leaders = recommendations.Where(r => tally.Leaders.Contains(r.Id)).OrderBy(r => r.Rank).ToList();
-                matchScores = leaders.Select(r => (int)r.MatchScore).ToList();
                 var best = leaders.Max(r => r.MatchScore);
                 var atBest = leaders.Where(r => r.MatchScore == best).ToList();
                 if (atBest.Count == 1)
@@ -111,7 +109,7 @@ public class VotingService(GatherDbContext db)
         }
 
         return new VotingStatusDto(round.RoundNo, round.Status, revote, allowed, joined.Count, votes.Count, votedBy, null,
-            true, counts, top, tie, winner, managerPicks, tieBreak, matchScores);
+            true, counts, top, tie, winner, managerPicks, tieBreak, null);
     }
 
     /// <summary>
@@ -185,6 +183,10 @@ public class VotingService(GatherDbContext db)
         if (await RecommendationService.NeedsRefreshAsync(db, roomId, cancellationToken))
             return RoomResult.Conflict("The saved shortlist predates the group’s answers. Voting cannot open.");
 
+        var eligible = await new CandidateService(db).EligibleSavedIdsAsync(roomId, cancellationToken);
+        recommendationIds.RemoveAll(id => !eligible.Contains(id));
+        if (recommendationIds.Count == 0) return RoomResult.Conflict("None of the saved options is currently available.");
+
         try
         {
             var lastNo = await db.VoteRounds.Where(r => r.RoomId == roomId).MaxAsync(r => (int?)r.RoundNo, cancellationToken) ?? 0;
@@ -222,7 +224,7 @@ public class VotingService(GatherDbContext db)
     /// My vote (insert, or change my row in this round). The last vote closes the round as decided or tied.
     /// The open round row is locked first, so two last votes can't both close it or both miss the close.
     /// </summary>
-    public async Task<RoomResult> CastAsync(int roomId, int userId, int recommendationId, CancellationToken cancellationToken = default)
+    public async Task<RoomResult> CastAsync(int roomId, int userId, int recommendationId, CancellationToken cancellationToken = default, int? expectedRound = null)
     {
         var me = await AccessAsync(roomId, userId, cancellationToken);
         if (me is null) return RoomResult.NotFound;
@@ -238,9 +240,14 @@ public class VotingService(GatherDbContext db)
                 .ToListAsync(cancellationToken))
                 .SingleOrDefault();
             if (round is null) return RoomResult.Conflict(ClosedMessage);
+            if (expectedRound.HasValue && expectedRound != round.RoundNo)
+                return RoomResult.Conflict("The round changed. Reload before voting.");
 
             var options = await OptionsAsync(round.Id, cancellationToken);
             if (!options.Contains(recommendationId)) return RoomResult.Invalid("That option isn’t part of this vote.");
+
+            if (!(await new CandidateService(db).EligibleSavedIdsAsync(roomId, cancellationToken)).Contains(recommendationId))
+                return RoomResult.Conflict("That option is no longer available.");
 
             // 2. My vote: one row per member per round.
             var vote = await db.Votes.FirstOrDefaultAsync(v => v.VoteRoundId == round.Id && v.MemberId == me.MemberId, cancellationToken);
@@ -293,11 +300,15 @@ public class VotingService(GatherDbContext db)
             if (await IsRevoteAsync(roomId, latest.RoundNo, cancellationToken))
                 return RoomResult.Invalid("This was already a revote. The higher match score breaks this tie.");
 
+            if (latest.RoundNo == byte.MaxValue) return RoomResult.Conflict("The room reached its voting round limit.");
             var votes = await VotesAsync(latest.Id, cancellationToken);
             var leaders = Tally(votes, await OptionsAsync(latest.Id, cancellationToken)).Leaders;
             if (leaders.Count < 2) return RoomResult.Invalid("There is no tie to revote.");
 
-            db.VoteRounds.Add(NewRound(roomId, latest.RoundNo + 1, leaders));
+            var eligible = await new CandidateService(db).EligibleSavedIdsAsync(roomId, cancellationToken);
+            if (leaders.Any(id => !eligible.Contains(id)))
+                return RoomResult.Conflict("A finalist is unavailable. Start availability recovery instead.");
+            db.VoteRounds.Add(NewRound(roomId, latest.RoundNo + 1, leaders, isTieRevote: true));
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return RoomResult.Ok;
@@ -309,7 +320,8 @@ public class VotingService(GatherDbContext db)
     }
 
     /// <summary>The manager restarts: the open or tied round becomes reset and a new round opens with every option. Old votes stay hidden.</summary>
-    public async Task<RoomResult> ResetAsync(int roomId, int userId, CancellationToken cancellationToken = default)
+    public async Task<RoomResult> ResetAsync(int roomId, int userId, CancellationToken cancellationToken = default,
+        bool recoverUnavailable = false)
     {
         var me = await AccessAsync(roomId, userId, cancellationToken);
         if (me is null) return RoomResult.NotFound;
@@ -325,17 +337,38 @@ public class VotingService(GatherDbContext db)
         try
         {
             var latest = await LockLatestRoundAsync(roomId, cancellationToken);
-            if (latest is null || latest.Status is not ("open" or "tied"))
-                return RoomResult.Invalid("Only an open or tied vote can be restarted.");
+            if (latest is null || (latest.Status is not ("open" or "tied") &&
+                !(recoverUnavailable && latest.Status == "decided")))
+                return RoomResult.Invalid("There is no voting round to restart.");
+
+            if (latest.RoundNo == byte.MaxValue) return RoomResult.Conflict("The room reached its voting round limit.");
 
             // A final-plan lock may have finished while this request waited for the round.
             if (!await db.Rooms.AnyAsync(r => r.Id == roomId && r.Stage == "vote", cancellationToken))
                 return RoomResult.Invalid(NotVotingMessage);
 
-            // Close the old round first (its own save), so the one-open-round index never sees two.
-            latest.Status = "reset";
-            latest.ClosedAt = DateTime.UtcNow;
-            await db.SaveChangesAsync(cancellationToken);
+            var eligible = await new CandidateService(db).EligibleSavedIdsAsync(roomId, cancellationToken);
+            if (recoverUnavailable)
+            {
+                var options = await OptionsAsync(latest.Id, cancellationToken);
+                // Losing options disappearing must never give the manager another vote against a valid winner.
+                var required = latest.Status == "open"
+                    ? options
+                    : Tally(await VotesAsync(latest.Id, cancellationToken), options).Leaders;
+                if (required.All(eligible.Contains))
+                    return RoomResult.Conflict("The current round or its leaders are still available.");
+            }
+            recommendationIds.RemoveAll(id => !eligible.Contains(id));
+            if (recommendationIds.Count == 0)
+                return RoomResult.Conflict("None of the saved options is currently available.");
+
+            // Preserve completed rounds. Close an open round first so the unique open index never sees two.
+            if (latest.Status == "open")
+            {
+                latest.Status = "reset";
+                latest.ClosedAt = DateTime.UtcNow;
+                await db.SaveChangesAsync(cancellationToken);
+            }
 
             db.VoteRounds.Add(NewRound(roomId, latest.RoundNo + 1, recommendationIds));
             await db.SaveChangesAsync(cancellationToken);
@@ -380,8 +413,13 @@ public class VotingService(GatherDbContext db)
             .ToListAsync(cancellationToken);
 
     // A revote is the round right after a tied one.
-    private Task<bool> IsRevoteAsync(int roomId, byte roundNo, CancellationToken cancellationToken) =>
-        db.VoteRounds.AnyAsync(r => r.RoomId == roomId && r.RoundNo == roundNo - 1 && r.Status == "tied", cancellationToken);
+    private async Task<bool> IsRevoteAsync(int roomId, byte roundNo, CancellationToken token)
+    {
+        var explicitKind = await db.VoteRounds.Where(r => r.RoomId == roomId && r.RoundNo == roundNo)
+            .Select(r => r.IsTieRevote).SingleOrDefaultAsync(token);
+        return explicitKind ?? await db.VoteRounds.AnyAsync(
+            r => r.RoomId == roomId && r.RoundNo == roundNo - 1 && r.Status == "tied", token);
+    }
 
     // The latest round, locked until commit (tracked, so its status can change).
     internal async Task<VoteRound?> LockLatestRoundAsync(int roomId, CancellationToken cancellationToken) =>
@@ -394,10 +432,11 @@ public class VotingService(GatherDbContext db)
     private static TallyResult Tally(IReadOnlyCollection<BallotVote> votes, IReadOnlyCollection<int> options) =>
         VoteTally.Count(votes, votes.Select(v => v.MemberId).Distinct().ToList(), options);
 
-    private static VoteRound NewRound(int roomId, int roundNo, IEnumerable<int> recommendationIds) => new()
+    private static VoteRound NewRound(int roomId, int roundNo, IEnumerable<int> recommendationIds, bool isTieRevote = false) => new()
     {
         RoomId = roomId,
-        RoundNo = (byte)roundNo,
+        RoundNo = checked((byte)roundNo),
+        IsTieRevote = isTieRevote,
         Status = "open",
         VoteRoundOptions = recommendationIds.Select(id => new VoteRoundOption { RecommendationId = id, RoomId = roomId }).ToList()
     };

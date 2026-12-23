@@ -9,7 +9,7 @@ public record MemberWants(
     IReadOnlyCollection<string> Interests,         // tag names from their chips (option_tags)
     IReadOnlyCollection<string> Settings,         // "Indoor", "Outdoor", "Either"; empty = no answer
     string? Notes = null,
-    string? Wish = null);
+    string? Wish = null, string? Area = null, MapPoint? Origin = null, int? RadiusKm = null, string? Region = null);
 
 /// <summary>What the whole group wants. Built by CandidateService from SQL.</summary>
 public record GroupFacts(
@@ -18,7 +18,7 @@ public record GroupFacts(
     string? City,                                  // null for trips
     decimal LowestBudget,                          // JD per person, for messages and the price cap
     IReadOnlyList<IReadOnlyList<FreeSlot>> MemberSlots,   // one list per submitted member
-    IReadOnlyList<MemberWants> Members);           // one entry per submitted member
+    IReadOnlyList<MemberWants> Members, bool Tourism = false);           // one entry per submitted member
 
 /// <summary>One option: a session, a restaurant at a proposed time, or a destination.</summary>
 public record CandidateFacts(
@@ -28,7 +28,7 @@ public record CandidateFacts(
     TimeOnly? Start,
     int DurationMinutes,
     bool Outdoor,
-    IReadOnlyCollection<string> Tags);
+    IReadOnlyCollection<string> Tags, string? Area = null, MapPoint? Location = null, string? Region = null);
 
 public record ScoreResult(int Score, IReadOnlyList<string> Reasons, IReadOnlyDictionary<string, int> Parts);
 
@@ -42,8 +42,6 @@ public static class RuleScorer
 
     // In budget: fit runs from 1 (free) down to this floor (exactly the budget).
     private const double InBudgetFloor = 0.4;
-    // Over budget: fit drops from the floor to 0 by this much over (0.5 = 50% over).
-    private const double OverBudgetRange = 0.5;
 
     public static ScoreResult Score(GroupFacts group, CandidateFacts candidate) =>
         Score(group, candidate, RoomMaxima.Defaults);
@@ -60,8 +58,12 @@ public static class RuleScorer
             Check("hours",     maxima["hours"], HoursFit(group, candidate),         "Fits everyone's hours", "Not everyone is free then"),
             ("budget",         maxima["budget"], BudgetFit(group, candidate), candidate.PricePerPerson <= group.LowestBudget,
                                    "Within your budget", "Over your budget"),
-            Check("city",      maxima["city"], SameCity(group, candidate) ? 1 : 0,
+            Check("city",      maxima["city"], LocationFit(group, candidate),
+                group.Tourism ? "Matches the trip region preferences" :
+                group.Members.Any(m => !string.IsNullOrWhiteSpace(m.Area)) ? "Matches preferred neighbourhoods" :
                 string.IsNullOrWhiteSpace(group.City) ? "No city restriction" : "In your city",
+                group.Tourism ? "Outside a preferred trip region" :
+                SameCity(group, candidate) ? "Does not match all preferred neighbourhoods" :
                 string.IsNullOrWhiteSpace(candidate.City) ? "City unknown" : "In another city"),
             ("interests",      maxima["interests"], interests, interests >= 0.5, "Matches your interests", "Not one of your interests"),
             ("setting",        maxima["setting"], setting, setting >= 0.5, "The setting you wanted", "Not the setting you wanted")
@@ -120,8 +122,22 @@ public static class RuleScorer
         {
             var used = (double)(candidate.PricePerPerson / budget);      // 0.5 = half the budget
             if (used <= 1) return 1 - (1 - InBudgetFloor) * used;          // 1.0 free … 0.4 at the budget
-            return Math.Max(0, InBudgetFloor * (1 - (used - 1) / OverBudgetRange)); // 0.4 … 0 at 50% over
+            return 0;
         });
+    }
+
+    private static double LocationFit(GroupFacts group, CandidateFacts candidate)
+    {
+        if (!SameCity(group, candidate)) return 0;
+        if (group.Tourism)
+        {
+            var regions = group.Members.Select(m => Geography.RegionKey(m.Region) ?? Geography.RegionKey(m.Area))
+                .OfType<string>().ToList();
+            return Share(regions, region => region == Geography.RegionKey(candidate.Region));
+        }
+        var preferred = group.Members.Select(m => Geography.AreaKey(m.Area)).Where(area => area.Length != 0).ToList();
+        var area = Geography.AreaKey(candidate.Area);
+        return Share(preferred, choice => choice == area);
     }
 
     // City: no city wanted (trips), or the same city, ignoring case.

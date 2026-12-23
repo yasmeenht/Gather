@@ -1,8 +1,6 @@
 /* Server data (rooms, contacts, invitations) and page rendering are kept separate. */
 (() => {
     'use strict';
-
-    const scriptURL = document.currentScript.src;
     const roomId = new URLSearchParams(location.search).get('room');
     const repository = {
         // X-Requested-With makes the server answer 401 instead of redirecting to the login HTML.
@@ -226,7 +224,9 @@
             renderContacts();
             renderMembers();
         } catch (error) {
-            if (error instanceof GatherApiError) announce(error.message, true);
+            // The limit protects people from too many emails. The room link still works.
+            if (error.status === 429) announce('You’ve reached the invitation limit for now, so this one was not sent. Try again in about an hour, or share the room link instead.', true);
+            else if (error instanceof GatherApiError) announce(error.message, true);
             else {
                 console.error(error);
                 announce('The invitation could not be saved. Please try again.', true);
@@ -328,7 +328,7 @@
         const navbar = document.createElement('div');
         navbar.className = 'nav';
         navbar.innerHTML =
-            '<div class="bar"><a class="brand" href="/"><span class="mark"><i></i><i></i><i></i></span>Gather</a><div class="nav-links"><a href="../dashboard/dashboard.html">Dashboard</a><a class="on" aria-current="page" href="../rooms/rooms.html">Rooms</a><a href="../archive/archive.html">Archive</a><a href="../profile/profile.html">Profile</a></div><span style="width:8px"></span><button class="bell" type="button" aria-label="Notifications"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg><s></s></button><a class="btn s" href="../create/create.html"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Gather</a><a href="../profile/profile.html" style="padding:0"><span class="av c0">' + (window.gatherCurrentUser?.initials || '') + '</span></a></div>';
+            '<div class="bar"><a class="brand" href="/"><span class="mark"><i></i><i></i><i></i></span>Gather</a><div class="nav-links"><a href="../dashboard/dashboard.html">Dashboard</a><a class="on" aria-current="page" href="../rooms/rooms.html">Rooms</a><a href="../archive/archive.html">Archive</a><a href="../profile/profile.html">Profile</a></div><span style="width:8px"></span><button class="bell" type="button" aria-label="Notifications"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg><s></s></button><a class="btn s" href="../create/create.html"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Gather</a><a href="../profile/profile.html" aria-label="Your profile" style="padding:0"><span class="av c0">' + (window.gatherCurrentUser?.initials || '') + '</span></a></div>';
         document.querySelector('#dashboardNavbar').replaceChildren(navbar);
     }
 

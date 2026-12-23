@@ -89,7 +89,7 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
             {
                 partner.Name, tagline = partner.Tagline ?? "", description = partner.Description ?? "", city,
                 area = partner.Area ?? "", streetAddress = partner.StreetAddress ?? "", landmark = partner.Landmark ?? "",
-                partner.Phone, partner.Email, whatsapp = partner.Whatsapp ?? "", mapLocation = partner.MapUrl ?? "",
+                partner.Phone, partner.Email, partner.MandatoryFeePerPerson, whatsapp = partner.Whatsapp ?? "", mapLocation = partner.MapUrl ?? "",
                 mapCoordinates = partner.Latitude is { } lat && partner.Longitude is { } lng ? new { latitude = lat, longitude = lng } : null,
                 category = partner.Category ?? "", experience = partner.ExperienceYears, partner.MinGroup, partner.MaxGroup,
                 capacity = partner.PartnerType == "restaurant" ? new { partner.MinGroup, partner.MaxGroup, seats = partner.TotalSeats } : null,
@@ -106,10 +106,9 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
             },
             gallery = photos, notices,
             inquiries = requests,
-            settings = new { partner.AcceptGroups, partner.EmailAlerts, partner.AutoReply, partner.ShowPrices, bookingLink = partner.BookingUrl ?? "" },
+            settings = new { partner.AcceptGroups, bookingLink = partner.BookingUrl ?? "" },
             listingData.Menu, listingData.Activities, listingData.Sessions, listingData.Offers, listingData.Service,
             listingData.Destinations,
-            packages = Array.Empty<object>(), programs = Array.Empty<object>(), departures = Array.Empty<object>(),
             counts = new { listings = listingData.Count, requests = requests.Count },
             eventProfile,
             subscriptionState = subscription?.State,
@@ -126,6 +125,7 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
         var result = await SaveContactAsync(partner, contact, token);
         if (result.Outcome != RoomOutcome.Ok) return result;
 
+        if (input.MandatoryFeePerPerson is decimal fee) partner.MandatoryFeePerPerson = fee;
         partner.Tagline = Clean(input.Tagline);
         partner.Description = Clean(input.Description);
         partner.Landmark = Clean(input.Landmark);
@@ -215,9 +215,6 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
     public static RoomResult Settings(Partner partner, HubSettingsInput input)
     {
         if (!IsHttps(input.BookingLink)) return RoomResult.Invalid("Enter a valid HTTPS booking link.");
-        partner.EmailAlerts = input.EmailAlerts;
-        partner.AutoReply = input.AutoReply;
-        partner.ShowPrices = input.ShowPrices;
         partner.BookingUrl = Clean(input.BookingLink);
         return RoomResult.Ok;
     }

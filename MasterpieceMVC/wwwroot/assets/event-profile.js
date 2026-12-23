@@ -19,6 +19,44 @@
             ${map ? `<a class="h-linkbtn" href="${esc(map)}" target="_blank" rel="noopener noreferrer">Open map</a>` : ''}</section></div>`;
     }
 
+    // The cities this organiser serves. The server matches event briefs by them; no saved list means the home city only.
+    function serviceCities(ws) {
+        if (!ws.serviceCityIds) { loadServiceCities(ws); return ''; }
+        const chosen = new Set(ws.serviceCityIds);
+        return `<form class="h-panel" style="margin:18px 0" data-service-cities><h2>Cities you serve</h2>
+            <p class="mut">You receive event briefs only from these cities.</p>
+            <div class="h-chips">${[...(HubData.cityIds || [])].map(([name, id]) => `<label class="h-consent">
+                <input type="checkbox" name="city" value="${id}" ${chosen.has(id) ? 'checked' : ''}> ${esc(name)}</label>`).join('')}</div>
+            <button type="submit" class="btn" style="margin-top:14px">Save cities</button></form>`;
+    }
+
+    async function loadServiceCities(ws) {
+        if (ws.serviceCitiesRequested) return;
+        ws.serviceCitiesRequested = true;
+        try {
+            const response = await fetch('/api/hub/' + ws.partnerId + '/service-cities',
+                { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+            if (!response.ok) return;
+            ws.serviceCityIds = (await response.json()).cityIds;
+            if (HubStore.state.workspace === ws && HubStore.state.wsTab === 'about') HubWorkspace.refresh();
+        } catch (error) { console.error(error); }
+    }
+
+    document.addEventListener('submit', async event => {
+        const form = event.target.closest('[data-service-cities]');
+        if (!form) return;
+        event.preventDefault();
+        const ws = HubStore.state.workspace, button = form.querySelector('[type="submit"]');
+        const cityIds = new FormData(form).getAll('city').map(Number);
+        button.disabled = true;
+        try {
+            await gatherPut('/api/hub/' + ws.partnerId + '/service-cities', { cityIds });
+            ws.serviceCityIds = cityIds;
+            HubShell.toast('Cities saved.');
+        } catch (error) { HubShell.toast(error.message); }
+        finally { button.disabled = false; }
+    });
+
     sections['events.about'] = ws => {
         const p = ws.profile;
         return sectionHead('this is you', 'About', 'Share how groups can reach you and where you work.',
@@ -30,7 +68,7 @@
                 <div class="setup-fields">${field('District or neighbourhood', 'area', p.area)}${field('City', 'city', p.city)}</div>
                 ${field('Street and building number', 'streetAddress', p.streetAddress)}${GatherPartnerLocation.field(p, [], true)}
             </section></div><button type="submit" class="btn">Save details</button></form>
-            <section class="h-panel"><h2>How people find you</h2>
+            ${serviceCities(ws)}<section class="h-panel"><h2>How people find you</h2>
                 <button class="btn ghost" data-organizer-browser>See the group’s organizer directory →</button>
                 ${ws.published && ws.subscriptionState?.status === 'active'
                     ? `<a class="btn ghost" href="?organizer=${ws.partnerId}">View public profile</a>` : ''}

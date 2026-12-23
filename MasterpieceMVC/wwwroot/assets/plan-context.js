@@ -18,7 +18,7 @@
         const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
         const match = String(room.date || '').match(/(\d{1,2})\s+([A-Za-z]{3})/);
         if (!match || !months.includes(match[2])) return '';
-        return '2026-' + String(months.indexOf(match[2]) + 1).padStart(2, '0') + '-' + match[1].padStart(2, '0');
+        return new Date().getFullYear() + '-' + String(months.indexOf(match[2]) + 1).padStart(2, '0') + '-' + match[1].padStart(2, '0');
     }
 
     function time24(room) {
@@ -44,6 +44,12 @@
         return room.type === 'other' ? 'Private gathering' : room.type === 'tourism' ? 'Group trip' : 'Group visit';
     }
 
+    // The date and time the group locked. The server refuses a restaurant or guide request for any other time.
+    function lockedWhen(room = currentRoom) {
+        const time = String(room?.time || '').match(/^\d{1,2}:\d{2}/) ? time24(room) : '';
+        return room?.stage === 'final' && room.plannedDate && time ? { date: room.plannedDate, time } : null;
+    }
+
     function snapshot(provider, session = null, placeOverride = '') {
         if (!currentRoom?.id) return null;
         const room = currentRoom;
@@ -54,107 +60,21 @@
         }
         const people = room.members?.filter(member => member.joined) || [];
         const size = Math.max(1, people.length || room.members?.length || 1);
-        const budgets = Object.values(room.preferences || {}).map(preference => Number(preference.budget)).filter(value => value > 0);
-        const perPerson = budgets.length ? Math.min(...budgets) : Number(room.budget) || 20;
         const place = placeOverride || (['guide','events'].includes(provider.type)
             ? (provider.type === 'events' ? room.area || room.city : room.finalPlan?.name || currentPick?.name || room.area || room.city) : provider.name);
         return { roomId: room.id, name: room.name, type: room.type, occasion: occasion(room),
             place, area: provider.type === 'guide' ? currentPick?.area || room.region : provider.type === 'events' ? room.area || room.city : provider.area, city: room.type === 'tourism' ? room.region : provider.city, size,
             date: session?.date || dateISO(room), time: session?.time || time24(room),
             originalDate: dateISO(room), originalTime: time24(room),
-            budget: room.type === 'other' ? room.totalBudget || perPerson * size : perPerson * size, perPersonBudget: perPerson,
+            // Only an event brief has a shared budget. Members' own limits never leave the server.
+            budget: room.type === 'other' ? room.totalBudget ?? null : null,
             contactName: people.find(member => member.id === 'me')?.name || room.members?.[0]?.name || 'Group host',
             sessionId: session?.id || '', sessionLabel: session ? session.date + ' at ' + session.time : '',
-            offer: currentPick?.offer ? {total:currentPick.estimatedSpend,scope:currentPick.why.join(' · ')} : null,
             winningProviderId:room.finalPlan?.providerId || room.recommendations?.[room.winner]?.providerId,
             stage: room.stage, preferences: room.preferences || {} };
     }
 
-    function selections(room, key) {
-        return Object.values(room.preferences || {}).flatMap(preference => preference.selections?.[key] || []);
-    }
-
-    function sessionFit(room, provider, session, activity) {
-        const preferences = Object.values(room.preferences || {});
-        const budgets = preferences.map(pref => Number(pref.budget)).filter(value => value > 0);
-        const selected = selections(room, 'act');
-        const settings = [...selections(room, 'inout'), ...selections(room, 'env')];
-        const outdoor = provider.workspace.profile.environment?.includes('Outdoor') || activity.tags?.includes('Outdoor') || ['Hiking','Cycling','Water activities'].includes(provider.activityCategory);
-        const hour = Number(session.time.split(':')[0]) + Number(session.time.split(':')[1]) / 60;
-        const checks = [
-            [20, !room.startDate || session.date >= room.startDate && (!room.endDate || session.date <= room.endDate), 'Within your date range', 'Outside your preferred dates'],
-            [20, preferences.every(pref => !pref.availability?.length || pref.availability.some(slot => slot.date === session.date && hour >= slot.fromHour && hour + (activity.duration || 90) / 60 <= slot.toHour)), 'Fits the group’s available hours', 'Different from the group’s preferred hours'],
-            [15, !budgets.length || activity.price <= Math.min(...budgets), 'Within the group’s budget', 'Above at least one member’s budget'],
-            [15, !room.city || provider.city === room.city, 'In your preferred city', 'In a different city: ' + provider.city],
-            [15, !selected.length || selected.includes('Open to anything') || selected.includes(window.GatherProviders.activityGroup(provider.activityCategory)) || selected.includes(provider.activityCategory), 'Matches your activity interests', 'A different activity to try'],
-            [10, !settings.length || settings.includes('Either') || settings.includes(outdoor ? 'Outdoor' : 'Indoor'), 'Matches your preferred setting', 'Different from your preferred setting']
-        ];
-        return {score: 5 + checks.reduce((total, check) => total + (check[1] ? check[0] : 0), 0),
-            reasons: checks.filter(check => !check[1]).map(check => check[3]).concat(checks.filter(check => check[1]).map(check => check[2]))};
-    }
-
-    function matchingSession(room, provider) {
-        const size = room.members.filter(member => member.joined).length;
-        const activities = provider.workspace.activities || [];
-        return (provider.workspace.sessions || []).filter(session => {
-            const activity = activities.find(item => item.id === session.activityId);
-            return activity && activity.status !== 'paused' && activity.mod?.status !== 'hidden' &&
-                size >= (activity.minGroup || 1) && size <= (activity.maxGroup || Infinity) &&
-                session.status === 'open' && session.capacity - (session.booked || 0) >= size;
-        }).map(session => ({...session, fit:sessionFit(room, provider, session, activities.find(item => item.id === session.activityId))}))
-            .sort((a,b) => b.fit.score - a.fit.score || (a.date+a.time).localeCompare(b.date+b.time))[0] || null;
-    }
-
-    function recommendations(room, groups) {
-        let picks = room.recommendations || null;
-        if (!picks && room.type === 'other') picks = /study/i.test(occasion(room)) ? groups.study : groups.other;
-        if (!picks && room.type === 'tourism' && room.region) {
-            const ids = room.region === 'South Jordan' ? ['provider-local-25','provider-petra','provider-aqaba-coast'] :
-                room.region === 'Central Jordan' ? ['provider-local-23','provider-local-21','provider-local-22'] :
-                ['provider-tourism-0','provider-tourism-1','provider-tourism-2'];
-            picks = ids.map((id,index) => {
-                const provider = window.GatherProviders.getProvider(id);
-                if (!provider) return null;   // sample ids are not in /api/providers
-                return { ...groups.tourism[index], providerId:id, name:provider.name, ph:provider.photoKey,
-                    area:provider.area, cat:provider.category, dist:'Within your region',
-                    why:['Within '+room.region,'Fits your chosen interests','A local guide can join your chosen route'] };
-            }).filter(Boolean);
-            if (!picks.length) picks = null;
-        }
-        if (!picks && room.type === 'activity') {
-            const catalog = groups.allActivities || groups.activity;
-            const activities = window.GatherProviders.available('activity').filter(provider => !provider.destination && provider.planType !== 'other');
-            picks = activities.map(provider => {
-                const existing = catalog.find(item => window.GatherProviders.findProvider(item)?.id === provider.id);
-                const template = existing || catalog[0];
-                return {...template, providerId:provider.id, name:provider.name, ph:provider.photoKey || template.ph,
-                    tags:provider.tags, cat:provider.category, area:provider.area};
-            }).map(item => {
-                const provider = window.GatherProviders.findProvider(item);
-                const session = provider && matchingSession(room, provider);
-                return session ? { ...item, session, match:session.fit.score,
-                    hours:session.date+' · '+session.time,
-                    why:session.fit.reasons.slice(0, 3),
-                    scores:[['Dates & hours',session.fit.score],['Preferences',session.fit.score],['Availability',100]] } : null;
-            }).filter(Boolean).sort((a,b)=>b.match-a.match).slice(0,3);
-        }
-        picks ||= groups[room.recsKey] || groups[room.type] || groups.activity;
-        const date = new Date(dateISO(room) + 'T12:00:00Z');
-        const dateDay = Number.isFinite(date.getTime())
-            ? new Intl.DateTimeFormat('en', {weekday: 'short', timeZone: 'UTC'}).format(date) : '';
-        return picks.map(item => {
-            const provider = window.GatherProviders.findProvider(item);
-            if (!provider) return item;
-            const profile = provider.workspace.profile;
-            const rooftop = provider.type === 'restaurant' &&
-                profile.hours?.find(day => day.day === dateDay && !day.closed)?.rooftopOpen;
-            const why = rooftop ? ['Rooftop opens at ' + rooftop + ' on ' + dateDay, ...(item.why || [])] : item.why;
-            return { ...item, providerId:provider.id, name:provider.name, tags:provider.tags, cat:provider.category, area:item.offer?item.area:provider.area,
-                price:item.offer?item.price:profile.price || item.price, why };
-        });
-    }
-
-    window.GatherPlanContext = { set, snapshot, recommendations, matchingSession, options:()=>currentOptions, get: () => currentRoom, occasion };
+    window.GatherPlanContext = { set, snapshot, lockedWhen, options: () => currentOptions, get: () => currentRoom, occasion };
 })();
 
 /* Batch 10: option labels without repeats. "Levantine · Restaurant · restaurant" → "Levantine · Restaurant";
@@ -171,7 +91,7 @@ window.GatherOptionText = {
     },
     // The city, unless the area already names it.
     city(item) {
-        const area = String(item?.area || '').toLowerCase(), city = String(item?.city || item?.dist || '').trim();
+        const area = String(item?.area || '').toLowerCase(), city = String(item?.city || '').trim();
         return city && !area.includes(city.toLowerCase()) ? city : '';
     },
     place(item) {
@@ -179,3 +99,63 @@ window.GatherOptionText = {
     }
 };
 
+/* What a group may read about its options. The server keeps scores, budgets and starting points private,
+   because in a small group they would give away someone's answers. So this compares only facts everyone may see:
+   price, time, place and rating. */
+window.GatherOptionFacts = (() => {
+    const lower = (value) => String(value || '').trim().toLowerCase();
+    function price(item) {
+        return item.priceChanged ? window.GatherPage.money(item.currentPricePerPerson) + ' per person now' : item.price;
+    }
+
+    // A saved option keeps the price it was matched with. Say it when the place has changed its price since.
+    function priceNote(item) {
+        return item.priceChanged
+            ? `<p class="optionPriceNote"><b>The price has changed.</b> It is now ${window.GatherPage.money(item.currentPricePerPerson)} per person.</p>` : '';
+    }
+
+    function amount(item) {
+        const value = item.priceChanged ? item.currentPricePerPerson : item.estimatedSpend;
+        return value === null || value === undefined ? null : Number(value);
+    }
+
+    // Short reasons for a card: first what the server saved about the match, then facts from the page.
+    // "available" is true only when the server has just checked every hard rule again.
+    function reasons(room, item, options = []) {
+        // The last saved reason says that the price changed; priceNote() already shows that with the amount.
+        const saved = item.priceChanged ? (item.why || []).slice(0, -1) : item.why || [];
+        const lines = [...saved];
+        if (item.available === true) lines.push(...(saved.length ? [] : ['Fits a time when everyone is free']), 'Fits everyone’s price limit');
+        if (room.city && lower(item.city) === lower(room.city)) lines.push('In ' + room.city + ', as planned');
+        // Compare prices only when none of them changed, so the numbers mean the same thing.
+        const amounts = options.some((option) => option.priceChanged) ? [] : options.map(amount);
+        if (amounts.length > 1 && amounts.every((value) => value !== null) &&
+            amounts.filter((value) => value <= amount(item)).length === 1) lines.push('The lowest price of these options');
+        return lines;
+    }
+
+    const duration = (minutes) => !minutes ? '' : minutes < 60 ? minutes + ' min'
+        : Math.floor(minutes / 60) + ' h' + (minutes % 60 ? ' ' + (minutes % 60) + ' min' : '');
+
+    // One table for the top 3 page and for a tie. Rows without any value are left out.
+    function table(options) {
+        const escape = window.GatherPage.escape;
+        const rows = [
+            ['Price', price],
+            ['When', (item) => item.hours],
+            ['How long', (item) => duration(item.durationMinutes)],
+            ['Where', (item) => window.GatherOptionText.place(item)],
+            ['Rating', (item) => item.rating == null ? '' : `${item.rating} (${item.reviews} reviews)`]
+        ].map(([label, read]) => [label, options.map((item) => String(read(item) || ''))])
+            .filter(([, values]) => values.some(Boolean));
+        return `<div class="optionTableWrap" tabindex="0" role="region" aria-label="Compare the options"><table class="optionTable"><thead><tr><td></td>${options
+            .map((item) => `<th scope="col">${escape(item.name)}</th>`).join('')}</tr></thead><tbody>${rows
+            .map(([label, values]) => `<tr><th scope="row">${label}</th>${values.map((value) => `<td>${escape(value) || '–'}</td>`).join('')}</tr>`)
+            .join('')}</tbody></table></div>`;
+    }
+
+    // "Best match", "2nd match", "3rd match": the saved order, without a score.
+    const place = (index) => ['Best match', '2nd match', '3rd match'][index] || `#${index + 1}`;
+
+    return { price, priceNote, reasons, table, place };
+})();

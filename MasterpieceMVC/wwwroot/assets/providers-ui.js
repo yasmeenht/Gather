@@ -12,12 +12,18 @@
     let reservationRoomId;
     let statusFetch = 0;
 
+    // "2026-12-12" → "Sat 12 Dec" (built as a local date so the day does not shift).
+    function dayLabel(isoDate) {
+        const [year, month, day] = String(isoDate || '').split('-').map(Number);
+        return day ? new Date(year, month - 1, day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+    }
+
     /* ---------- CARD ACTIONS ---------- */
     function detailsButton(item) {
         const provider = providers.findProvider(item);
         if (!provider) return '';
         const label = provider.type === 'restaurant' ? 'Photos & menu' : 'Photos & details';
-        return `<button type="button" class="provider-open" data-provider-open="${escape(provider.id)}">${label} <span aria-hidden="true">↗</span></button>${item.session ? `<span class="chip sm mint" style="margin:8px 0">Session: ${escape(item.session.date)} · ${escape(item.session.time)}</span>` : ''}`;
+        return `<button type="button" class="provider-open" data-provider-open="${escape(provider.id)}">${label} <span aria-hidden="true">↗</span></button>${item.session ? `<span class="chip sm mint" style="margin:8px 0;color:var(--ink)">Session: ${escape(dayLabel(item.session.date))} · ${escape(item.session.time)}</span>` : ''}`;
     }
 
     function imageAttributes(item) {
@@ -28,8 +34,8 @@
     }
 
     function previewImage(photo, caption = '') {
-        const url = String(photo?.url || '');
-        if (!url || /^(javascript|vbscript|data:text|data:image\/svg)/i.test(url)) return '';
+        const url = window.GatherPage.imageUrl(photo?.url);
+        if (!url) return '';
         return `<figure class="provider-photo"><img src="${escape(url)}" alt="${escape(photo.caption || caption)}" loading="lazy"><figcaption>${escape(photo.caption || caption)}</figcaption></figure>`;
     }
 
@@ -62,7 +68,7 @@
         dialog.querySelector('[data-provider-menu-count]').textContent = items.length + (items.length === 1 ? ' menu item' : ' menu items');
         result.innerHTML = items.map(item => `<article class="provider-dish">
             ${previewImage({ url: item.url, caption: item.name })}<div><h3>${escape(item.name)}</h3><p>${escape(item.desc)}</p>
-            <div class="provider-dish-price"><b>${escape(item.price)} JD</b>${item.soldOut ? '<span>Currently sold out</span>' : ''}</div></div></article>`).join('') || '<p>No dishes match. Try another category or search.</p>';
+            <div class="provider-dish-price"><b>${window.GatherPage.money(item.price)}</b>${item.soldOut ? '<span>Currently sold out</span>' : ''}</div></div></article>`).join('') || '<p>No dishes match. Try another category or search.</p>';
     }
 
     function openDialog(dialog) {
@@ -95,14 +101,9 @@
             !canContact(provider)
         )
             return '';
-        const request = requestFor(provider, room.id);
         const status = requestStatus(provider.id, room.id);
         const statusMarkup = `<div class="provider-reservation-state" data-provider-status-id="${escape(provider.id)}" data-provider-status-room="${escape(room.id)}" role="status"${status ? '' : ' hidden'}>${status}</div>`;
         const reserveButton = hidden => `<button class="btn" type="button" data-provider-request="${escape(provider.id)}" data-provider-room="${escape(room.id)}"${hidden ? ' hidden' : ''}>Reserve →</button>`;
-        if (provider.type === 'events') {
-            return request && request.status !== 'Declined' && request.plan?.intent !== 'brief'
-                ? statusMarkup : reserveButton(false);
-        }
         return (isManager(room) ? reserveButton(hasLiveRequest(provider, room.id)) : '') + statusMarkup;
     }
 
@@ -111,7 +112,7 @@
         const pick = (room?.recommendations || window.GatherPlanContext.options())?.find((item) => item.providerId === provider.id);
         const session = pick?.session;
         return `<div class="provider-session-intro"><span class="provider-eyebrow">Matched to your group</span><h3>${session ? 'A session that fits the plan.' : 'Your group comes first.'}</h3><p>${session ? 'This session is included in the option your group votes on. No separate selection is needed.' : 'Gather checks the group’s dates, hours, budget and available places before suggesting an activity.'}</p></div>
-            ${session ? `<article class="provider-session"><div><b>${escape(provider.name)}</b><p>${escape(session.date)} · ${escape(session.time)}</p><span>Room for all ${room.size} people</span></div></article>` : ''}
+            ${session ? `<article class="provider-session"><div><b>${escape(provider.name)}</b><p>${escape(dayLabel(session.date))} · ${escape(session.time)}</p><span>Room for all ${room.size} people</span></div></article>` : ''}
             <p class="provider-request-note">${room?.stage === 'final' ? 'Your selected plan can now be sent to the provider.' : 'Vote and lock your group’s choice before reserving places.'}</p>`;
     }
 
@@ -246,7 +247,7 @@
             ${type === 'guide' ? '' : `<div class="provider-price">${escape(provider.workspace.service?.pricing)}</div>`}
             <span class="provider-availability"><i></i>Accepting group requests</span>
             <button class="provider-open" type="button" data-provider-open="${escape(provider.id)}" data-provider-room="${escape(roomId || '')}" data-provider-place="${escape(place)}">Meet your ${type === 'guide' ? 'guide' : 'planner'} ↗</button>
-            ${canContact(provider) && (type === 'events' ? !hasLiveRequest(provider, roomId) : isManager(room)) ? `<button type="button" class="btn s" data-provider-request="${escape(provider.id)}" data-provider-room="${escape(roomId || '')}" data-provider-place="${escape(place)}"${hasLiveRequest(provider, roomId) ? ' hidden' : ''}>${type === 'guide' ? 'Share our trip' : 'Share our occasion'} →</button>` : ''}
+            ${type === 'guide' && canContact(provider) && isManager(room) ? `<button type="button" class="btn s" data-provider-request="${escape(provider.id)}" data-provider-room="${escape(roomId || '')}" data-provider-place="${escape(place)}"${hasLiveRequest(provider, roomId) ? ' hidden' : ''}>Share our trip →</button>` : ''}
             <div class="provider-request-status" data-provider-status-id="${escape(provider.id)}" data-provider-status-room="${escape(roomId || '')}" role="status">${requestStatus(provider.id, roomId)}</div></div></article>`).join('') || '<p>No guides list this place and language yet. Try another language or continue without a guide.</p>'}</div></div>`;
     }
 
@@ -260,7 +261,6 @@
 
     function requestFor(provider, roomId) {
         if (!provider || !roomId) return;
-        if (provider.type === 'events') return provider.workspace.inquiries?.find(request => request.roomId === roomId);
         if (String(roomId) === reservationRoomId) return reservationStatuses.get(provider.id);
     }
 
@@ -278,8 +278,51 @@
         const request = requestFor(provider, roomId);
         if (!request) return '';
         const status = statusCode(request);
-        const reply = request.latestReply ?? request.replies?.at(-1);
-        return `<p class="reservation-status-title"><b>${request.plan?.intent === 'brief' ? (request.quote ? 'Offer received · ' + request.quote.total + ' JD total' : 'Event request sent · Awaiting offer') : status === 'confirmed' ? (provider.type === 'guide' ? '✓ Guide confirmed' : provider.type === 'events' ? '✓ Event reserved' : '✓ Reserved · ' + request.size + ' seats confirmed') : status === 'declined' ? 'Request declined' : 'Request sent · ' + (status === 'new' ? 'Awaiting reply' : 'In progress')}</b></p>${reply ? `<p>Provider reply: ${escape(reply)}</p>` : (status === 'confirmed' ? '<p>Your reservation is confirmed with the provider.</p>' : '<p>Waiting for provider confirmation.</p>')}`;
+        const reply = request.latestReply;
+        const title = {
+            confirmed: provider.type === 'guide' ? '✓ Guide confirmed' : `✓ Reserved · ${request.size} seats confirmed`,
+            declined: request.withdrawn ? 'Request withdrawn' : 'Request declined',
+            new: 'Request sent · Awaiting reply',
+            in_progress: 'Request sent · In progress'
+        }[status];
+        const next = {
+            confirmed: 'Your reservation is confirmed with the provider.',
+            declined: `${request.withdrawn ? 'The room manager took it back.' : escape(provider.name) + ' can’t take this one.'} The room manager can send a new request.`
+        }[status] || 'Waiting for provider confirmation.';
+        const message = status === 'declined'
+            ? `<p>${next}</p>${reply ? `<p>Last message from ${escape(provider.name)}: ${escape(reply)}</p>` : ''}`
+            : `<p>${reply ? 'Provider reply: ' + escape(reply) : next}</p>`;
+        const withdraw = request.canWithdraw
+            ? `<button type="button" class="btn s w mt8" data-provider-withdraw="${escape(request.id)}" data-provider-name="${escape(provider.name)}">Withdraw request</button>` : '';
+        return `<p class="reservation-status-title"><b>${title}</b></p>${message}${withdraw}`;
+    }
+
+    // Only a pending request can be withdrawn; a confirmed one is between the group and the provider.
+    function confirmWithdraw(button) {
+        const { providerWithdraw: requestId, providerName: name } = button.dataset;
+        const roomId = reservationRoomId;
+        closeDialog();
+        returnFocus = button;
+        const dialog = document.createElement('dialog');
+        dialog.className = 'provider-dialog provider-request-dialog';
+        dialog.setAttribute('aria-labelledby', 'providerWithdrawTitle');
+        dialog.innerHTML = `<header class="provider-dialog-heading"><div><span class="provider-eyebrow">Group reservation</span><h2 id="providerWithdrawTitle">Withdraw this request?</h2></div><button class="provider-close" type="button" data-provider-close aria-label="Close">×</button></header>
+            <div class="provider-plan-brief"><p>${escape(name)} will see that your group no longer needs this reservation. Your plan stays locked, and you can send a new request.</p>
+            <p data-provider-withdraw-error role="alert"></p>
+            <div class="row g8 w mt16"><button class="btn" type="button" data-provider-withdraw-yes>Withdraw request</button><button class="btn s w" type="button" data-provider-close>Keep it</button></div></div>`;
+        const confirm = dialog.querySelector('[data-provider-withdraw-yes]');
+        confirm.addEventListener('click', async () => {
+            confirm.disabled = true;
+            try {
+                await gatherPost(`${roomRequestsUrl(roomId)}/${encodeURIComponent(requestId)}/withdraw`);
+                closeDialog();
+            } catch (error) {
+                dialog.querySelector('[data-provider-withdraw-error]').textContent = error.message;
+            }
+            // Also after an error: the provider may have answered in the meantime.
+            await refreshRequestStatuses();
+        });
+        openDialog(dialog);
     }
 
     async function refreshRequestStatuses(room = window.GatherPlanContext?.get()) {
@@ -328,6 +371,21 @@
             status.innerHTML = requestStatus(status.dataset.providerStatusId, status.dataset.providerStatusRoom);
             if (providers.getProvider(status.dataset.providerStatusId)?.type !== 'events') status.hidden = !status.innerHTML;
         }
+        showChosenGuide();
+    }
+
+    // Once the group has asked a guide, the final plan names that guide instead of inviting them to compare guides.
+    function showChosenGuide() {
+        const summary = document.querySelector('.provider-plan-services summary');
+        if (!summary) return;
+        const asked = [...reservationStatuses.entries()]
+            .map(([id, request]) => ({ guide: providers.getProvider(id), status: statusCode(request) }))
+            .filter(entry => entry.guide?.type === 'guide' && entry.status !== 'declined');
+        const chosen = asked.find(entry => entry.status === 'confirmed') || asked[0];
+        if (!chosen) return;
+        const confirmed = chosen.status === 'confirmed';
+        summary.querySelector('b').textContent = confirmed ? 'Your guide is ' + chosen.guide.name + '.' : 'You asked ' + chosen.guide.name + ' to guide you.';
+        summary.querySelector('em').textContent = confirmed ? 'Guide confirmed. Their replies are in Offers & replies.' : 'Waiting for their answer. You will get a notification.';
     }
 
     function preferenceTabs(room, preference, content, primaryLabel = 'Your preferences') {
@@ -353,11 +411,21 @@
         return `<button class="provider-open provider-hero-service" type="button" data-provider-services>${type === 'guide' ? 'Explore local guides' : 'Meet event planners'} · ${providers.available(type).length} →</button>`;
     }
 
+    // "Thu, 31 Dec 2026 · 7:00 PM"
+    function whenText(date, time) {
+        const day = new Date(date + 'T12:00:00Z');
+        const dayText = Number.isFinite(day.getTime())
+            ? new Intl.DateTimeFormat('en-GB', {weekday:'short', day:'numeric', month:'short', year:'numeric', timeZone:'UTC'}).format(day) : 'Date to agree';
+        const [hour, minute] = String(time || '').split(':').map(Number);
+        return Number.isInteger(hour) && Number.isInteger(minute)
+            ? dayText + ' · ' + (hour % 12 || 12) + ':' + String(minute).padStart(2, '0') + (hour < 12 ? ' AM' : ' PM') : dayText;
+    }
+
     function showRequest(id, button, roomId) {
         const provider = providers.getProvider(id);
         if (!providers.isPublic(provider) || !canContact(provider)) return;
         const room = window.GatherPlanContext.get();
-        if (provider.type !== 'events' && !isManager(room)) return;
+        if (!isManager(room)) return;
         const session = room.recommendations?.[room.winner]?.session || null;
         const selectedPlace = provider.type === 'guide' ? button?.dataset.providerPlace || destinationName || '' : '';
         requestPlan = window.GatherPlanContext?.snapshot(provider, session, selectedPlace);
@@ -367,6 +435,10 @@
             const place = String(requestPlan.place || '').trim().toLocaleLowerCase();
             requestPlan.guidedPlace = providers.guidePlaces(provider).find(entry => entry.name.trim().toLocaleLowerCase() === place);
         }
+        // Restaurants and guides are asked for the locked day and time only; an activity is asked for its session.
+        const usesLockedTime = provider.type === 'restaurant' || provider.type === 'guide';
+        const locked = usesLockedTime ? window.GatherPlanContext.lockedWhen() : null;
+        if (requestPlan && locked) Object.assign(requestPlan, locked);
         const rememberedFocus = returnFocus;
         closeDialog();
         returnFocus = button?.isConnected ? button : rememberedFocus;
@@ -375,20 +447,20 @@
         dialog.className = 'provider-dialog provider-request-dialog';
         dialog.setAttribute('aria-labelledby', 'providerRequestTitle');
         const plan = requestPlan;
-        dialog.innerHTML = `<header class="provider-dialog-heading"><div><span class="provider-eyebrow">${provider.type === 'guide' ? 'Your trip, with local insight' : provider.type === 'events' ? 'Your occasion, thoughtfully planned' : 'Group reservation'}</span><h2 id="providerRequestTitle">${escape(provider.name)}</h2></div><button class="provider-close" type="button" data-provider-close aria-label="Close request">×</button></header>
-            ${!plan ? `<div class="provider-plan-brief"><h3>Start with your group’s plan</h3><p>Create a Gather or open your room first. Your date, group size and preferences will travel with your request.</p><a class="btn" href="/pages/create/create.html?type=${provider.type === 'guide' ? 'tourism' : provider.type === 'events' || provider.planType === 'other' ? 'other' : provider.type}">Plan it with friends →</a></div>` : `
+        dialog.innerHTML = `<header class="provider-dialog-heading"><div><span class="provider-eyebrow">${provider.type === 'guide' ? 'Your trip, with local insight' : 'Group reservation'}</span><h2 id="providerRequestTitle">${escape(provider.name)}</h2></div><button class="provider-close" type="button" data-provider-close aria-label="Close request">×</button></header>
+            ${plan && usesLockedTime && !locked ? `<div class="provider-plan-brief"><h3>Lock your plan first</h3><p>A reservation uses the date and time of your locked plan. Lock the plan, then ask again.</p><a class="btn" href="/pages/room/room.html?room=${encodeURIComponent(plan.roomId)}">Open the room →</a></div>` :
+            !plan ? `<div class="provider-plan-brief"><h3>Start with your group’s plan</h3><p>Create a Gather or open your room first. Your date, group size and preferences will travel with your request.</p><a class="btn" href="/pages/create/create.html?type=${provider.type === 'guide' ? 'tourism' : provider.type === 'events' || provider.planType === 'other' ? 'other' : provider.type}">Plan it with friends →</a></div>` : `
             <form data-provider-request-form="${escape(id)}">
             <div class="provider-plan-brief"><span class="provider-eyebrow">Your reservation details</span><h3>${escape(plan.name)}</h3>
-                <dl><div><dt>${provider.type === 'guide' ? 'Route / destination' : 'Place'}</dt><dd>${escape(plan.place)}</dd></div><div><dt>When</dt><dd>${escape(plan.date || 'Date to agree')} · ${escape(plan.time)}</dd></div><div><dt>Your group</dt><dd>${plan.size} ${plan.size === 1 ? 'person' : 'people'} · ${escape(plan.occasion)}</dd></div><div><dt>Group budget</dt><dd>${plan.budget} JD total · ${plan.perPersonBudget} JD each</dd></div></dl>
-                ${plan.offer ? `<p class="provider-request-note"><b>Chosen offer: ${plan.offer.total} JD total</b><br>${escape(plan.offer.scope)}</p>` : ''}
-                ${session && (plan.originalDate !== plan.date || plan.originalTime !== plan.time) ? `<p class="provider-session-difference">This session is on ${escape(plan.date)} at ${escape(plan.time)}. Your plan is ${escape(plan.originalDate)} at ${escape(plan.originalTime)}. Sending requests this session; it does not change your group’s plan.</p>` : ''}
+                <dl><div><dt>${provider.type === 'guide' ? 'Route / destination' : 'Place'}</dt><dd>${escape(plan.place)}</dd></div><div><dt>When</dt><dd data-request-when>${escape(whenText(plan.date, plan.time))}</dd></div><div><dt>Your group</dt><dd>${plan.size} ${plan.size === 1 ? 'person' : 'people'} · ${escape(plan.occasion)}</dd></div></dl>
+                ${usesLockedTime ? '<p class="provider-session-difference">The date and time come from your locked plan and can’t be changed here.</p>' : ''}
+                ${session && (plan.originalDate !== plan.date || plan.originalTime !== plan.time) ? `<p class="provider-session-difference">This session is on ${escape(whenText(plan.date, plan.time))}. Your plan is ${escape(whenText(plan.originalDate, plan.originalTime))}. Sending requests this session; it does not change your group’s plan.</p>` : ''}
             </div>
             <input type="hidden" name="name" value="${escape(plan.contactName)}"><input type="hidden" name="occasion" value="${escape(plan.occasion)}">
-            ${provider.type === 'guide' ? `<div class="provider-request-fields"><label>Requested date<input type="date" name="date" value="${escape(plan.date)}" required></label><label>Requested time<input type="time" name="time" value="${escape(plan.time)}" required></label></div>
-                ${plan.guidedPlace ? `<p class="provider-request-note">${escape(providers.guideRate(plan.guidedPlace))}${plan.guidedPlace.offer ? ' · ' + escape(plan.guidedPlace.offer) : ''}</p>` : ''}` : `<input type="hidden" name="date" value="${escape(plan.date)}">`}
-            <input type="hidden" name="size" value="${plan.size}"><input type="hidden" name="budget" value="${plan.budget}">
+            ${plan.guidedPlace ? `<p class="provider-request-note">${escape(providers.guideRate(plan.guidedPlace))}${plan.guidedPlace.offer ? ' · ' + escape(plan.guidedPlace.offer) : ''}</p>` : ''}
+            <input type="hidden" name="size" value="${plan.size}">
             <div class="provider-request-fields"><label class="provider-wide-field">Anything the provider should know? <small>Optional</small><textarea name="note" rows="3" maxlength="2000" placeholder="Accessibility, setup, arrival details…"></textarea></label></div>
-            <p class="provider-request-note">${escape(plan.contactName)} is sending this plan to the provider’s ${provider.type === 'events' ? 'prototype ' : ''}inbox. They will confirm availability and a quote. A request is not a confirmed booking; no payment is taken.</p>
+            <p class="provider-request-note">${escape(plan.contactName)} is sending this plan to the provider’s inbox. They will confirm availability and a quote. A request is not a confirmed booking; no payment is taken.</p>
             <p data-provider-request-error role="alert"></p><button class="btn" type="submit">${provider.type === 'guide' ? 'Send guide request' : 'Reserve'} →</button></form>`}`;
         openDialog(dialog);
     }
@@ -427,11 +499,11 @@
             ${offers.map(offer => `<details class="card mt32" id="offer-${offer.requestId}"${open === offer.requestId ? ' open' : ''}>
                 <summary>${escape(offer.partnerName)} · Version ${offer.version}</summary>
                 <div class="provider-gallery mt16">${offer.photos.map(photo => eventOfferPhoto(photo, offer.partnerName)).join('')}</div>
-                <ul class="mt16">${offer.lines.map(line => `<li>${escape(line.label)} × ${line.quantity} · ${line.lineTotal} JD${line.note ? ' · ' + escape(line.note) : ''}
+                <ul class="mt16">${offer.lines.map(line => `<li>${escape(line.label)} × ${line.quantity} · ${window.GatherPage.money(line.lineTotal)}${line.note ? ' · ' + escape(line.note) : ''}
                     ${offer.canRequestChanges && line.kind === 'feature' ? `<button class="provider-open" type="button" data-offer-action="remove" data-request="${offer.requestId}" data-item="${line.id}">Ask to remove</button>` : ''}</li>`).join('')}</ul>
                 ${offer.canAccept ? `<button class="btn s mt16" type="button" data-offer-action="accept" data-request="${offer.requestId}" data-version="${offer.version}">Accept version ${offer.version} · ${offer.total} JD →</button>` : ''}
                 ${offer.canRequestChanges && offer.features.length ? `<label class="field mt16"><span>Optional extra</span>
-                    <select class="in" data-offer-feature>${offer.features.map(feature => `<option value="${feature.id}">${escape(feature.name)} · ${feature.price} JD</option>`).join('')}</select></label>
+                    <select class="in" data-offer-feature>${offer.features.map(feature => `<option value="${feature.id}">${escape(feature.name)} · ${window.GatherPage.money(feature.price)}</option>`).join('')}</select></label>
                     <button class="btn s mt16" type="button" data-offer-action="add" data-request="${offer.requestId}">Ask to add</button>` : ''}
                 <p class="sm mt16" data-offer-feedback role="status"></p></details>`).join('')}
             ${['final','done'].includes(room.stage) ? `<a class="btn mt24" href="/pages/final/final.html?room=${id}">Open final plan →</a>` : ''}
@@ -503,7 +575,7 @@
             : 'No saved option fits the group right now.');
         const next = canOpenVote ? '<button class="btn" data-act="openvote">Start voting →</button>'
             : items.length && room.stage === 'recs' ? '<p class="sm mut">The room manager will open voting.</p>' : '';
-        return `<div class="page wrap"><a class="chip" href="${roomUrl}">← ${escape(room.name)}</a><h1 class="mt24" style="font-size:clamp(3rem,7vw,6rem)">${items.length ? 'Options that fit.' : 'Nothing fits right now.'}</h1><p class="mut mt16">${escape(lead)}</p><div class="grid g2 mt32">${items.map(item=>`<article class="vcard"><div class="bd"><h3>${escape(item.name)}</h3><p class="sm mut mt16">${escape(item.area)} · ${escape(item.price)}</p><p class="chip sm mint mt16">${item.session ? escape(item.session.date || '') + ' · ' + escape(item.session.time || '') : escape(item.hours || '')}</p>${detailsButton(item)}</div></article>`).join('')}</div><div class="row g16 w mt32"><a class="btn w" href="${roomUrl}">Back to room</a>${next}</div></div>`;
+        return `<div class="page wrap"><a class="chip" href="${roomUrl}">← ${escape(room.name)}</a><h1 class="mt24" style="font-size:clamp(3rem,7vw,6rem)">${items.length ? 'Options that fit.' : 'Nothing fits right now.'}</h1><p class="mut mt16">${escape(lead)}</p><div class="grid g2 mt32">${items.map(item=>`<article class="vcard"><div class="bd"><h3>${escape(item.name)}</h3><p class="sm mut mt16">${escape(item.area)} · ${escape(item.price)}</p><p class="chip sm mint mt16">${item.session ? escape(dayLabel(item.session.date)) + ' · ' + escape(item.session.time || '') : escape(item.hours || '')}</p>${window.GatherPage.unavailable(item)}${window.GatherOptionFacts.priceNote(item)}${detailsButton(item)}</div></article>`).join('')}</div><div class="row g16 w mt32"><a class="btn w" href="${roomUrl}">Back to room</a>${next}</div></div>`;
     }
 
     /* ---------- EVENTS ---------- */
@@ -540,6 +612,8 @@
                 document.getElementById(other.dataset.providerPlanningTab).hidden = other !== planningTab;
             }
         }
+        const withdraw = event.target.closest('[data-provider-withdraw]');
+        if (withdraw) confirmWithdraw(withdraw);
         const request = event.target.closest('[data-provider-request]');
         if (request) showRequest(request.dataset.providerRequest, request, request.dataset.providerRoom);
     });
@@ -578,37 +652,30 @@
         const provider = providers.getProvider(form.dataset.providerRequestForm);
         const roomId = currentRoomId;
         const values = Object.fromEntries(new FormData(form));
-        const plan = values.time ? {...requestPlan, date: values.date, time: values.time} : requestPlan;
+        const plan = requestPlan;
         submit.disabled = true;
         errorField.textContent = '';
         try {
-            if (provider.type === 'events') {
-                const request = providers.sendRequest(provider.id, values, roomId, plan);
-                document.dispatchEvent(new CustomEvent('gather:request-sent', {detail:request}));
-            } else {
-                await gatherPost(roomRequestsUrl(roomId), {
-                    partnerId: Number(provider.id.replace(/^partner-/, '')),
-                    date: plan.date, time: plan.time?.length === 5 ? plan.time + ':00' : plan.time,
-                    groupSize: Number(values.size), note: values.note,
-                    sessionId: plan.sessionId ? Number(String(plan.sessionId).replace(/^session-/, '')) : null,
-                    guidePlaceId: plan.guidedPlace?.id ?? null, languageId: plan.languageId ?? null
-                });
-            }
+            await gatherPost(roomRequestsUrl(roomId), {
+                partnerId: Number(provider.id.replace(/^partner-/, '')),
+                date: plan.date, time: plan.time?.length === 5 ? plan.time + ':00' : plan.time,
+                groupSize: Number(values.size), note: values.note,
+                sessionId: plan.sessionId ? Number(String(plan.sessionId).replace(/^session-/, '')) : null,
+                guidePlaceId: plan.guidedPlace?.id ?? null, languageId: plan.languageId ?? null
+            });
             await refreshRequestStatuses();
             if (!form.isConnected) return;
             form.innerHTML = `<div class="provider-request-success" role="status"><span>✓</span><h3>Reservation sent</h3><p>Your plan is in ${escape(provider.name)}’s inbox.</p><p><a class="btn w" href="/pages/messages/messages.html?room=${encodeURIComponent(roomId)}">Open plan conversation →</a></p><button class="btn" type="button" data-provider-close>Done</button></div>`;
             form.querySelector('button').focus();
         } catch (error) {
             errorField.textContent = error.message;
+            // Someone else may have sent a request already: show its status behind the dialog.
+            if (error.status === 409) await refreshRequestStatuses();
         } finally {
             submit.disabled = false;
         }
     });
-    window.addEventListener('gather:providers-changed', () => refreshRequestStatuses());
     window.addEventListener('focus', () => refreshRequestStatuses());
-    window.addEventListener('storage', event => {
-        if (event.key === providers.STORAGE_KEY) { closeDialog(); refreshRequestStatuses(); connectPublicCards(); }
-    });
     const publicCardTemplates = new WeakMap();
 
     function discoveryCategory(provider) {
@@ -630,8 +697,7 @@
         const filter = rail.dataset.liveDiscovery;
         const town = document.body.dataset.page === 'town';
         const townSections = {local_favorites:'Food', things_to_do:'Activities', cultural_spots:'Culture', meeting_places:'Meet'};
-        const list = providers.samples.filter(provider => {
-            if (!providers.isPublic(providers.getProvider(provider.id))) return false;
+        const list = providers.all().filter(provider => {
             if (town && townSections[provider.townSection]) return filter === townSections[provider.townSection];
             const category = discoveryCategory(provider);
             return filter === 'All' || category === filter || (town && filter === 'Activities' && category === 'Outdoors');

@@ -1,5 +1,6 @@
 using MasterpieceMVC.Services.Accounts;
 using System.Net;
+using System.Net.Mail;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Dtos.Rooms;
 using MasterpieceMVC.Models.Entities;
@@ -9,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Services.Rooms;
 
-public enum RoomOutcome { Ok, NotFound, Forbidden, Invalid, Conflict }
+public enum RoomOutcome { Ok, NotFound, Forbidden, Invalid, Conflict, Throttled }
 
 /// <summary>What a room action did: Ok, or why not, with a message the page can show.</summary>
 public sealed record RoomResult(RoomOutcome Outcome, string? Message = null)
@@ -25,7 +26,7 @@ public sealed record RoomResult(RoomOutcome Outcome, string? Message = null)
 /// The rules for membership, invitations and room settings. The caller passes the signed-in user's id
 /// (always from the cookie); non-members get NotFound, members who aren't the manager get Forbidden.
 /// </summary>
-public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSender email, ILogger<RoomService> logger)
+public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSender email, ILogger<RoomService> logger, MailQuota? quota = null, JitsiMeetings? jitsi = null)
 {
     private static readonly TimeZoneInfo Amman = TimeZoneInfo.FindSystemTimeZoneById("Asia/Amman");
     private static readonly string[] OpenStages = ["setup", "prefs"];
@@ -175,13 +176,15 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
     /// Invite by email. When a user with that confirmed email exists, the row is linked to them and they get a notification.
     /// A development email is written either way.
     /// </summary>
-    public async Task<RoomResult> InviteEmailAsync(int roomId, int userId, string actorFirstName, string address, string roomLink)
+    public async Task<RoomResult> InviteEmailAsync(int roomId, int userId, string actorFirstName, string address, string roomLink, IPAddress? remoteIp = null, CancellationToken token = default)
     {
         var (room, fail) = await ManagedRoomAsync(roomId, userId);
         if (fail is not null) return fail;
         if (CanEnter(room!) is { } closed) return closed;
 
         var normalized = (address ?? "").Trim().ToLowerInvariant();
+        if (!MailAddress.TryCreate(normalized, out var emailAddress) || emailAddress.Address != normalized)
+            return RoomResult.Invalid("Enter one valid email address.");
         var upper = normalized.ToUpperInvariant();
         var target = await db.Users
             .Where(u => u.NormalizedEmail == upper && u.EmailConfirmed)
@@ -192,6 +195,8 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
             .Where(m => m.RoomId == roomId && (m.Email == normalized || (target != null && m.UserId == target.Id)))
             .FirstOrDefaultAsync();
         if (row is { Status: "joined" or "invited" }) return RoomResult.Invalid(AlreadyIn);
+        if (quota is not null && !await quota.TakeAsync("Invitation", userId, normalized, remoteIp, token))
+            return new(RoomOutcome.Throttled, "Invitation limit reached. Try again later.");
 
         if (row is null)
         {
@@ -228,7 +233,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
     }
 
     /// <summary>Invite a contact: only someone who is already joined in another room with the manager.</summary>
-    public async Task<RoomResult> InviteUserAsync(int roomId, int userId, string actorFirstName, int targetUserId)
+    public async Task<RoomResult> InviteUserAsync(int roomId, int userId, string actorFirstName, int targetUserId, IPAddress? remoteIp = null, CancellationToken token = default)
     {
         var (room, fail) = await ManagedRoomAsync(roomId, userId);
         if (fail is not null) return fail;
@@ -243,6 +248,8 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
 
         var row = await db.RoomMembers.FirstOrDefaultAsync(m => m.RoomId == roomId && m.UserId == targetUserId);
         if (row is { Status: "joined" or "invited" }) return RoomResult.Invalid(AlreadyIn);
+        if (quota is not null && !await quota.TakeInvitationAsync(userId, targetUserId, remoteIp, token))
+            return new(RoomOutcome.Throttled, "Invitation limit reached. Try again later.");
         if (row is null)
         {
             row = new RoomMember { RoomId = roomId, UserId = targetUserId, Role = JoinRole(room!) };
@@ -382,15 +389,52 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         if (fail is not null) return fail;
         if (ExpectVersion(room!, request.Version) is { } stale) return stale;
 
-        if (!Uri.TryCreate(request.Link.Trim(), UriKind.Absolute, out var link) || link.Scheme != Uri.UriSchemeHttps)
+        if (!Uri.TryCreate(request.Link.Trim(), UriKind.Absolute, out var link) || link.Scheme != Uri.UriSchemeHttps || JitsiMeetings.IsManaged(link.AbsoluteUri))
             return RoomResult.Invalid("Enter a valid HTTPS link for your meeting.");
 
-        var local = DateTime.SpecifyKind(request.At!.Value, DateTimeKind.Unspecified);
+        return await SaveMeetingAsync(room!, userId, request.At, link.AbsoluteUri);
+    }
+
+    public async Task<RoomResult> ScheduleJitsiAsync(int roomId, int userId, JitsiMeetingRequest request)
+    {
+        var (room, fail) = await ManagedRoomAsync(roomId, userId);
+        if (fail is not null) return fail;
+        if (ExpectVersion(room!, request.Version) is { } stale) return stale;
+        if (!await JitsiEnabledAsync()) return RoomResult.Invalid("The protected Jitsi server is unavailable.");
+        if (room!.Stage == "done") return RoomResult.Invalid("This Gather has finished.");
+        return await SaveMeetingAsync(room, userId, request.At, JitsiMeetings.CreateKey());
+    }
+
+    public async Task<(RoomResult Status, Uri? Url)> JoinJitsiAsync(int roomId, int userId, CancellationToken token)
+    {
+        var access = await query.FindForMemberAsync(roomId, userId, token);
+        if (access?.MyStatus != "joined") return (RoomResult.NotFound, null);
+        var room = await db.Rooms.AsNoTracking().Where(row => row.Id == roomId &&
+                row.RoomMembers.Any(member => member.UserId == userId && member.Status == "joined"))
+            .Select(row => new { row.Moderation, row.Stage, row.MeetingLink, row.MeetingAt }).SingleOrDefaultAsync(token);
+        if (room is null || room.Moderation != "active" || !JitsiMeetings.IsManaged(room.MeetingLink))
+            return (RoomResult.NotFound, null);
+        if (room.Stage == "done" || room.MeetingAt is not DateTime starts || JitsiMeetings.JoinWindow(starts, DateTime.UtcNow) == "ended")
+            return (RoomResult.Invalid("This meeting has ended."), null);
+        if (JitsiMeetings.JoinWindow(starts, DateTime.UtcNow) == "early")
+            return (RoomResult.Invalid("You can join from 15 minutes before the meeting starts."), null);
+        if (!await JitsiEnabledAsync(token) || jitsi?.GetJoinUrl(room.MeetingLink) is not { } url)
+            return (RoomResult.Invalid("The protected Jitsi server is unavailable."), null);
+        return (RoomResult.Ok, url);
+    }
+
+    private async Task<bool> JitsiEnabledAsync(CancellationToken token = default) =>
+        jitsi?.Ready == true && await db.SiteSettings.AnyAsync(row => row.SettingsId == 1 && row.MeetingsOn, token);
+
+    private async Task<RoomResult> SaveMeetingAsync(Room room, int userId, DateTime? at, string link)
+    {
+        if (at is not DateTime time) return RoomResult.Invalid("Choose a date and time.");
+        var local = DateTime.SpecifyKind(time, DateTimeKind.Unspecified);
+        if (Amman.IsInvalidTime(local)) return RoomResult.Invalid("Choose a valid local time.");
         var utc = TimeZoneInfo.ConvertTimeToUtc(local, Amman);
         if (utc < DateTime.UtcNow) return RoomResult.Invalid("Choose a time that hasn’t passed yet.");
-
-        room!.MeetingAt = utc;
-        room.MeetingLink = link.AbsoluteUri;
+        room.MeetingAt = utc;
+        room.MeetingLink = link;
         room.MeetingBy = userId;
         return await SaveAsync();
     }

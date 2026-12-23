@@ -7,7 +7,7 @@ public sealed record RankedCandidate(Candidate Candidate, ScoreResult RuleScore)
 public sealed record OptionRankingRequest(
     GroupContext Group,
     IReadOnlyDictionary<string, int> Maxima,
-    IReadOnlyList<RankedCandidate> Shortlist);
+    IReadOnlyList<RankedCandidate> Candidates);
 
 public sealed record OptionRankingResult(AiRanking Ranking, string RankedBy, string? Note = null);
 

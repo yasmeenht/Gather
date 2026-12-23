@@ -27,7 +27,8 @@ public record MyPreferencesDto(
     IReadOnlyList<string> Cons,
     bool Guide,
     bool Submitted,
-    string? Wish, IReadOnlyDictionary<string, string>? WishFocus);
+    string? Wish, IReadOnlyDictionary<string, string>? WishFocus,
+    decimal? OriginLatitude = null, decimal? OriginLongitude = null, string? DistanceUnit = null);
 
 public record PreferenceProgressDto(int Joined, int Submitted, int PendingInvites);
 
@@ -35,5 +36,6 @@ public record PreferenceProgressDto(int Joined, int Submitted, int PendingInvite
 /// The only preference data /api/rooms sends: one "group" entry for the combine page's summary chips.
 /// No member's own budget, days or text.
 /// </summary>
-public record GroupPreferenceDto(decimal Budget, IReadOnlyDictionary<string, IReadOnlyList<string>> Selections,
-    int Submitted, int Joined, string DietStatus, string? Area, string AreaStatus, IReadOnlyList<SharedWindow> SharedAvailability);
+public record GroupPreferenceDto(decimal? Budget, IReadOnlyDictionary<string, IReadOnlyList<string>> Selections,
+    int Submitted, int Joined, string DietStatus, string? Area, string AreaStatus, IReadOnlyList<SharedWindow> SharedAvailability,
+    string AvailabilityStatus = "waiting");

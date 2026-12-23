@@ -44,7 +44,7 @@ public sealed partial class PlanSentenceReader(GatherDbContext db, AiTextClient 
         {
             var message = JsonSerializer.Serialize(new { today = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), weekday = today.DayOfWeek.ToString() }) +
                 "\n<untrusted_plan>\n" + JsonSerializer.Serialize(Redact(clean)) + "\n</untrusted_plan>";
-            if (await ai.AskAsync(Instructions, message, reply => Accept(reply, cities, today), token) is { } read) return read;
+            if (await ai.AskAsync(Instructions, message, reply => Accept(reply, cities, today), token, AiFeature.PlanSentence) is { } read) return read;
         }
         return Keywords(clean, cities, today);
     }

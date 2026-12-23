@@ -1,0 +1,59 @@
+# The 15 business cycles
+
+Each cycle is one thing a person can do from start to finish. "Main code" is where to start reading.
+
+| # | Cycle | What happens | Main code | Who is notified |
+|---|---|---|---|---|
+| BC01 | Accounts | Register → code by email, entered together with the password → signed in. Five wrong tries lock the account for ten minutes. Reset by a one-time link | `AccountController`, `AccountService` | email only; the owner, when somebody signs up with their address |
+| BC02 | Profile and dashboard | Every room appears in exactly one section, with one next action | `ProfileService`, `dashboard.js`, `room-actions.js` | |
+| BC03 | Create a room | Name, type, city, dates. Optional: describe it in one sentence | `RoomService.CreateAsync`, `create.js` | |
+| BC04 | Invitations | By link, email or user. Accept, decline, remind once, or continue without pending people | `RoomService` | invited person; reminded person |
+| BC05 | Preferences | Days, hours, budget, choices, a wish. Locked after submitting | `PreferenceService` | |
+| BC06 | Top 3 | The manager finds matches once everyone has answered. Saved once. The group sees the order and facts, never points or budgets | `RecommendationService`, `CandidateService` | the other members |
+| BC07 | Voting | One secret ballot each. Totals appear only after the last vote. A tie can be revoted. If an option becomes unavailable, the manager can restart with the rest | `VotingService` | members, when voting opens |
+| BC08 | Final plan | The manager locks the winner; share text and calendar file. Completed after the day | `FinalPlanService`, `PlanBriefService` | the other members |
+| BC09 | Reservations | The manager asks a restaurant, activity or guide. The date and time are the locked ones (an activity uses its session) and cannot be edited. They confirm, or decline with an optional reason that the group can read. Until then the manager can withdraw the request | `RequestService` | partner, then all members; the partner, when it is withdrawn |
+| BC10 | Event offers | Brief → organisers send priced offers → the manager accepts one version | `EventOfferService` | organisers, then members |
+| BC11 | Partners | Apply → admin approves or rejects with a reason → subscription → listing → publish | `PartnerApplicationService`, `SubscriptionService`, `ListingService` | the partner |
+| BC12 | Messages and notifications | One conversation per request; the bell shows unread items | `ConversationService`, `NotificationService` | the other side |
+| BC13 | Memories | Shared album, tags, likes, recap, archive, report a photo | `AlbumService`, `MemoryRecapWriter` | |
+| BC14 | Administration | Users, rooms, places, reports, settings, statistics; partners: applications, subscriptions, suspend and restore, hide a listing | `Areas/Admin`, `Services/Admin` | the partner, with the reason |
+| BC15 | Security and roles | Outsiders get 404, members get 403 on manager actions, admins never join rooms | every service | |
+
+## Status words
+
+**Room:** `setup → prefs → recs → vote → final → done`
+
+**Reservation request**
+
+```
+new ──► in_progress ──► confirmed ──(partner presses Undo)──► declined
+  └───────────┴────────► declined
+```
+
+A withdrawn request is also stored as `declined`; the answer has a field `withdrawn` and the page names it. Only `new` and `in_progress`
+can be withdrawn. If the manager withdraws and the partner confirms at the same moment, exactly one of them succeeds.
+
+A declined request stays in the history; the manager may send a new one. Confirming an activity books its
+seats, and Undo gives them back.
+
+**Event offer:** a brief creates one request per organiser. Sending an offer makes it `in_progress` with version 1;
+each change raises the version. Accepting needs the version the manager actually read, otherwise the answer is
+409 and the page shows the latest version. Accepting one declines the others.
+
+**Subscription:** a request is `pending` until an admin activates or rejects it. Plans: free month (once per
+partner), monthly, yearly. No online payment is taken.
+
+## What differs by room type
+
+| | Restaurant | Activity | Trip | Event |
+|---|---|---|---|---|
+| Options come from | restaurant partners | open sessions | destinations (`places`) | offers |
+| City | must match the room | must match the room | the room's region, if chosen | only organisers who serve the room's city receive the brief |
+| Budget | strict: the lowest budget, required fee included | the same | the same | the event budget guides the offers |
+| Distance | straight line, only with a starting point; checked, never shown | the same | not used by the page | not used |
+| Time | first shared slot inside opening hours | the exact session | first shared slot | the room's start date, no time |
+| Voting | yes | yes | yes | no: the manager accepts an offer |
+| After locking | reserve a table | reserve the session | ask a guide | already confirmed |
+
+Results of the latest browser regression: [regression-9.md](regression-9.md).

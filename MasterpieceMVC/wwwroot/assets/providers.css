@@ -109,6 +109,7 @@ body:has(.provider-dialog[open]){overscroll-behavior:none}
 @media(max-width:600px) { .provider-dialog {padding:16px;} .provider-dialog-heading {padding:18px;} .profile-steps {padding:12px;gap:8px;} .profile-steps button {font-size:12px;padding:8px 10px;} .btn[data-act="lockplan"] {width:96px;height:96px;min-width:96px;flex-basis:96px;} }
 .provider-dialog .provider-gallery>.provider-photo:first-child img { object-fit:cover; }
 .provider-dialog-heading .provider-close { right:14px; top:14px; }
+@media(max-width:600px) { .provider-dialog-heading { padding-right:64px; } }
 .lbmeta .chip.coral { background:#ffd8cd; color:#8b2e1d; }
 .profile-steps ~ .h-panel .h-tags .chip,
 .h-ws-main:has(.profile-steps) .h-tags .chip { border:1px solid #ddd9ef; background:#fff; padding:10px 14px; cursor:pointer; }

@@ -114,12 +114,11 @@ public class RuleScorerTests
     }
 
     [Fact]
-    public void OverBudget_StillScores_ButLessThanInBudget()
+    public void OverBudgetDoesNotEarnBudgetPoints()
     {
-        var atBudget = Score(Perfect() with { PricePerPerson = 20 });
         var over = Score(Perfect() with { PricePerPerson = 24 });   // 20% over
 
-        Assert.InRange(over.Parts["budget"], 1, atBudget.Parts["budget"] - 1);
+        Assert.Equal(0, over.Parts["budget"]);
         Assert.Equal("Over your budget", over.Reasons[0]);
     }
 

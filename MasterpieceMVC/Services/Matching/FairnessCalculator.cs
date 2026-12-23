@@ -1,16 +1,11 @@
-using System.Text.Json;
 using MasterpieceMVC.Data;
-using MasterpieceMVC.Services.Ai;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Services.Matching;
 
-/// <summary>One option's fairness: the average and the lowest member fit, in % of four checks.</summary>
-public sealed record FairnessOptionDto(int Rank, string Title, int Average, int Lowest);
-
-/// <summary>GET /api/ai/rooms/{id}/fairness (manager only). Never names anyone. The sentence is a template ("template").</summary>
-public sealed record FairnessDto(IReadOnlyList<FairnessOptionDto> Options, bool SomeoneAlwaysCompromises, string Sentence, string Source);
+/// <summary>Manager guidance without publishing private fit scores or identifying an outlier.</summary>
+public sealed record FairnessDto(string Sentence, string Source);
 
 /// <summary>
 /// Q4: how well each option fits each member, by four plain checks: free at that time, within their own budget,
@@ -58,53 +53,22 @@ public static class FairnessCalculator
     }
 }
 
-/// <summary>Q4 service: the saved top options matched to today's candidates, measured, worded neutrally.</summary>
-/// <remarks>Batch 10: the sentence is always the template chosen from the numbers. The model only knew how many
-/// options there were and one flag, so its sentence could contradict the table (for example "suits everyone").</remarks>
-public sealed class FairnessService(GatherDbContext db, RoomQueryService rooms, CandidateService candidates)
+/// <summary>Keep the saved numerical analysis internal. Public guidance depends only on the visible shortlist size.</summary>
+public sealed class FairnessService(GatherDbContext db, RoomQueryService rooms)
 {
     public async Task<(CompromiseService.Access Access, FairnessDto? Result)> ForManagerAsync(int roomId, int userId, CancellationToken token = default)
     {
-        var room = await rooms.FindForMemberAsync(roomId, userId);
-        if (room is null || room.MyStatus != "joined") return (CompromiseService.Access.NotFound, null);
+        var room = await rooms.FindForMemberAsync(roomId, userId, cancellationToken: token);
+        if (room is null || room.MyStatus != "joined" || room.IsGuest) return (CompromiseService.Access.NotFound, null);
         if (!room.IsManager) return (CompromiseService.Access.Forbidden, null);
 
-        var saved = await db.Recommendations.AsNoTracking().Where(r => r.RoomId == roomId && r.RequestId == null)
-            .OrderBy(r => r.Rank).Select(r => new { r.Rank, r.Title, r.PartnerId, r.PlaceId, r.SessionId, r.RuleScores }).ToListAsync(token);
-        var none = new FairnessDto([], false, "", "none");
-        if (saved.Count == 0) return (CompromiseService.Access.Ok, none);
-
-        var snapshots = saved.Select(r => RecommendationService.SavedFairness(r.RuleScores)).ToList();
-        List<FairnessOptionDto> options = [];
-        bool always;
-        if (snapshots.All(f => f != null))
+        var count = await db.Recommendations.CountAsync(r => r.RoomId == roomId && r.RequestId == null, token);
+        var result = count switch
         {
-            always = snapshots.All(f => f!.Always);
-            options = saved.Zip(snapshots, (r, f) => new FairnessOptionDto(r.Rank, r.Title, f!.Average, f.Lowest)).ToList();
-        }
-        else
-        {
-            // Legacy rows have no aggregates. Never infer "always" from a partial shortlist.
-            var set = await candidates.FindAsync(roomId, token);
-            if (set == null) return (CompromiseService.Access.Ok, none);
-            var matched = new List<CandidateFacts>();
-            foreach (var row in saved)
-            {
-                var option = set.Candidates.FirstOrDefault(c => c.PartnerId == row.PartnerId &&
-                    c.PlaceId == row.PlaceId && c.SessionId == row.SessionId);
-                if (option == null) return (CompromiseService.Access.Ok, none);
-                matched.Add(option.Facts);
-            }
-            var result = FairnessCalculator.Measure(set.Group.Facts, matched);
-            always = result.SomeoneAlwaysCompromises;
-            options = saved.Zip(result.Options, (r, f) => new FairnessOptionDto(r.Rank, r.Title, f.Average, f.Lowest)).ToList();
-        }
-
-        var template = always
-            ? "One person’s wishes fit none of these options well. It may help to check in with the group before voting."
-            : options.All(o => o.Lowest >= FairnessCalculator.CompromiseLine)
-                ? "Every option suits each person on at least half of their wishes."
-                : "Some options suit a few people less, but no one is left out every time.";
-        return (CompromiseService.Access.Ok, new FairnessDto(options, always, template, "template"));
+            0 => new FairnessDto("", "none"),
+            1 => new FairnessDto("One option was saved. Check that everyone is comfortable with it before voting.", "template"),
+            _ => new FairnessDto("Compare the options together and give everyone a chance to raise a concern before voting.", "template")
+        };
+        return (CompromiseService.Access.Ok, result);
     }
 }

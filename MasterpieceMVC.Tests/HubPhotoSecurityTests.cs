@@ -4,6 +4,8 @@ using MasterpieceMVC.Models;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Models.ViewModels.Partners;
 using MasterpieceMVC.Services.Partners;
+using MasterpieceMVC.Services.Memories;
+using Microsoft.Extensions.Logging.Abstractions;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -81,6 +83,52 @@ public sealed class HubPhotoSecurityTests : IDisposable
         await s.Db.SaveChangesAsync();
         Assert.IsType<NotFoundResult>(await Read(file));
         Assert.IsType<PhysicalFileResult>(await Read(file, Member));
+
+        var target = Directory.CreateDirectory(HubService.PhotoDirectory(env));
+        var ready = Assert.Single(await LegacyHubPhotos.PrepareAsync(s.Db, legacy.FullName, target.FullName, false, default));
+        Assert.Equal("ready", ready.Status);
+        Assert.Empty(target.GetFiles());
+        var copied = Assert.Single(await LegacyHubPhotos.PrepareAsync(s.Db, legacy.FullName, target.FullName, true, default));
+        var verified = Assert.Single(await LegacyHubPhotos.PrepareAsync(s.Db, legacy.FullName, target.FullName, false, default));
+        Assert.Equal("alreadyCopied", verified.Status);
+        Assert.Equal("copied", copied.Status);
+        Assert.True(File.Exists(Path.Combine(legacy.FullName, file)));
+        Assert.IsType<NotFoundResult>(await Read(file, Manager));
+        var protectedFile = Assert.IsType<PhysicalFileResult>(await Read(file, Member));
+        Assert.Equal(Path.Combine(target.FullName, file), protectedFile.FileName);
+    }
+
+    [Fact]
+    public async Task AvatarEndpointEnforcesAudienceAndModerationForRealStoredFile()
+    {
+        var photos = new PhotoService(env, NullLogger<PhotoService>.Instance);
+        using var bytes = new MemoryStream([0xff, 0xd8, 0xff, 0xd9]);
+        var stored = await photos.StoreAvatarAsync(
+            new FormFile(bytes, 0, bytes.Length, "avatar", "avatar.jpg"), Manager, 1, default);
+        Assert.NotNull(stored.Photo);
+        await s.Db.Users.Where(user => user.Id == Manager)
+            .ExecuteUpdateAsync(update => update.SetProperty(user => user.AvatarUrl, "/media/avatars/1?v=1"));
+        var media = new MediaController(s.Db, photos, env);
+        async Task<IActionResult> Avatar(int viewer, bool admin = false)
+        {
+            var context = new DefaultHttpContext { User = s.As(viewer).User };
+            if (admin) ((ClaimsIdentity)context.User.Identity!).AddClaim(new Claim(ClaimTypes.Role, AppRoles.Admin));
+            media.ControllerContext = new ControllerContext { HttpContext = context };
+            var result = await media.Avatar(Manager, default);
+            if (result is PhysicalFileResult) Assert.Equal("private, no-store", context.Response.Headers.CacheControl.ToString());
+            return result;
+        }
+        Assert.IsType<PhysicalFileResult>(await Avatar(Manager));
+        Assert.IsType<PhysicalFileResult>(await Avatar(Member));
+        await s.Db.RoomMembers.Where(row => row.UserId == Third)
+            .ExecuteUpdateAsync(update => update.SetProperty(row => row.Status, "invited"));
+        Assert.IsType<PhysicalFileResult>(await Avatar(Third));
+        await s.Db.RoomMembers.Where(row => row.UserId == Third)
+            .ExecuteUpdateAsync(update => update.SetProperty(row => row.Status, "revoked"));
+        Assert.IsType<NotFoundResult>(await Avatar(Third));
+        Assert.IsType<NotFoundResult>(await Avatar(Third, admin: true));
+        await AdministratorSettingsTests.MakeAdminAsync(s, Third);
+        Assert.IsType<PhysicalFileResult>(await Avatar(Third, admin: true));
     }
 
     [Theory]
@@ -110,6 +158,19 @@ public sealed class HubPhotoSecurityTests : IDisposable
         await s.Db.PartnerSubscriptions.ExecuteUpdateAsync(u => u.SetProperty(p => p.EndsOn, PartnerVisibility.AmmanToday().AddDays(-1)));
         Assert.IsType<NotFoundResult>(await Read(file));
         Assert.IsType<PhysicalFileResult>(await Read(file, Member));
+    }
+
+    [Fact]
+    public async Task SharedGalleryAndMenuPhotoRequiresOneOwnerAcrossEveryUse()
+    {
+        s.Db.GalleryPhotos.Add(new GalleryPhoto { Url = Url, PartnerId = partner.Id });
+        s.Db.Listings.Add(new Listing { PartnerId = partner.Id, Kind = "menu_item",
+            MenuItem = new MenuItem { PartnerId = partner.Id, PhotoUrl = Url } });
+        await s.Db.SaveChangesAsync();
+        Assert.Equal(partner.Id, (await LegacyHubPhotos.OwnerAsync(s.Db, file, default))!.PartnerId);
+        s.Db.GalleryPhotos.Add(new GalleryPhoto { Url = Url, PartnerId = partner.Id + 1 });
+        await s.Db.SaveChangesAsync();
+        Assert.Null(await LegacyHubPhotos.OwnerAsync(s.Db, file, default));
     }
 
     [Fact]

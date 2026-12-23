@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 using MasterpieceMVC.Data;
+using MasterpieceMVC.Services.Rooms;
 using MasterpieceMVC.Services.Accounts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
@@ -27,9 +28,9 @@ public sealed record SiteSettingsData(
     [property: JsonRequired] bool ReviewPlaces,
     [property: JsonRequired] bool PhotoReporting,
     bool SealedVoting,
-    bool Digest);
+    bool? Digest, bool? Jitsi = null, bool JitsiReady = false);
 
-public class SiteSettingsService(GatherDbContext db, IMemoryCache cache)
+public class SiteSettingsService(GatherDbContext db, IMemoryCache cache, JitsiMeetings? jitsi = null)
 {
     private const string CacheKey = "Gather.SiteSettings";
     private static readonly SemaphoreSlim CacheGate = new(1);
@@ -63,7 +64,7 @@ public class SiteSettingsService(GatherDbContext db, IMemoryCache cache)
                 .Select(s => new SiteSettingsData(s.SiteName, s.ContactEmail, s.LogoUrl, s.MaintenanceMode,
                     s.PrimaryColor, s.SecondaryColor, s.HeroTitle, s.HeroDescription, s.HeroImageUrl, s.SectionText,
                     s.FeatureText, s.MaxParticipants == short.MaxValue ? null : s.MaxParticipants, s.GalleriesOn, s.MeetingsOn, s.SignupsOpen, true,
-                    s.ReviewNewPlaces, s.PhotoReportingOn, true, s.WeeklyDigest)).SingleAsync(ct);
+                    s.ReviewNewPlaces, s.PhotoReportingOn, true, s.WeeklyDigest, s.MeetingsOn, jitsi != null && jitsi.Ready)).SingleAsync(ct);
             return cache.Set(CacheKey, settings, TimeSpan.FromMinutes(5));
         }
         finally
@@ -92,6 +93,8 @@ public class SiteSettingsService(GatherDbContext db, IMemoryCache cache)
             row.ReviewNewPlaces = input.ReviewPlaces;
             row.PhotoReportingOn = input.PhotoReporting;
             row.SealedVoting = true;
+            if (input.Jitsi.HasValue) row.MeetingsOn = input.Jitsi.Value;
+            if (input.Digest.HasValue) row.WeeklyDigest = input.Digest.Value;
             row.UpdatedBy = actor;
             row.UpdatedAt = DateTime.UtcNow;
             await db.SaveChangesAsync(ct);

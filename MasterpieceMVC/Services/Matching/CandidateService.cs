@@ -1,4 +1,5 @@
 using MasterpieceMVC.Data;
+using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Services.Partners;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,7 +25,7 @@ public sealed record Candidate(
     string? Area,
     CandidateFacts Facts,
     string Category,
-    string? Description);
+    string? Description, double? StraightLineKm = null);
 
 /// <summary>The group, every candidate that passed the hard filters, and why there are none when there are none.</summary>
 public sealed record CandidateSet(GroupContext Group, IReadOnlyList<Candidate> Candidates, string? EmptyReason);
@@ -35,16 +36,13 @@ public sealed record CandidateFunnel(CandidateSet Set, IReadOnlyList<Candidate> 
 
 /// <summary>
 /// Builds GroupFacts from submitted preferences and finds the candidates for a room.
-/// Removed (can't work): not visible, wrong type, no seats or wrong group size, far over budget (the cap),
-/// no day everyone is free while it's open, or missing a member's diet. RuleScorer ranks the rest;
-/// being over budget below the cap only costs points.
+/// Removed (can't work): not visible, wrong type, no seats or wrong group size, over the lowest submitted maximum,
+/// no day everyone is free while it's open, or missing a member's diet. RuleScorer ranks the rest.
 /// Paying for a subscription only makes a partner visible (PartnerVisibility); it never reaches the score.
 /// </summary>
 public class CandidateService(GatherDbContext db)
 {
     private const int MealMinutes = 120;
-    /// <summary>Over budget is scored, not removed, up to this much: 1.5 = 50% over the lowest budget.</summary>
-    public const decimal BudgetCap = 1.5m;
     private static readonly string[] SettingQuestions = ["env", "inout"];
     private const string DietQuestion = "diet";
 
@@ -61,17 +59,16 @@ public class CandidateService(GatherDbContext db)
         if (group.Facts.MemberSlots.Count != group.GroupSize)
             return new CandidateFunnel(new CandidateSet(group, [], "Waiting for submitted availability."), [], []);
 
-        var cap = Money(group.Facts.LowestBudget * BudgetCap);
         var today = PartnerVisibility.AmmanToday();
         var (found, kind, empty) = group.GatherType switch
         {
             "restaurant" => (await RestaurantsAsync(group, today, cancellationToken), "restaurant",
-                $"No restaurant fits the group and price limit of {cap} JD per person."),
+                $"No restaurant fits the group and everyone’s price limit."),
             "activity" => (await ActivitiesAsync(group, today, cancellationToken, specificSession), "activity",
-                $"No open session fits your dates, your group of {group.GroupSize} and a price of {cap} JD or less."),
+                $"No open session fits your dates, your group of {group.GroupSize} and everyone’s price limit."),
             "tourism" => (await DestinationsAsync(group, cancellationToken), "destination",
-                $"No destination {(group.Region is null ? "" : "in your region ")}has a listed price of {cap} JD or less."),
-            _ => (new List<Candidate>(), "", "Event offers come from partners. This opens on Day 7.")
+                $"No destination {(group.Region is null ? "" : "in your region ")}has a known price within everyone’s limit."),
+            _ => (new List<Candidate>(), "", RecommendationService.EventMessage)
         };
         // Batch 11 (M1): a restaurant or activity room set in a city only gets places in that city.
         // The city check stays in the score, but a place in another city is never offered. Trips use the region.
@@ -79,6 +76,11 @@ public class CandidateService(GatherDbContext db)
         {
             found = KeepRoomCity(group.Facts.City, kind, found);
             if (found.Count == 0) empty = $"No {kind} in {group.Facts.City!.Trim()} fits your group yet. Places in other cities are not suggested.";
+        }
+        if (found.Count > 0)
+        {
+            found = WithinSelectedRadii(found, group.Facts.Members);
+            if (found.Count == 0) empty = "No option meets the group’s requirements.";
         }
         if (found.Count == 0) return new CandidateFunnel(new CandidateSet(group, [], empty), found, []);
 
@@ -90,9 +92,27 @@ public class CandidateService(GatherDbContext db)
         // Diet is a must: the place needs every dietary tag any member chose.
         var safe = dated.Where(c => group.DietNeeds.All(need => c.Facts.Tags.Contains(need, StringComparer.OrdinalIgnoreCase))).ToList();
         if (safe.Count == 0)
-            return new CandidateFunnel(new CandidateSet(group, [], $"No {kind} covers everyone's diet: {string.Join(", ", group.DietNeeds)}."), found, dated);
+            return new CandidateFunnel(new CandidateSet(group, [], "No option meets all of the group’s requirements."), found, dated);
 
         return new CandidateFunnel(new CandidateSet(group, safe, null), found, dated);
+    }
+
+    internal static List<Candidate> WithinSelectedRadii(IEnumerable<Candidate> options, IReadOnlyList<MemberWants> members)
+    {
+        var radii = members.Where(member => member.Origin != null && member.RadiusKm > 0).ToList();
+        var result = new List<Candidate>();
+        foreach (var candidate in options)
+        {
+            if (candidate.Facts.Location is not { } location || radii.Count == 0)
+            {
+                result.Add(candidate);
+                continue;
+            }
+            var distances = radii.Select(member => (Distance: Geography.Kilometres(member.Origin!, location), member.RadiusKm)).ToList();
+            if (distances.All(item => item.Distance <= item.RadiusKm))
+                result.Add(candidate with { StraightLineKm = distances.Max(item => item.Distance) });
+        }
+        return result;
     }
 
     private async Task<GroupContext?> GroupAsync(int roomId, CancellationToken cancellationToken)
@@ -115,7 +135,7 @@ public class CandidateService(GatherDbContext db)
             .OrderBy(p => p.MemberId)
             .Select(p => new
             {
-                p.Budget, p.Details, p.Wishes,
+                p.Budget, p.Details, p.Wishes, p.Area, p.Region, p.MaxDistance, p.DistanceUnit, p.OriginLatitude, p.OriginLongitude,
                 MemberName = p.Member.User == null ? null : p.Member.User.FullName,
                 Slots = p.PreferenceSlots.Select(s => new FreeSlot(s.AvailableOn, s.FromHour, s.ToHour)).ToList(),
                 Choices = p.PreferenceChoices.Select(c => new
@@ -138,7 +158,8 @@ public class CandidateService(GatherDbContext db)
             a.Choices.Where(c => c.Question != DietQuestion).SelectMany(c => c.Tags)
                 .Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
             a.Choices.Where(c => SettingQuestions.Contains(c.Question)).Select(c => c.Label).Distinct().ToList(),
-            a.Details, a.Wishes))
+            a.Details, a.Wishes, a.Area, Geography.Point(a.OriginLatitude, a.OriginLongitude),
+            a.DistanceUnit == "km" ? a.MaxDistance : null, a.Region))
             .ToList();
 
         var facts = new GroupFacts(
@@ -147,7 +168,7 @@ public class CandidateService(GatherDbContext db)
             room.GatherType == "tourism" ? null : room.City,
             answers.Count == 0 ? 0 : answers.Min(a => a.Budget),
             answers.Select(a => (IReadOnlyList<FreeSlot>)a.Slots).ToList(),
-            members);
+            members, Tourism: room.GatherType == "tourism");
 
         var dietNeeds = choices.Where(c => c.Question == DietQuestion).SelectMany(c => c.Tags)
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -163,21 +184,21 @@ public class CandidateService(GatherDbContext db)
 
     private async Task<List<Candidate>> RestaurantsAsync(GroupContext group, DateOnly today, CancellationToken cancellationToken)
     {
-        var budget = group.Facts.LowestBudget * BudgetCap;
+        var budget = group.Facts.LowestBudget;
         // Filters in SQL: visible partner, restaurant, and the average price of its visible,
-        // not sold-out dishes under the cap (over the budget itself only costs points).
+        // not sold-out dishes at or below the budget.
         var rows = await PartnerVisibility.PublicDirectory(db.Partners.AsNoTracking(), today)
             .Where(p => p.PartnerType == "restaurant" &&
                 (p.MinGroup == null || p.MinGroup <= group.GroupSize) &&
                 (p.MaxGroup == null || p.MaxGroup >= group.GroupSize) &&
                 (p.TotalSeats == null || p.TotalSeats >= group.GroupSize))
             .Where(p => p.MenuItems.Any(m => m.Listing.Moderation == "visible" && !m.IsSoldOut))
-            .Where(p => p.MenuItems.Where(m => m.Listing.Moderation == "visible" && !m.IsSoldOut).Average(m => m.Price) <= budget)
+            .Where(p => p.MenuItems.Where(m => m.Listing.Moderation == "visible" && !m.IsSoldOut).Average(m => m.Price) + p.MandatoryFeePerPerson <= budget)
             .Select(p => new
             {
-                p.Id, p.Name, p.Area, p.Category, p.Description,
+                p.Id, p.Name, p.Area, p.Category, p.Description, p.Latitude, p.Longitude,
                 City = p.City.Name,
-                Price = p.MenuItems.Where(m => m.Listing.Moderation == "visible" && !m.IsSoldOut).Average(m => m.Price),
+                Price = p.MenuItems.Where(m => m.Listing.Moderation == "visible" && !m.IsSoldOut).Average(m => m.Price) + p.MandatoryFeePerPerson,
                 Hours = p.PartnerHours.Select(h => new OpeningHours(h.Weekday, h.IsClosed, h.OpensAt, h.ClosesAt)).ToList(),
                 Tags = p.PartnerTags.Select(t => t.Tag.Name).ToList()
             })
@@ -188,7 +209,7 @@ public class CandidateService(GatherDbContext db)
         {
             var (date, start) = CommonSlot(group.Facts, MealMinutes, p.Hours);
             var facts = new CandidateFacts(p.City, Math.Round(p.Price, 2), date, start, MealMinutes,
-                p.Tags.Contains("Outdoor", StringComparer.OrdinalIgnoreCase), p.Tags);
+                p.Tags.Contains("Outdoor", StringComparer.OrdinalIgnoreCase), p.Tags, p.Area, Geography.Point(p.Latitude, p.Longitude));
             return new Candidate(p.Id, null, null, p.Name, p.Area, facts, p.Category ?? "Restaurant", p.Description);
         }).ToList();
     }
@@ -197,7 +218,7 @@ public class CandidateService(GatherDbContext db)
 
     private async Task<List<Candidate>> ActivitiesAsync(GroupContext group, DateOnly today, CancellationToken cancellationToken, int? specificSession)
     {
-        var (budget, size) = (group.Facts.LowestBudget * BudgetCap, (short)group.GroupSize);
+        var (budget, size) = (group.Facts.LowestBudget, (short)group.GroupSize);
         var (start, end) = (group.Facts.StartDate, group.Facts.EndDate);
 
         // Filters in SQL: visible activity partner -> visible listing -> active activity under the price cap and
@@ -209,14 +230,14 @@ public class CandidateService(GatherDbContext db)
                         let activity = session.Activity
                         where partner.PartnerType == "activity" && activity.Listing.Kind == "activity"
                             && activity.Listing.Moderation == "visible" && activity.Status == "active"
-                            && activity.Price <= budget && activity.MinGroup <= size && activity.MaxGroup >= size
+                            && activity.Price + partner.MandatoryFeePerPerson <= budget && activity.MinGroup <= size && activity.MaxGroup >= size
                             && session.Status == "open" && session.SessionDate >= start && session.SessionDate <= end
                             && (session.SessionDate > today || (session.SessionDate == today && session.StartTime >= now))
                             && session.Capacity - session.SeatsBooked >= size
                         select new
                         {
-                            PartnerId = partner.Id, PartnerName = partner.Name, partner.Area, City = partner.City.Name,
-                            activity.ListingId, activity.Name, activity.Category, activity.Description, activity.Price,
+                            PartnerId = partner.Id, PartnerName = partner.Name, partner.Area, partner.Latitude, partner.Longitude, City = partner.City.Name,
+                            activity.ListingId, activity.Name, activity.Category, activity.Description, Price = activity.Price + partner.MandatoryFeePerPerson,
                             activity.DurationMinutes, SessionId = session.Id, session.SessionDate, session.StartTime
                         };
         var sessions = await available.ToListAsync(cancellationToken);
@@ -240,7 +261,7 @@ public class CandidateService(GatherDbContext db)
                 var tags = partnerTags[s.PartnerId].Concat(listingTags[s.ListingId]).Append(s.Category)
                     .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                 var facts = new CandidateFacts(s.City, s.Price, s.SessionDate, s.StartTime, s.DurationMinutes,
-                    tags.Contains("Outdoor", StringComparer.OrdinalIgnoreCase), tags);
+                    tags.Contains("Outdoor", StringComparer.OrdinalIgnoreCase), tags, s.Area, Geography.Point(s.Latitude, s.Longitude));
                 return (s.ListingId,
                     Candidate: new Candidate(s.PartnerId, null, s.SessionId, s.Name, s.Area, facts, s.Category, s.Description));
             });
@@ -270,27 +291,27 @@ public class CandidateService(GatherDbContext db)
 
     private async Task<List<Candidate>> DestinationsAsync(GroupContext group, CancellationToken cancellationToken)
     {
-        var (budget, region) = (group.Facts.LowestBudget * BudgetCap, group.Region);
+        var (budget, region) = (group.Facts.LowestBudget, group.Region);
         var rows = await db.Places
             .AsNoTracking()
             .Where(p => p.Kind == "destination" && p.Status == "live")
             .Where(p => region == null || (p.City != null && p.City.Region == region))
-            .Where(p => p.PriceFrom.HasValue && p.PriceFrom.Value <= budget)
+            .Where(p => p.PriceFrom.HasValue && p.PriceFrom.Value + p.MandatoryFeePerPerson <= budget)
             .Select(p => new
             {
-                p.Id, p.Name, p.Area, p.Category, p.Description,
-                City = p.City != null ? p.City.Name : "",
-                Price = p.PriceFrom!.Value,
+                p.Id, p.Name, p.Area, p.Category, p.Description, p.PriceLabel, p.Latitude, p.Longitude,
+                City = p.City != null ? p.City.Name : "", Region = p.City != null ? p.City.Region : null,
+                BasePrice = p.PriceFrom!.Value, Price = p.PriceFrom!.Value + p.MandatoryFeePerPerson,
                 Tags = p.PlaceTags.Select(t => t.Tag.Name).ToList()
             })
             .ToListAsync(cancellationToken);
 
         var (date, start) = CommonSlot(group.Facts, group.TripMinutes, []);
-        return rows.Select(p =>
+        return rows.Where(p => p.BasePrice > 0 || CataloguePrice.IsExplicitlyFree(p.PriceLabel)).Select(p =>
         {
             var facts = new CandidateFacts(p.City, p.Price, date, start, group.TripMinutes,
                 p.Tags.Contains("Outdoor", StringComparer.OrdinalIgnoreCase) || p.Tags.Contains("Nature", StringComparer.OrdinalIgnoreCase),
-                p.Tags);
+                p.Tags, p.Area, Geography.Point(p.Latitude, p.Longitude), p.Region);
             return new Candidate(null, p.Id, null, p.Name, p.Area, facts, p.Category, p.Description);
         }).ToList();
     }
@@ -324,6 +345,30 @@ public class CandidateService(GatherDbContext db)
         kind is "restaurant" or "activity" && !string.IsNullOrWhiteSpace(roomCity)
             ? found.Where(c => string.Equals(c.Facts.City?.Trim(), roomCity.Trim(), StringComparison.OrdinalIgnoreCase)).ToList()
             : found.ToList();
+
+    internal async Task<HashSet<int>> EligibleSavedIdsAsync(int roomId, CancellationToken token)
+    {
+        var saved = await db.Recommendations.AsNoTracking().Where(r => r.RoomId == roomId && r.RequestId == null)
+            .ToListAsync(token);
+        if (saved.Count == 0) return [];
+        var pool = (await FindAsync(roomId, token))?.Candidates ?? [];
+        var result = new HashSet<int>();
+        foreach (var row in saved)
+        {
+            var match = pool.FirstOrDefault(candidate => Matches(candidate, row));
+            if (match is null && row.SessionId.HasValue)
+                match = (await FunnelAsync(roomId, token, row.SessionId))?.Set.Candidates.FirstOrDefault(candidate => Matches(candidate, row));
+            if (match is null) continue;
+            if (row.SessionId.HasValue && (match.Facts.Date is not DateOnly day || match.Facts.Start is not TimeOnly start ||
+                !RecommendationService.MatchesSavedSession(row.RuleScores, day, start, match.Facts.DurationMinutes))) continue;
+            result.Add(row.Id);
+        }
+        return result;
+
+        static bool Matches(Candidate candidate, Recommendation recommendation) =>
+            candidate.PartnerId == recommendation.PartnerId && candidate.PlaceId == recommendation.PlaceId &&
+            candidate.SessionId == recommendation.SessionId;
+    }
 
     public async Task<bool> CanLockAsync(int roomId, int? partnerId, int? placeId, int? sessionId,
         DateOnly date, TimeOnly start, CancellationToken token)
@@ -367,5 +412,4 @@ public class CandidateService(GatherDbContext db)
         return chosen is null ? 480 : Minutes(chosen);
     }
 
-    private static string Money(decimal value) => value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
 }

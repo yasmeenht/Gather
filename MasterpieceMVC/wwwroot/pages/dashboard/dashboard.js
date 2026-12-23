@@ -22,6 +22,13 @@
     };
     window.GatherDashboardRepository = repository;
     let data;
+    // Photos per finished room. null means the count is unknown, so the card shows only the date.
+    let photoCounts = null;
+    async function loadPhotoCounts() {
+        const response = await fetch('/api/albums', { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+        if (!response.ok) throw new Error(`Albums request failed (${response.status})`);
+        return new Map((await response.json()).map(album => [String(album.roomId), album.photos.length]));
+    }
     // IntersectionObserver reveals cards when they enter the viewport, without a scroll handler.
     let observer;
     const yourTurn = document.querySelector('#dashboardYourTurn');
@@ -39,7 +46,10 @@
     // Each room goes into exactly one section, in this order of priority.
     function groupRooms() {
         const yourTurnRooms = data.rooms.filter(room => roomActions.needsYou(room));
-        const upcomingRoom = data.rooms.find(room => room.stage === 'final' && !yourTurnRooms.includes(room));
+        // The soonest locked plan comes first; plans without a date go last.
+        const upcomingRoom = data.rooms
+            .filter(room => room.stage === 'final' && !yourTurnRooms.includes(room))
+            .sort((first, second) => (first.plannedDate || '9999').localeCompare(second.plannedDate || '9999'))[0];
         const completedRooms = data.rooms.filter(room => room.stage === 'done' && isMine(room));
         const inProgressRooms = data.rooms.filter(room =>
             !yourTurnRooms.includes(room) && room !== upcomingRoom && !completedRooms.includes(room));
@@ -140,7 +150,9 @@
         const plan = room.finalPlan || {};
         text('#upcomingDate', room.date || 'Date to be confirmed');
         text('#upcomingTitle', plan.name || room.destination || room.name);
-        text('#upcomingLocation', `${plan.category || room.destinationCategory || data.types[room.type]?.short || room.type} · ${plan.area || room.destinationArea || room.area || room.city}`);
+        const category = plan.category || room.destinationCategory || data.types[room.type]?.short || room.type;
+        const area = plan.area || room.destinationArea || room.area || room.city;
+        text('#upcomingLocation', [category, area].filter(Boolean).join(' · '));
         const going = room.members.filter(member => member.joined);
         text('#upcomingMembersText', `${going.length} going · ${room.time || 'Time to be confirmed'}`);
         document.querySelector('#upcomingAvatars').append(avatars(going));
@@ -168,7 +180,7 @@
                 date,
                 imageKey: room.recommendations?.[room.winner ?? 0]?.ph || data.types[room.type]?.ph,
                 image: room.finalPlan?.image,
-                photos: room.archive?.photos?.length || 0
+                photos: photoCounts ? photoCounts.get(String(room.id)) || 0 : null
             };
         });
     }
@@ -190,7 +202,7 @@
             card.href = `../gallery/gallery.html?archive=${encodeURIComponent(item.id)}`;
             card.style.setProperty('--r', [-3,2,-1.5,3,-2][index % 5] + 'deg');
             card.style.setProperty('--animationIndex', index);
-            card.innerHTML = `<img src="${item.image || (archiveImages[item.imageKey] ? "https://images.unsplash.com/photo-" + archiveImages[item.imageKey] + "?w=500" : "../../assets/img/sunset.jpg")}" alt="${escapeHTML(item.name)}"><h3>${escapeHTML(item.name)}</h3><p>${item.date} · ${item.photos} photos</p>`;
+            card.innerHTML = `<img src="${item.image || (archiveImages[item.imageKey] ? "https://images.unsplash.com/photo-" + archiveImages[item.imageKey] + "?w=500" : "../../assets/img/sunset.jpg")}" alt="${escapeHTML(item.name)}"><h3>${escapeHTML(item.name)}</h3><p>${item.date}${item.photos === null ? '' : ` · ${item.photos} photo${item.photos === 1 ? '' : 's'}`}</p>`;
             card.querySelector('img').onerror = function () { this.onerror = null; this.src = '../../assets/img/sunset.jpg'; };
             return card;
         }));
@@ -221,6 +233,9 @@
         try {
             data = await repository.load();
             renderRooms(); renderUpcomingPlan(); renderArchive(); initializeAnimations();
+            if (groupRooms().completedRooms.length)
+                loadPhotoCounts().then(counts => { photoCounts = counts; renderArchive(); initializeAnimations(); })
+                    .catch(error => console.error('Photo counts could not be loaded:', error));
             const user = window.gatherCurrentUser;
             if (user?.firstName) text('.dashboardGreeting', greeting() + ', ' + user.firstName + '.');
             if (user?.initials) text('#dashboardProfileAvatar', user.initials);
@@ -232,6 +247,7 @@
                 ? gatherEmptyState({ compact: true, role: 'alert', icon: 'alert', tone: 'coral', title: 'We couldn’t load your rooms', text: 'Check your connection, then try again.', action: { label: 'Try again', data: { 'retry-rooms': '' } } })
                 : '<div role="alert"><p>We couldn’t load your rooms.</p><button type="button" class="dashboardOpenPlanButton" data-retry-rooms>Try again</button></div>';
             upcoming.textContent = 'Upcoming plans are unavailable.';
+            text('#dashboardRecentArchive', 'Completed plans are unavailable.');
         }
     }
     yourTurn.addEventListener('click', event => { if (event.target.closest('[data-retry-rooms]')) loadRooms(); });

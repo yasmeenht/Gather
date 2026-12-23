@@ -1,4 +1,6 @@
+using System.Text.Json;
 using MasterpieceMVC.Models.Dtos.Rooms;
+using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Services.Ai;
 using Microsoft.EntityFrameworkCore;
 using static MasterpieceMVC.Tests.PlanningScenario;
@@ -38,7 +40,7 @@ public class RecommendationWhyTests
     }
 
     [Fact]
-    public async Task RuleRankedOptionsExplainThemselvesAndAddUp()
+    public async Task RuleScoresAddUpPrivatelyAndAreNotProjected()
     {
         using var s = new PlanningScenario();
         await s.SubmitAsync(Manager, Member, Third);
@@ -48,19 +50,10 @@ public class RecommendationWhyTests
 
         var payload = (await s.Recommendations.GenerateAsync(s.Room.Id, Manager, Generate)).Payload!;
 
-        Assert.Equal(["Budget: important to 1 person", "Setting: doesn’t matter to 1 person"], payload.WishSummary);
-        Assert.DoesNotContain(payload.WishSummary!, line => line.Contains("Member"));
+        Assert.Null(payload.WishSummary);
         Assert.False(await s.Db.Recommendations.AnyAsync(r => r.IsFinal));            // a matched day is not a locked plan
-        foreach (var item in payload.Items)
-        {
-            var why = item.Explain!;
-            Assert.Equal(6, why.Parts.Count);
-            Assert.Equal(item.Match, 5 + why.Parts.Sum(p => p.Final));
-            Assert.Equal(why.RuleTotal, item.Match);              // rules: rule and final are the same numbers
-            Assert.Empty(why.Moved);
-            if (item.SessionId is null) Assert.EndsWith("everyone is free", item.Hours);   // matched day, not the room window
-            Assert.All(why.Parts, p => Assert.InRange(p.Final, 0, p.FinalMax));
-        }
+        Assert.All(payload.Items, AssertNoScoreDisclosure);
+        Assert.All(await s.Db.Recommendations.ToListAsync(), AssertSavedPoints);
     }
 
     [Fact]
@@ -70,14 +63,14 @@ public class RecommendationWhyTests
         await s.SubmitAsync(Manager, Member, Third);
 
         var payload = (await s.Recommendations.GenerateAsync(s.Room.Id, Manager, Generate)).Payload!;
-        var why = payload.Items[0].Explain!;
-
         Assert.Equal("groq", payload.Items[0].RankedBy);
-        var moves = why.Moved.ToDictionary(m => m.Label);
-        Assert.Equal(2, moves.Count);
-        Assert.Equal("Given less weight in this ranking.", moves["Hours"].Reason);
-        Assert.Equal("Given more weight in this ranking.", moves["Dates"].Reason);   // the private reason never reaches the page
-        Assert.Equal(moves["Dates"].From + 5, moves["Dates"].To);
+        Assert.All(payload.Items, AssertNoScoreDisclosure);
+        var rows = await s.Db.Recommendations.ToListAsync();
+        Assert.All(rows, AssertSavedPoints);
+        using var original = JsonDocument.Parse(rows[0].RuleScores!);
+        using var adjusted = JsonDocument.Parse(rows[0].Scores!);
+        Assert.Equal(original.RootElement.GetProperty("max").GetProperty("dates").GetInt32() + 5,
+            adjusted.RootElement.GetProperty("max").GetProperty("dates").GetInt32());
     }
 
     [Fact]
@@ -97,25 +90,40 @@ public class RecommendationWhyTests
         await s.Db.SaveChangesAsync();
         s.Db.ChangeTracker.Clear();
         var legacy = await s.Recommendations.GetAsync(s.Room.Id, Member);
-        Assert.All(legacy!.Items, item => Assert.Equal($"Match score: {item.Match} out of 100", Assert.Single(item.Why)));
+        Assert.All(legacy!.Items, AssertNoScoreDisclosure);
     }
 
-    // Stands in for a Groq answer that already passed the validator, except one stored reason that is private.
+    private static void AssertNoScoreDisclosure(RecommendationItemDto item)
+    {
+        Assert.Null(item.Match);
+        Assert.Null(item.Explain);
+        Assert.DoesNotContain(item.Why, reason => reason.Contains("Lina") || reason.Contains("neighbourhood") || reason.Contains("budget"));
+        Assert.All(item.Why, reason => Assert.Contains("when saved", reason));
+        Assert.Empty(item.Scores);
+        Assert.Empty(item.Dist);
+    }
+
+    private static void AssertSavedPoints(Recommendation row)
+    {
+        using var data = JsonDocument.Parse(row.Scores!);
+        var parts = data.RootElement.GetProperty("parts");
+        Assert.Equal(5, parts.GetProperty("base").GetInt32());
+        Assert.Equal(row.MatchScore, parts.EnumerateObject().Sum(part => part.Value.GetInt32()));
+        Assert.Equal(95, data.RootElement.GetProperty("max").EnumerateObject().Sum(part => part.Value.GetInt32()));
+    }
+
+    // Use the same scoring path as accepted weights. Inject private prose to test that it is ignored.
     private sealed class MovingRanker : IOptionRanker
     {
-        public async Task<OptionRankingResult> RankAsync(OptionRankingRequest request, CancellationToken cancellationToken = default)
+        public Task<OptionRankingResult> RankAsync(OptionRankingRequest request, CancellationToken cancellationToken = default)
         {
-            var rules = await new RuleRanker().RankAsync(request, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
             var maxima = request.Maxima.ToDictionary(p => p.Key, p => p.Value);
             maxima["dates"] += 5;
             maxima["hours"] -= 5;
-            var picks = rules.Ranking.Picks.Select(pick =>
-            {
-                var parts = AiResponseValidator.Parts.ToDictionary(p => p, p => Math.Min(pick.Parts[p], maxima[p]));
-                return pick with { Parts = parts, Total = 5 + parts.Values.Sum(), Reasons = ["Lina wants a private dinner"] };
-            }).ToList();
-            var reasons = new Dictionary<string, string> { ["dates"] = "Call Member 2 on +962 79 123 4567", ["hours"] = "Few places open late" };
-            return new OptionRankingResult(new AiRanking(maxima, reasons, picks), "groq");
+            var result = RuleRanker.Calculate(request, maxima, "groq");
+            var picks = result.Ranking.Picks.Select(pick => pick with { Reasons = ["Lina wants a private dinner"] }).ToList();
+            return Task.FromResult(result with { Ranking = result.Ranking with { Picks = picks } });
         }
     }
 }

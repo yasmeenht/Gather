@@ -35,8 +35,10 @@ public class Batch10MailTests
         Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddGatherSecurity(config, env));
     }
 
-    [Fact]
-    public async Task SecureDeliveryReachesOnlyTheLoopbackSink()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SecureDeliveryReachesOnlyTheLoopbackSink(bool startTls)
     {
         using var key = RSA.Create(2048);
         var request = new CertificateRequest("CN=localhost", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
@@ -46,8 +48,10 @@ public class Batch10MailTests
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(12));
-        var sink = ReceiveAsync(listener, certificate, timeout.Token);
-        var sender = new SmtpEmailSender(Settings(), () => new SmtpClient
+        var sink = ReceiveAsync(listener, certificate, startTls, timeout.Token);
+        var settings = Settings();
+        settings["Smtp:Port"] = startTls ? "587" : "465";
+        var sender = new SmtpEmailSender(settings, () => new SmtpClient
         {
             ServerCertificateValidationCallback = (_, peer, _, _) => peer?.GetCertHashString() == certificate.Thumbprint
         }, ((IPEndPoint)listener.LocalEndpoint).Port);
@@ -59,14 +63,27 @@ public class Batch10MailTests
         Assert.Contains("Local only", message);
     }
 
-    private static async Task<string> ReceiveAsync(TcpListener listener, X509Certificate2 certificate, CancellationToken token)
+    private static async Task UpgradeAsync(Stream stream, CancellationToken token)
+    {
+        using var reader = new StreamReader(stream, leaveOpen: true);
+        using var writer = new StreamWriter(stream, leaveOpen: true) { NewLine = "\r\n", AutoFlush = true };
+        await writer.WriteLineAsync("220 localhost");
+        Assert.StartsWith("EHLO ", await reader.ReadLineAsync(token));
+        await writer.WriteLineAsync("250-localhost\r\n250 STARTTLS");
+        Assert.Equal("STARTTLS", await reader.ReadLineAsync(token));
+        await writer.WriteLineAsync("220 Ready for TLS");
+    }
+
+    private static async Task<string> ReceiveAsync(TcpListener listener, X509Certificate2 certificate, bool startTls, CancellationToken token)
     {
         using var socket = await listener.AcceptTcpClientAsync(token);
-        using var tls = new SslStream(socket.GetStream());
+        var stream = socket.GetStream();
+        if (startTls) await UpgradeAsync(stream, token);
+        using var tls = new SslStream(stream);
         await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions { ServerCertificate = certificate }, token);
         using var reader = new StreamReader(tls);
         using var writer = new StreamWriter(tls) { NewLine = "\r\n", AutoFlush = true };
-        await writer.WriteLineAsync("220 localhost");
+        if (!startTls) await writer.WriteLineAsync("220 localhost");
         Assert.StartsWith("EHLO ", await reader.ReadLineAsync(token));
         await writer.WriteLineAsync("250-localhost\r\n250 AUTH PLAIN");
         Assert.StartsWith("AUTH PLAIN ", await reader.ReadLineAsync(token));

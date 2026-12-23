@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace MasterpieceMVC.Controllers.Api;
 
-/// <summary>Room data for the page scripts (rooms.json shape) and one small POST per room action.</summary>
+/// <summary>Room data projected for the signed-in viewer.</summary>
 [ApiController]
 [Authorize]
 // Admins manage rooms from the admin area; they never take part in one (D5).
@@ -71,12 +71,13 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService,
 
     [HttpPost("{id:int}/invite-email")]
     public async Task<IActionResult> InviteEmail(int id, InviteEmailRequest request) =>
-        // The link uses the configured public origin, never the Host header the request arrived with.
-        Answer(await roomService.InviteEmailAsync(id, User.UserId(), User.FirstName(), request.Email, links.Invitation(id)));
+        Answer(await roomService.InviteEmailAsync(id, User.UserId(), User.FirstName(), request.Email,
+            links.Invitation(id), HttpContext.Connection.RemoteIpAddress, HttpContext.RequestAborted));
 
     [HttpPost("{id:int}/invite-user")]
     public async Task<IActionResult> InviteUser(int id, InviteUserRequest request) =>
-        Answer(await roomService.InviteUserAsync(id, User.UserId(), User.FirstName(), request.UserId));
+        Answer(await roomService.InviteUserAsync(id, User.UserId(), User.FirstName(), request.UserId,
+            HttpContext.Connection.RemoteIpAddress, HttpContext.RequestAborted));
 
     [HttpPost("{id:int}/members/{memberId:int}/remind")]
     public async Task<IActionResult> Remind(int id, int memberId, CancellationToken token) =>
@@ -101,6 +102,18 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService,
     [HttpPost("{id:int}/meeting")]
     public async Task<IActionResult> Meeting(int id, MeetingRequest request) =>
         Answer(await roomService.SetMeetingAsync(id, User.UserId(), request));
+
+    [HttpPost("{id:int}/meeting/jitsi")]
+    public async Task<IActionResult> ScheduleJitsi(int id, JitsiMeetingRequest request) =>
+        Answer(await roomService.ScheduleJitsiAsync(id, User.UserId(), request));
+
+    [HttpGet("{id:int}/meeting/jitsi")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> JoinJitsi(int id, CancellationToken token)
+    {
+        var (status, url) = await roomService.JoinJitsiAsync(id, User.UserId(), token);
+        return url is null ? Answer(status) : Ok(new { url = url.AbsoluteUri });
+    }
 
     [HttpPost("{id:int}/meeting/clear")]
     public async Task<IActionResult> ClearMeeting(int id, RoomVersionRequest? request) =>
@@ -150,7 +163,7 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService,
     /// <summary>My vote. The voter is always the signed-in member, never an id from the body.</summary>
     [HttpPost("{id:int}/voting/cast")]
     public async Task<IActionResult> CastVote(int id, CastVoteRequest request, CancellationToken cancellationToken) =>
-        Answer(await voting.CastAsync(id, User.UserId(), request.RecommendationId, cancellationToken));
+        Answer(await voting.CastAsync(id, User.UserId(), request.RecommendationId, cancellationToken, request.Round));
 
     [HttpPost("{id:int}/voting/revote")]
     public async Task<IActionResult> Revote(int id, CancellationToken cancellationToken) =>
@@ -160,9 +173,17 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService,
     public async Task<IActionResult> ResetVoting(int id, CancellationToken cancellationToken) =>
         Answer(await voting.ResetAsync(id, User.UserId(), cancellationToken));
 
+    [HttpPost("{id:int}/voting/recover-unavailable")]
+    public async Task<IActionResult> RecoverUnavailable(int id, CancellationToken token) =>
+        Answer(await voting.ResetAsync(id, User.UserId(), token, recoverUnavailable: true));
+
     [HttpGet("{roomId:int}/requests")]
     public async Task<IActionResult> Reservations(int roomId, CancellationToken token) =>
         await requests.ForRoomAsync(roomId, User.UserId(), token) is { } result ? Ok(result) : NotFoundProblem();
+
+    [HttpPost("{roomId:int}/requests/{requestId:int}/withdraw")]
+    public async Task<IActionResult> WithdrawReservation(int roomId, int requestId, CancellationToken token) =>
+        Answer(await requests.WithdrawAsync(roomId, requestId, User.UserId(), token));
 
     [HttpPost("{roomId:int}/requests")]
     public async Task<IActionResult> Reserve(int roomId, ReservationInput input, CancellationToken token) =>
@@ -182,6 +203,7 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService,
         RoomOutcome.Ok => NoContent(),
         RoomOutcome.NotFound => NotFoundProblem(),
         RoomOutcome.Forbidden => Problem(statusCode: StatusCodes.Status403Forbidden, detail: result.Message),
+        RoomOutcome.Throttled => Problem(statusCode: StatusCodes.Status429TooManyRequests, detail: result.Message),
         RoomOutcome.Conflict => Problem(statusCode: StatusCodes.Status409Conflict, detail: result.Message),
         _ => Problem(statusCode: StatusCodes.Status400BadRequest, detail: result.Message)
     };

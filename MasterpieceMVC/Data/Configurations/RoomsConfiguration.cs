@@ -125,6 +125,8 @@ public class PreferenceConfiguration : IEntityTypeConfiguration<Preference>
         builder.Property(x => x.Budget).HasColumnType("decimal(10,2)");
         builder.Property(x => x.Area).HasMaxLength(80).HasColumnType("nvarchar(80)");
         builder.Property(x => x.Region).HasMaxLength(20).HasColumnType("varchar(20)");
+        builder.Property(x => x.OriginLatitude).HasPrecision(9, 6);
+        builder.Property(x => x.OriginLongitude).HasPrecision(9, 6);
         builder.Property(x => x.MaxDistance).HasColumnType("smallint");
         builder.Property(x => x.DistanceUnit).HasMaxLength(20).HasColumnType("varchar(20)").HasDefaultValue("km");
         builder.Property(x => x.Details).HasMaxLength(1500).HasColumnType("nvarchar(1500)");

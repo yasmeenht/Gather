@@ -1,0 +1,83 @@
+/* Rules shared by combine, recommendations, vote and final. Loaded after shared-pages.css. */
+.planContent .grid > *,
+.planContent .split > * {
+    min-width: 0;
+}
+.planError {
+    color: var(--coral-d);
+    font-size: 14px;
+    margin-top: 12px;
+}
+.planError:empty {
+    display: none;
+}
+@media (max-width: 900px) {
+    .planContent .grid[style*='grid-template-columns:1fr 1fr'],
+    .planContent .grid[style*='grid-template-columns:minmax'] {
+        grid-template-columns: 1fr !important;
+    }
+    .vote-grid {
+        grid-template-columns: 1fr !important;
+    }
+    .vcard {
+        margin-top: 0 !important;
+    }
+}
+@media (max-width: 560px) {
+    html,
+    body {
+        overflow-x: hidden;
+    }
+    .planContent {
+        overflow-x: clip;
+    }
+    .planContent .row.sp {
+        flex-wrap: wrap;
+    }
+    .planContent .btn {
+        max-width: 100%;
+        white-space: normal;
+    }
+    .planContent .card {
+        min-width: 0 !important;
+    }
+    .planContent .bigticket {
+        grid-template-columns: 1fr 1fr;
+    }
+    .planContent .rec1 h2,
+    .planContent .fhero h1 {
+        overflow-wrap: anywhere;
+    }
+    .nav .bar {
+        padding-left: 10px;
+        gap: 3px;
+    }
+    .nav .brand {
+        margin-right: 2px;
+    }
+    .nav .btn {
+        padding: 9px 10px;
+        font-size: 12px;
+    }
+    .nav .bell {
+        width: 30px;
+    }
+    .toast {
+        max-width: calc(100vw - 28px);
+        white-space: normal;
+    }
+}
+
+/* Shared local photograph used by GatherFinal. */
+:root {
+    --hero: url('img/sunset.jpg');
+}
+
+/* Facts compared next to each other (GatherOptionFacts in plan-context.js). */
+.optionTableWrap { overflow-x: auto; margin-top: 16px; }
+.optionTableWrap:focus-visible { outline: 3px solid var(--cob, #3347ff); outline-offset: 3px; border-radius: 8px; }
+.optionTable { width: 100%; min-width: 440px; border-collapse: collapse; font-size: 14px; }
+.optionTable th, .optionTable td { text-align: left; vertical-align: top; padding: 9px 10px 9px 0; border-bottom: 1px solid var(--fog2, #e6e6e6); }
+.optionTable tbody th { width: 86px; color: var(--ink2, #4d5670); font-weight: 600; }
+.optionPriceNote { background: var(--but-l, #fff3c4); color: var(--ink); border-radius: 14px; padding: 10px 14px; margin: 10px 0; font-size: 14px; }
+.whyPanel ol { padding-left: 1.3em; display: grid; gap: 8px; }

@@ -1,46 +1,25 @@
-// Batch 11: the group summary, only from what the server computed (GroupPreferenceDto). Never a member's own answers.
+// The group summary in words, only from what the server computed (GroupPreferenceDto).
+// In a small group choices, diets, amounts or exact free hours would point at one person, so the server does not send them.
 window.GatherGroupText = {
     group(room) { return room?.preferences?.group || null; },
     waitingCount(group) { return group ? Math.max(0, Number(group.joined || 0) - Number(group.submitted || 0)) : null; },
-    // "Sat 26 Dec · 12:00–22:00"
-    window(slot) {
-        const day = new Date(String(slot.date) + 'T00:00:00');
-        const label = day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
-        const hour = (value) => String(value).padStart(2, '0') + ':00';
-        return `${label} · ${hour(slot.fromHour)}–${hour(slot.toHour)}`;
-    },
-    // Days everyone is free: waiting, a list of windows, or an honest "none".
+    // Is there a time when everyone is free? Known only after the last answer.
     freeDays(room) {
         const group = this.group(room), left = this.waitingCount(group);
         if (!group) return 'Waiting for preferences';
         if (left > 0) return `Waiting for ${left} more ${left === 1 ? 'answer' : 'answers'}`;
-        const windows = group.sharedAvailability || [];
-        if (!windows.length) return 'No time works for everyone yet';
-        const shown = windows.slice(0, 3).map((slot) => this.window(slot)).join(', ');
-        return windows.length > 3 ? `${shown} +${windows.length - 3} more` : shown;
+        return group.availabilityStatus === 'shared' ? 'There is a time everyone shares' : 'No time works for everyone yet';
     },
-    freeDayCount(room) {
-        const group = this.group(room);
-        return group && !this.waitingCount(group) ? (group.sharedAvailability || []).length : null;
-    },
+    hasSharedTime(room) { return this.group(room)?.availabilityStatus === 'shared'; },
     budget(room) {
         const group = this.group(room), left = this.waitingCount(group);
         if (!group) return 'Waiting for preferences';
-        return `${Number(group.budget)} JD each` + (left > 0 ? ` (${group.submitted} of ${group.joined} answered)` : '');
+        return left > 0 ? `${group.submitted} of ${group.joined} set · amounts stay private` : 'Everyone’s limit is set · amounts stay private';
     },
     area(room) {
-        const group = this.group(room);
-        const anywhere = room?.type === 'tourism' ? room.region || 'Anywhere in Jordan' : room?.city ? 'Anywhere in ' + room.city : 'No area set';
         if (room?.area) return room.area;
-        if (!group || group.areaStatus === 'waiting') return anywhere;
-        if (group.areaStatus === 'shared' && group.area) return group.area + ' (everyone chose it)';
-        if (group.areaStatus === 'mixed') return 'Members chose different areas';
-        return anywhere;
+        if (room?.type === 'tourism') return room.region || 'Anywhere in Jordan';
+        return room?.city ? 'Anywhere in ' + room.city : 'No area set';
     },
-    diet(room, chosen) {
-        const status = this.group(room)?.dietStatus;
-        if (status === 'none') return 'No dietary requirements';
-        if (status === 'selected') return chosen || 'Dietary needs given';
-        return 'Waiting for preferences';
-    }
+    choices(room) { return this.group(room)?.submitted ? 'Used for the top 3 · answers stay private' : 'Waiting for preferences'; }
 };

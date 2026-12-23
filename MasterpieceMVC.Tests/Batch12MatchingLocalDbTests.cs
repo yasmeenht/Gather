@@ -91,9 +91,18 @@ public class Batch12MatchingLocalDbTests(VotingLocalDbFixture database)
         CreatePartner(remote.Id, "Other city", true);
         CreatePartner(local.Id, "One minute short", false);
         var exact = CreatePartner(local.Id, "Fits exactly", true);
+        var answer = PlanningScenario.Answer();
+        if (kind == "restaurant")
+        {
+            // Same city, hours and menu. Only one restaurant has BOTH required tags.
+            var partial = CreatePartner(local.Id, "Only vegan", true);
+            db.PartnerTags.AddRange(new PartnerTag { Partner = exact, TagId = 9 },
+                new PartnerTag { Partner = exact, TagId = 10 }, new PartnerTag { Partner = partial, TagId = 9 });
+            answer.OptionIds = [8, 9];
+        }
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
-        Assert.Equal(RoomResult.Ok, await new PreferenceService(db, null!).SaveAsync(room.Id, manager.Id, PlanningScenario.Answer()));
+        Assert.Equal(RoomResult.Ok, await new PreferenceService(db, null!).SaveAsync(room.Id, manager.Id, answer));
         db.ChangeTracker.Clear();
         var queries = new RoomQueryService(db, new MailEnvironment("Testing"), new VotingService(db));
         var ranker = new Capture();
@@ -132,7 +141,7 @@ public class Batch12MatchingLocalDbTests(VotingLocalDbFixture database)
         public Task<OptionRankingResult> RankAsync(OptionRankingRequest request, CancellationToken cancellationToken = default)
         {
             Calls++;
-            Assert.Equal("Fits exactly", Assert.Single(request.Shortlist).Candidate.Title);
+            Assert.Equal("Fits exactly", Assert.Single(request.Candidates).Candidate.Title);
             return new RuleRanker().RankAsync(request, cancellationToken);
         }
     }

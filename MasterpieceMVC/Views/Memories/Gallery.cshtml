@@ -4,9 +4,11 @@
 }
 @section Head {
         <link rel="stylesheet" href="~/assets/colours.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/pages/gallery/gallery.css" asp-append-version="true" />
+        <link rel="stylesheet" href="~/assets/shared-pages.css" asp-append-version="true" />
+        <link rel="stylesheet" href="~/assets/memory-pages.css" asp-append-version="true" />
         @if (galleriesOn)
         {
+            <script src="~/assets/page-art.js" asp-append-version="true" defer></script>
             <script src="~/pages/gallery/gallery.js" asp-append-version="true" defer></script>
         }
 <script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>

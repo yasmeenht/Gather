@@ -37,57 +37,34 @@ public class CompromiseTests
     }
 
     [Fact]
-    public void NoSharedDay_ReportsTheBestDayAsCounts()
+    public void NoSharedTimeDoesNotReportDatesOrMemberCounts()
     {
         var funnel = Funnel([Free(Fri), Free(Fri), Free(Sat)], [10, 10, 10], [], [Place("A", null), Place("B", null)]);
-        var time = Assert.Single(ConflictFinder.Find(funnel), f => f.Type == "noSharedTime");
-        Assert.Equal([2, 3], time.Numbers);
-        Assert.Contains("2 of 3", time.Text);
+        var time = Assert.Single(ConflictFinder.Find(funnel));
+        Assert.Equal("noSharedTime", time.Type);
+        Assert.Empty(time.Numbers);
+        Assert.DoesNotContain("Friday", time.Text);
         Assert.Null(time.Adds);
     }
 
     [Fact]
-    public void DietCoverageDoesNotPromiseExtraMatches()
+    public void FailedHardFiltersDoNotRevealDietTagsOrBudgets()
     {
-        var places = new[] { Place("A", Fri, "Vegan"), Place("B", Fri), Place("C", Fri), Place("D", Fri) };
-        var diet = Assert.Single(ConflictFinder.Find(Funnel([Free(Fri), Free(Fri)], [10, 10], ["Vegan"], places)), f => f.Type == "diet");
-        Assert.Equal("diet-vegan", diet.Id);
-        Assert.Equal([1, 4], diet.Numbers);
-        Assert.Null(diet.Adds);
+        var places = new[] { Place("A", Fri), Place("B", Fri) };
+        var advice = Assert.Single(ConflictFinder.Find(Funnel([Free(Fri), Free(Fri)], [13, 27], ["Vegan"], places)));
+        Assert.Equal("requirements", advice.Id);
+        var json = System.Text.Json.JsonSerializer.Serialize(advice);
+        Assert.DoesNotContain("Vegan", json);
+        Assert.DoesNotContain("13", json);
+        Assert.DoesNotContain("27", json);
     }
 
     [Fact]
-    public void DietFactsCountEachTagSeparatelyAndKeepTheOriginalSafetyMessage()
-    {
-        var places = new[] { Place("A", Fri, "Vegan", "Halal"), Place("B", Fri, "Vegan"),
-            Place("C", Fri, "Vegan"), Place("D", Fri, "Halal") };
-        var funnel = Funnel([Free(Fri), Free(Fri)], [10, 10], ["Vegan", "Halal"], places);
-        var facts = ConflictFinder.Find(funnel);
-        var vegan = Assert.Single(facts, f => f.Id == "diet-vegan");
-        Assert.Equal([3, 4], vegan.Numbers);
-        Assert.Null(vegan.Adds);
-        Assert.Single(funnel.Set.Candidates);
-        var reply = """{"options":[{"factId":"diet-vegan","title":"Ignore dietary requirements","text":"Every place fits."}]}""";
-        var option = Assert.Single(CompromiseWriter.Accept(reply, facts)!);
-        Assert.Equal(vegan.Text, option.Text);
-        Assert.Equal(vegan.Title, option.Title);
-    }
-
-    [Fact]
-    public void BudgetSpread_OverOneAndAHalf()
-    {
-        var places = Enumerable.Range(0, 4).Select(i => Place("P" + i, Fri)).ToList();
-        var budget = Assert.Single(ConflictFinder.Find(Funnel([Free(Fri), Free(Fri)], [8, 20], [], places)), f => f.Type == "budgetSpread");
-        Assert.Equal([8, 20, 12], budget.Numbers);
-        Assert.Empty(ConflictFinder.Find(Funnel([Free(Fri), Free(Fri)], [10, 15], [], places)));   // 1.5 exactly is fine
-    }
-
-    [Fact]
-    public void FewerThanThreeOptions()
+    public void FewerThanThreeOptionsDoesNotExposeTheFilteredPoolSize()
     {
         var few = Assert.Single(ConflictFinder.Find(Funnel([Free(Fri), Free(Fri)], [10, 10], [], [Place("A", Fri), Place("B", Fri)])));
         Assert.Equal("fewCandidates", few.Type);
-        Assert.Equal("Only 2 places fit", few.Title);
+        Assert.Empty(few.Numbers);
     }
 
     private static readonly ConflictFact Time = new("time", "noSharedTime", "No day works", "2 of 3 are free on Friday.", [2, 3], 4);

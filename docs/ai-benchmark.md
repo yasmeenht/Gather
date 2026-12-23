@@ -3,6 +3,9 @@
 What was measured, how, and what it does **not** prove. Numbers come from Codex's live suite
 `MasterpieceMVC.Tests/WishAccuracyTests.cs` (`LiveAccuracyPerPart`), run against the real Groq API.
 
+> **Older than the code.** These results are for the first 20 wishes. The set now has 32 wishes and the model's
+> instructions changed afterwards (Codex, through `617bdc5`). No live run has been made since.
+
 ## What the test does
 
 - 20 hand-labelled wishes in six kinds: English, Arabic, slang, indifference ("anything is fine"),

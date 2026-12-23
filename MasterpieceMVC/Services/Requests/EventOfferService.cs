@@ -1,3 +1,4 @@
+using System.Text.Json;
 using MasterpieceMVC.Services.Accounts;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Dtos.Requests;
@@ -28,9 +29,16 @@ public sealed class EventOfferService(GatherDbContext db)
         if (await db.PartnerRequests.AnyAsync(row => row.RoomId == roomId, token))
             return RoomResult.Conflict("You already sent this event brief.");
 
-        var partners = await PartnerVisibility.PublicDirectory(db.Partners, PartnerVisibility.AmmanToday())
-            .Where(row => row.PartnerType == "events" && row.AcceptGroups).Select(row => new { row.Id, row.OwnerId }).ToListAsync(token);
-        if (partners.Count == 0) return RoomResult.Invalid("No event managers are currently available.");
+        if (room.CityId is not int cityId) return RoomResult.Invalid("Choose an event city before sending the brief.");
+
+        var partners = (await PartnerVisibility.PublicDirectory(db.Partners, PartnerVisibility.AmmanToday())
+            .Where(row => row.PartnerType == "events" && row.AcceptGroups).Select(row => new { row.Id, row.OwnerId, row.CityId, row.ServiceCityIdsJson }).ToListAsync(token))
+            .Where(row => Covers(row.CityId, row.ServiceCityIdsJson, cityId)).ToList();
+        if (partners.Count == 0)
+        {
+            var city = await db.Cities.Where(row => row.Id == cityId).Select(row => row.Name).SingleOrDefaultAsync(token);
+            return RoomResult.Invalid(city is null ? "No available organiser serves this city." : $"No available organiser serves {city}.");
+        }
 
         foreach (var partner in partners)
         {
@@ -119,7 +127,7 @@ public sealed class EventOfferService(GatherDbContext db)
         var role = await RoleAsync(roomId, userId, token);
         if (role is null or "guest") return null;
         var room = await db.Rooms.AsNoTracking().Where(row => row.Id == roomId && row.GatherType == "other")
-            .Select(row => new { row.EventBudget, row.GuestCount, row.StartDate, row.Stage, row.Moderation,
+            .Select(row => new { row.EventBudget, row.GuestCount, row.StartDate, row.Stage, row.Moderation, row.CityId,
                 Occasion = row.Occasion == null ? "Event" : row.Occasion.Name }).SingleOrDefaultAsync(token);
         if (room is null) return null;
 
@@ -141,7 +149,8 @@ public sealed class EventOfferService(GatherDbContext db)
                 .Select(photo => new EventPhotoDto(photo.Id, photo.Url, photo.Scene, photo.Palette, photo.Caption)).ToListAsync(token);
             var features = await db.EventFeatures.AsNoTracking().Where(row => row.PartnerId == request.PartnerId && !row.IsHidden)
                 .OrderBy(row => row.Name).Select(row => new EventFeatureDto(row.Id, row.Name, row.Price, row.Unit, row.IsHidden)).ToListAsync(token);
-            bool canChange = canEdit && CanOffer(request);
+            bool canChange = canEdit && CanOffer(request) && request.Partner.AcceptGroups &&
+                Covers(request.Partner.CityId, request.Partner.ServiceCityIdsJson, room.CityId);
             offers.Add(new(request.Id, request.Partner.Name, request.OfferVersion!.Value, request.OfferTotal!.Value,
                 request.OfferDate!.Value, lines, photos, features)
             {
@@ -152,7 +161,7 @@ public sealed class EventOfferService(GatherDbContext db)
         }
 
         return new(room.Occasion, room.StartDate, room.EventBudget ?? 0, room.GuestCount ?? 0, requests.Count,
-            canEdit && requests.Count == 0 && room.EventBudget.HasValue && room.GuestCount.HasValue,
+            canEdit && requests.Count == 0 && room.CityId.HasValue && room.EventBudget.HasValue && room.GuestCount.HasValue,
             offers.Any(offer => offer.CanRequestChanges), offers);
     }
 
@@ -177,6 +186,14 @@ public sealed class EventOfferService(GatherDbContext db)
             chosen.OfferTotal is null || chosen.OfferDate is null)
             return RoomResult.Invalid("Choose a submitted event offer.");
 
+        // Lock coverage until the acceptance commits so an owner edit cannot race this decision.
+        var organiser = (await db.Partners.FromSql($"SELECT * FROM partners WITH (UPDLOCK,HOLDLOCK) WHERE id = {chosen.PartnerId}")
+            .AsNoTracking().ToListAsync(token)).SingleOrDefault();
+        if (organiser is null || !Covers(organiser.CityId, organiser.ServiceCityIdsJson, room.CityId) ||
+            !await PartnerVisibility.PublicDirectory(db.Partners, PartnerVisibility.AmmanToday())
+                .AnyAsync(p => p.Id == chosen.PartnerId && p.AcceptGroups, token))
+            return RoomResult.Conflict("This organiser no longer serves the event city.");
+
         // The request is locked. A legacy client can only ever accept the original quote.
         // Never silently substitute a revision for the price the manager reviewed.
         if (chosen.OfferVersion != (version ?? 1))
@@ -195,7 +212,7 @@ public sealed class EventOfferService(GatherDbContext db)
                 "Another offer was accepted", other.PartnerId));
         }
         var recipients = await db.RoomMembers.Where(row =>
-            row.RoomId == roomId && row.Status == "joined" && row.UserId != null)
+            row.RoomId == roomId && row.Status == "joined" && row.UserId != null && row.UserId != userId)
             .Select(row => row.UserId!.Value).Distinct().ToListAsync(token);
         db.Notifications.AddRange(recipients.Select(recipient => new Notification
         {
@@ -236,6 +253,41 @@ public sealed class EventOfferService(GatherDbContext db)
         await db.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
         return RoomResult.Ok;
+    }
+
+    public async Task<IReadOnlyList<int>?> GetCoverageAsync(int partnerId, int userId, CancellationToken token)
+    {
+        var partner = await OwnedOrganisers(partnerId, userId).AsNoTracking().SingleOrDefaultAsync(token);
+        return partner is null ? null : CoveredCities(partner.CityId, partner.ServiceCityIdsJson);
+    }
+
+    public async Task<RoomResult> SaveCoverageAsync(int partnerId, int userId, IReadOnlyList<int>? ids, CancellationToken token)
+    {
+        var partner = await OwnedOrganisers(partnerId, userId).SingleOrDefaultAsync(token);
+        if (partner is null) return RoomResult.NotFound;
+        if (partner.Status != "active") return RoomResult.Forbidden("Your partner account is read-only.");
+        if (ids is null || ids.Count > 30 || ids.Any(id => id <= 0) || ids.Distinct().Count() != ids.Count)
+            return RoomResult.Invalid("Provide up to 30 distinct service cities.");
+        var cities = ids.ToArray();
+        if (await db.Cities.CountAsync(city => cities.Contains(city.Id), token) != cities.Length)
+            return RoomResult.Invalid("Select existing cities only.");
+        partner.ServiceCityIdsJson = JsonSerializer.Serialize(cities.Order());
+        await db.SaveChangesAsync(token);
+        return RoomResult.Ok;
+    }
+
+    private IQueryable<Partner> OwnedOrganisers(int partnerId, int userId) =>
+        db.Partners.Where(p => p.Id == partnerId && p.OwnerId == userId && p.PartnerType == "events" &&
+            !AccountRoles.AdministratorIds(db).Contains(userId));
+
+    internal static bool Covers(int home, string? coverage, int? eventCity) =>
+        eventCity is int id && CoveredCities(home, coverage).Contains(id);
+
+    private static IReadOnlyList<int> CoveredCities(int home, string? coverage)
+    {
+        if (coverage is null) return [home];
+        try { return JsonSerializer.Deserialize<int[]>(coverage) ?? []; }
+        catch (JsonException) { return []; }
     }
 
     internal Task<List<EventOfferLineDto>> ReadLinesAsync(int requestId, int version, CancellationToken token) =>

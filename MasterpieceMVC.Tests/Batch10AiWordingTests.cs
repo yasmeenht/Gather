@@ -10,7 +10,7 @@ namespace MasterpieceMVC.Tests;
 public class Batch10AiWordingTests
 {
     private static readonly PlanFacts Facts = new(3, "Friday dinner", "Hashem Restaurant", "Amman", new DateOnly(2030, 5, 10),
-        new TimeOnly(19, 0), 120, 5.93m, [], "https://maps.example.test/?q=Hashem", "https://gather.example.test/pages/final/final.html?room=3");
+        new TimeOnly(19, 0), 120, 5.93m, "https://maps.example.test/?q=Hashem", "https://gather.example.test/pages/final/final.html?room=3");
 
     [Theory]   // the live run on 21 Dec: activities, snacks and who pays were all invented
     [InlineData("""{"share":"Meet up at {place} for a fun day out on {date}. We'll enjoy activities all day."}""")]

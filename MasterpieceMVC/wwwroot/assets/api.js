@@ -97,6 +97,10 @@
         if (response.status === 404) {
             throw new GatherApiError(404, 'We couldn’t find that. It may have been removed.');
         }
+        if (response.status === 429) {
+            // A usage limit: the server says which one; this text is only for an answer without a message.
+            throw new GatherApiError(429, answer?.detail || 'You’ve done that a lot in a short time. Please wait a while, then try again.');
+        }
         throw new GatherApiError(response.status, 'Something went wrong on our side. Please try again.');
     }
 
@@ -115,13 +119,16 @@
     window.gatherDelete = gatherDelete;
     window.gatherCurrentUser = currentUser;
 
+    let avatarFailed = false;
     function showNavbarAvatar() {
-        if (!currentUser?.avatar) return;
+        if (avatarFailed || !currentUser?.avatar) return;
         document.querySelectorAll('.nav .bar a[href*="/profile/profile.html"] .av').forEach(element => {
             if (element.querySelector('img')) return;
             const image = document.createElement('img');
             image.src = currentUser.avatar;
             image.alt = '';
+            // Back to the initials, and stay there: the observer below must not add the picture again.
+            image.onerror = () => { avatarFailed = true; element.textContent = currentUser.initials; };
             Object.assign(image.style, {width:'100%', height:'100%', objectFit:'cover', borderRadius:'inherit'});
             element.replaceChildren(image);
         });

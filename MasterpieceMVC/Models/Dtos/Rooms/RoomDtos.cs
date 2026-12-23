@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace MasterpieceMVC.Models.Dtos.Rooms;
 
-/// <summary>GET /api/rooms: the same shape as wwwroot/rooms.json, built for the signed-in user ("me").</summary>
+/// <summary>Room data projected for the signed-in viewer.</summary>
 public record RoomsPayloadDto(
     IReadOnlyDictionary<string, PersonDto> People,
     JsonElement Types,
@@ -26,7 +26,8 @@ public record MeetDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Link = null,
     // The meeting dialog fills its date and time inputs from these (Amman time).
     [property: JsonPropertyName("dateISO"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DateIso = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Time24 = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Time24 = null,
+    bool Managed = false, bool CanScheduleJitsi = false, string? JitsiAvailability = null);
 
 [JsonDerivedType(typeof(RoomDto))]
 [JsonDerivedType(typeof(PendingRoomDto))]

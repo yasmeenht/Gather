@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using MasterpieceMVC.Models.Dtos.Rooms;
 using MasterpieceMVC.Services.Ai;
 using MasterpieceMVC.Services.Matching;
@@ -34,13 +35,15 @@ public class Batch10MatchingTests
         using var s = new PlanningScenario();
         await s.SubmitAsync(Manager, Member, Third);
         await s.Recommendations.GenerateAsync(s.Room.Id, Manager, new(Generate: true));
-        var service = new FairnessService(s.Db, s.Rooms, new CandidateService(s.Db));   // Batch 10: fairness wording is template-only
+        var service = new FairnessService(s.Db, s.Rooms);   // Batch 10: fairness wording is template-only
         var before = await service.ForManagerAsync(s.Room.Id, Manager);
-        Assert.Equal(3, before.Result!.Options.Count);
+        Assert.NotEmpty(before.Result!.Sentence);
+        var snapshots = await s.Db.Recommendations.Select(row => row.RuleScores).ToListAsync();
         foreach (var place in s.Db.Places) place.PriceFrom = 99;
         await s.Db.SaveChangesAsync();
         var after = await service.ForManagerAsync(s.Room.Id, Manager);
-        Assert.Equal(before.Result.Options.ToArray(), after.Result!.Options.ToArray());
+        Assert.Equal(before.Result, after.Result);
+        Assert.Equal(snapshots, await s.Db.Recommendations.Select(row => row.RuleScores).ToListAsync());
     }
 
     [Fact]
@@ -60,9 +63,9 @@ public class Batch10MatchingTests
         }
         var room = Assert.IsType<RoomDto>(Assert.Single((await s.Rooms.GetForUserAsync(Manager, "Test")).Rooms));
         var group = room.Preferences!["group"];
-        Assert.Equal("none", group.DietStatus);
-        Assert.Equal("shared", group.AreaStatus);
-        Assert.Equal("Abdoun", group.Area);
+        Assert.Equal("private", group.DietStatus);
+        Assert.Equal("unspecified", group.AreaStatus);
+        Assert.Null(group.Area);
     }
 
     [Fact]
@@ -108,7 +111,8 @@ public class Batch10MatchingTests
         Assert.Equal(RoomOutcome.Ok, (await s.Preferences.SaveAsync(s.Room.Id, Third, Answer(false, 10))).Outcome);
         var room = Assert.IsType<RoomDto>(Assert.Single((await s.Rooms.GetForUserAsync(Manager, "Test")).Rooms));
         var group = room.Preferences!["group"];
-        Assert.Equal((2, 3, 25m), (group.Submitted, group.Joined, group.Budget));
+        Assert.Equal((2, 3), (group.Submitted, group.Joined));
+        Assert.Null(group.Budget);
         Assert.Empty(group.SharedAvailability);
         Assert.Null(group.Area);
         Assert.Equal("waiting", group.AreaStatus);
@@ -124,13 +128,14 @@ public class Batch10MatchingTests
         Assert.Equal(RoomOutcome.Ok, (await s.Preferences.SaveAsync(s.Room.Id, Third, final)).Outcome);
         var room = Assert.IsType<RoomDto>(Assert.Single((await s.Rooms.GetForUserAsync(Manager, "Test")).Rooms));
         var group = room.Preferences!["group"];
-        Assert.Equal(15m, group.Budget);
-        Assert.Equal(new SharedWindow(Day, 14, 20), Assert.Single(group.SharedAvailability));
+        Assert.Null(group.Budget);
+        Assert.Empty(group.SharedAvailability);
+        Assert.Equal("shared", group.AvailabilityStatus);
         Assert.Equal("noCandidates", (await s.Recommendations.GenerateAsync(s.Room.Id, Manager, new(Generate: true))).Payload!.State);
     }
 
     [Fact]
-    public async Task UnknownPriceIsNotFreeAndCurrentToleranceIsExplicit()
+    public async Task UnknownPriceIsNotFreeAndHardCeilingIsExplicit()
     {
         using var s = new PlanningScenario(places: 4);
         await s.SubmitAsync(Manager, Member, Third);
@@ -141,7 +146,7 @@ public class Batch10MatchingTests
         places[3].PriceFrom = 37.51m;
         await s.Db.SaveChangesAsync();
         var options = (await new CandidateService(s.Db).FindAsync(s.Room.Id))!.Candidates;
-        Assert.Equal(new decimal[] { 25, 37.50m }, options.Select(c => c.Facts.PricePerPerson).Order());
+        Assert.Equal(new decimal[] { 25 }, options.Select(c => c.Facts.PricePerPerson).Order());
         Assert.Single(options, c => c.Facts.PricePerPerson <= 25);
         var saved = (await s.Recommendations.GenerateAsync(s.Room.Id, Manager, new(Generate: true))).Payload!;
         Assert.All(saved.Items, item =>

@@ -6,7 +6,7 @@
       "ic": "food",
       "ph": "terrace",
       "blurb": "Dinner, brunch, coffee — anything around a table.",
-      "color": "#FF6A4D"
+      "color": "#C43E22"
     },
     "activity": {
       "label": "Activity",
@@ -22,7 +22,7 @@
       "ic": "bank",
       "ph": "ruins2",
       "blurb": "Day trips, castles, nature, hidden gems.",
-      "color": "#3FAE84"
+      "color": "#267A58"
     },
     "other": {
       "label": "Occasions & Spaces",
@@ -30,7 +30,7 @@
       "ic": "spark",
       "ph": "friends2",
       "blurb": "Birthdays, graduation celebrations and spaces to study together.",
-      "color": "#8E82F0"
+      "color": "#6656D6"
     }
   },
   "stages": [

@@ -157,6 +157,8 @@
         bit('push_enabled', 1),
         bit('email_my_turn', 1, 'Email me when it is my turn'),
         bit('show_in_suggestions', 0, 'Show me in friends’ invite suggestions'),
+        bit('weekly_digest_opt_in', 0, 'Email me a weekly summary'),
+        c('last_digest_week', 'DATE', 'null', { note: 'Sunday of the last week a summary was sent; prevents a second one' }),
         createdAt(),
         c('user_name', 'NVARCHAR(256)', '', { note: 'Identity sign-in name; Gather stores the email here' }),
         c('normalized_user_name', 'NVARCHAR(256)', 'uq null', { note: 'Identity: upper-case copy used for lookups' }),
@@ -315,6 +317,7 @@
         c('longitude', 'DECIMAL(9,6)', 'null'),
         c('price_label', 'NVARCHAR(60)', 'null'),
         c('price_from', 'DECIMAL(10,2)', 'null', { note: 'Per person, for the group budget limit' }),
+        c('mandatory_fee_per_person', 'DECIMAL(10,2)', '', { default: '0', note: 'Always added to the price before the budget check' }),
         c('website_url', 'NVARCHAR(500)', 'null'),
         c('reservation_url', 'NVARCHAR(500)', 'null'),
         c('notes', 'NVARCHAR(1000)', 'null'),
@@ -442,6 +445,8 @@
         c('area', 'NVARCHAR(80)', 'null', { note: 'Preferred neighbourhood' }),
         oneOf('region', REGIONS, null, 'null', 'Trips only; null means anywhere'),
         c('max_distance', 'SMALLINT', 'null'),
+        c('origin_latitude', 'DECIMAL(9,6)', 'null', { note: 'Optional starting point, rounded by the page to about 1 km' }),
+        c('origin_longitude', 'DECIMAL(9,6)', 'null'),
         oneOf('distance_unit', ['km', 'minutes'], 'km'),
         c('details', 'NVARCHAR(1500)', 'null', { note: 'The “anything else?” sentence' }),
         c('limits', 'NVARCHAR(1000)', 'null', { note: 'JSON list of chips read from the sentence, e.g. QUIET' }),
@@ -523,6 +528,7 @@
         id(),
         c('room_id', 'INT', 'fk'),
         c('round_no', 'TINYINT'),
+        bit('is_tie_revote', 0),
         oneOf('status', ['open', 'tied', 'decided', 'reset'], 'open'),
         c('opened_at', 'DATETIME2(0)', '', { default: NOW }),
         c('closed_at', 'DATETIME2(0)', 'null')
@@ -642,6 +648,8 @@
         c('map_url', 'NVARCHAR(500)', 'null'),
         c('latitude', 'DECIMAL(9,6)', 'null'),
         c('longitude', 'DECIMAL(9,6)', 'null'),
+        c('service_city_ids_json', 'NVARCHAR(500)', 'null', { note: 'Event organisers: extra cities they serve; empty means the home city' }),
+        c('mandatory_fee_per_person', 'DECIMAL(10,2)', '', { default: '0', note: 'Always added to the price before the budget check' }),
         c('email', 'NVARCHAR(254)'),
         c('phone', 'VARCHAR(20)'),
         c('whatsapp', 'VARCHAR(20)', 'null'),
@@ -1103,6 +1111,16 @@
       indexes: [['status', 'created_at']]
     },
     {
+      name: 'mail_quota_buckets', group: 'admin',
+      description: 'How many emails were sent per sender, recipient and network address in the current time window.',
+      columns: [
+        c('key', 'VARCHAR(80)', 'pk', { note: 'Kind of email plus a hash, never the address itself' }),
+        c('expires_at', 'DATETIME2(7)'),
+        c('used', 'INT')
+      ],
+      indexes: [['expires_at']]
+    },
+    {
       name: 'site_settings', group: 'admin',
       description: 'The single row behind the admin Settings page.',
       columns: [
@@ -1268,7 +1286,7 @@
   /* ---------- LAYOUT: diagram columns, left to right ---------- */
 
   var LAYOUT = [
-    ['photos', 'photo_tags', 'photo_likes', 'albums', 'reports', 'site_settings'],
+    ['photos', 'photo_tags', 'photo_likes', 'albums', 'reports', 'site_settings', 'mail_quota_buckets'],
     ['users', 'roles', 'user_roles', 'user_claims', 'role_claims', 'user_logins', 'user_tokens', 'notifications', 'saved_places', 'preferences', 'preference_slots', 'preference_choices'],
     ['rooms', 'room_members', 'vote_rounds', 'vote_round_options', 'votes'],
     ['recommendations', 'preference_options', 'option_tags', 'tags', 'cities', 'places', 'place_tags', 'gallery_photos'],

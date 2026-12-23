@@ -116,9 +116,9 @@
     <span class="box ai">2 · AI #1 reads each wish</span><span class="arrow">→</span>
     <span class="box code">3 · Code removes what can't work</span><span class="arrow">→</span>
     <span class="box code">4 · Code moves the maximums</span><span class="arrow">→</span>
-    <span class="box code">5 · Code scores, keeps 8</span><span class="arrow">→</span>
-    <span class="box ai">6 · AI #2 judges the 8</span><span class="arrow">→</span>
-    <span class="box code">7 · Code checks the AI</span><span class="arrow">→</span>
+    <span class="box code">5 · Code scores every place</span><span class="arrow">→</span>
+    <span class="box ai">6 · AI #2 may adjust the maximums</span><span class="arrow">→</span>
+    <span class="box code">7 · Code checks, scores again, orders</span><span class="arrow">→</span>
     <span class="box">8 · Top 3 + chart</span><span class="arrow">→</span>
     <span class="box">9 · Vote</span>
   </div>
@@ -148,10 +148,10 @@
       <span class="who">CandidateService</span></div>
     <p>A place is removed only when the group <b>can't</b> go. Everything else stays and is scored.</p>
     <div class="explain">
-      <b>Price cap:</b> more than 1.5 × the lowest budget (here <span id="capText"></span> JD). Over budget but under the cap only costs points.<br>
+      <b>Strict budget:</b> the price with any required fee is above the lowest budget (here <span id="capText"></span>).<br>
       <b>No shared day:</b> no day where every member is free and the place is open for 2 hours from the shared start time.<br>
       <b>Diet:</b> the place must have every diet any member chose (<span id="dietText"></span>).<br>
-      <b>Distance:</b> <span class="tag t-later">Later</span> places only have an area name ("Amman") and members type their area as free text, so there's nothing to measure yet.
+      <b>Distance:</b> only if a member shares a starting point and a distance in km. Then places further away in a straight line are left out. A place without map coordinates stays, because it cannot be checked. Not simulated here.
     </div>
     <table id="filterTable"></table>
   </section>
@@ -173,7 +173,7 @@
 
   <!-- 5 -->
   <section class="card">
-    <div class="step-head"><div class="num">5</div><h2>Code scores, keeps the top 8</h2><span class="tag t-built">Built (Day 3, normal maximums)</span>
+    <div class="step-head"><div class="num">5</div><h2>Code scores every place that stays</h2><span class="tag t-built">Built (Day 3, normal maximums)</span>
       <span class="tag t-day5">room maximums: Day 5</span><span class="who">RuleScorer</span></div>
     <p>Each part earns <b>its maximum × a fit from 0 to 1</b>. Total = 5 base + the parts. Click a row to see why.</p>
     <table id="scoreTable"></table>
@@ -182,7 +182,7 @@
       <div class="explain">
         <b>Dates:</b> 1 if the shared day is inside the room's dates, otherwise 0.<br>
         <b>Hours:</b> share of members free for the whole visit (2 of 3 → 0.67).<br>
-        <b>Budget:</b> per member: free = 1.0, half the budget = 0.7, exactly the budget = 0.4, 25% over = 0.2, 50% over = 0. The member who can spend least decides.<br>
+        <b>Budget:</b> per member: free = 1.0, half the budget = 0.7, exactly the budget = 0.4. Above anyone's budget the place is not possible at all. The member who can spend least decides.<br>
         <b>City:</b> 1 if it's in the room's city, otherwise 0.<br>
         <b>Interests:</b> share of members who get at least one of their chips (cuisine, mood). No chips = happy anywhere.<br>
         <b>Setting:</b> share of members whose Indoor/Outdoor matches, or who chose Either.<br>
@@ -193,27 +193,28 @@
 
   <!-- 6 + 7 -->
   <section class="card">
-    <div class="step-head"><div class="num">6</div><h2>AI #2 judges the 8</h2><span class="tag t-day5">Day 5</span>
-      <span class="who">AI ranker (simulated here)</span></div>
-    <p>The AI gets the 8, the room maximums, everyone's answers and wish sentences. It does two things:</p>
+    <div class="step-head"><div class="num">6</div><h2>AI #2 may adjust the maximums</h2><span class="tag t-built">Changed 22 Dec 2026</span>
+      <span class="who">AiRanker (simulated here)</span></div>
+    <p>The AI gets only the six room maximums and the wish sentences, without names. It never sees a place, a price or a score.
+      If nobody wrote a wish, it isn't called.</p>
     <div class="explain">
-      <b>a) Fine-tunes the maximums, ±5 each</b>, but only for a reason about <b>these places</b>, never because of a wish (the wishes are already in step 4,
-      so they can't count twice). Example: "all 8 places are outdoor, so setting doesn't separate them".<br>
-      <b>b) Scores every part</b> from 0 to its maximum, and picks 3.
+      <b>It may only</b> suggest six new maximums, each at most <b>±5</b> from the room's. They count the same for every place.<br>
+      <b>It cannot</b> choose a place, give points, write a reason or change the order.
     </div>
     <div class="controls"><span class="muted">What the AI does:</span><span id="aiModes"></span></div>
     <div id="aiMaxBox"></div>
-    <table id="aiTable"></table>
 
-    <div class="step-head" style="margin-top:22px"><div class="num">7</div><h2>Code checks the AI</h2><span class="tag t-day5">Day 5 · Exercise 10</span>
-      <span class="who">AiResponseValidator</span></div>
+    <div class="step-head" style="margin-top:22px"><div class="num">7</div><h2>Code checks the answer, scores again and orders</h2>
+      <span class="who">AiResponseValidator + RuleRanker</span></div>
     <table id="checkTable"></table>
     <div id="checkOutcome"></div>
+    <p class="muted">Every place from step 5 is scored again with the final maximums, so a place that was 9th can still reach the top 3.</p>
+    <table id="aiTable"></table>
   </section>
 
   <!-- 8 -->
   <section class="card">
-    <div class="step-head"><div class="num">8</div><h2>Top 3 and the chart</h2><span class="tag t-built">chart: Day 3</span><span class="tag t-day5">AI ranked: Day 5</span>
+    <div class="step-head"><div class="num">8</div><h2>Top 3 and the chart</h2><span class="tag t-built">chart: Day 3</span>
       <span class="who">Recommendations page</span></div>
     <p id="sourceLine"></p>
     <div class="results" id="results"></div>
@@ -251,7 +252,7 @@
   // ---------- data ----------
   const PARTS = [["dates", "Dates"], ["hours", "Hours"], ["budget", "Budget"], ["city", "City"], ["interests", "Interests"], ["setting", "Setting"]];
   const DEFAULT_MAX = { dates: 20, hours: 20, budget: 15, city: 15, interests: 15, setting: 10 };
-  const BASE = 5, CAP = 1.5, VISIT_H = 2, ROOM_CITY = "Amman", TOTAL = 95, MIN = 5, MAX = 35, INFLUENCE = 10, DONT_CARE = 5, AI_STEP = 5;
+  const BASE = 5, CAP = 1, VISIT_H = 2, ROOM_CITY = "Amman", TOTAL = 95, MIN = 5, MAX = 35, INFLUENCE = 10, DONT_CARE = 5, AI_STEP = 5;
   const DAYS = [["fri", "Fri"], ["sat", "Sat"], ["sun", "Sun"]];
   const DIETS = ["Vegan", "Gluten-free", "Allergy requests"];
   const INTERESTS = ["Levantine", "Grill", "Street food", "Café & dessert", "Vegetarian options", "Quiet", "Lively", "Rooftop", "Garden"];
@@ -299,8 +300,8 @@
   ];
 
   let members = baseMembers(), aiMode = "works", preset = 0, selected = null;
-  const AI_MODES = [["works", "Answers correctly"], ["timeout", "Times out"], ["badId", "Picks a place it wasn't sent"],
-                    ["overStep", "Moves a maximum by 9"], ["noReason", "Changes a maximum without a reason"]];
+  const AI_MODES = [["works", "Answers correctly"], ["timeout", "Times out"], ["extra", "Also sends its own place and points"],
+                    ["overStep", "Moves a maximum by 9"], ["total", "Maximums don't add up to 95"]];
 
   // ---------- helpers ----------
   const $ = id => document.getElementById(id);
@@ -385,7 +386,7 @@
     return PLACES.map(p => {
       const slot = commonSlot(p), missing = needs.filter(n => !p.tags.includes(n));
       let out = null;
-      if (p.price > cap) out = `Price ${p.price} JD is over the cap of ${+cap.toFixed(2)} JD`;
+      if (p.price > cap) out = `Price ${p.price} JD is over the lowest budget of ${+cap.toFixed(2)} JD`;
       else if (!slot) out = "No day where everyone is free while it's open";
       else if (missing.length) out = "Missing diet: " + missing.join(", ");
       return { ...p, slot, out };
@@ -395,7 +396,7 @@
   // ---------- 5: RuleScorer ----------
   function budgetFitFor(price, budget) {
     const used = price / budget;
-    return used <= 1 ? 1 - 0.6 * used : Math.max(0, 0.4 * (1 - (used - 1) / 0.5));
+    return Math.max(0, 1 - 0.6 * used); // places above the budget were removed in step 3
   }
   function fitsOf(p) {
     const s = p.slot;
@@ -416,33 +417,14 @@
   const dayIndex = p => p.slot ? DAYS.findIndex(d => d[0] === p.slot.day) : 9;
   const byRank = (a, b) => b.total - a.total || dayIndex(a) - dayIndex(b) || (a.slot?.start ?? 99) - (b.slot?.start ?? 99) || a.name.localeCompare(b.name);
 
-  // ---------- 6: AI #2, simulated: ±5 for reasons about the places ----------
-  function aiMaxima(sent, roomMax) {
-    const max = { ...roomMax }, reasons = {};
-    if (sent.length < 2) return { max, reasons };
-    const spread = {};
-    PARTS.forEach(([k]) => { const f = sent.map(p => p.fits[k]); spread[k] = Math.max(...f) - Math.min(...f); });
-    let freed = 0;
-    PARTS.forEach(([k]) => {
-      if (spread[k] === 0 && max[k] > MIN) {
-        const cut = Math.min(AI_STEP, max[k] - MIN);
-        if (cut > 0) { max[k] -= cut; freed += cut; reasons[k] = `All ${sent.length} places score the same on ${label(k).toLowerCase()}, so it doesn't separate them.`; }
-      }
-    });
-    const receivers = PARTS.map(p => p[0]).filter(k => spread[k] > 0).sort((a, b) => spread[b] - spread[a]);
-    for (const k of receivers) {
-      if (!freed) break;
-      const add = Math.min(AI_STEP, MAX - max[k], freed);
-      if (add > 0) {
-        max[k] += add; freed -= add;
-        const f = sent.map(p => p.fits[k]);
-        reasons[k] = `${label(k)} differs most between these places (fit ${Math.min(...f).toFixed(2)} to ${Math.max(...f).toFixed(2)}), so it decides more.`;
-      }
-    }
-    if (freed) {   // nowhere to put it: give it back
-      for (const k of Object.keys(reasons)) { if (!freed) break; if (max[k] < roomMax[k]) { const back = Math.min(freed, roomMax[k] - max[k]); max[k] += back; freed -= back; if (max[k] === roomMax[k]) delete reasons[k]; } }
-    }
-    return { max, reasons };
+  // ---------- 6: AI #2, simulated: up to 5 points from the wishes, the same for every place ----------
+  function aiMaxima(labelsList, roomMax) {
+    const max = { ...roomMax }, wanted = {};
+    labelsList.forEach(labels => Object.entries(labels).forEach(([k, v]) => { if (v !== "dont_care") wanted[k] = (wanted[k] || 0) + (v === "high" ? 2 : 1); }));
+    const to = Object.keys(wanted).filter(k => max[k] < MAX).sort((a, b) => wanted[b] - wanted[a])[0];
+    const from = PARTS.map(p => p[0]).filter(k => !wanted[k] && max[k] > MIN).sort((a, b) => max[b] - max[a])[0];
+    if (to && from) { const move = Math.min(AI_STEP, MAX - max[to], max[from] - MIN); max[to] += move; max[from] -= move; }
+    return max;
   }
 
   // ---------- render: members ----------
@@ -495,7 +477,7 @@
 
     // 3
     const cap = lowestBudget() * CAP;
-    $("capText").textContent = `${lowestBudget()} × 1.5 = ${+cap.toFixed(2)}`;
+    $("capText").textContent = `${+cap.toFixed(2)} JD`;
     const needs = dietNeeds();
     $("dietText").textContent = needs.length ? needs.join(", ") : "nobody chose one";
     const places = filterPlaces();
@@ -519,65 +501,49 @@
       ? `<tr><td class="muted">Nothing left to score. The page shows why: the first check that removed everything.</td></tr>`
       : `<tr><th>#</th><th>Place</th>${PARTS.map(([k, l]) => `<th class="n">${l} /${roomMax[k]}</th>`).join("")}<th class="n">Total</th></tr>` +
         kept.map(p => `<tr data-pick="${esc(p.name)}" style="cursor:pointer${selected === p.name ? ";background:var(--brand-soft)" : ""}">
-          <td>${p.ruleRank}${p.ruleRank <= 8 ? "" : ' <span class="muted">(not sent)</span>'}</td><td>${esc(p.name)}</td>${PARTS.map(([k]) => `<td class="n">${p.parts[k]}</td>`).join("")}<td class="n"><b>${p.total}</b></td></tr>`).join("");
+          <td>${p.ruleRank}</td><td>${esc(p.name)}</td>${PARTS.map(([k]) => `<td class="n">${p.parts[k]}</td>`).join("")}<td class="n"><b>${p.total}</b></td></tr>`).join("");
     const focus = kept.find(p => p.name === selected) || kept[0];
     $("scoreExplain").innerHTML = focus ? explainScore(focus, roomMax) : "";
 
     // 6
-    const sent = kept.slice(0, 8);
-    const { max: aiMax, reasons: maxReasons } = aiMaxima(sent, roomMax);
-    const ai = sent.map(p => ({ ...p, ai: scoreWith(p.fits, aiMax) })).sort((a, b) => b.ai.total - a.ai.total || a.ruleRank - b.ruleRank);
+    const asked = kept.length > 0 && members.some(m => m.wish.trim());
+    const aiMax = asked ? aiMaxima(labelsList, roomMax) : { ...roomMax };
+    if (asked && aiMode === "overStep") { aiMax.setting = roomMax.setting + 9; aiMax.dates = roomMax.dates - 9; }
+    if (asked && aiMode === "total") aiMax.dates = roomMax.dates - 3;
     const changed = PARTS.map(p => p[0]).filter(k => aiMax[k] !== roomMax[k]);
-    $("aiMaxBox").innerHTML = sent.length === 0 ? "" :
-      `<div class="explain"><b>a) Maximums after the AI</b><br>${PARTS.map(([k, l]) => aiMax[k] === roomMax[k] ? `${l} ${aiMax[k]}`
-        : `${l} ${roomMax[k]} → <b style="color:var(--ai)">${aiMax[k]}</b>`).join(" · ")}${changed.length
-        ? "<br>" + changed.map(k => `<span class="muted">${label(k)}:</span> ${esc(maxReasons[k] || "")}`).join("<br>")
-        : `<br><span class="muted">${sent.length < 2 ? "Only one place: nothing to compare, so no changes." : "Every part separates these places, so the AI keeps the room's maximums."}</span>`}</div>`;
-    $("aiTable").innerHTML = sent.length === 0 ? "" :
-      `<tr><th>b) Place</th>${PARTS.map(([k, l]) => `<th class="n">${l} /${aiMax[k]}</th>`).join("")}<th class="n">Code</th><th class="n">AI</th></tr>` +
-      ai.map(p => `<tr><td>${esc(p.name)}</td>${PARTS.map(([k]) => {
-          const was = p.parts[k], now = p.ai.parts[k];
-          return `<td class="n">${was !== now ? `<span class="muted" style="text-decoration:line-through">${was}</span> <b style="color:var(--ai)">${now}</b>` : now}</td>`;
-        }).join("")}<td class="n">${p.total}</td><td class="n"><b>${p.ai.total}</b></td></tr>`).join("") +
-      `<tr><td colspan="${PARTS.length + 3}" class="muted" style="font-size:12px">Simulated: here the AI agrees with the code's fits, so only the maximums move the scores.
-        The real AI may also give more or fewer points inside a part from details in the sentences ("a garden counts as outdoors").</td></tr>`;
+    $("aiMaxBox").innerHTML = !asked
+      ? `<div class="explain">${kept.length ? "Nobody wrote a wish, so the AI is not called." : "No place is left, so the AI is not called."}</div>`
+      : aiMode === "timeout" ? '<div class="explain">No answer.</div>'
+      : `<div class="explain"><b>The AI's maximums</b><br>${PARTS.map(([k, l]) => aiMax[k] === roomMax[k] ? `${l} ${aiMax[k]}`
+        : `${l} ${roomMax[k]} → <b style="color:var(--ai)">${aiMax[k]}</b>`).join(" · ")}${changed.length ? "" : '<br><span class="muted">It keeps the room\'s maximums.</span>'}</div>`;
 
     // 7
-    let answer = { max: { ...aiMax }, reasons: { ...maxReasons }, picks: ai.slice(0, 3).map(p => ({ id: p.name, parts: { ...p.ai.parts } })) }, timedOut = false;
-    if (aiMode === "timeout") timedOut = true;
-    if (aiMode === "badId" && answer.picks.length) answer.picks[answer.picks.length - 1].id = "Sunset Terrace";
-    if (aiMode === "overStep") { answer.max.setting = roomMax.setting + 9; answer.max.dates = roomMax.dates - 9; }
-    if (aiMode === "noReason") {
-      const k = PARTS.map(p => p[0]).find(x => roomMax[x] > MIN + 1) || "dates";
-      const other = PARTS.map(p => p[0]).find(x => x !== k && roomMax[x] < MAX);
-      answer.max = { ...roomMax }; answer.reasons = {};
-      answer.max[k] = roomMax[k] - 1; answer.max[other] = roomMax[other] + 1;
-      answer.picks.forEach(p => PARTS.forEach(([x]) => p.parts[x] = Math.min(p.parts[x], answer.max[x])));
-    }
-    const want = Math.min(3, sent.length), sentIds = new Set(sent.map(p => p.name)), ids = answer.picks.map(p => p.id);
+    const answered = aiMode !== "timeout";
     const checks = [
-      ["Answered within 10 seconds", !timedOut],
-      ["Every maximum within ±5 of the room's, between 5 and 35", timedOut || PARTS.every(([k]) => Math.abs(answer.max[k] - roomMax[k]) <= AI_STEP && answer.max[k] >= MIN && answer.max[k] <= MAX)],
-      ["Maximums add up to 95", timedOut || sum(answer.max) === TOTAL],
-      ["Every changed maximum has a reason", timedOut || PARTS.every(([k]) => answer.max[k] === roomMax[k] || !!answer.reasons[k])],
-      [`Exactly ${want} pick${want === 1 ? "" : "s"}, all from the places sent, no duplicates`, timedOut || (answer.picks.length === want && ids.every(id => sentIds.has(id)) && new Set(ids).size === ids.length)],
-      ["Every part is a whole number from 0 to its maximum", timedOut || answer.picks.every(p => PARTS.every(([k]) => Number.isInteger(p.parts[k]) && p.parts[k] >= 0 && p.parts[k] <= answer.max[k]))],
-      ["Totals are added by code, not taken from the AI", true]
+      ["Answered within 8 seconds (then the backup model, 15 seconds in total)", answered],
+      ["Contains the six maximums and nothing else", !answered || aiMode !== "extra"],
+      ["Every maximum within ±5 of the room's, between 5 and 35", !answered || PARTS.every(([k]) => Math.abs(aiMax[k] - roomMax[k]) <= AI_STEP && aiMax[k] >= MIN && aiMax[k] <= MAX)],
+      ["Maximums add up to 95", !answered || sum(aiMax) === TOTAL]
     ];
-    const valid = sent.length > 0 && checks.every(c => c[1]), firstFail = checks.find(c => !c[1]);
-    $("checkTable").innerHTML = sent.length === 0 ? "" : checks.map(([l, ok]) =>
+    const valid = asked && checks.every(c => c[1]), firstFail = checks.find(c => !c[1]);
+    $("checkTable").innerHTML = !asked ? "" : checks.map(([l, ok]) =>
       `<tr><td>${ok ? '<span class="pill p-ok">pass</span>' : '<span class="pill p-bad">fail</span>'}</td><td>${esc(l)}</td></tr>`).join("");
-    $("checkOutcome").innerHTML = sent.length === 0 ? "" : valid
-      ? `<div class="note ok">All checks pass. The AI's maximums, part scores and picks are saved; the code's are saved next to them.</div>`
-      : `<div class="note">Rejected at “${esc(firstFail[0])}”. Nothing from the AI is used: the code's top 3 (with the room maximums from step 4) is shown as <b>Rule ranked</b>.</div>`;
+    $("checkOutcome").innerHTML = !asked ? "" : valid
+      ? `<div class="note ok">All checks pass. The code scores every place again with these maximums.</div>`
+      : `<div class="note">Rejected at “${esc(firstFail[0])}”. The code keeps the room maximums from step 4.</div>`;
+    const finalMax = valid ? aiMax : roomMax;
+    const ranked = kept.map(p => ({ ...p, before: p.total, was: p.parts, ...scoreWith(p.fits, finalMax) })).sort(byRank);
+    $("aiTable").innerHTML = !valid ? "" :
+      `<tr><th>#</th><th>Place</th>${PARTS.map(([k, l]) => `<th class="n">${l} /${finalMax[k]}</th>`).join("")}<th class="n">Before</th><th class="n">Final</th></tr>` +
+      ranked.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.name)}</td>${PARTS.map(([k]) => `<td class="n">${p.was[k] !== p.parts[k]
+          ? `<span class="muted" style="text-decoration:line-through">${p.was[k]}</span> <b style="color:var(--ai)">${p.parts[k]}</b>` : p.parts[k]}</td>`).join("")}
+        <td class="n">${p.before}</td><td class="n"><b>${p.total}</b></td></tr>`).join("");
 
     // 8
-    const final = valid
-      ? ai.slice(0, 3).map(p => ({ name: p.name, parts: p.ai.parts, total: p.ai.total, max: aiMax, ghost: p.parts, ghostMax: roomMax, ai: true, p }))
-      : kept.slice(0, 3).map(p => ({ name: p.name, parts: p.parts, total: p.total, max: roomMax, ghost: null, ai: false, p }));
+    const final = ranked.slice(0, 3).map(p => ({ name: p.name, parts: p.parts, total: p.total, max: finalMax, ghost: valid ? p.was : null, ghostMax: roomMax, ai: valid, p }));
     $("sourceLine").innerHTML = final.length === 0 ? '<span class="muted">No places to show. The page shows the reason from step 3.</span>'
-      : valid ? `<span class="pill p-ai">AI ranked</span> Bars show the AI's scores against its maximums. The thin mark is where the code scored it.`
-              : `<span class="pill p-ok">Rule ranked</span> Bars show the code's scores against the room maximums.`;
+      : valid ? `<span class="pill p-ai">${changed.length ? "Priorities adjusted by AI" : "Priorities checked by AI"}</span> The code's scores with the final maximums, highest first. The thin mark is the score before the AI's adjustment.`
+              : `<span class="pill p-ok">Rule ranked</span> The code's scores with the room maximums, highest first.`;
     $("results").innerHTML = final.map((r, i) => `
       <div class="result">
         <div class="top"><div><span class="muted">#${i + 1}</span> <b>${esc(r.name)}</b><br>

@@ -11,6 +11,7 @@ public class Place
     public string? Description { get; set; }
     public int? CityId { get; set; }
     public string Area { get; set; } = "";
+    public decimal MandatoryFeePerPerson { get; set; }
     public decimal? Latitude { get; set; }
     public decimal? Longitude { get; set; }
     public string? PriceLabel { get; set; }

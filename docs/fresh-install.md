@@ -43,11 +43,35 @@ Everything else (admin seed, Groq key) still comes from your user secrets.
 ## Not covered here
 
 - Real SMTP delivery (production only; needs real credentials, not part of this check).
-- Zoom and the weekly digest: still required, waiting for their guides.
+- Email limits: on by default with the approved numbers ([configuration.md](configuration.md#email)).
+- Jitsi calls and the weekly digest: switched off until a protected host and real email exist ([configuration.md](configuration.md)).
 - Batch 10 used a different, throw-away database (`GatherBatch10Test`) for automated browser tests; that run
   does not count as this fresh-install check.
 
-## Result: 22 Dec 2026 (automated, Batch 13)
+## Latest result: 23 Dec 2026 (automated, final code)
+
+Database `GatherFinalFresh3`, code with Codex's `0a07420`, created from nothing, AI off, empty `App_Data`.
+
+| Step | Result |
+|---|---|
+| `dotnet ef database update` | 12 migrations, 8 cities, no users or rooms |
+| `--import-demo-providers` | 26 partners and 14 places |
+| Register, code by email file, wrong and right password | passed |
+| Restaurant, activity and trip: create → invite → preferences → top 3 → vote → lock → calendar → notification | passed |
+| Home, New to town and partner pages, signed out | passed |
+
+All three plans were completed. The first activity plan found no session, because its date was after the imported ones; with a nearer date it passed.
+An earlier run found that the import had lost its data file (B37). That file is now `Data/Seeding/Fixtures/providers.json`, outside the public folder.
+
+Good to know:
+
+- The imported activity sessions are within the next 20 days. Choose dates in that time for an activity room.
+- No guide has chosen places yet, so a trip has no guide to ask until a guide adds one in the partner page.
+- The import needs `App:PublicOrigin`, the web folder and the fixture file. `dotnet run` finds them; a published copy started from another folder needs `--webroot` and `--contentRoot`.
+
+An earlier run on 22 Dec (Batch 17, `GatherBatch17Fresh`) passed all 51 checks.
+
+## Earlier result: 22 Dec 2026 (automated, Batch 13)
 
 Run on a separate SQL Server database, `GatherBatch13FreshEf`, created from nothing by the README
 command. The development database, Rooms 20–22 and their saved recommendations were not touched.

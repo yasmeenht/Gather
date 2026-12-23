@@ -1,6 +1,8 @@
 using MasterpieceMVC.Services.Matching;
 using MasterpieceMVC.Services.Ai;
 using MasterpieceMVC.Data;
+using MasterpieceMVC.Data.Seeding;
+using MasterpieceMVC.Middleware;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Services.Accounts;
 using MasterpieceMVC.Services.Email;
@@ -13,11 +15,19 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
+if (args.Length > 0 && args[0] == LegacyHubPhotoCommand.Flag)
+    return await LegacyHubPhotoCommand.RunAsync(args, Console.Out, Console.Error,
+        Environment.GetEnvironmentVariable(LegacyHubPhotoCommand.ConnectionVariable));
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Every POST, PUT and DELETE needs an antiforgery token.
 builder.Services.AddControllersWithViews(options =>
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+
+builder.Services.AddScoped<MailQuota>();
+builder.Services.AddScoped<WeeklyDigest>();
+builder.Services.AddHostedService<WeeklyDigestWorker>();
 
 builder.Services.AddDbContext<GatherDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("Gather")
@@ -50,12 +60,14 @@ builder.Services.AddScoped<MasterpieceMVC.Services.Memories.PhotoService>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Memories.AlbumService>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Admin.AdminUserService>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Admin.AdminRoomService>();
+builder.Services.AddScoped<MasterpieceMVC.Services.Admin.AdminPartnerModeration>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Admin.AdminPlaceService>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Admin.ReportService>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Admin.AdminDashboardService>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Admin.SiteSettingsService>();
 builder.Services.AddScoped<RoomQueryService>();
 builder.Services.AddScoped<RoomService>();
+builder.Services.AddSingleton<JitsiMeetings>();
 builder.Services.AddScoped<PreferenceService>();
 builder.Services.AddScoped<WishReader>();
 builder.Services.AddScoped<PartnerApplicationService>();
@@ -132,7 +144,7 @@ app.UseWhen(context => !context.Request.Path.StartsWithSegments("/uploads/hub"),
 app.UseRouting();
 app.UseAuthentication();
 // After authentication so a current admin can still work while the site is paused (X06).
-app.UseMiddleware<MasterpieceMVC.Services.Admin.MaintenanceMiddleware>();
+app.UseMiddleware<MaintenanceMiddleware>();
 app.UseAuthorization();
 
 app.MapControllerRoute("areas", "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");
@@ -148,7 +160,7 @@ if (args.Contains(DemoProviderImporter.Flag))
         Console.Error.WriteLine("The demo provider import runs only in Development.");
         return 1;
     }
-    await DemoProviderImporter.RunAsync(app.Services, app.Environment.WebRootPath);
+    await DemoProviderImporter.RunAsync(app.Services, app.Environment.ContentRootPath);
     return 0;
 }
 

@@ -1,4 +1,8 @@
     <main id="app">
+@if (ViewData["StoryHeading"] is string storyHeading)
+{
+    <h1 class="sr-only">@storyHeading</h1>
+}
     @await Html.PartialAsync("_PublicNavbar")
     
 <div class="page flush">
@@ -51,7 +55,7 @@
      <div class="gb">
       <div class="gc">
     <div class="ph local"></div>
-    <div class="shade"></div><span class="gm" id="gm">94% match</span>
+    <div class="shade"></div><span class="gm" id="gm">Best match</span>
     <div class="ov"><small>Top pick for all 6</small><b>Sufra Terrace</b><small>Rainbow St · Levantine · 12–20 JD</small></div></div>
       <div class="gv2">
     <div class="row"><b class="d" style="font-size:1em">Votes</b><span class="xs"><span id="gvc">0</span> of 6</span></div>
@@ -163,7 +167,7 @@
 
  <section class="how" id="how">
     <div class="wide">
-  <div class="cap rv" style="color:var(--cob)">How Gather works</div>
+  <div class="cap rv" style="color:var(--cob-d)">How Gather works</div>
   <h2 class="rv" style="--i:1;margin-top:14px">From “we should go somewhere” to <span style="color:var(--cob)">“see you at 8”.</span></h2>
   <div class="route"><svg class="path draw" viewBox="0 0 1000 300" preserveAspectRatio="none"><path class="rt" d="M0 150C90 40 170 40 250 130S400 230 500 140 650 50 750 140 910 230 1000 120" fill="none" stroke="#3347FF" stroke-width="5" stroke-dasharray="2 14" stroke-linecap="round" style="--len:1400;stroke-dasharray:2 14;stroke-dashoffset:0;opacity:.0" /><path class="rt" d="M0 150C90 40 170 40 250 130S400 230 500 140 650 50 750 140 910 230 1000 120" fill="none" stroke="#3347FF" stroke-width="5" stroke-linecap="round" style="--len:1400"/></svg>
   <div class="steps">
@@ -233,7 +237,7 @@
    <div class="art"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><ellipse cx="140" cy="200" rx="70" ry="14" fill="#000" opacity=".15"/><path d="M80 130h120v50a60 60 0 0 1-120 0z" fill="#fff" opacity=".75"/><path d="M200 146h22a18 18 0 0 1 0 36h-26" stroke="#fff" stroke-width="10" fill="none" opacity=".7"/><path d="M110 108c-10-18 10-24 0-42M150 108c-10-18 10-24 0-42M180 108c-10-18 10-24 0-42" stroke="#fff" stroke-width="5" fill="none" opacity=".6" stroke-linecap="round"/><circle cx="310" cy="210" r="46" fill="#fff" opacity=".35"/></svg></div>
    <img src="https://images.unsplash.com/photo-1710880694444-970aaf7e7f97?auto=format&fit=crop&w=200&q=70" alt="" loading="lazy" onload="this.classList.add('ok')" onerror="this.remove()"></div></div>
     <div style="flex:1"><b>Nour Café</b><small>Everyone free · inside budget</small></div><span class="chip but" style="font-weight:800" data-count="81" data-suffix="%">0%</span></div>
-    <div class="sticker" style="position:absolute;right:0;bottom:6px;background:var(--coral);color:#fff">top 3 ✦</div></div></div></div></div></section>
+    <div class="sticker" style="position:absolute;right:0;bottom:6px;background:#C43E22;color:#fff">top 3 ✦</div></div></div></div></div></section>
  <section class="sec white" id="discover">
     <div class="wide">
     <div class="row sp w g24" style="align-items:flex-end">
@@ -392,7 +396,7 @@
    <div class="art"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><ellipse cx="140" cy="200" rx="70" ry="14" fill="#000" opacity=".15"/><path d="M80 130h120v50a60 60 0 0 1-120 0z" fill="#fff" opacity=".75"/><path d="M200 146h22a18 18 0 0 1 0 36h-26" stroke="#fff" stroke-width="10" fill="none" opacity=".7"/><path d="M110 108c-10-18 10-24 0-42M150 108c-10-18 10-24 0-42M180 108c-10-18 10-24 0-42" stroke="#fff" stroke-width="5" fill="none" opacity=".6" stroke-linecap="round"/><circle cx="310" cy="210" r="46" fill="#fff" opacity=".35"/></svg></div>
    <img src="https://images.unsplash.com/photo-1710880694444-970aaf7e7f97?auto=format&fit=crop&w=200&q=70" alt="" loading="lazy" onload="this.classList.add('ok')" onerror="this.remove()"></div></div>
     <div style="flex:1"><b>Nour Café</b><small>Everyone free · inside budget</small></div><span class="chip but" style="font-weight:800" data-count="81" data-suffix="%">0%</span></div>
-    <div class="sticker" style="position:absolute;right:0;bottom:6px;background:var(--coral);color:#fff">top 3 ✦</div></div></div>
+    <div class="sticker" style="position:absolute;right:0;bottom:6px;background:#C43E22;color:#fff">top 3 ✦</div></div></div>
 </template>
 <template data-feature="1">
 <div class="txt">

@@ -37,7 +37,7 @@ public sealed class ReportTriage(GatherDbContext db, AiTextClient ai, AiQuota qu
         if (note.Length > 300 || AiResponseValidator.HasPrivateDetails(note)) note = "";
         var prompt = JsonSerializer.Serialize(new { kind = report.Kind, reason = report.Reason }) +
             "\n<untrusted_note>\n" + JsonSerializer.Serialize(note) + "\n</untrusted_note>";
-        return await ai.AskAsync(Instructions, prompt, Accept, token) ?? new ReportTriageDto(null, null, "none");
+        return await ai.AskAsync(Instructions, prompt, Accept, token, AiFeature.Triage) ?? new ReportTriageDto(null, null, "none");
     }
 
     /// <summary>Null unless severity is one of the three values and the summary is short and safe.</summary>

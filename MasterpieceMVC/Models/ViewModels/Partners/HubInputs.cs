@@ -18,14 +18,15 @@ public sealed record HubProfileInput(
     decimal? Longitude,
     [StringLength(80)] string? Category,
     [StringLength(20)] string? PriceRange,
-    byte? Experience);
+    byte? Experience,
+    [Range(typeof(decimal), "0", "99999999.99")] decimal? MandatoryFeePerPerson = null);
 
 public sealed record HubCapacityInput(short? MinGroup, short? MaxGroup, short? Seats);
 public sealed record HubHourInput([Range(0, 6)] byte Weekday, bool Closed, TimeOnly? Open, TimeOnly? Close, TimeOnly? RooftopOpen);
 public sealed record HubHoursInput([Required, MinLength(1), MaxLength(7)] HubHourInput[] Hours);
 public sealed record HubTagsInput([Required, StringLength(20)] string Kind, [Required, MaxLength(30)] string[] Names);
 public sealed record HubAcceptGroupsInput(bool AcceptGroups);
-public sealed record HubSettingsInput(bool EmailAlerts, bool AutoReply, bool ShowPrices, [StringLength(500)] string? BookingLink);
+public sealed record HubSettingsInput([StringLength(500)] string? BookingLink);
 public sealed record HubSetupInput([Range(0, 5)] byte Step);
 
 public sealed class HubPhotoInput
