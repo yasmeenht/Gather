@@ -85,7 +85,12 @@ public sealed class HubPhotoSecurityTests : IDisposable
         Assert.IsType<PhysicalFileResult>(await Read(file, Member));
 
         var target = Directory.CreateDirectory(HubService.PhotoDirectory(env));
+        var ready = Assert.Single(await LegacyHubPhotos.PrepareAsync(s.Db, legacy.FullName, target.FullName, false, default));
+        Assert.Equal("ready", ready.Status);
+        Assert.Empty(target.GetFiles());
         var copied = Assert.Single(await LegacyHubPhotos.PrepareAsync(s.Db, legacy.FullName, target.FullName, true, default));
+        var verified = Assert.Single(await LegacyHubPhotos.PrepareAsync(s.Db, legacy.FullName, target.FullName, false, default));
+        Assert.Equal("alreadyCopied", verified.Status);
         Assert.Equal("copied", copied.Status);
         Assert.True(File.Exists(Path.Combine(legacy.FullName, file)));
         Assert.IsType<NotFoundResult>(await Read(file, Manager));

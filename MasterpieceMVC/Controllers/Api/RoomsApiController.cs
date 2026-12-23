@@ -103,6 +103,18 @@ public class RoomsApiController(RoomQueryService rooms, RoomService roomService,
     public async Task<IActionResult> Meeting(int id, MeetingRequest request) =>
         Answer(await roomService.SetMeetingAsync(id, User.UserId(), request));
 
+    [HttpPost("{id:int}/meeting/jitsi")]
+    public async Task<IActionResult> ScheduleJitsi(int id, JitsiMeetingRequest request) =>
+        Answer(await roomService.ScheduleJitsiAsync(id, User.UserId(), request));
+
+    [HttpGet("{id:int}/meeting/jitsi")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> JoinJitsi(int id, CancellationToken token)
+    {
+        var (status, url) = await roomService.JoinJitsiAsync(id, User.UserId(), token);
+        return url is null ? Answer(status) : Ok(new { url = url.AbsoluteUri });
+    }
+
     [HttpPost("{id:int}/meeting/clear")]
     public async Task<IActionResult> ClearMeeting(int id, RoomVersionRequest? request) =>
         Answer(await roomService.ClearMeetingAsync(id, User.UserId(), request?.Version));

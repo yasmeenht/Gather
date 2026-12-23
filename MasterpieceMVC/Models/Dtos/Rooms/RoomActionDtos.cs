@@ -32,6 +32,8 @@ public record MeetingRequest(
     string Link,
     string? Version = null);
 
+public record JitsiMeetingRequest([Required] DateTime? At, string? Version = null);
+
 /// <summary>Version is the room's version from /api/rooms; when sent, a newer room answers 409.</summary>
 public record RoomVersionRequest(string? Version = null);
 

@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MasterpieceMVC.Services.Rooms;
 
 /// <summary>Room data projected for the signed-in viewer.</summary>
-public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, VotingService voting)
+public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, VotingService voting, JitsiMeetings? jitsi = null)
 {
     private const string Me = "me";
     private static readonly TimeZoneInfo Amman = TimeZoneInfo.FindSystemTimeZoneById("Asia/Amman");
@@ -90,6 +90,8 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                 new Dictionary<string, IReadOnlyList<string>>(), group.Count(), joined, diet, area, source, [], availability);
         }
 
+        var jitsiAvailable = jitsi?.Ready == true && await db.SiteSettings.AnyAsync(
+            setting => setting.SettingsId == 1 && setting.MeetingsOn, cancellationToken);
         var people = new Dictionary<string, PersonDto> { [Me] = new(Me, myName, userId % 6) };
         string PersonKey(int id) => id == userId ? Me : "u" + id;
 
@@ -130,9 +132,19 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
             }).ToList();
 
             var meet = room.MeetingAt is DateTime at && !string.IsNullOrEmpty(room.MeetingLink)
-                ? new MeetDto(true, Day(DateOnly.FromDateTime(ToAmman(at))), ToAmman(at).ToString("h:mm tt", En), room.MeetingLink,
+                ? new MeetDto(true, Day(DateOnly.FromDateTime(ToAmman(at))), ToAmman(at).ToString("h:mm tt", En), JitsiMeetings.IsManaged(room.MeetingLink) ? null : room.MeetingLink,
                     ToAmman(at).ToString("yyyy-MM-dd", En), ToAmman(at).ToString("HH:mm", En))
                 : new MeetDto(false);
+            var managedMeeting = JitsiMeetings.IsManaged(room.MeetingLink);
+            meet = meet with
+            {
+                Managed = managedMeeting,
+                CanScheduleJitsi = jitsiAvailable && room.Moderation == "active" && room.Stage != "done",
+                JitsiAvailability = !managedMeeting || room.MeetingAt is not DateTime start ? null
+                    : room.Stage == "done" ? "ended"
+                    : !jitsiAvailable || room.Moderation != "active" ? "unavailable"
+                    : JitsiMeetings.JoinWindow(start, DateTime.UtcNow)
+            };
 
             lockedPlans.TryGetValue(room.Id, out var plan);
             eventPlans.TryGetValue(room.Id, out var eventPlan);

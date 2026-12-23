@@ -147,7 +147,7 @@
             return {id:row.id, business:row.name, email:application?.email, city:application?.city, type:row.type, status:partnerState(row)};
         });
     }
-    const listingKinds = {menu_item:'Menu item', activity:'Activity', guide_place:'Guided place', service:'Service'};
+    const listingKinds = {offer:'Group offer', menu_item:'Menu item', activity:'Activity', guide_place:'Guided place', service:'Service'};
     async function directoryDetails(id) {
         const partner = directory.find(row => row.id === id);
         if (!partner) return toast('This partner is no longer in the list.');
@@ -156,8 +156,8 @@
         catch (error) { return toast(error.message); }
         const suspended = partner.status === 'suspended';
         const application = applications.find(item => item.partnerId === id);
-        const rows = listings.map(row => `<tr><td><b>${esc(row.title || listingKinds[row.kind] || 'Listing')}</b><div class="xs mut">${row.title ? esc(listingKinds[row.kind] || '') + ' · ' : ''}number ${row.id}${row.reason ? ' · ' + esc(row.reason) : ''}</div></td><td>${statusChip(row.moderation === 'hidden' ? 'Hidden' : 'Visible')}</td>
-            <td>${row.moderation === 'hidden' ? '' : button('Hide', 'adminlistinghide', row.id, `data-partner="${id}"`)}</td></tr>`).join('');
+        const rows = listings.map(row => `<tr><td><b>${esc(row.title || listingKinds[row.kind] || 'Listing')}</b><div class="xs mut">${row.title ? esc(listingKinds[row.kind] || '') + ' · ' : ''}number ${row.id}${row.reason ? ' · ' + esc(row.reason) : ''}</div></td><td>${statusChip(row.moderation === 'hidden' ? 'Hidden' : 'Visible')}${row.reviewRequestedAt ? '<div class="xs mut">Review requested</div>' : ''}</td>
+            <td>${row.canRestore ? button('Restore', 'adminlistingrestore', row.id, `data-partner="${id}"`) : row.moderation === 'hidden' ? '' : button('Hide', 'adminlistinghide', row.id, `data-partner="${id}"`)}</td></tr>`).join('');
         modal(`<div class="admin-partner-review"><div class="row sp g16"><div><span class="admin-eyebrow">${esc(typeNames[partner.type] || 'Partner')}</span><h2>${esc(partner.name)}</h2></div><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div>
             <div class="row g8 mt16">${statusChip(partnerState(partner))}</div>${partner.reason ? '<p class="admin-reason mt16">' + esc(partner.reason) + '</p>' : ''}
             <div class="row g8 w mt16">${application ? button('Read the application', 'adminpartner', application.id) : ''}${button(suspended ? 'Restore partner' : 'Suspend partner', 'adminpartnerstatus', id, `data-status="${suspended ? 'active' : 'suspended'}"`)}</div>
@@ -181,8 +181,13 @@
     };
     ACT.adminlistinghide = element => {
         const id = Number(element.dataset.partner);
-        reasonForm('Hide listing', 'Groups will no longer see it, and the owner will see this reason. Check it well: Gather has no way yet to show a hidden listing again.',
+        reasonForm('Hide listing', 'Groups will no longer see it, and the owner will see this reason.',
             reason => moderatePartner(`${partnersUrl}/${id}/listings/${element.dataset.id}/hide`, {reason}, 'Listing hidden', id));
+    };
+    ACT.adminlistingrestore = element => {
+        const id = Number(element.dataset.partner);
+        reasonForm('Restore listing', 'The owner will see this reason. The listing is public only if the partner is published and eligible.',
+            reason => moderatePartner(`${partnersUrl}/${id}/listings/${element.dataset.id}/restore`, {reason}, 'Listing restored', id));
     };
     async function partnerDetails(id) {
         let request;

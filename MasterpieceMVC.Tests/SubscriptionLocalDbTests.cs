@@ -92,6 +92,10 @@ public class SubscriptionLocalDbTests(VotingLocalDbFixture database)
         var admin = new AdminPartnerModeration(db);
         Assert.Equal(204, (await admin.HideListingAsync(reviewers[0].Id, partner.Id, listing.Id, "Policy review", token)).StatusCode);
         Assert.Equal("hidden", (await db.Listings.AsNoTracking().SingleAsync(row => row.Id == listing.Id, token)).Moderation);
+        Assert.Equal(204, (await admin.RestoreListingAsync(reviewers[0].Id, partner.Id, listing.Id, "Review complete", token)).StatusCode);
+        var restoredListing = await db.Listings.AsNoTracking().SingleAsync(row => row.Id == listing.Id, token);
+        Assert.Equal("visible", restoredListing.Moderation);
+        Assert.Null(restoredListing.HiddenReason);
         var suspended = await db.Partners.AsNoTracking().SingleAsync(row => row.Id == partner.Id, token);
         Assert.Equal("suspended", suspended.Status);
         Assert.False(suspended.IsPublished);

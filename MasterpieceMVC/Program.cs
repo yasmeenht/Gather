@@ -26,6 +26,8 @@ builder.Services.AddControllersWithViews(options =>
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 
 builder.Services.AddScoped<MailQuota>();
+builder.Services.AddScoped<WeeklyDigest>();
+builder.Services.AddHostedService<WeeklyDigestWorker>();
 
 builder.Services.AddDbContext<GatherDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("Gather")
@@ -65,6 +67,7 @@ builder.Services.AddScoped<MasterpieceMVC.Services.Admin.AdminDashboardService>(
 builder.Services.AddScoped<MasterpieceMVC.Services.Admin.SiteSettingsService>();
 builder.Services.AddScoped<RoomQueryService>();
 builder.Services.AddScoped<RoomService>();
+builder.Services.AddSingleton<JitsiMeetings>();
 builder.Services.AddScoped<PreferenceService>();
 builder.Services.AddScoped<WishReader>();
 builder.Services.AddScoped<PartnerApplicationService>();

@@ -48,6 +48,10 @@ public class PartnersController(PartnerApplicationService applications, AdminPar
     public async Task<IActionResult> HideListing(int partnerId, int listingId, [FromBody] RejectApplication? input, CancellationToken token) =>
         ModerationAnswer(await moderation.HideListingAsync(User.UserId(), partnerId, listingId, input?.Reason, token));
 
+    [HttpPost("/admin/api/partners/{partnerId:int}/listings/{listingId:int}/restore")]
+    public async Task<IActionResult> RestoreListing(int partnerId, int listingId, [FromBody] RejectApplication? input, CancellationToken token) =>
+        ModerationAnswer(await moderation.RestoreListingAsync(User.UserId(), partnerId, listingId, input?.Reason, token));
+
     private IActionResult ModerationAnswer(AdminDecision result) => result.StatusCode switch
     {
         204 => NoContent(),

@@ -10,7 +10,8 @@ public sealed record ProfileInput(
     [MaxLength(10)] string?[]? Interests,
     bool PushEnabled,
     bool EmailMyTurn,
-    bool ShowInSuggestions);
+    bool ShowInSuggestions,
+    bool? WeeklyDigestOptIn = null);
 
 public sealed record ProfilePhotoInput(
     IFormFile? File,

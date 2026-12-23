@@ -17,6 +17,14 @@ variables, with `__` instead of `:` (`Smtp__Host`).
 | `MailQuota:Enabled` | on by default | Limits how many emails can be sent. The approved numbers are in `appsettings.json`. See below |
 | `Demo:Password` | demo seeder only | |
 
+## Jitsi Meet (X06)
+
+Set `Jitsi:Origin` to a dedicated, protected HTTPS Jitsi origin. Turn on `Jitsi:AccessPolicyVerified` only after validating the provider's access controls, then enable **Jitsi Meet** in Admin Settings. Public `meet.jit.si` is excluded. The sample used its public IFrame API with a fixed room name. Gather uses a fresh server-generated identifier and a cross-origin frame, with a new-tab fallback for provider sign-in or browsers that block embedding. Gather never loads the provider's JavaScript into its own origin.
+
+Require authentication for each attendee and a moderator-controlled admission policy that rejects unauthorized identities, including people who already have the URL. Host authentication alone is insufficient because a deployment can still allow anonymous guests. Verify the deployment's authentication or lobby rules with signed-out, wrong-account and authorized sessions. If the provider needs SSO, use the new tab when the framed sign-in is blocked. Use a separate origin and keep Gather cookies scoped to Gather. Consult the [Jitsi authentication guide](https://jitsi.github.io/handbook/docs/devops-guide/authentication/) and [IFrame API reference](https://jitsi.github.io/handbook/docs/dev-guide/dev-guide-iframe/).
+
+Gather releases the URL only to joined members, from 15 minutes before the scheduled start until 24 hours after it. Canceling or replacing the meeting closes the Gather access path. Anyone who already obtained the URL still goes through the provider's admission controls, and an active call must be ended at the provider. No Gather profile information or credentials are forwarded to Jitsi. Confirm camera/microphone allow and deny states and desktop/mobile joining before enabling the feature.
+
 ## Email
 
 | Environment | What happens |
@@ -46,7 +54,20 @@ silently not sent. **A sign-up over the limit creates no account and says so** (
 
 To start counting again on a test machine: `DELETE FROM mail_quota_buckets`.
 
-**Real delivery has not been tested.** No SMTP account is configured in this project yet.
+**Real delivery has not been tested.** Store SMTP credentials in .NET User Secrets for local work or protected environment variables on the host. Configure the verified From mailbox, approved SMTP host, TLS port, username and password. For local real delivery, also set `Smtp:Enabled=true`. Set the trusted `App:PublicOrigin` for links. Keep `Digest:Run=false` for the initial smoke test. Use one approved mailbox and confirm delivery, sender identity and the link origin before enabling scheduled mail.
+
+### Weekly digest (X06)
+
+Deploy the `WeeklyDigestPreferences` database migration after backing up the target. Members opt in via Profile Settings. Enable **Weekly email digest** in Admin Settings and set `Digest:Run=true` on the scheduler host. Configure `Digest:Day` (default `Sunday`) and `Digest:Time` (default `09:00`, 24-hour format). The clock is always Asia/Amman. Development uses the existing file-capture transport unless real SMTP is explicitly enabled.
+
+The digest includes upcoming plans and, if **Email me when it’s my turn** is enabled, pending invitations, votes and personal next actions. It is skipped for empty summaries, inactive or unconfirmed accounts, administrators and during maintenance. A worker checks every five minutes with a 24-hour catch-up window. The database claims each member's week before SMTP. This prevents duplicate delivery after restarts or concurrent runs. A claimed send that fails or has an ambiguous SMTP result is skipped for that week.
+
+### Legacy partner photos (Q11)
+
+1. Back up the database and take a versioned copy of both legacy and protected photo trees. Restore the database into a separate LocalDB database named `Gather_Tests_<32-character GUID>`. Use fresh staging directories named `legacy-hub` and `protected-hub` under one staging root. Copy the respective photo snapshots into them.
+2. Set `GATHER_LEGACY_PHOTO_COPY_DB` to that LocalDB copy only. Run `dotnet run --project MasterpieceMVC -- --prepare-legacy-hub-photos <staging-root>` and keep its JSON inventory beside the backups. Inspect every `unverifiedOwner`, `unsupported` and `conflict`; verify ownership before any exception is handled. Exit 2 means a destination content conflict. Dry-run makes no writes.
+3. On those copies only, repeat with `--copy` and rerun the dry-run. Valid copied files should become `alreadyCopied`; unknown files stay in staging for review. The tool never overwrites a destination, deletes an original or edits a database. Check owner, authorized reviewer, public listing and forbidden anonymous access for drafts.
+4. Get separate approval before promoting verified protected files to live storage. Keep the manifest and the pre-rollout snapshot. For rollback, remove only copies listed as newly added by the rollout and restore the protected snapshot if needed. Leave legacy files and the authorized photo route in place. The route can still serve eligible legacy originals without exposing draft photos through static files.
 
 ## Demo environment
 

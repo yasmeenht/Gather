@@ -22,6 +22,8 @@ public class ApplicationUser : IdentityUser<int>
     public bool EmailMyTurn { get; set; } = true;
     /// <summary>Show me in friends’ invite suggestions</summary>
     public bool ShowInSuggestions { get; set; }
+    public bool WeeklyDigestOptIn { get; set; }
+    public DateOnly? LastDigestWeek { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public City? City { get; set; }

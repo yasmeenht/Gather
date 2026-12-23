@@ -271,7 +271,9 @@ public sealed class RequestService(GatherDbContext db)
             (ReservationAction.Undo, "confirmed") => "declined",
             _ => null
         };
-        if (status is null) return RoomResult.Invalid(InvalidMove);
+        if (status is null)
+            return action == ReservationAction.Confirm && request.Status == "declined"
+                ? RoomResult.Conflict("This request is no longer pending.") : RoomResult.Invalid(InvalidMove);
 
         var recipients = await db.RoomMembers.Where(row => row.RoomId == request.RoomId &&
                 row.Status == "joined" && row.UserId != null)

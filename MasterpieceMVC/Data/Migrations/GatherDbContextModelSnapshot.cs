@@ -409,6 +409,10 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnType("nvarchar(600)")
                         .HasColumnName("interests");
 
+                    b.Property<DateOnly?>("LastDigestWeek")
+                        .HasColumnType("date")
+                        .HasColumnName("last_digest_week");
+
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("bit")
                         .HasColumnName("lockout_enabled");
@@ -481,6 +485,12 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)")
                         .HasColumnName("user_name");
+
+                    b.Property<bool>("WeeklyDigestOptIn")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("weekly_digest_opt_in");
 
                     b.HasKey("Id");
 
