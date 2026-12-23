@@ -39,6 +39,7 @@ The merged app also ran on a migrated **copy of the real development data**: Roo
 | B47 | S3 | On a phone the bottom menu covered the lower part of a call, where the microphone and hang-up buttons are, and of every dialog on the room page | page |
 | B48 | S3 | A dish the restaurant had hidden itself said "Hidden by Gather" and offered a review | page |
 | B49 | S3 | Publishing the program also copied the older partner photos into its public folder | project file |
+| B50 | S2 | An older photo of an unpublished partner could be opened by anyone with an odd address such as `/uploads//hub/…` | `PublicFiles.cs`, 15 unit tests; originals moved out of the public folder |
 
 Still open: [handoff-codex-final.md](handoff-codex-final.md). No S1, S2 or S3.
 

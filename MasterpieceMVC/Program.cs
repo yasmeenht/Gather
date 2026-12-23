@@ -138,8 +138,7 @@ if (!app.Environment.IsDevelopment())
 
 // Show the designed error page and keep the real status code.
 app.UseStatusCodePagesWithReExecute("/error/{0}");
-// Partner photos under /uploads/hub always go through HubPhotosController's checks, old files included (G-06).
-app.UseWhen(context => !context.Request.Path.StartsWithSegments("/uploads/hub"),
+app.UseWhen(context => PublicFiles.MayServe(context.Request.Path),
     branch => branch.UseStaticFiles());
 app.UseRouting();
 app.UseAuthentication();

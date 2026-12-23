@@ -14,7 +14,7 @@
 | Controllers without a sign-in rule | only home, sign-in, errors, partner pages and prices, which are public |
 | Forms and changing requests | antiforgery check on all of them |
 | Real AI accuracy | measured: [ai-benchmark.md](ai-benchmark.md) |
-| Development database | **four migrations still to run**: [demo-update.md](demo-update.md) |
+| Development database | 12 migrations, data unchanged |
 
 ## Readiness by area (23 Dec 2026, branch `finish/day-v2`)
 
@@ -43,7 +43,7 @@
 
 ## Order of the remaining work
 
-1. Run the four migrations on the development database: [demo-update.md](demo-update.md).
+1. Done: the merge and the migration of the development database.
 2. Manual pass by Yasmeen: [manual-test-checklist.md](manual-test-checklist.md).
 3. "Why I built it this way" and "Credits" in the README, in Yasmeen's own words.
 4. One rehearsal, then complete this review and tag the version.

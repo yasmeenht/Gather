@@ -20,7 +20,7 @@ The 49 are C01–C17, X01–X19 and Q1–Q13. AU1–AU3 (finished audits), M01�
 | built, off by decision | 1 | 2% | Q10 |
 | **Automated checks** exist and pass | 43 of 49 | 88% | With emails written to files, a pretend call server |
 | not applicable (Git, reviews, documents) | 6 | 12% | C01, C11, C17, X13, X18, X19 |
-| **Live integration** checked | 1 of 5 | | Works live: Groq (the demo's room 3; accuracy measured: [ai-benchmark.md](ai-benchmark.md)). Older photos (Q11) are copied; seen on a copy of the real data. **Not yet:** real email (X05), Jitsi call and digest by real email (X06) |
+| **Live integration** checked | 2 of 5 | | Works live: Groq (the demo's room 3; accuracy measured: [ai-benchmark.md](ai-benchmark.md)). Older photos (Q11): private, checked on the real data. **Not yet:** real email (X05), Jitsi call and digest by real email (X06) |
 | **Yasmeen** verified completely | 1 of 49 | 2% | X02 |
 | tested in part | 4 | 8% | C02, C03, C04, X04 |
 | not recorded | 44 | 90% | Use [manual-test-checklist.md](manual-test-checklist.md) |
@@ -88,7 +88,7 @@ Implementation and automated results are tracked independently from live activat
 | Q8 | Listing writer | done | unit | – | |
 | Q9 | Report triage | done | unit | – | |
 | Q10 | Describe-it search | off | unit | – | Stays off for this release |
-| Q11 | Photos, avatars, mail quotas | done | unit, browser | – | The 5 older photos were copied to private storage on 23 Dec; the originals are kept. Look at one in a partner's profile |
+| Q11 | Photos, avatars, mail quotas | done | unit, browser, **real data** | – | |
 | Q12 | Vote chips, events workspace | done | browser | – | |
 | Q13 | Profile around planning | done | browser | – | Budget and favourite areas are not shown |
 | Q14 | Public deployment | not started | – | – | See below |

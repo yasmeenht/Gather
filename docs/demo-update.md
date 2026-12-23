@@ -39,7 +39,7 @@ Then restore with the same `-Name`. The scripts refuse any database without "Dem
 
 ## Bringing the code into `finish/day-v2`
 
-**23 Dec 2026: steps 1 to 5 and 8 are done. Steps 6, 7 and 9 are open.** The older demo (5299) is stopped and stays stopped: its pages come from this checkout, which is now newer than its program.
+**23 Dec 2026: steps 1 to 8 are done. Step 9 is open.** The older demo (5299) is stopped and stays stopped: its pages come from this checkout, which is now newer than its program.
 
 The older demo reads its pages from this checkout, so it changes with the merge. That is why it is stopped first.
 
@@ -49,7 +49,7 @@ The older demo reads its pages from this checkout, so it changes with the merge.
 | 2 | Back up the development database (below). A copy from 23 Dec is already in `C:\Users\user\Gather-before-final-2026-12-23`; make a new one only if you worked in Gather since then | The files exist |
 | 3 | `git branch backup/finish-before-final finish/day-v2` | `git branch` lists it |
 | 4 | On `finish/day-v2`: `git merge --no-ff claude/batch15` | No conflicts. Your own changes in `launch.json`, `appsettings.Development.json` and the tracker HTML stay as they are |
-| 5 | `dotnet test MasterpieceMVC.Tests/MasterpieceMVC.Tests.csproj --filter "FullyQualifiedName!~LocalDb"` | 470 passed, 3 skipped |
+| 5 | `dotnet test MasterpieceMVC.Tests/MasterpieceMVC.Tests.csproj --filter "FullyQualifiedName!~LocalDb"` | 485 passed, 3 skipped |
 | 6 | `dotnet ef database update --project MasterpieceMVC --configuration Release` | 12 migrations. Four new ones since the older demo. **Without this step the app does not work with the development database** |
 | 7 | Run from Visual Studio, look at Rooms 20, 21 and 22 without changing them | Same options and order as before |
 | 8 | Publish again: `dotnet publish MasterpieceMVC -c Release -o C:\Users\user\GatherFinalDemo\app` | The demo starts |

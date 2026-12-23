@@ -177,4 +177,5 @@ Browser checks are automated (Playwright) on separate databases, not Yasmeen's m
 | — | Merged `claude/batch15` into `finish/day-v2` | 468cc9c | 470 unit tests, 1,074 browser checks |
 | X10 | Accuracy measured with the real AI: held out 92% precision, 88.5% recall | f131924 | live |
 | B48, B49 | A dish hidden by its owner is not called "Hidden by Gather"; uploads are never published with the program | f131924 and later | browser |
+| B50 | Older private photos cannot be opened through odd addresses; development database migrated | `PublicFiles.cs` | 15 unit tests, real data |
 | X06 | On a phone the bottom menu covered the lower part of a call (B47) | after 3cd14f7 | browser |
