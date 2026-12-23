@@ -1,5 +1,5 @@
 # Puts the demo database back to its prepared state. Stop the demo first. Everything done in it since the backup is lost.
-param([string]$Database = "GatherFinalDemo", [string]$Name = "GatherFinalDemo-ready")
+param([string]$Database = "GatherFinalDemo", [string]$Name = "GatherFinalDemo-ready-2")
 $ErrorActionPreference = "Stop"
 if ($Database -notlike "*Demo*") { throw "This script only restores a demo database." }
 

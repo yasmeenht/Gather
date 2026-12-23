@@ -1,6 +1,6 @@
 # Saves the demo database as the "ready" state that restore-demo.ps1 brings back. Stop the demo first.
 # An existing backup with the same name is not replaced: give another -Name.
-param([string]$Database = "GatherFinalDemo", [string]$Name = "GatherFinalDemo-ready")
+param([string]$Database = "GatherFinalDemo", [string]$Name = "GatherFinalDemo-ready-2")
 $ErrorActionPreference = "Stop"
 if ($Database -notlike "*Demo*") { throw "This script only saves a demo database." }
 

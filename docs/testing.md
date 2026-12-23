@@ -27,7 +27,7 @@ by the browser runs.
 ## Browser tests
 
 Playwright scripts open the pages in Microsoft Edge at 375, 768 and 1440 px, against a **separate** database, port and `App_Data` folder. They sign in with
-test accounts and change the database directly in places, so they are kept outside the repository on purpose. Latest results: [regression-8.md](regression-8.md).
+test accounts and change the database directly in places, so they are kept outside the repository on purpose. Latest results: [regression-9.md](regression-9.md).
 
 When a page text changes on purpose, change the script's expectation too. Look at the page first: a failed step can also be a real fault.
 

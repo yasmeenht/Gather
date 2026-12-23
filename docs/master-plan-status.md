@@ -15,11 +15,12 @@ The 49 are C01–C17, X01–X19 and Q1–Q13. AU1–AU3 (finished audits), M01�
 
 | | Count | Share | Tasks |
 |---|---|---|---|
-| **Implementation** done | 47 of 49 | 96% | X06 and Q11 have deployment gates documented below |
+| **Implementation** done | 47 of 49 | 96% | |
 | prepared only | 1 | 2% | C17 |
 | built, off by decision | 1 | 2% | Q10 |
-| **Automated checks** exist and pass | 43 of 49 | 88% | X10 full held-out live run pending provider quota; X06 and Q11 have live deployment checks pending |
+| **Automated checks** exist and pass | 43 of 49 | 88% | With emails written to files, a pretend call server and, for X10, simulated answers |
 | not applicable (Git, reviews, documents) | 6 | 12% | C01, C11, C17, X13, X18, X19 |
+| **Live integration** checked | 1 of 5 | | Works live: Groq (the demo's room 3; accuracy not measured on the final code). **Not yet:** real email (X05), Jitsi call and digest by real email (X06), older photos on live data (Q11) |
 | **Yasmeen** verified completely | 1 of 49 | 2% | X02 |
 | tested in part | 4 | 8% | C02, C03, C04, X04 |
 | not recorded | 44 | 90% | Use [manual-test-checklist.md](manual-test-checklist.md) |
@@ -46,7 +47,7 @@ Implementation and automated results are tracked independently from live activat
 | M02 | Groq key in user-secrets | yours | – | – | Works in the test instance |
 | C05 | AI safety and honest badges | done | unit, browser | – | |
 | C06 | "Why these" panel | done for new and older results | unit, browser | – | |
-| X06 | Honest admin settings, Jitsi Meet and weekly digest | implemented | automated integration checks | – | Verify admission on the protected Jitsi host and live SMTP before activation |
+| X06 | Honest admin settings, Jitsi Meet and weekly digest | done, both switched off | unit, browser | – | A protected Jitsi host and real email |
 | X07 | Admin layout and labels | done | browser | – | |
 | C07 | Plan in a sentence | done | unit, browser with real AI | – | |
 | X08 | Hide test data, demo seeder, cleanup SQL | done | unit | – | Cleanup not run on the dev database (D8) |
@@ -62,10 +63,10 @@ Implementation and automated results are tracked independently from live activat
 | C11 | Claude reviews Codex's code | done through `fbc1956` ([final handoff](handoff-codex-final.md)) | – | – | |
 | C12 | Interface polish | done | browser | – | |
 | X15 | AI health | done | unit, browser with real AI | – | |
-| C13 | Browser regression | done eight times ([latest](regression-8.md)) | browser | – | Your manual pass |
+| C13 | Browser regression | done nine times ([latest](regression-9.md)) | browser | – | Your manual pass |
 | X16 | Simplify the code | done | unit, browser | – | The partner page is split into 22 files; prototype and sample data are gone |
-| C14 | Fix frontend bugs | done for bugs found so far (B42–B46 added) | browser | – | |
-| X17 | Fix backend bugs | implemented | automated | – | R21-01–04 resolved. Personal retest pending. The full held-out live AI run (H5) awaits quota. |
+| C14 | Fix frontend bugs | done for bugs found so far (B42–B47 added) | browser | – | |
+| X17 | Fix backend bugs | done | unit, browser | – | No S1–S3 open. Two S4: H5, H7 ([list](handoff-codex-final.md)) |
 | C15 | Accepted simplifications | done for page helpers and unused files | browser | – | |
 | C16 | Fresh database install | done, repeated on the final code | browser | – | Your own walk-through |
 | X18 | README and guides | done except your parts | – | – | "Why I built it", "Credits" |
@@ -87,7 +88,7 @@ Implementation and automated results are tracked independently from live activat
 | Q8 | Listing writer | done | unit | – | |
 | Q9 | Report triage | done | unit | – | |
 | Q10 | Describe-it search | off | unit | – | Stays off for this release |
-| Q11 | Photos, avatars, mail quotas | implementation and rollout preparation complete | automated | – | Dry-run on an approved copy before authorizing any live photo rollout |
+| Q11 | Photos, avatars, mail quotas | done | unit, browser | – | Older photos: run on a copy first, then your approval |
 | Q12 | Vote chips, events workspace | done | browser | – | |
 | Q13 | Profile around planning | done | browser | – | Budget and favourite areas are not shown |
 | Q14 | Public deployment | not started | – | – | See below |

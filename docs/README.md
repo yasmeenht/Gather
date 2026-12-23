@@ -30,7 +30,7 @@ a description of today's code.
 |---|---|
 | [final-report.md](final-report.md) | **The current checkpoint** |
 | [handoff-codex-final.md](handoff-codex-final.md) | C11: open backend findings |
-| [regression-8.md](regression-8.md) | C13: latest browser regression |
+| [regression-9.md](regression-9.md) | C13: latest browser regression |
 | [final-review.md](final-review.md) | C17: preparation only |
 
 ## History (kept as evidence, not maintained)
@@ -39,7 +39,7 @@ Everything in [`history/`](history) describes the project at an earlier date.
 
 | In `history/` | What it was |
 |---|---|
-| `batch10-report.md` to `batch18-report.md`, `batch15-scoring-report.md`, `regression-1.md` to `regression-7.md` | Reports and browser runs of earlier batches |
+| `batch10-report.md` to `batch18-report.md`, `batch15-scoring-report.md`, `regression-1.md` to `regression-8.md` | Reports and browser runs of earlier batches |
 | `review-claude-on-codex.md`, `review-claude-on-codex-batch16.md` and `-batch17.md`, `batch10-security-review.md` | Earlier reviews. Items H5, H7 and R2 to R8 are explained there and in `regression-3.md` |
 | `X05-security-handoff.md`, `X06-backend-handoff.md`, `api-contract-sync08.md`, `integration-batch16.md` | Handoffs that have since been integrated |
 | `demo-scenario.md`, `regression-checklist.md`, `sample-data-remaining.md`, `codebase-review-plan.md` | Replaced by the current guides |

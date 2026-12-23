@@ -34,7 +34,7 @@ Databases: `GatherBatch18Test` (port 5322), `GatherFinalFresh2` (5324, empty sta
 | B45 | S4 | The Gather logo on the partner's application and setup screens led nowhere | page |
 | B46 | S4 | One very long word in a place's name pushed the voting cards off the screen | page |
 
-Still open: [handoff-codex-final.md](handoff-codex-final.md). No S1 or S2.
+Still open: [handoff-codex-final.md](../handoff-codex-final.md). No S1 or S2.
 
 **Failures on the way.** The others came from the scripts: an old heading, two scripts using the same room, a renamed room, a date after the imported sessions, and Gather's own limit of invitations
 per address, which stopped a script as it should. They were corrected and run again.

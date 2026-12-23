@@ -182,8 +182,8 @@ a DTO. Services hold the rules (stage guards, role checks, transactions) and tal
 
 ## Known limitations
 
-- **Required and still open:** real email delivery (no SMTP account yet), Zoom meetings and the weekly digest
-  (shown as "Not active yet" in admin settings).
+- **Required and still open:** real email delivery (no SMTP account yet) and a protected server for Jitsi video calls.
+  Video calls and the weekly digest are built, tested without outside services, and switched off.
 - AI usage limits and the mail cooldown are kept in one server's memory, so Gather must run on one server.
 - Describe-it search (Q10) is built but switched off for this release.
 - Open decisions and defects: [docs/limitations.md](docs/limitations.md).

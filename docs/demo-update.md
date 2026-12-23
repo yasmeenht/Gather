@@ -6,7 +6,7 @@ The final demo has **its own** folder, database and port. Setting it up changes 
 |---|---|
 | Program and photos | `C:\Users\user\GatherFinalDemo` (`app`, `root`) |
 | Database | `GatherFinalDemo` on the SQL Server service, 12 migrations |
-| Ready state | `GatherFinalDemo-ready.bak` in SQL Server's backup folder |
+| Ready state | `GatherFinalDemo-ready-2.bak` in SQL Server's backup folder |
 | Scripts | `tools/demo/`: `start-demo.ps1`, `backup-demo.ps1`, `restore-demo.ps1`, `move-dates.sql` |
 
 ## Every day
@@ -32,7 +32,7 @@ sqlcmd -S localhost -E -C -b -I -d GatherFinalDemo -i tools\demo\move-dates.sql
 Save that as a new ready state:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools\demo\backup-demo.ps1 -Name GatherFinalDemo-ready-2
+powershell -ExecutionPolicy Bypass -File tools\demo\backup-demo.ps1 -Name GatherFinalDemo-ready-3
 ```
 
 Then restore with the same `-Name`. The scripts refuse any database without "Demo" in its name, and a backup is never overwritten.
