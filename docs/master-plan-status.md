@@ -18,9 +18,9 @@ The 49 are C01–C17, X01–X19 and Q1–Q13. AU1–AU3 (finished audits), M01�
 | **Implementation** done | 47 of 49 | 96% | |
 | prepared only | 1 | 2% | C17 |
 | built, off by decision | 1 | 2% | Q10 |
-| **Automated checks** exist and pass | 43 of 49 | 88% | With emails written to files, a pretend call server and, for X10, simulated answers |
+| **Automated checks** exist and pass | 43 of 49 | 88% | With emails written to files, a pretend call server |
 | not applicable (Git, reviews, documents) | 6 | 12% | C01, C11, C17, X13, X18, X19 |
-| **Live integration** checked | 1 of 5 | | Works live: Groq (the demo's room 3; accuracy not measured on the final code). **Not yet:** real email (X05), Jitsi call and digest by real email (X06), older photos on live data (Q11) |
+| **Live integration** checked | 1 of 5 | | Works live: Groq (the demo's room 3; accuracy measured: [ai-benchmark.md](ai-benchmark.md)). **Not yet:** real email (X05), Jitsi call and digest by real email (X06), older photos on live data (Q11) |
 | **Yasmeen** verified completely | 1 of 49 | 2% | X02 |
 | tested in part | 4 | 8% | C02, C03, C04, X04 |
 | not recorded | 44 | 90% | Use [manual-test-checklist.md](manual-test-checklist.md) |
@@ -53,7 +53,7 @@ Implementation and automated results are tracked independently from live activat
 | X08 | Hide test data, demo seeder, cleanup SQL | done | unit | – | Cleanup not run on the dev database (D8) |
 | X09 | URL escaping, copy fixes | done | unit, browser | – | |
 | C08 | Midday visual review | done as browser sweeps | browser | – | No separate `review-midday.md` was written |
-| X10 | Wish accuracy set | done (32 wishes) | unit; live run on the first 20 only | – | Live run on the new set |
+| X10 | Wish accuracy set | done (44 wishes and 12 held out) | unit, **live run on 23 Dec**: held out 92% precision, 88.5% recall | – | |
 | C09 | Compromise assistant | done | unit, browser | – | |
 | X11 | Partner hub fixes | done | unit, browser | – | |
 | X12 | Messages and notifications | done | browser | – | |

@@ -13,7 +13,7 @@
 | Events | automated checks pass | manual pass |
 | Memories | automated checks pass | manual pass |
 | Admin | automated checks pass | manual pass |
-| AI | works with fallbacks | free limit of Groq; a new accuracy run |
+| AI | works with fallbacks | free limit of Groq; accuracy measured on 23 Dec |
 | Documentation | complete for this branch | "Why I built it" and "Credits" by Yasmeen |
 | Deployment | not started | see [configuration.md](configuration.md#deployment) |
 

@@ -24,7 +24,7 @@ Databases: `GatherBatch18Test` (port 5322), `GatherFinalFresh3` (5324, empty sta
 - **Migration:** from the older demo's 8 migrations to 12, from an empty database to 12, and on a copy of the real development database (1,545 rows in 55 tables unchanged).
 - **Every page at 375, 768 and 1440 px (47 pages, 141 views):** no script error, sideways scrolling, broken picture or dead link. On a phone, a few links are lower than 24 px.
 - **Every page with its API failing, contrast (94 views), script code in every stored text:** no real failure.
-- **Real AI:** not measured again. See [ai-benchmark.md](ai-benchmark.md).
+- **Real AI:** measured on the final code. All 56 wishes answered; held-out set 92% precision and 88.5% recall: [ai-benchmark.md](ai-benchmark.md).
 
 ## Found and fixed
 

@@ -18,7 +18,7 @@ Status of every planned task: [master-plan-status.md](master-plan-status.md).
 
 ## AI
 
-- Arabic wishes were not read reliably in the last measurement, and the improved version has not been measured; measured results in [ai-benchmark.md](ai-benchmark.md).
+- The AI reads most wishes correctly, not all: 92% precision and 88.5% recall on a small held-out set. Jordanian Arabic and budget wishes are the weakest. Results: [ai-benchmark.md](ai-benchmark.md).
 - The free Groq limit is reached easily. Rule and template answers are then normal.
 - Equal scores are common when places are similar. They are ordered by date, time and name.
 - Limits and caches are in memory: they reset on restart and are not shared between servers.

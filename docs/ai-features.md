@@ -52,14 +52,10 @@ How the numbers work: [recommendation-scoring.md](recommendation-scoring.md).
    | Saved Top 3 rankings of the last 7 days | the database | anything about the other AI features |
    | Accuracy | not on the page: measured separately in `ai-benchmark.md` | |
 
-## Accuracy and limits (measured 22 Dec 2026, details in `ai-benchmark.md`)
+## Accuracy and limits (measured 23 Dec 2026, details in [ai-benchmark.md](ai-benchmark.md))
 
-- The main model returned **429 (rate limit)** on every call during the benchmark. The numbers below
-  are the **backup model only**.
-- Wish reading (16 of 20 wishes reached): precision 92%, recall 71%, F1 80%. English and slang were
-  read perfectly; **Arabic wishes mostly came back empty**.
-- Rankings depend on the same quota. While the demo data was prepared, three rooms were ranked by the
-  AI and two used the rule fallback. Both are normal outcomes.
-- That run used 20 wishes and the instructions of that time. The set now has 32 (more Arabic and mixed) and the
-  instructions changed, so **the current version has not been measured with the real AI**.
-- The set is small and labelled by us.
+- Reading wishes, on 12 wishes kept apart from the instructions: precision 92%, recall 88.5%. On the main set of 44: 95% and 95%.
+- The main model often answers **429 (rate limit)** on the free plan. The backup model then answered every time, 22 of 22.
+- Rankings use the same limit. If both models refuse, the rules rank alone. Both are normal outcomes.
+- The sets are small and labelled by us. Jordanian Arabic is good, not certain.
+
