@@ -632,7 +632,7 @@
     })}</div>`).join('')}</div></div></div>
   <div class="card">
 <h3>Settings</h3>
-<div class="mt16">${[['Push notifications', 'pushEnabled'], ['Email me when it’s my turn', 'emailMyTurn'], ['Show me in friends’ suggestions', 'showInSuggestions']].map(([settingLabel, key]) => `<div class="setrow"><span>${settingLabel}</span><button class="sw ${profileState.settings[key] ? 'on' : ''}" data-act="tog" data-setting="${key}" aria-label="${settingLabel}"></button></div>`).join('')}<div class="setrow"><span>Email</span><span class="mut">${escapeHtml(profileState.me.email)}</span></div>
+<div class="mt16">${[['Push notifications', 'pushEnabled'], ['Email me when it’s my turn', 'emailMyTurn'], ['Email me a weekly Gather summary', 'weeklyDigestOptIn'], ['Show me in friends’ suggestions', 'showInSuggestions']].map(([settingLabel, key]) => `<div class="setrow"><span>${settingLabel}</span><button class="sw ${profileState.settings[key] ? 'on' : ''}" data-act="tog" data-setting="${key}" aria-label="${settingLabel}"></button></div>`).join('')}<div class="setrow"><span>Email</span><span class="mut">${escapeHtml(profileState.me.email)}</span></div>
 <div class="setrow"><span>Password</span><a class="link sm" href="#/forgot">Change</a></div>
 <div class="setrow"><span>Log out</span><form method="post" action="/account/logout" style="margin:0"><input type="hidden" name="__RequestVerificationToken" value="${escapeHtml(document.querySelector('meta[name="gather-antiforgery"]')?.content || '')}"><button type="submit" class="btn s ghost">Log out</button></form></div></div></div></div>`;
   }

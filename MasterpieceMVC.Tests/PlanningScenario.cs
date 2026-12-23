@@ -140,7 +140,7 @@ internal sealed class PlanningScenario : IDisposable
         }
     }
 
-    private sealed class TestEnvironment : IWebHostEnvironment
+    internal sealed class TestEnvironment : IWebHostEnvironment
     {
         public string WebRootPath { get; set; } = FindWebRoot();
         public string ApplicationName { get; set; } = "Tests";

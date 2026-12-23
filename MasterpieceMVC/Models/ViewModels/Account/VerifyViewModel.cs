@@ -16,5 +16,8 @@ public class VerifyViewModel
     [DataType(DataType.Password)]
     public string Password { get; set; } = "";
 
+    [Required(ErrorMessage = "Enter your name."), StringLength(100, MinimumLength = 2)]
+    public string FullName { get; set; } = "";
+
     public string Code => string.Concat(Digits.Select(d => d?.Trim() ?? ""));
 }

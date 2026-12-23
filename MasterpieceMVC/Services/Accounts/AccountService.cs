@@ -89,7 +89,7 @@ public sealed class AccountService(
     /// Confirms the email with the six-digit code. Wrong codes count towards Identity's lockout,
     /// so the code cannot be guessed. On success, links waiting room invitations and signs the user in.
     /// </summary>
-    public async Task<AccountResult> VerifyEmailAsync(string address, string code, string password)
+    public async Task<AccountResult> VerifyEmailAsync(string address, string code, string password, string fullName)
     {
         code = new string((code ?? "").Where(char.IsDigit).ToArray());
         if (code.Length != 6) return AccountResult.Fail("Enter all six digits of the verification code.");
@@ -110,6 +110,9 @@ public sealed class AccountService(
 
         // Identity saves the credential and confirmation together using the user's concurrency stamp.
         // An unconfirmed signup must never choose the verified account's password.
+        var name = fullName?.Trim();
+        if (name is null || name.Length is < 2 or > 100) return AccountResult.Fail("Enter a name of 2 to 100 characters.");
+        user.FullName = name;
         user.PasswordHash = users.PasswordHasher.HashPassword(user, password);
         user.AccessFailedCount = 0;
         var confirmed = await users.ConfirmEmailAsync(user, code);
@@ -228,7 +231,6 @@ public sealed class AccountService(
         var code = await users.GenerateEmailConfirmationTokenAsync(user);
         bool delivered = await TrySendAsync(user.Email!, "Your Gather verification code",
             $"""
-            <p>Hi {WebUtility.HtmlEncode(user.FullName)},</p>
             <p>Your Gather verification code is:</p>
             <p style="font-size:28px;letter-spacing:6px"><b>{code}</b></p>
             <p>It works for a few minutes. If you didn’t create a Gather account, you can ignore this email.</p>

@@ -1,7 +1,7 @@
 # Final backend handoff for Codex (C11, X17)
 
 23 Dec 2026. Reviewed: `7f4b356`, `30c0f0c` and `fbc1956`, all merged into `claude/batch15`. Claude changed no backend file.
-**No S1 or S2 defect is open.** None of the points below blocks personal testing or the presentation.
+**Final functionality follow-up:** R21-01 through R21-04 were resolved on `codex/final-functionality`. The table below records the findings as originally reviewed. The batch also implements protected Jitsi Meet and the opt-in digest. See [configuration](configuration.md) for activation, delivery verification and photo rollout. H7 retains the eligibility consistency check, R7 is already split by partner type, and H5's full held-out run awaits provider quota.
 
 ## Open
 
@@ -29,8 +29,7 @@
 
 Earlier: R17-01 to R17-14, R18-01, R2, R3, R5. By design: R8.
 
-## Still to be built by both, when the information arrives
+## External verification still pending
 
-- **Zoom (X06):** needs an account, its guide, and a decision on who creates the meeting.
-- **Weekly digest (X06):** needs recipients, day and content, and real email.
-- **Real email (X05):** the code is ready; it needs an SMTP account and one test with a real mailbox.
+- **Jitsi Meet (X06):** needs an approved protected host, verified admission rules and a real two-person browser call.
+- **Weekly digest and real email (X06 / X05):** schedule and delivery logic passed with simulated mail. A real SMTP account and approval for a mailbox test are pending.

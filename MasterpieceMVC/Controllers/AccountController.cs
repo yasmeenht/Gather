@@ -131,7 +131,7 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
         returnUrl = LocalReturnUrl(null, returnUrl);
         if (ModelState.IsValid)
         {
-            var result = await accounts.VerifyEmailAsync(model.Email, model.Code, model.Password);
+            var result = await accounts.VerifyEmailAsync(model.Email, model.Code, model.Password, model.FullName);
             if (result.Succeeded) return LocalRedirect(returnUrl ?? DashboardUrl);
             AddErrors(result);
         }

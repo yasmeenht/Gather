@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MasterpieceMVC.Services.Accounts;
 
 public sealed record ProfileDetails(string Name, string? User, string? Email, string? Bio, string? City, string? Avatar, int? CityId);
-public sealed record ProfileSettings(bool PushEnabled, bool EmailMyTurn, bool ShowInSuggestions);
+public sealed record ProfileSettings(bool PushEnabled, bool EmailMyTurn, bool ShowInSuggestions, bool WeeklyDigestOptIn);
 public sealed record ProfilePlace(int Id, string Name, string Area, string K);
 public sealed record ProfilePost(int Id, string Url, string? Cap, string? Loc, string Date, decimal? Ar, int Likes, bool Liked);
 public sealed record ProfileData(ProfileDetails Profile, string[] Interests, ProfileSettings Settings,
@@ -44,7 +44,7 @@ public class ProfileService(GatherDbContext db, PhotoService photos)
                 Profile = new ProfileDetails(user.FullName, user.Handle, user.Email, user.Bio,
                     user.City == null ? null : user.City.Name, user.AvatarUrl, user.CityId),
                 user.Interests,
-                Settings = new ProfileSettings(user.PushEnabled, user.EmailMyTurn, user.ShowInSuggestions)
+                Settings = new ProfileSettings(user.PushEnabled, user.EmailMyTurn, user.ShowInSuggestions, user.WeeklyDigestOptIn)
             }).SingleOrDefaultAsync(ct);
         if (row is null) return null;
 
@@ -141,6 +141,7 @@ public class ProfileService(GatherDbContext db, PhotoService photos)
         user.PushEnabled = input.PushEnabled;
         user.EmailMyTurn = input.EmailMyTurn;
         user.ShowInSuggestions = input.ShowInSuggestions;
+        if (input.WeeklyDigestOptIn.HasValue) user.WeeklyDigestOptIn = input.WeeklyDigestOptIn.Value;
         try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateException ex) when (Unique(ex) && ex.InnerException!.Message.Contains("UQ_users_handle", StringComparison.OrdinalIgnoreCase))
         {

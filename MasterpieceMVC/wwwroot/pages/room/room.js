@@ -379,13 +379,22 @@
 
     function meetCard(room2) {
         const member = room2.meet || {};
+        if (!member.on && (!isRoomManager(room2) || room2.adminStatus || room2.stage === "done")) return "";
         if (!member.on)
             return `<div class="meet rv"><span class="cap" style="opacity:.7">Meet online</span><h3 style="font-size:1.8rem;margin:10px 0">Plan it on a call?</h3><p class="sm" style="opacity:.75">Add a quick meeting for the group — date, time and one link.</p><button class="btn y mt16" data-act="addmeet" data-r="${room2.id}">${icon('video')}Schedule a meeting</button></div>`;
         const roomMembers = getRoomMembers(room2).slice(0, 4);
-        return `<div class="meet rv"><div class="row sp"><span class="chip mint sm"><span class="dot live"></span>Meet online</span><button data-act="addmeet" data-r="${room2.id}" aria-label="Edit meeting">${icon('video')}</button></div>
-   <h3 style="font-size:1.9rem;margin:14px 0 4px">${escapeHtml(member.date)} · ${escapeHtml(member.time)}</h3><p class="sm" style="opacity:.7">${icon('link')} ${escapeHtml(member.link)}</p>
+        const availability = {
+            early: 'Join from 15 minutes before the meeting',
+            open: 'Sign in to the provider if prompted',
+            unavailable: 'The protected Jitsi server is unavailable',
+            ended: 'This meeting has ended'
+        };
+        const caption = member.managed ? 'Jitsi Meet · ' + (availability[member.jitsiAvailability] || 'Check availability') : member.link;
+        const canJoin = !room2.adminStatus && (!member.managed || !['unavailable', 'ended'].includes(member.jitsiAvailability));
+        return `<div class="meet rv"><div class="row sp"><span class="chip mint sm"><span class="dot live"></span>Meet online</span>${isRoomManager(room2) && !room2.adminStatus ? '<button data-act="addmeet" aria-label="Edit meeting">' + icon('video') + '</button>' : ''}</div>
+   <h3 style="font-size:1.9rem;margin:14px 0 4px">${escapeHtml(member.date)} · ${escapeHtml(member.time)}</h3><p class="sm" style="opacity:.7">${icon('link')} ${escapeHtml(caption)}</p>
    <div class="grid g2 mt16" style="gap:8px">${roomMembers.map((preference, index) => `<div class="vtile ${index === 0 ? 'pulse' : ''}">${renderAvatar(preference, 'lg')}<span class="xs" style="position:absolute;left:10px;bottom:8px;opacity:.8">${escapeHtml(preference.name.split(' ')[0])}</span></div>`).join('')}</div>
-   <div class="row sp mt16"><span class="sm" style="opacity:.75">${getRoomMembers(room2).length} invited</span><button class="btn y" data-act="joinmeet">${icon('video')}Join meeting</button></div></div>`;
+   <div class="row sp mt16"><span class="sm" style="opacity:.75">${getRoomMembers(room2).length} invited</span><button class="btn y" data-act="joinmeet" ${canJoin ? "" : "disabled"}>${icon('video')}Join meeting</button></div></div>`;
     }
 
     function showToast(message) {
@@ -421,10 +430,12 @@
         return meetingDialog();
     }
 
-    function joinOnlineMeeting() {
+    async function joinOnlineMeeting(button) {
+        if (currentRoom.meet?.managed) return joinJitsi(button);
         const value = currentRoom.meet?.link;
         if (!value || value.includes('meet.gather.app')) {
-            meetingDialog();
+            if (isRoomManager(currentRoom)) meetingDialog();
+            else showToast("The meeting link is unavailable.");
             return;
         }
         try {
@@ -433,6 +444,37 @@
             window.open(link.href, '_blank', 'noopener,noreferrer');
         } catch {
             showToast('Add a valid meeting link first');
+        }
+    }
+
+    async function joinJitsi(button) {
+        button.disabled = true;
+        try {
+            const response = await fetch('/api/rooms/' + encodeURIComponent(currentRoom.id) + '/meeting/jitsi', {
+                cache: 'no-store', headers: {Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest'}
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.detail || 'This Jitsi meeting is unavailable. Refresh the room or sign in again.');
+            const url = new URL(result.url);
+            if (url.protocol !== 'https:' || url.origin === location.origin) throw new Error('The Jitsi server is unavailable.');
+            const scrim = openModal('<div class="row sp"><h3 id="meetingHeading">Jitsi Meet</h3><button class="chip" data-close aria-label="Close">Close</button></div>' +
+                '<p class="sm mt8">Sign in to the meeting provider if prompted. Allow camera and microphone access to speak or share video. You can join muted.</p>' +
+                '<p class="sm mt8">If sign-in is blocked, or permissions or the call fail, open Jitsi in its own tab and check your browser permissions.</p>' +
+                '<a class="btn w mt16" data-jitsi-link target="_blank" rel="noopener noreferrer">Open Jitsi in a new tab</a>');
+            scrim.querySelector('[data-jitsi-link]').href = url.href;
+            const frame = document.createElement('iframe');
+            frame.title = 'Jitsi Meet video call';
+            frame.className = 'mt16';
+            frame.style.cssText = 'display:block;width:100%;height:min(56vh,480px);border:0';
+            frame.referrerPolicy = 'no-referrer';
+            frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups');
+            frame.allow = 'camera; microphone; fullscreen; display-capture';
+            frame.src = url.href;
+            scrim.querySelector('.modal').append(frame);
+        } catch (error) {
+            showToast(error.message || 'Could not reach the video meeting.');
+        } finally {
+            button.disabled = false;
         }
     }
 
@@ -557,24 +599,58 @@
                     day: '2-digit'
                 }).format(new Date());
             const demo = meeting.link?.includes('meet.gather.app');
+            const jitsi = meeting.canScheduleJitsi;
             const scrim =
                 openModal(`<div class="row sp"><h3 id="meetingHeading">${meeting.on ? 'Edit meeting' : 'Schedule a meeting'}</h3><button class="chip" data-close aria-label="Close">${icon('x')}</button></div>
    <form id="meetingForm" class="mt24">
     <label class="field"><span>Date</span><input class="in" id="meetingDate" type="date" value="${escapeHtml(date)}" required></label>
     <label class="field"><span>Time</span><input class="in" id="meetingTime" type="time" value="${escapeHtml(meeting.time24 || '20:30')}" required></label>
-    <label class="field"><span>Meeting link</span><input class="in" id="meetingURL" type="url" placeholder="https://meet.google.com/..." value="${escapeHtml(demo ? '' : meeting.link || '')}" required></label>
-    <p class="sm mut">Paste a Google Meet, Zoom, Teams, or other HTTPS meeting link.</p><p id="meetingError" class="roomError" role="alert"></p>
+    ${jitsi ? '<label class="field"><span>Provider</span><select class="in" id="meetingProvider"><option value="external">Existing HTTPS link</option><option value="jitsi">Jitsi Meet</option></select></label>' : ''}
+    <label class="field" id="meetingLinkField"><span>Meeting link</span><input class="in" id="meetingURL" type="url" placeholder="https://meet.google.com/..." value="${escapeHtml(demo ? '' : meeting.link || '')}" required></label>
+    <p class="sm mut">Use a protected meeting at your provider. Gather controls access from this room. The provider controls who can enter the call.</p><p id="meetingError" class="roomError" role="alert"></p>
     <button class="btn y blk mt24" type="submit">Save meeting ${icon('check')}</button>
+    ${meeting.on ? '<button class="btn w mt8" type="button" id="cancelMeeting">Cancel meeting</button>' : ''}
    </form>`);
+            const provider = scrim.querySelector('#meetingProvider');
+            if (provider && (meeting.managed || !meeting.on)) provider.value = 'jitsi';
+            const linkInput = scrim.querySelector('#meetingURL');
+            const updateProvider = () => {
+                const managed = provider?.value === 'jitsi';
+                linkInput.required = !managed;
+                linkInput.disabled = managed;
+                scrim.querySelector('#meetingLinkField').style.display = managed ? "none" : "";
+            };
+            provider?.addEventListener('change', updateProvider);
+            updateProvider();
+            const cancel = scrim.querySelector('#cancelMeeting');
+            cancel?.addEventListener('click', async () => {
+                if (!await window.gatherConfirm({
+                    title: 'Cancel this meeting?', text: 'Gather will remove access from this room. End any active call in the meeting provider.',
+                    confirm: 'Cancel meeting', keep: 'Keep meeting'
+                })) return;
+                cancel.disabled = true;
+                try {
+                    await repository.post(currentRoom.id, 'meeting/clear', {version: currentRoom.version});
+                    await reloadRooms();
+                    closeModal();
+                    renderPage();
+                    showToast('Meeting canceled');
+                } catch (error) {
+                    scrim.querySelector('#meetingError').textContent = error.message || 'Could not cancel the meeting.';
+                    cancel.disabled = false;
+                }
+            });
             scrim.querySelector('#meetingForm').addEventListener('submit', async (event) => {
                 event.preventDefault();
                 const error = scrim.querySelector('#meetingError');
                 const input = scrim.querySelector('#meetingURL');
+                const managed = provider?.value === "jitsi";
                 let link;
                 try {
-                    link = new URL(input.value.trim());
-                    if (link.protocol !== 'https:' || link.hostname === 'meet.gather.app')
-                        throw Error();
+                    if (!managed) {
+                        link = new URL(input.value.trim());
+                        if (link.protocol !== 'https:' || link.hostname === 'meet.gather.app') throw Error();
+                    }
                 } catch {
                     error.textContent = 'Enter a valid HTTPS link for your meeting.';
                     input.focus();
@@ -591,7 +667,7 @@
                 button.disabled = true;
                 try {
                     // The date and time are Amman time; the server stores UTC.
-                    await repository.post(currentRoom.id, 'meeting', { at: dateISO + 'T' + time24, link: link.href, version: currentRoom.version });
+                    await repository.post(currentRoom.id, managed ? 'meeting/jitsi' : 'meeting', { at: dateISO + 'T' + time24, link: link?.href, version: currentRoom.version });
                     await reloadRooms();
                     closeModal();
                     renderPage();

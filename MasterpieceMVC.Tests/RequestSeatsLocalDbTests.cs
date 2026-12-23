@@ -107,6 +107,7 @@ public class RequestSeatsLocalDbTests(VotingLocalDbFixture database)
             new RequestService(first).WithdrawAsync(pending.RoomId, pending.Id, pending.RequestedBy, default),
             new RequestService(second).MoveAsync(pending.PartnerId, pending.Id, ownerId, ReservationAction.Confirm, default));
         Assert.Single(outcomes, outcome => outcome.Outcome == RoomOutcome.Ok);
+        Assert.Single(outcomes, outcome => outcome.Outcome == RoomOutcome.Conflict);
 
         await using var check = database.CreateContext();
         bool withdrawn = outcomes[0].Outcome == RoomOutcome.Ok;

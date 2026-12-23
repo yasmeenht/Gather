@@ -56,11 +56,25 @@ public class AdminPartnerModerationTests
         Assert.Equal(404, (await service.HideListingAsync(Manager, partner.Id + 1, listing.Id, "Misleading information", default)).StatusCode);
         Assert.Equal(204, (await service.HideListingAsync(Manager, partner.Id, listing.Id, "Misleading information", default)).StatusCode);
         Assert.Equal(204, (await service.HideListingAsync(Manager, partner.Id, listing.Id, "Another reason", default)).StatusCode);
+        listing.ReviewRequestedAt = DateTime.UtcNow;
+        await scenario.Db.SaveChangesAsync();
         var row = Assert.Single((await service.ListingsAsync(Manager, partner.Id, 1, 25, default))!.Rows);
         Assert.Equal("hidden", row.Moderation);
         Assert.Equal("Misleading information", row.Reason);
         Assert.Equal(Manager, listing.ModeratedBy);
+        Assert.True(row.CanRestore);
+        Assert.NotNull(row.ReviewRequestedAt);
         Assert.Equal(1, await scenario.Db.Notifications.CountAsync(n => n.PartnerId == partner.Id));
+        Assert.Equal(403, (await service.RestoreListingAsync(Member, partner.Id, listing.Id, "Reviewed", default)).StatusCode);
+        Assert.Equal(204, (await service.RestoreListingAsync(Manager, partner.Id, listing.Id, "Reviewed", default)).StatusCode);
+        Assert.Equal(204, (await service.RestoreListingAsync(Manager, partner.Id, listing.Id, "Repeated", default)).StatusCode);
+        Assert.Equal("visible", listing.Moderation);
+        Assert.Null(listing.ReviewRequestedAt);
+        Assert.Equal(2, await scenario.Db.Notifications.CountAsync(n => n.PartnerId == partner.Id));
+        listing.Moderation = "hidden";
+        listing.HiddenReason = "Hidden by the owner";
+        await scenario.Db.SaveChangesAsync();
+        Assert.Equal(409, (await service.RestoreListingAsync(Manager, partner.Id, listing.Id, "Reviewed", default)).StatusCode);
     }
 
     [Fact]

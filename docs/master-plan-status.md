@@ -1,7 +1,6 @@
 # Master Plan V2: where every task stands
 
-23 Dec 2026, final batch, branch `claude/batch15` (includes Codex through `fbc1956`). **This page is the maintained tracker.** It does not change
-`Gather-Master-Plan-V2.html` or the progress saved in your browser.
+Final functionality batch based on `d96df48`. **This page is the maintained tracker.** The HTML task descriptions are updated separately. Browser-saved progress is preserved.
 
 **How to read it**
 
@@ -16,19 +15,18 @@ The 49 are C01–C17, X01–X19 and Q1–Q13. AU1–AU3 (finished audits), M01�
 
 | | Count | Share | Tasks |
 |---|---|---|---|
-| **Implementation** done | 44 of 49 | 90% | |
-| partly done | 3 | 6% | X06, X17, Q11 |
+| **Implementation** done | 47 of 49 | 96% | X06 and Q11 have deployment gates documented below |
 | prepared only | 1 | 2% | C17 |
 | built, off by decision | 1 | 2% | Q10 |
-| **Automated checks** exist and pass | 43 of 49 | 88% | X10 only with simulated answers; X06, X17 and Q11 for the finished part |
+| **Automated checks** exist and pass | 43 of 49 | 88% | X10 full held-out live run pending provider quota; X06 and Q11 have live deployment checks pending |
 | not applicable (Git, reviews, documents) | 6 | 12% | C01, C11, C17, X13, X18, X19 |
 | **Yasmeen** verified completely | 1 of 49 | 2% | X02 |
 | tested in part | 4 | 8% | C02, C03, C04, X04 |
 | not recorded | 44 | 90% | Use [manual-test-checklist.md](manual-test-checklist.md) |
 
-"Done" means the code exists and its checks pass. It does not mean free of defects: open ones are under X17.
+Implementation and automated results are tracked independently from live activation and personal verification.
 
-**Required and blocked from outside:** real SMTP delivery (X05), Zoom meetings (X06), weekly digest (X06). What each needs is at the end of this page.
+**Required and blocked from outside:** real SMTP delivery (X05), a protected Jitsi deployment and live weekly digest delivery (X06). What each needs is at the end of this page.
 
 ## Planned tasks
 
@@ -48,7 +46,7 @@ The 49 are C01–C17, X01–X19 and Q1–Q13. AU1–AU3 (finished audits), M01�
 | M02 | Groq key in user-secrets | yours | – | – | Works in the test instance |
 | C05 | AI safety and honest badges | done | unit, browser | – | |
 | C06 | "Why these" panel | done for new and older results | unit, browser | – | |
-| X06 | Honest admin settings | partial | unit, browser | – | Zoom and digest are stored but do nothing |
+| X06 | Honest admin settings, Jitsi Meet and weekly digest | implemented | automated integration checks | – | Verify admission on the protected Jitsi host and live SMTP before activation |
 | X07 | Admin layout and labels | done | browser | – | |
 | C07 | Plan in a sentence | done | unit, browser with real AI | – | |
 | X08 | Hide test data, demo seeder, cleanup SQL | done | unit | – | Cleanup not run on the dev database (D8) |
@@ -67,7 +65,7 @@ The 49 are C01–C17, X01–X19 and Q1–Q13. AU1–AU3 (finished audits), M01�
 | C13 | Browser regression | done eight times ([latest](regression-8.md)) | browser | – | Your manual pass |
 | X16 | Simplify the code | done | unit, browser | – | The partner page is split into 22 files; prototype and sample data are gone |
 | C14 | Fix frontend bugs | done for bugs found so far (B42–B46 added) | browser | – | |
-| X17 | Fix backend bugs | partial | unit | – | No S1 or S2 open. S3: R21-01 (a hidden listing cannot be shown again). S4: six ([list](handoff-codex-final.md)) |
+| X17 | Fix backend bugs | implemented | automated | – | R21-01–04 resolved. Personal retest pending. The full held-out live AI run (H5) awaits quota. |
 | C15 | Accepted simplifications | done for page helpers and unused files | browser | – | |
 | C16 | Fresh database install | done, repeated on the final code | browser | – | Your own walk-through |
 | X18 | README and guides | done except your parts | – | – | "Why I built it", "Credits" |
@@ -89,14 +87,14 @@ The 49 are C01–C17, X01–X19 and Q1–Q13. AU1–AU3 (finished audits), M01�
 | Q8 | Listing writer | done | unit | – | |
 | Q9 | Report triage | done | unit | – | |
 | Q10 | Describe-it search | off | unit | – | Stays off for this release |
-| Q11 | Photos, avatars, mail quota | partial: photos and the approved email limits work | unit, browser | – | The copy command exists; not run on real data |
+| Q11 | Photos, avatars, mail quotas | implementation and rollout preparation complete | automated | – | Dry-run on an approved copy before authorizing any live photo rollout |
 | Q12 | Vote chips, events workspace | done | browser | – | |
 | Q13 | Profile around planning | done | browser | – | Budget and favourite areas are not shown |
 | Q14 | Public deployment | not started | – | – | See below |
 
 ## Decisions only you can make
 
-1. What exactly should Zoom and the weekly digest do (X06)?
+1. Which protected Jitsi host and approved SMTP sender will Gather use?
 
 **Settled by the final version:** nobody sees budget amounts or scores; members are told when the top 3 is ready; the limit of 12 sign-ups an hour stays, says so clearly,
 and only the demo raises it. The group's choices, diets and free hours are private too (Codex `fbc1956`).
@@ -109,6 +107,6 @@ unavailable options, and the meaning of price 0. **Done:** the seven unused file
 | Area | State |
 |---|---|
 | Real email (SMTP) | Code and checks exist. No account is configured and no real message was ever sent |
-| Zoom | A stored setting only. No meeting is created. Needs a decision on what it controls |
-| Weekly digest | A stored setting only. Nothing is sent. Needs recipients, timing and content |
+| Jitsi Meet | Integrated and disabled until a protected HTTPS host and admission checks are approved |
+| Weekly digest | Implemented. Opt-in, scheduler and duplicate prevention passed with simulated mail. Live delivery awaits credentials and approval |
 | Deployment | Not started. Needs a server, HTTPS certificate, SQL Server, secrets, tested SMTP and a backup plan: [configuration.md](configuration.md#deployment) |
