@@ -100,7 +100,7 @@ Browser checks are automated (Playwright) on separate databases, not Yasmeen's m
 | C14 | AI percentages show "%" | 3a3b128 | browser |
 | C11, C13, C17, X18 | Documentation index and guides, regression report, review of Codex's work, final-review preparation. AI documents corrected: in AI rankings the points are the AI's and the reasons are C#'s | (docs) | checked against the code |
 
-## Batch 15 (22 Dec 2026, branch `claude/batch15`, not merged into `finish/day-v2` yet)
+## Batch 15 (22 Dec 2026, branch `claude/batch15`)
 
 | Task | Change | Commit | How tested |
 |---|---|---|---|
@@ -174,4 +174,7 @@ Browser checks are automated (Playwright) on separate databases, not Yasmeen's m
 | X05 | Password field on the code page; withdrawn and declined named separately; owners see why a dish or service is hidden | after 6cf0375 | browser |
 | X18 | API overview; all guides brought to the final behaviour | (docs) | checked against the code |
 | X06, X17, Q11 | Merged Codex `0a07420`: Jitsi calls (off until a protected host is set), weekly digest (off), restoring hidden listings, name on the code page | 3cd14f7 | 470 unit tests, browser |
+| — | Merged `claude/batch15` into `finish/day-v2` | 468cc9c | 470 unit tests, 1,074 browser checks |
+| X10 | Accuracy measured with the real AI: held out 92% precision, 88.5% recall | f131924 | live |
+| B48, B49 | A dish hidden by its owner is not called "Hidden by Gather"; uploads are never published with the program | f131924 and later | browser |
 | X06 | On a phone the bottom menu covered the lower part of a call (B47) | after 3cd14f7 | browser |

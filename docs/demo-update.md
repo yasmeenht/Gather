@@ -37,7 +37,9 @@ powershell -ExecutionPolicy Bypass -File tools\demo\backup-demo.ps1 -Name Gather
 
 Then restore with the same `-Name`. The scripts refuse any database without "Demo" in its name, and a backup is never overwritten.
 
-## Bringing the code into `finish/day-v2` (Yasmeen's decision)
+## Bringing the code into `finish/day-v2`
+
+**23 Dec 2026: steps 1 to 5 and 8 are done. Steps 6, 7 and 9 are open.** The older demo (5299) is stopped and stays stopped: its pages come from this checkout, which is now newer than its program.
 
 The older demo reads its pages from this checkout, so it changes with the merge. That is why it is stopped first.
 

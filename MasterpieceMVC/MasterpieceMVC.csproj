@@ -9,6 +9,8 @@
     <Content Update="Data/Seeding/Fixtures/providers.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Remove="App_Data/mail/**" />
     <None Remove="App_Data/mail/**" />
+    <!-- Older partner photos are private data of one installation. Never ship them with the program. -->
+    <Content Update="wwwroot/uploads/**" CopyToPublishDirectory="Never" />
     <PackageReference Include="MailKit" Version="5.1.1" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">

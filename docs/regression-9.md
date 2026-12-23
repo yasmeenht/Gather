@@ -1,6 +1,6 @@
 # Browser regression 9 (C13): final functionality
 
-23 Dec 2026. **Automated** runs by Claude in Microsoft Edge, not Yasmeen's own verification. Code: `claude/batch15` with Codex's `0a07420`.
+23 Dec 2026. **Automated** runs by Claude in Microsoft Edge, not Yasmeen's own verification. Code: `claude/batch15` with Codex's `0a07420`, then again after the merge into `finish/day-v2`.
 Databases: `GatherBatch18Test` (port 5322), `GatherFinalFresh3` (5324, empty start), `GatherFinalDemo` (5300, the published demo).
 
 | Part | Passed | Failed at the end |
@@ -26,11 +26,19 @@ Databases: `GatherBatch18Test` (port 5322), `GatherFinalFresh3` (5324, empty sta
 - **Every page with its API failing, contrast (94 views), script code in every stored text:** no real failure.
 - **Real AI:** measured on the final code. All 56 wishes answered; held-out set 92% precision and 88.5% recall: [ai-benchmark.md](ai-benchmark.md).
 
+## Again after the merge
+
+`finish/day-v2`, new test database, new demo build: **470 unit tests and 1,074 browser checks passed**, none failing at the end. All 15 cycles, the four partner types, all admin
+pages, the new features, the approved email limits and the demo. Not repeated, because the pages were the same: fresh installation, contrast, every page at three widths, stored script code.
+The merged app also ran on a migrated **copy of the real development data**: Rooms 20, 21 and 22 open for their members only, with the same saved options.
+
 ## Found and fixed
 
 | # | Sev. | Was | Fixed by |
 |---|---|---|---|
 | B47 | S3 | On a phone the bottom menu covered the lower part of a call, where the microphone and hang-up buttons are, and of every dialog on the room page | page |
+| B48 | S3 | A dish the restaurant had hidden itself said "Hidden by Gather" and offered a review | page |
+| B49 | S3 | Publishing the program also copied the older partner photos into its public folder | project file |
 
 Still open: [handoff-codex-final.md](handoff-codex-final.md). No S1, S2 or S3.
 

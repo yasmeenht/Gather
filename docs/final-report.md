@@ -1,7 +1,7 @@
 # Final completion report
 
-23 Dec 2026 · branch `claude/batch15` · includes Codex's final `0a07420`. Nothing was pushed.
-`finish/day-v2`, the older demo, the development database and Rooms 20–22 are unchanged. Claude changed no backend file.
+23 Dec 2026 · merged into `finish/day-v2` (`468cc9c`, then small fixes) · includes Codex's final `0a07420`. Nothing was pushed.
+**One step is open:** the development database still needs its four migrations. Until then the app does not work with it in Visual Studio: [demo-update.md](demo-update.md). The final demo is not affected.
 
 ## 1. Progress
 
@@ -9,10 +9,10 @@
 |---|---|---|
 | Implemented | **47 of 49** | 96% |
 | Automated checks exist and pass | **43 of 49** | 88% (the other six are Git, reviews and documents) |
-| Live integration checked | **1 of 5** | Groq. Not yet: real email, Jitsi call, digest by email, older photos |
+| Live integration checked | **1 of 5** | Groq, with measured accuracy. Older photos are copied, seen only on a copy of the real data. Not yet: real email, Jitsi call, digest by email |
 | Verified by Yasmeen | **1 of 49** (X02), four more partly (C02, C03, C04, X04) | 2% |
 
-Left: **C17** (the final review comes after the merge and Yasmeen's own pass) and **Q10** (built, switched off by decision).
+Left: **C17** (the technical part is done; it ends with Yasmeen's own pass) and **Q10** (built, switched off by decision).
 Every task: [master-plan-status.md](master-plan-status.md).
 
 ## 2. What the last batch added
@@ -27,7 +27,8 @@ Every task: [master-plan-status.md](master-plan-status.md).
 
 ## 3. Evidence
 
-470 unit tests and 1,135 browser checks passed, none failing at the end: [regression-9.md](regression-9.md).
+470 unit tests and 1,135 browser checks passed before the merge, 470 and 1,074 again after it, none failing at the end: [regression-9.md](regression-9.md).
+AI accuracy on wishes it was not tuned with: 92% precision, 88.5% recall ([ai-benchmark.md](ai-benchmark.md)).
 Installation from nothing: [fresh-install.md](fresh-install.md).
 
 ## 4. What is needed from outside
@@ -39,8 +40,7 @@ How to switch each one on: [configuration.md](configuration.md#switching-on-the-
 | Real email (X05) | An SMTP account and one test with a real mailbox |
 | Jitsi calls (X06) | A protected server, and a real call between two people |
 | Weekly summary (X06) | Real email first |
-| Older photos (Q11) | A run on a copy, then Yasmeen's approval |
-| AI accuracy (X10) | A time when Groq's free limit allows it, then [ai-benchmark.md](ai-benchmark.md) |
+| Older photos (Q11) | Nothing from outside. Look at one after the migration |
 
 ## 5. Open the demo
 
@@ -52,10 +52,15 @@ powershell -ExecutionPolicy Bypass -File tools\demo\start-demo.ps1
 
 Then open `http://localhost:5300`. Order of the presentation: [demo-guide.md](demo-guide.md). Reset: `tools\demo\restore-demo.ps1`.
 
-## 6. Merge
+## 6. Backup and way back
 
-Backup, merge, migration, check and way back: [demo-update.md](demo-update.md). A backup of the development database exists, and the migration was rehearsed on a copy.
-The merge needs Yasmeen's approval, and so does the migration: **between the two, the app does not work with the development database.**
+| What | Where |
+|---|---|
+| Database, photos, documents, all branches, uncommitted files | `C:\Users\user\Gather-before-final-2026-12-23` |
+| Code before the merge | branch `backup/finish-before-final` |
+| Demo | `GatherFinalDemo-ready-2.bak`, used by `restore-demo.ps1` |
+
+Open step and way back: [demo-update.md](demo-update.md). The migration was rehearsed on a copy of the real data: all 1,545 rows unchanged.
 
 ## 7. Personal testing
 

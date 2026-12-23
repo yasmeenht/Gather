@@ -6,7 +6,7 @@ Updated 23 Dec 2026 for the final version. Automated runs have covered most of i
 ## Before you start
 
 - **Order:** A, then B, then D (one full journey, about an hour), then C, then E. You can already do D on the final demo at `http://localhost:5300`.
-- Test after the new version is merged into `finish/day-v2`, in Visual Studio at `http://localhost:5224`. Back up the database, then apply the migrations.
+- The new version is merged. Test it in Visual Studio at `http://localhost:5224`. Back up the database, then apply the migrations.
 - Accounts: `docs/test-accounts.md` (private). Use one browser per role.
 - Create your own room, named `Manual <time>`. **Rooms 20, 21 and 22 are for looking only: do not answer, vote, lock, invite or generate there.**
 - Widths: 375, 768 and 1440 (browser tools, F12). Write failures in the tracker with steps, expected, actual and a screenshot.

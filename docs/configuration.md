@@ -75,7 +75,7 @@ The digest includes upcoming plans and, if **Email me when it’s my turn** is e
 
 ### Legacy partner photos (Q11)
 
-Photos uploaded before 20 Dec 2026 may still be in a public folder. The command has only been run on test data so far.
+Photos uploaded before 20 Dec 2026 may still be in a public folder. **Done for this installation on 23 Dec 2026:** all 5 photos had exactly one owner and were copied to `App_Data/photos/hub`, compared byte by byte. The originals are kept. The list and the way back are in `photo-manifest.json` in `C:\Users\user\Gather-before-final-2026-12-23`. Owners were checked with a query on a copy of the database, not with the command below, which has only been run on test data.
 
 1. Back up the database and take a versioned copy of both legacy and protected photo trees. Restore the database into a separate LocalDB database named `Gather_Tests_<32-character GUID>`. Use fresh staging directories named `legacy-hub` and `protected-hub` under one staging root. Copy the respective photo snapshots into them.
 2. Set `GATHER_LEGACY_PHOTO_COPY_DB` to that LocalDB copy only. Run `dotnet run --project MasterpieceMVC -- --prepare-legacy-hub-photos <staging-root>` and keep its JSON inventory beside the backups. Inspect every `unverifiedOwner`, `unsupported` and `conflict`; verify ownership before any exception is handled. Exit 2 means a destination content conflict. Dry-run makes no writes.
