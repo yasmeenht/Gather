@@ -72,11 +72,11 @@ public partial class WorkspaceController(HubService hub, ListingService listings
         return await Tags("language", [.. model.Tags["language"].Append((value ?? "").Trim()).Distinct()], token);
     }
 
-    /// <summary>A draft tagline and story from the partner's notes. It saves nothing; listing-draft.js puts it in the form.</summary>
+    /// <summary>A draft tagline and story from the partner's notes. It saves nothing; listing-draft.js puts it in the fields.</summary>
     [HttpPost]
-    public async Task<IActionResult> Draft([FromBody] ListingDraftInput input, [FromServices] ListingDraftWriter writer, CancellationToken token) =>
+    public async Task<IActionResult> Draft(string? highlights, [FromServices] ListingDraftWriter writer, CancellationToken token) =>
         await hub.MineAsync(User.UserId(), token) is { } partner &&
-        await writer.DraftAsync(partner.Id, User.UserId(), input, token) is { } draft ? Json(draft) : NotFound();
+        await writer.DraftAsync(partner.Id, User.UserId(), new(highlights), token) is { } draft ? PartialView("_Draft", draft) : NotFound();
 
     // ---------- gallery ----------
 
