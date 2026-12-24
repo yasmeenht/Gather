@@ -142,3 +142,9 @@ Intentional differences: going back one step also saves the draft (the original 
 - Deleted without a caller: `providers-store.js`, `page-art.js`, `page-helpers.js`, `Controllers/Api/`.
 - Offline tests: 488 passed, 0 failed, 3 skipped.
 - Next: the last JSON action (`/Workspace/Draft`), the 15 business cycles against the original, roles, animations, the converted demo.
+
+## Checkpoint: no internal JSON left (24 Dec 2026)
+
+- `/Workspace/Draft` is a form that answers the partial view `_Draft`. `api.js` is gone; `nav-avatar.js` keeps the picture in the top bar.
+- There is no exception to list: no action of Gather reads or answers JSON any more. Outside services (Groq, SMTP, Jitsi) are unchanged.
+- Offline tests: 488 passed, 0 failed, 3 skipped.

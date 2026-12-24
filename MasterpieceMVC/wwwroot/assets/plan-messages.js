@@ -24,7 +24,10 @@
     }
 
     async function markRead(id = '') {
-        await window.gatherPost('/Notifications/Read/' + id, new URLSearchParams());
+        const token = document.querySelector('meta[name="gather-antiforgery"]');
+        const response = await fetch('/Notifications/Read/' + id, { method: 'POST', headers: { [token.dataset.header]: token.content, 'X-Requested-With': 'XMLHttpRequest' } });
+        if (response.status === 401) location.assign('/Account/Login?returnUrl=' + encodeURIComponent(location.pathname + location.search));
+        if (!response.ok) throw new Error('That didn’t go through. Please try again.');
     }
 
     function close() {

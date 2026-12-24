@@ -76,6 +76,7 @@ More: [ai-features.md](ai-features.md).
 | `design-base.css` | Base styles of the partner pages and the admin area |
 | `gather-forms.js` | Sends forms and swaps the part of the page they change; loads the slow parts |
 | `page-dialog.js`, `confirm-dialog.js`, `provider-dialog.js` | Dialogs, the "are you sure?" box, the details of a partner or place |
+| `nav-avatar.js`, `plan-messages.js` | The picture and the bell in the top bar |
 | `page-motion.js`, `plan-motion.js` | Page transitions, elements that appear while scrolling, confetti |
 
 A page's own folder holds only what that page needs: `wwwroot/pages/vote/vote.js` and `vote.css`.
