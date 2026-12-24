@@ -1,17 +1,105 @@
+@model MessagesViewModel
 @{
     ViewData["Title"] = "Offers & replies | Gather";
+    var error = ViewData.ModelState.Values.SelectMany(value => value.Errors).FirstOrDefault()?.ErrorMessage;
+    var empty = new EmptyStateViewModel
+    {
+        Compact = true,
+        Stickers = [("cob", "chat")],
+        Title = "No conversations yet",
+        Text = "When you ask a place about your plan, their replies and offers appear here.",
+        ButtonText = "Open your rooms",
+        ButtonLink = PageLinks.Rooms
+    };
 }
 @section Head {
-        <link rel="stylesheet" href="~/assets/colours.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/assets/empty-state.css" asp-append-version="true" />
-        <script src="~/assets/empty-state.js" asp-append-version="true" defer></script>
-        <link rel="stylesheet" href="~/pages/room/room.css" asp-append-version="true" />
-        <script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
+    <link rel="stylesheet" href="~/assets/colours.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/assets/empty-state.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/pages/room/room.css" asp-append-version="true" />
+    <script src="~/assets/gather-forms.js" asp-append-version="true" defer></script>
+    <script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
 }
 
-        <div id="dashboardNavbar"></div>
-        <main id="app">
-            <div class="page wrap"><p role="status">Loading your conversations…</p></div>
-        </main>
-        <noscript>Enable JavaScript to load your conversations.</noscript>
-    
+<div id="dashboardNavbar"><partial name="_PlanNavbar" model='"profile"' /></div>
+<main id="app"><div class="page wrap">
+    <div class="row sp w">
+        @if (Model.RoomId is not null)
+        {
+            <a class="chip" asp-controller="Rooms" asp-action="Details" asp-route-id="@Model.RoomId">← Your room</a>
+        }
+        else
+        {
+            <a class="chip" asp-controller="Rooms" asp-action="Index">← Rooms</a>
+        }
+        <span class="chip sm lil">Your conversations</span>
+    </div>
+    <h1 class="mt24" style="font-size:clamp(2rem,4vw,3.4rem)">Your conversations</h1>
+    <p class="mut mt16" style="max-width:58ch">Offers, reservation updates and provider replies arrive here, with the plan they belong to.</p>
+    @if (Model.Current is not { } current)
+    {
+        <div class="mt32"><partial name="_EmptyState" model="empty" /></div>
+    }
+    else
+    {
+        <div class="grid mt32 messageLayout">
+            <aside class="card" style="padding:18px">
+                <h3>Inbox</h3>
+                <form class="col mt24" style="gap:10px" method="get" asp-action="Index" asp-route-id="@Model.RoomId" data-swap="#app">
+                    @foreach (var thread in Model.Threads)
+                    {
+                        <button class="btn s @(thread.Id == current.Id ? "" : "w")" style="text-align:left;justify-content:flex-start;white-space:normal" name="request" value="@thread.Id">@thread.Name<br><small>@thread.Room</small></button>
+                    }
+                </form>
+            </aside>
+            <section class="card" style="padding:28px;min-width:0">
+                <div class="row sp w g16">
+                    <div><h3>@current.Name</h3><p class="sm mut mt8">@current.Room</p></div>
+                    <span class="chip sm mint">@(current.OfferReady ? "Offer received" : current.Status)</span>
+                </div>
+                <div class="card lil mt24" style="box-shadow:none;padding:18px">
+                    <span class="cap" style="font-size:10px">The attached plan</span>
+                    <p class="sm mt8"><b>@current.Occasion</b> · @current.Place<br>@PageText.AmericanDay(current.Date)@(current.Time is null ? "" : " · " + PageText.AmericanTime(current.Time)) · @(current.Size == 1 ? "1 person" : current.Size + " people")@if (current.Budget is not null) { <text><br>@PageText.Number(current.Budget.Value) JD total budget</text> }</p>
+                    @if (!string.IsNullOrEmpty(current.Note))
+                    {
+                        <p class="sm mt8">@current.Note</p>
+                    }
+                </div>
+                <div aria-live="polite">
+                    @if (Model.Conversation is null || Model.Conversation.Messages.Count == 0)
+                    {
+                        <p class="sm mut mt24">Your request is sent. The provider’s reply will appear here.</p>
+                    }
+                    else
+                    {
+                        @foreach (var message in Model.Conversation.Messages)
+                        {
+                            var mine = message.Side == Model.Conversation.Side;
+                            <div class="card @(mine ? "lil" : "mint") mt16" style="box-shadow:none;padding:18px;max-width:92%;@(mine ? "margin-left:auto" : "")">
+                                <span class="cap" style="font-size:10px">@(mine ? "You" : current.Name) · @PageText.DayAndTime(message.At)</span>
+                                <p class="sm mt8" style="white-space:pre-wrap">@message.Text</p>
+                                @if (message.OfferLines?.Count > 0)
+                                {
+                                    <ul>
+                                        @foreach (var line in message.OfferLines)
+                                        {
+                                            <li>@line.Label × @line.Quantity · @PageText.Number(line.LineTotal) JD@(string.IsNullOrEmpty(line.Note) ? "" : " · " + line.Note)</li>
+                                        }
+                                    </ul>
+                                }
+                            </div>
+                        }
+                    }
+                </div>
+                <form class="mt24" method="post" asp-action="Reply" asp-route-id="@Model.RoomId" data-swap="#app">
+                    <input type="hidden" name="request" value="@current.Id">
+                    <label class="field"><span>Reply about this plan</span><textarea class="in" name="Body" rows="3" required maxlength="1000" placeholder="Ask about the details…" style="width:100%;resize:vertical">@Model.Reply</textarea></label>
+                    @if (error is not null)
+                    {
+                        <p class="sm" role="alert">@error</p>
+                    }
+                    <button class="btn mt16" type="submit">Send reply →</button>
+                </form>
+            </section>
+        </div>
+    }
+</div></main>

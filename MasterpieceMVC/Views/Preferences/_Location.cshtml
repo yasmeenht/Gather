@@ -1,0 +1,48 @@
+@model PreferencesPageViewModel
+@{
+    var scale = Model.DistanceScale;
+    var chosen = Model.ChosenArea;
+}
+<input type="hidden" name="Area" value="@Model.Area">
+<input type="hidden" name="MaxDistance" value="@Model.MaxDistance">
+<input type="hidden" name="DistanceUnit" value="@(Model.IsTrip ? "minutes" : "km")">
+@if (!Model.IsTrip)
+{
+    <input type="hidden" name="OriginLatitude" value="@(Model.OriginLatitude is { } latitude ? PageText.Number(latitude) : null)">
+    <input type="hidden" name="OriginLongitude" value="@(Model.OriginLongitude is { } longitude ? PageText.Number(longitude) : null)">
+}
+<div class="cap" style="opacity:.8">Step 4 of 6</div>
+<h1 class="pfq" tabindex="-1">@(Model.IsTrip ? "Which part of Jordan?" : "Where do you want to be?")</h1>
+<p class="pfsub" style="color:#fff">@(Model.IsTrip ? "Choose a region to explore and how far you would travel within it." : "Pick the area you like most and how far you’d go.")</p>
+<div class="grid mt32" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start">
+    <div class="mapbox" style="height:min(540px,62vh);box-shadow:0 30px 70px #0006">
+        <partial name="_AreaMap" />
+        @foreach (var area in Model.Areas)
+        {
+            <button type="button" class="chip sm" data-area="@area.Name" style="position:absolute;left:@(area.X)%;top:@(area.Y)%;translate:-50% -50%;background:#fff;color:var(--ink);box-shadow:0 6px 16px #0003">@area.Name</button>
+        }
+        <div class="hud" style="left:16px;bottom:16px"><span class="sticker " style="background:var(--but);color:var(--ink)">@Html.Icon("pin") <span data-area-text>@chosen.Name</span></span></div>
+    </div>
+    <div class="col" style="gap:18px">
+        <div class="card" style="color:var(--ink)">
+            <div class="cap mut">@(Model.IsTrip ? "Region" : "Preferred area")</div>
+            <b class="d" style="font-size:2.4rem;display:block;margin:8px 0 18px" data-area-text>@chosen.Name</b>
+            <div class="row sp"><div class="cap mut">@(Model.IsTrip ? "Longest drive you’d do" : "How far will you go?")</div><button type="button" class="chip sm" data-any-distance>@(Model.IsTrip ? "Any time" : "Any distance")</button></div>
+            <div class="bignum" style="font-size:5rem;margin:6px 0 10px"><span data-distance-text></span><small style="font-size:.28em" data-distance-unit></small></div>
+            @* "Any" sits at the far end of the slider. *@
+            <input class="rangebig" id="distanceSlider" type="range" min="@scale.Min" max="@scale.Max" step="@scale.Step" value="@(Model.MaxDistance ?? scale.Max)" aria-label="@(Model.IsTrip ? "Maximum travel time in minutes" : "Maximum distance in kilometres")">
+            <div class="ticks">@foreach (var tick in Model.IsTrip ? new[] { "30 min", "2.5 h", "5 h" } : new[] { "2 km", "20 km", "40 km" }) {<span>@tick</span>}</div>
+        </div>
+        @if (Model.IsTrip)
+        {
+            <div class="row g8" style="background:#ffffff26;border-radius:20px;padding:14px 18px">@Html.Icon("compass")<span class="sm b">Optional. Gather doesn’t measure travel times, so this doesn’t filter places.</span></div>
+        }
+        else
+        {
+            <div style="background:#ffffff26;border-radius:20px;padding:14px 18px">
+                <p class="sm b" id="originNote" aria-live="polite"></p>
+                <div class="row g8 w mt8"><button type="button" class="chip" style="color:var(--ink)" data-share-origin></button><button type="button" class="chip" style="color:var(--ink)" data-remove-origin>Remove it</button></div>
+            </div>
+        }
+    </div>
+</div>

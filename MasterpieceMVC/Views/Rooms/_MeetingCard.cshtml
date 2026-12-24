@@ -1,0 +1,66 @@
+@model RoomDetailsViewModel
+@* "Meet online": the planned call, or the manager's button to add one. *@
+@{
+    var meeting = Model.Room.Meet;
+    var active = Model.Room.AdminStatus is null;
+    var canEdit = Model.IsManager && active;
+    var dialog = Url.Action("Meeting", new { id = Model.Room.Id });
+    // Old demo rooms have a made-up link: the manager can replace it.
+    var hasLink = !string.IsNullOrEmpty(meeting.Link) && !meeting.Link.Contains("meet.gather.app");
+    var caption = !meeting.Managed ? meeting.Link : "Jitsi Meet · " + (meeting.JitsiAvailability switch
+    {
+        "early" => "Join from 15 minutes before the meeting",
+        "open" => "Sign in to the provider if prompted",
+        "unavailable" => "The protected Jitsi server is unavailable",
+        "ended" => "This meeting has ended",
+        _ => "Check availability"
+    });
+    var closed = !active || (meeting.Managed && (meeting.JitsiAvailability is "unavailable" or "ended"));
+}
+@if (meeting.On)
+{
+    <div class="meet rv">
+        <div class="row sp"><span class="chip mint sm"><span class="dot live"></span>Meet online</span>@if (canEdit) { <button type="button" data-dialog="@dialog" aria-label="Edit meeting">@Html.Icon("video")</button> }</div>
+        <h3 style="font-size:1.9rem;margin:14px 0 4px">@meeting.Date · @meeting.Time</h3>
+        <p class="sm" style="opacity:.7">@Html.Icon("link") @caption</p>
+        <div class="grid g2 mt16" style="gap:8px">
+            @foreach (var (member, index) in Model.Room.Members.Take(4).Select((member, index) => (member, index)))
+            {
+                var picture = PlanPageService.Avatar(member, "lg");
+                <div class="vtile @(index == 0 ? "pulse" : "")"><partial name="_Avatar" model="picture" /><span class="xs" style="position:absolute;left:10px;bottom:8px;opacity:.8">@member.Name.Split(' ')[0]</span></div>
+            }
+        </div>
+        <div class="row sp mt16">
+            <span class="sm" style="opacity:.75">@Model.Room.Members.Count invited</span>
+            @if (closed)
+            {
+                <button class="btn y" type="button" disabled>@Html.Icon("video")Join meeting</button>
+            }
+            else if (meeting.Managed)
+            {
+                <button class="btn y" type="button" data-dialog="@Url.Action("Call", new { id = Model.Room.Id })">@Html.Icon("video")Join meeting</button>
+            }
+            else if (hasLink)
+            {
+                <a class="btn y" href="@meeting.Link" target="_blank" rel="noopener noreferrer">@Html.Icon("video")Join meeting</a>
+            }
+            else if (Model.IsManager)
+            {
+                <button class="btn y" type="button" data-dialog="@dialog">@Html.Icon("video")Join meeting</button>
+            }
+            else
+            {
+                <button class="btn y" type="button" data-say="The meeting link is unavailable.">@Html.Icon("video")Join meeting</button>
+            }
+        </div>
+    </div>
+}
+else if (canEdit && Model.Room.Stage != "done")
+{
+    <div class="meet rv">
+        <span class="cap" style="opacity:.7">Meet online</span>
+        <h3 style="font-size:1.8rem;margin:10px 0">Plan it on a call?</h3>
+        <p class="sm" style="opacity:.75">Add a quick meeting for the group — date, time and one link.</p>
+        <button class="btn y mt16" type="button" data-dialog="@dialog">@Html.Icon("video")Schedule a meeting</button>
+    </div>
+}

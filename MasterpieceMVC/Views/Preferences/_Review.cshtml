@@ -1,0 +1,36 @@
+@model PreferencesPageViewModel
+@{
+    var interests = string.Join(" · ", Model.Questions.Where(question => question.Key != "diet")
+        .Select(question => question.ChosenText(" · ")).Where(text => text != ""));
+    var next = new[] { "Your answers join the room", "Gather combines the group", "Top 3 places appear", "Everyone votes" };
+    // Label, text and the step where it can be changed.
+    var rows = new[]
+    {
+        ("Budget", $"Up to {Model.BudgetText} JD", 2), ("Interests", interests == "" ? "—" : interests, 3),
+        ("Area", Model.AreaSummary, 4), ("Priority", Model.Wish.Trim() == "" ? "No priority added" : Model.Wish.Trim(), 5)
+    };
+}
+<div class="cap" style="opacity:.7">Step 6 of 6</div>
+<h1 class="pfq" tabindex="-1">Looks right?</h1>
+<p class="pfsub">One last look before you send it to the room.</p>
+<div class="grid mt32" style="grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:30px;align-items:start">
+    <div class="pcn" style="color:var(--ink)">
+        <span class="stamp" style="position:absolute;right:26px;top:22px;color:var(--cob);font-size:1rem;rotate:6deg">your plan</span>
+        <div class="cap mut" style="margin-bottom:6px">Your plan preferences</div>
+        <div class="sec2"><span class="cap">Available</span><div class="v">@if (Model.Days.Count == 0) {<text>—</text>}@for (var i = 0; i < Model.Days.Count; i++) {var day = Model.Days[i];if (i > 0) {<br>}@($"{PageText.ShortDay(day.Date)} · {PageText.Hour(day.FromHour)} – {PageText.Hour(day.ToHour)}")}</div><button class="ed" name="step" value="1">Edit</button></div>
+        @foreach (var (label, text, step) in rows)
+        {
+            <div class="sec2"><span class="cap">@label</span><div class="v">@text</div><button class="ed" name="step" value="@step">Edit</button></div>
+        }
+        @if (Model.Wish.Trim() != "")
+        {
+            <div hidden data-load="@Url.Action("Wish", new { id = Model.RoomId })"></div>
+            @* Without an answer from the AI the row above disappears; this one keeps the line under "Priority". *@
+            <div hidden></div>
+        }
+    </div>
+    <div class="col" style="gap:16px">
+        <div class="card ink" style="rotate:-2deg"><span class="cap" style="opacity:.7">What happens next</span><ol class="rail mt16" style="padding:0">@for (var i = 0; i < next.Length; i++) {<li class="@(i == 0 ? "now" : "")"><span class="mk">@(i + 1)</span><b style="color:#fff;font-size:14px">@next[i]</b></li>}</ol></div>
+        <div class="row g8 sm b" style="color:var(--ink)">@Html.Icon("lock")You can edit until you submit. Then your answers are locked.</div>
+    </div>
+</div>

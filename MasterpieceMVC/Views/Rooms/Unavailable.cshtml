@@ -17,11 +17,11 @@
     <p style="font-size:1.25rem;font-weight:600;margin:0 0 24px;max-width:46ch">It may have been cancelled or declined, or the Gather may have finished. Ask the person who invited you to send a new invitation.</p>
     <div class="row g16 w">@if (User.Identity?.IsAuthenticated == true)
     {
-        <a class="btn k l" href="/pages/rooms/rooms.html">Go to your rooms</a><a class="btn w l" href="/">Back home</a>
+        <a class="btn k l" href="@PageLinks.Rooms">Go to your rooms</a><a class="btn w l" href="/">Back home</a>
     }
     else
     {
-        <a class="btn k l" href="#/">Back home</a>
+        <a class="btn k l" href="/">Back home</a>
     }</div></div></div>
     </main>
     <noscript>Enable JavaScript to use Gather's interactive features.</noscript>

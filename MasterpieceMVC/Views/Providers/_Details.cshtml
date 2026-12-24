@@ -105,4 +105,7 @@
     <p>Contact:  · </p>
 </section>
 
-<footer class="provider-dialog-footer"><span>Browse the details now. Your group votes and locks a choice before contacting a provider.</span><button class="provider-open" type="button" data-provider-close>Close</button></footer>
+<footer class="provider-dialog-footer">@if (Model.Reservation is not null)
+    {<partial name="_Reservation" model="Model.Reservation" />}
+    else
+    {<span>Browse the details now. Your group votes and locks a choice before contacting a provider.</span>}<button class="provider-open" type="button" data-provider-close>Close</button></footer>

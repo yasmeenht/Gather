@@ -1,0 +1,8 @@
+@model PlanBriefDto
+<section class="card rv vis planBrief" aria-labelledby="planBriefTitle">
+    <div class="row sp w g8"><h3 id="planBriefTitle" style="font-size:1.8rem">Share the plan</h3><span class="chip sm lil">@(Model.Source == "ai" ? "Worded by AI · facts by Gather" : "Gather summary")</span></div>
+    <ul class="sm mt16 planBriefLines">@foreach (var line in Model.Lines) {<li>@line</li>}</ul>
+    <label class="field mt16"><span>Message for your group chat</span><textarea class="in" rows="5" maxlength="1000" data-brief-text>@Model.Share</textarea></label>
+    <div class="row g8 w mt16"><button class="btn s" type="button" data-brief-copy>Copy</button><a class="btn s w" data-brief-whatsapp href="https://wa.me/?text=@Uri.EscapeDataString(Model.Share)" target="_blank" rel="noopener">Open WhatsApp</a><a class="btn s w" asp-action="Calendar" asp-route-id="@ViewData["RoomId"]" download>Add to calendar</a></div>
+    <p class="xs mut mt8" role="status" data-brief-status></p>
+</section>

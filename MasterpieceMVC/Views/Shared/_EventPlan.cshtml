@@ -1,0 +1,16 @@
+@using MasterpieceMVC.Models.Dtos.Rooms
+@model RoomDto
+@* The accepted offer of an event room. *@
+@{
+    var plan = Model.EventPlan!;
+}
+<div class="card rv">
+    <h3>Confirmed event</h3>
+    <p class="mt16"><b>@plan.Organizer</b> · @Model.Date · @PageText.Number(plan.Total) JD total</p>
+    <ul class="mt16">
+        @foreach (var line in plan.Lines)
+        {
+            <li>@line.Label × @line.Quantity@(string.IsNullOrEmpty(line.Note) ? "" : " · " + line.Note)</li>
+        }
+    </ul>
+</div>

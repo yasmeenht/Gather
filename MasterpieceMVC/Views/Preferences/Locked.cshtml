@@ -1,0 +1,52 @@
+@model PreferencesPageViewModel
+@{
+    ViewData["Title"] = "Preferences | Gather";
+    var room = PageLinks.Room(Model.RoomId.ToString());
+}
+@section Head {
+    <partial name="_PreferencesHead" />
+}
+<main id="app" data-room="@Model.RoomId">
+    <partial name="_Toast" />
+    <div class="page wrap">
+        <a class="chip" href="@room">← @Model.RoomName</a>
+        <div class="prefLockedStatus mt24" role="status">@Html.Icon("lock")<span>@(Model.Submitted ? "Submitted · locked" : "Closed")</span></div>
+        <h1 class="mt16 prefLockedTitle" tabindex="-1">@(Model.Submitted ? "Your preferences are locked." : "Preferences are closed.")</h1>
+        <p class="mut mt16 prefLockedLead">@(Model.Submitted
+            ? "You submitted your answers, so they can’t be changed. The group’s top 3 is built from everyone’s submitted answers."
+            : "This room has moved past preferences, so answers can no longer be added or changed.")</p>
+        @if (Model.Submitted)
+        {
+            <div class="card mt32 prefSummaryCard"><div class="cap mut">Your answers</div>
+                <dl class="prefSummary mt16">
+                    <dt>Days I’m free</dt>
+                    <dd>@if (Model.Days.Count == 0) {<text>—</text>}@for (var i = 0; i < Model.Days.Count; i++) {var day = Model.Days[i];if (i > 0) {<br>}@($"{PageText.FullDay(day.Date)} · {day.FromHour}:00–{day.ToHour}:00")}</dd>
+                    <dt>Budget</dt><dd>Up to @Model.BudgetText JD per person</dd>
+                    @foreach (var question in Model.Questions.Where(question => question.ChosenText(", ") != ""))
+                    {
+                        <dt>@question.Title</dt><dd>@question.ChosenText(", ")</dd>
+                    }
+                    <dt>@(Model.IsTrip ? "Region and travel" : "Area and distance")</dt><dd>@Model.AreaSummary</dd>
+                    <dt>My wish</dt><dd>@(Model.Wish == "" ? "No priority added" : Model.Wish)</dd>
+                </dl>
+            </div>
+        }
+        <a class="btn mt32" href="@room">Back to room</a>
+    </div>
+    @if (ViewData["EverybodyDone"] is bool everybodyDone)
+    {
+        var isManager = (bool)ViewData["IsManager"]!;
+        <div class="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="Preferences submitted"><div class="center">
+            <div style="font-size:64px">✦</div><h2 style="font-size:2.8rem;margin:10px 0">You’re in.</h2>
+            <p class="mut">@(!everybodyDone ? "Your preferences are locked in. We’ll let you know when everyone’s done."
+                : isManager ? "Everyone has submitted. Time to find your top 3." : "Everyone has submitted. The room manager will find the top 3.")</p>
+            <div class="row g16 mt24" style="justify-content:center">
+                <a class="btn w" href="@room">Back to room</a>
+                @if (everybodyDone && isManager)
+                {
+                    <a class="btn" asp-controller="Preferences" asp-action="Combine" asp-route-id="@Model.RoomId">Find the top 3 @Html.Icon("arrow")</a>
+                }
+            </div>
+        </div></div></div>
+    }
+</main>

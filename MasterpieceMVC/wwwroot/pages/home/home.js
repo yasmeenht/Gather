@@ -91,22 +91,17 @@
 
     function filterDiscovery(button) {
         const category = button.dataset.f;
-        if (discoveryRail.hasAttribute('data-live-discovery')) {
-            discoveryRail.dataset.liveDiscovery = category;
-        } else {
-            const template = document.querySelector('template[data-discovery="' + category + '"]');
-            if (!template) return;
-            discoveryRail.replaceChildren(template.content.cloneNode(true));
+        const cards = [...discoveryRail.querySelectorAll('.disc')];
+        for (const card of cards) {
+            card.hidden = category !== 'All' && card.dataset.category !== category;
+            card.classList.add('vis');
         }
+        discoveryRail.querySelector('[data-no-places]').hidden = cards.some(card => !card.hidden);
         for (const filterButton of document.querySelectorAll('#dfil .chip')) {
             const isSelected = filterButton === button;
             filterButton.classList.toggle('on', isSelected);
             filterButton.setAttribute('aria-pressed', String(isSelected));
         }
-        window.GatherPublic.connectPageLinks(discoveryRail);
-        window.GatherProviderUI?.connectPublicCards();
-        window.GatherPublic.observeReveals(discoveryRail);
-        for (const card of discoveryRail.querySelectorAll('.rv')) card.classList.add('vis');
     }
 
     function handleHomeClick(event) {

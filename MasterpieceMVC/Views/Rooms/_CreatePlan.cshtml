@@ -1,0 +1,108 @@
+@model CreateRoomViewModel
+@inject DesignCatalog Design
+@inject MasterpieceMVC.Services.Partners.ProviderDetailsService Providers
+@{
+    var today = MasterpieceMVC.Services.Partners.PartnerVisibility.AmmanToday().ToString("yyyy-MM-dd");
+    var steps = new[] { "Basics", "Type", "When & where", "Review" };
+    var isTrip = Model.GatherType == "tourism";
+    var type = Model.GatherType == "other" ? "restaurant" : Model.GatherType;
+    var guides = await Providers.GuidesAsync(null, null, null, null, null, Context.RequestAborted);
+    var me = new List<AvatarViewModel> { new(User.FullName(), 0, null) };
+    var problem = (bool)ViewData["Hidden"]! ? null : ViewData.ModelState.Values.SelectMany(value => value.Errors).FirstOrDefault()?.ErrorMessage;
+    const string heading = "font-size:clamp(2.6rem,6vw,5.6rem);margin:16px 0 28px";
+}
+<form id="planForm" class="cflow" method="post" asp-controller="Rooms" asp-action="Create" asp-route-id="" novalidate hidden="@ViewData["Hidden"]">
+    <input type="hidden" name="GatherType" value="@type">
+    <input type="hidden" name="CoverColor" value="@Model.CoverColor">
+    <div class="cmain" style="background:var(--but)">
+        <div class="steprail">@for (var i = 0; i < steps.Length; i++)
+            {<span aria-current="@(i == 0 ? "step" : "false")" class="@(i == 0 ? "on" : "")"><b>@(i + 1)</b>@steps[i]</span>}</div>
+        <div class="cbody">
+            <div class="formStep" data-step="1">
+                <div class="cap">New Gather · 1 of 4</div>
+                <h1 class="pfq" tabindex="-1" style="font-size:clamp(2.6rem,6vw,5.6rem);margin:16px 0 12px">What are we planning?</h1>
+                <p class="sm" style="font-size:1.1rem;max-width:44ch">Give it a name your group will recognise in a notification.</p>
+                <div class="mt32" style="max-width:720px">
+                    <div class="card describePlan" style="padding:18px;margin-bottom:24px">
+                        <label class="field"><span>Describe your plan <small class="mut">(optional)</small></span><textarea class="in" name="sentence" rows="2" maxlength="300" placeholder="Dinner for 6 next Friday in Amman under 15 JD, one vegetarian"></textarea></label>
+                        <div class="row g8 w mt8"><button class="btn s" asp-action="Describe" asp-route-id="" data-swap="#app">Fill the form</button><span class="sm" role="status">@ViewData["DescribeMessage"]</span></div>
+                    </div>
+                    <label class="field"><span>Gather name</span><input class="in big" name="Name" autocomplete="off" required maxlength="100" placeholder="Friday Dinner Club" value="@Model.Name" style="color:var(--ink);border-color:var(--ink)"></label>
+                    <label class="field mt24"><span>A line about it <small class="mut">(optional)</small></span><input class="in" name="Note" autocomplete="off" maxlength="240" placeholder="Somewhere we can actually hear each other" value="@Model.Note"></label>
+                    <div class="field mt24"><span>Pick a cover colour</span><div class="covers">@foreach (var cover in CreateRoomOptions.Covers)
+                        {<button type="button" style="background:@cover.Value" data-cover="@cover.Value" data-light="@(cover.Light ? "true" : null)" aria-label="@cover.Name"></button>}</div></div>
+                </div>
+            </div>
+
+            <div class="formStep" data-step="2" hidden>
+                <div class="provider-context-tabs" role="tablist" aria-label="Planning options" data-trip-only>
+                    <button type="button" role="tab" id="planningPreferencesTab" aria-controls="planningPreferences" aria-selected="true">Gather type</button>
+                    <button type="button" role="tab" id="planningServicesTab" aria-controls="planningServices" aria-selected="false" tabindex="-1">Tour guides <span>@guides.Guides.Count</span></button>
+                </div>
+                <section id="planningPreferences" role="tabpanel" aria-labelledby="planningPreferencesTab">
+                    <div class="cap">New Gather · 2 of 4</div>
+                    <h1 class="pfq" tabindex="-1" style="@heading">What kind of plan?</h1>
+                    <div class="grid g4" style="gap:18px">
+                        @foreach (var ((key, info), index) in Design.Types.Select((pair, index) => (pair, index)))
+                        {
+                            var picture = Design.LocalPhoto(info.Ph);
+                            <button type="button" class="tcard" data-type="@key" style="--i:@index"><div class="ph" style="@picture.Style"><partial name="_PhotoLayers" model="picture" /><div class="shade"></div></div><span class="ck">@Html.Icon("check")</span><div>@Html.Icon(info.Ic)<h3 class="mt8">@info.Short</h3><small style="opacity:.85">@info.Blurb</small></div></button>
+                        }
+                    </div>
+                    <p class="mt24 sm" style="max-width:56ch">You won’t pick the place here. Gather works that out after everyone submits their preferences.</p>
+                </section>
+                <section id="planningServices" role="tabpanel" aria-labelledby="planningServicesTab" hidden><h2>Tour guides for your group</h2><div data-guides-here></div></section>
+            </div>
+
+            <div class="formStep" data-step="3" hidden>
+                <div class="cap">New Gather · 3 of 4</div>
+                <h1 class="pfq" tabindex="-1" style="@heading">Where &amp; when could this happen?</h1>
+                <div class="grid g2" style="gap:24px;align-items:start">
+                    <div>
+                        <label class="field" data-city-only><span>City</span><select class="in" name="City" required><option value="" disabled selected="@(string.IsNullOrEmpty(Model.City))">Choose a city</option>@foreach (var city in CreateRoomOptions.Cities) {<option selected="@(city == Model.City)">@city</option>}</select></label>
+                        <label class="field" data-trip-only><span>Region to explore</span><select class="in" name="Region"><option value="">Anywhere in Jordan</option><option value="north" selected="@(Model.Region == "north")">North Jordan</option><option value="central" selected="@(Model.Region == "central")">Central Jordan</option><option value="south" selected="@(Model.Region == "south")">South Jordan</option></select></label>
+                        <label class="field"><span><span data-city-only>Area or neighbourhood</span><span data-trip-only>Starting city</span> <small class="mut">(optional)</small></span><input class="in" name="Area" autocomplete="off" maxlength="140" value="@Model.Area" placeholder="Rainbow Street, Jabal Amman…" data-trip-placeholder="Amman, Irbid, Aqaba…"></label>
+                        <div class="field"><span>Possible dates</span><div class="dateInputs"><label class="field"><span>From</span><input class="in" type="date" name="StartDate" min="@today" value="@Model.StartDate?.ToString("yyyy-MM-dd")" required></label><label class="field"><span>To</span><input class="in" type="date" name="EndDate" value="@Model.EndDate?.ToString("yyyy-MM-dd")" required></label></div></div>
+                    </div>
+                    <div class="mapbox rv z" style="height:400px"><partial name="_CreateMap" /><div class="hud" style="left:16px;top:16px" title="Illustrative area preview"><span class="sticker " style="background:#fff;color:var(--ink)">@Html.Icon("pin") <span data-show="spot"></span></span></div></div>
+                </div>
+                <label class="field mt24" data-trip-only><span class="row g8"><input type="checkbox" name="WantsGuide" value="true" checked="@Model.WantsGuide"> Add a local guide to the plan</span><small>Choose the destination together first. Contact a guide after the vote.</small></label>
+            </div>
+
+            <div class="formStep" data-step="4" hidden>
+                <div class="cap">New Gather · 4 of 4</div>
+                <h1 class="pfq" tabindex="-1" style="@heading">Ready to invite?</h1>
+                <div class="card" style="max-width:760px;padding:34px">
+                    <div class="grid g2" style="gap:26px">
+                        @foreach (var (label, value) in new[] { ("Gather", "name"), ("Type", "type"), ("Where", "place"), ("When", "dates") })
+                        {
+                            <div><div class="cap mut">@label</div><b class="d" style="font-size:1.7rem;display:block;margin-top:6px;line-height:1.05" data-show="@value"></b></div>
+                        }
+                    </div>
+                    <div class="card but mt24 row g16" style="box-shadow:none;padding:16px 20px">@Html.Icon("users")<span class="sm b">Next: invite your group. Everyone, you included, submits their own availability and preferences.</span></div>
+                    <div class="row g8 mt16 sm mut">Your group’s type and preferences stay connected throughout the plan.</div>
+                </div>
+            </div>
+            <p class="createError" role="alert">@problem</p>
+        </div>
+        <div class="row sp mt48">
+            <button type="button" class="btn w" data-back>Cancel</button>
+            <button type="button" class="btn l" data-next>Continue @Html.Icon("arrow")</button>
+            <button class="btn c l" data-create hidden>Create Gather @Html.Icon("check")</button>
+        </div>
+    </div>
+    <div class="cside" style="background:var(--fog)">
+        <div class="pxc"><div class="tick" id="tkt">
+            <div class="row sp"><span class="cap" style="opacity:.8">Gather · new plan</span>@Html.Icon(Design.Type(type).Ic)</div>
+            <h3 style="font-size:2.1rem;margin:18px 0 6px;min-height:2.2em" data-show="name"></h3>
+            <p class="sm" style="opacity:.85" data-show="typeAndCity"></p>
+            <div class="perf"></div>
+            <div class="row sp"><div><div class="cap" style="opacity:.7;font-size:10px">When</div><b class="d" style="font-size:1.3rem" data-show="dates"></b></div><div><div class="cap" style="opacity:.7;font-size:10px">Where</div><b class="d" style="font-size:1.3rem" data-show="shortPlace"></b></div></div>
+            <div class="bars"></div>
+        </div></div>
+        <p class="sm mut mt24" style="padding:0 6px">Your ticket updates as you go. Friends see this when they get invited.</p>
+        <div class="row g8 mt16" style="padding:0 6px"><partial name="_AvatarStack" model="me" view-data='new ViewDataDictionary(ViewData) { ["Class"] = "sm" }' /><span class="sm mut">You’re the room manager</span></div>
+    </div>
+</form>
+@* The list of guides has its own filter form, and a form cannot stand inside another form: create.js moves it to the tab. *@
+<div id="createGuides" hidden><partial name="_GuideList" model="guides" /></div>

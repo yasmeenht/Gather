@@ -1,0 +1,29 @@
+@model RsvpViewModel
+@* An event's guest list: totals for the manager, two buttons for a guest, nothing for everybody else. *@
+@{
+    var room = Model.Room;
+    var open = room.Stage == "final";
+}
+@if (room.EventPlan is not null && room.RsvpCounts is { } counts)
+{
+    <div class="card rv mt32">
+        <h3>Guest RSVPs</h3>
+        <div class="row g8 w mt16"><span class="chip sm mint">@counts.Going going</span><span class="chip sm line">@counts.NotGoing can’t go</span><span class="chip sm lil">@counts.Awaiting awaiting reply</span></div>
+        @if (open)
+        {
+            <a class="btn s mt16" href="@PageLinks.Invite(room.Id)">Invite guests</a>
+        }
+    </div>
+}
+else if (room.EventPlan is not null && room.Members.Any(member => member.Id == "me" && member.Guest))
+{
+    <div class="card rv mt32">
+        <h3>Your RSVP</h3>
+        <form class="row g8 w mt16" method="post" asp-controller="Rooms" asp-action="Rsvp" asp-route-id="@room.Id" data-swap="#app">
+            <input type="hidden" name="returnTo" value="@Model.ReturnTo">
+            <button class="btn s @(room.MyRsvp == "going" ? "" : "w")" name="response" value="going" aria-pressed="@(room.MyRsvp == "going" ? "true" : "false")" disabled="@(!open)">Going</button>
+            <button class="btn s @(room.MyRsvp == "not_going" ? "" : "w")" name="response" value="not_going" aria-pressed="@(room.MyRsvp == "not_going" ? "true" : "false")" disabled="@(!open)">Can’t go</button>
+        </form>
+        <p class="sm mut mt8" role="status">@TempData["RsvpMessage"]</p>
+    </div>
+}

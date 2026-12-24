@@ -1,0 +1,26 @@
+@model PreferencesPageViewModel
+<div class="cap" style="opacity:.7">Step 2 of 6</div>
+<h1 class="pfq" tabindex="-1">What’s your budget?</h1>
+<p class="pfsub">The most you’d happily spend, per person. Your own number stays private.</p>
+<div class="grid mt32" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:34px;align-items:center">
+    <div>
+        <div class="cap" style="opacity:.7">Up to</div>
+        <div class="bignum"><span data-budget-text>@Model.BudgetText</span><small>JD<br>per person</small></div>
+        @* The slider goes from 5 to 60. The hidden value keeps an older answer outside that range until the slider moves. *@
+        <input type="hidden" name="Budget" value="@Model.BudgetText">
+        <input class="rangebig mt24" id="budgetSlider" type="range" min="@PreferencesPageViewModel.MinBudget" max="@PreferencesPageViewModel.MaxBudget" step="1" value="@Model.BudgetText" aria-label="Maximum budget per person in JD">
+        <div class="ticks" style="color:var(--ink);opacity:.7"><span>5 JD</span><span>20</span><span>40</span><span>60 JD</span></div>
+        <div class="row g8 mt24" style="background:#ffffffcc;border-radius:20px;padding:14px 18px">@Html.Icon("lock")<span class="sm b" style="color:var(--ink)">This is a strict maximum. The lowest budget in the group is the limit, and nothing above it is suggested.</span></div>
+    </div>
+    <div class="card" style="color:var(--ink);rotate:1.5deg">
+        <div class="row sp"><b class="d" style="font-size:1.4rem">Your group</b><span class="chip but">amounts stay private</span></div>
+        <div class="dots mt16">
+            @foreach (var member in Model.Others)
+            {
+                <div class="d" title="@member.Name" style="background:var(--lil);display:grid;place-items:center;font:800 15px var(--disp)">@member.Initial<span style="position:absolute;bottom:-18px;font:600 10px var(--body)">@(member.Answered ? "answered" : "waiting")</span></div>
+            }
+            <div class="d" style="background:var(--ink);color:#fff;display:grid;place-items:center;font:800 15px var(--disp)">You<span style="position:absolute;bottom:-18px;font:600 10px var(--body);color:var(--ink)" data-budget-text>@Model.BudgetText</span></div>
+        </div>
+        <p class="sm mut" style="margin-top:40px">Gather suggests only places that fit everyone’s limit. Nobody sees another person’s amount.</p>
+    </div>
+</div>

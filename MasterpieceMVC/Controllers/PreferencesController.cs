@@ -1,21 +1,78 @@
 using MasterpieceMVC.Services.Accounts;
 using MasterpieceMVC.Helpers;
+using MasterpieceMVC.Models.ViewModels.Rooms;
 using MasterpieceMVC.Services.Matching;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Controllers;
 
 /// <summary>What each member wants, and the group’s combined answers. Joined members only (404 otherwise).</summary>
 [Authorize]
 [TypeFilter<ParticipantFilter>]
-public class PreferencesController(RoomQueryService rooms, MasterpieceMVC.Data.GatherDbContext db,
-    PlanPageService plans, RecommendationsPageService page, RecommendationService recommendations) : RoomPageController
+public class PreferencesController(PlanPageService plans, PreferenceService preferences, PreferencesPageService page,
+    RecommendationsPageService results, RecommendationService recommendations) : RoomPageController
 {
-    [HttpGet("/pages/preferences/preferences.html")]
-    public Task<IActionResult> Index(int? room) => MemberPage(room);
+    /// <summary>My answers in six steps. After I submit, the same address shows them read-only.</summary>
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Index(int? id, int step = 1, CancellationToken token = default)
+    {
+        if (id is null) return Redirect(PageLinks.Rooms);
+        var room = await plans.JoinedRoomAsync(id.Value, User.UserId(), User.FullName(), token);
+        if (room is null) return NotFound();
+        if (room.Type == "other") return RedirectToAction("Index", "EventOffers", new { id });
+        if (room.AdminStatus == "Suspended") return View("PreferencesSuspended");
+
+        var model = await page.PageAsync(room, User.UserId(), token);
+        if (model is null) return NotFound();
+        model.Step = Math.Clamp(step, 1, 6);
+        model.GoingBack = TempData["PreferencesBack"] is true;
+        if (!model.Locked) return View(model);
+
+        // Right after submitting: "You’re in.", with the way to the top 3 for the manager when everybody is done.
+        if (TempData["PreferencesSent"] is true)
+        {
+            ViewData["EverybodyDone"] = await page.EverybodyDoneAsync(id.Value, User.UserId(), token);
+            ViewData["IsManager"] = PlanPageService.IsManager(room);
+        }
+        return View("Locked", model);
+    }
+
+    /// <summary>
+    /// Saves all my answers: a draft when I change step, or the final answers when Submit is true.
+    /// from = the step I was on; step = the step to open next. Step 0 is the room page.
+    /// </summary>
+    [HttpPost]
+    public async Task<IActionResult> Save(int id, PreferencesViewModel model, int from, int step, CancellationToken token)
+    {
+        var problem = ModelState.Values.SelectMany(value => value.Errors).FirstOrDefault()?.ErrorMessage;
+        var result = problem is null
+            ? await preferences.SaveAsync(id, User.UserId(), model, token)
+            : RoomResult.Invalid(problem);
+
+        if (result.Outcome == RoomOutcome.Ok && model.Submit)
+        {
+            TempData["PreferencesSent"] = true;
+            ShowToast("Preferences submitted — nice one", confetti: 90);
+        }
+        if (!model.Submit && step == 0) return Finish(result, RedirectToAction("Details", "Rooms", new { id }));
+
+        // After a refusal the same step opens again with the answers the server has.
+        if (result.Outcome != RoomOutcome.Ok) step = from;
+        if (step < from && !model.Submit) TempData["PreferencesBack"] = true;
+        return Finish(result, RedirectToAction("Index", new { id, step = model.Submit && result.Outcome == RoomOutcome.Ok ? (int?)null : step }));
+    }
+
+    /// <summary>"We understood your priority as…" on the review. It comes after the page, because the AI may be slow.</summary>
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Wish(int id, CancellationToken token)
+    {
+        var labels = await page.WishLabelsAsync(id, User.UserId(), token);
+        return labels.Count == 0 ? NoContent() : PartialView("_Wish", labels);
+    }
 
     /// <summary>The combine animation. It only reads the saved shortlist; it never starts matching.</summary>
     [HttpGet]
@@ -30,19 +87,8 @@ public class PreferencesController(RoomQueryService rooms, MasterpieceMVC.Data.G
 
         var shortlist = await recommendations.GetAsync(id.Value, User.UserId(), token);
         if (shortlist is null) return NotFound();
-        var model = page.Combine(room, shortlist);
+        var model = results.Combine(room, shortlist);
         if (TakePlanProblem(room, "Combine") is { } problem) model.Waiting = problem;
         return View(model);
-    }
-
-    /// <summary>No room → the rooms list; not a joined member → 404; otherwise the page.</summary>
-    private async Task<IActionResult> MemberPage(int? room)
-    {
-        if (room is null) return RedirectToAction("Index", "Rooms");
-        var access = await rooms.FindForMemberAsync(room.Value, User.UserId());
-        if (access is null || (access.MyStatus != "joined" || access.IsGuest)) return NotFound();
-        if (await db.Rooms.AnyAsync(row => row.Id == room.Value && row.GatherType == "other"))
-            return RedirectToAction("Index", "EventOffers", new { id = room });
-        return View();
     }
 }

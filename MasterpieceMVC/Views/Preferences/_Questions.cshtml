@@ -1,0 +1,28 @@
+@model PreferencesPageViewModel
+<div class="cap" style="opacity:.7">Step 3 of 6 · @Model.TypeName</div>
+<h1 class="pfq" tabindex="-1">@PreferenceQuestions.Heading(Model.GatherType)</h1>
+<p class="pfsub">Tap everything that sounds good. Selections feed the soft wishes — more overlap, higher match.</p>
+@foreach (var question in Model.Questions)
+{
+    <div class="lbl">@question.Title<small>@(question.AllowsMany ? "pick any" : "pick one")</small></div>
+    if (question.Key == "act")
+    {
+        <p class="sm mut" style="margin:-8px 0 16px">Sports & courts includes padel, football, tennis and more. Pick broad interests or stay open to anything.</p>
+    }
+    @* The hidden checkbox holds the answer; the button next to it is what people see and press. *@
+    <div class="@(question.Photos ? "grid" : "bigtog")" style="@(question.Photos ? "grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px" : null)" data-question data-many="@(question.AllowsMany ? "true" : "false")">
+        @for (var i = 0; i < question.Answers.Count; i++)
+        {
+            var answer = question.Answers[i];
+            <input type="checkbox" name="OptionIds" value="@answer.Id" checked="@answer.Chosen" hidden>
+            if (answer.Photo is { } picture)
+            {
+                <button type="button" class="pick" data-answer="@answer.Id" aria-label="@answer.Label" style="--i:@i"><div class="ph" style="@picture.Style"><partial name="_PhotoLayers" model="picture" /><div class="shade"></div></div><span class="ck">@Html.Icon("check")</span><span class="sp">✦</span><div><h4>@answer.Label</h4></div></button>
+            }
+            else
+            {
+                <button type="button" data-answer="@answer.Id" aria-label="@answer.Label">@Html.Icon(answer.Icon)@answer.Label</button>
+            }
+        }
+    </div>
+}

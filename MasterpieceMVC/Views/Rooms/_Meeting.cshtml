@@ -1,0 +1,32 @@
+@model MeetingViewModel
+@* The content of the meeting dialog. Errors come back inside the same dialog. *@
+<div id="meetingBox">
+<div class="row sp"><h3 id="meetingHeading">@(Model.Exists ? "Edit meeting" : "Schedule a meeting")</h3><button class="chip" type="button" data-close aria-label="Close">@Html.Icon("x")</button></div>
+<form id="meetingForm" class="mt24" method="post" asp-action="Meeting" asp-route-id="@Model.RoomId" data-swap="#meetingBox" data-swap-page="#app">
+    <input type="hidden" asp-for="Version">
+    <input type="hidden" asp-for="CanUseJitsi">
+    <input type="hidden" asp-for="Exists">
+    <label class="field"><span>Date</span><input class="in" type="date" name="Date" value="@Model.Date?.ToString("yyyy-MM-dd")" required></label>
+    <label class="field"><span>Time</span><input class="in" type="time" name="Time" value="@Model.Time?.ToString("HH\\:mm")" required></label>
+    @if (Model.CanUseJitsi)
+    {
+        <label class="field"><span>Provider</span><select class="in" asp-for="Provider" data-meeting-provider><option value="external">Existing HTTPS link</option><option value="jitsi">Jitsi Meet</option></select></label>
+    }
+    @{ var managed = Model.Provider == "jitsi"; }
+    <label class="field" data-meeting-link style="@(managed ? "display:none" : null)"><span>Meeting link</span><input class="in" type="url" name="Link" placeholder="https://meet.google.com/..." value="@Model.Link" required="@(!managed)" disabled="@managed"></label>
+    <p class="sm mut">Use a protected meeting at your provider. Gather controls access from this room. The provider controls who can enter the call.</p>
+    <p class="roomError" role="alert">@ViewData.ModelState.Values.SelectMany(value => value.Errors).FirstOrDefault()?.ErrorMessage</p>
+    <button class="btn y blk mt24" type="submit">Save meeting @Html.Icon("check")</button>
+</form>
+@if (Model.Exists)
+{
+    <form class="plainForm" method="post" asp-action="CancelMeeting" asp-route-id="@Model.RoomId" data-swap="#meetingBox" data-swap-page="#app"
+          data-confirm="Cancel this meeting?" data-confirm-text="Gather will remove access from this room. End any active call in the meeting provider."
+          data-confirm-yes="Cancel meeting" data-confirm-keep="Keep meeting">
+        <input type="hidden" asp-for="Version">
+        <input type="hidden" asp-for="CanUseJitsi">
+        <input type="hidden" asp-for="Exists">
+        <button class="btn w mt8">Cancel meeting</button>
+    </form>
+}
+</div>

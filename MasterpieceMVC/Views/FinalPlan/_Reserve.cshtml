@@ -1,0 +1,34 @@
+@model ReserveViewModel
+@* The request dialog: the locked plan is shown, only a note can be added. *@
+<header class="provider-dialog-heading"><div><span class="provider-eyebrow">@(Model.IsGuide ? "Your trip, with local insight" : "Group reservation")</span><h2 id="providerRequestTitle">@Model.ProviderName</h2></div><button class="provider-close" type="button" data-provider-close aria-label="Close request">×</button></header>
+@if (!Model.HasTime)
+{
+    <div class="provider-plan-brief"><h3>Lock your plan first</h3><p>A reservation uses the date and time of your locked plan. Lock the plan, then ask again.</p><a class="btn" href="@PageLinks.Room(Model.RoomId)">Open the room →</a></div>
+}
+else
+{
+    <form id="reserveForm" method="post" asp-controller="FinalPlan" asp-action="Reserve" asp-route-id="@Model.RoomId" data-swap="#reserveForm">
+        <input type="hidden" asp-for="PartnerId">
+        <input type="hidden" asp-for="Language">
+        <div class="provider-plan-brief">
+            <span class="provider-eyebrow">Your reservation details</span><h3>@Model.RoomName</h3>
+            <dl><div><dt>@(Model.IsGuide ? "Route / destination" : "Place")</dt><dd>@Model.Place</dd></div><div><dt>When</dt><dd>@Model.When</dd></div><div><dt>Your group</dt><dd>@Model.GroupSize @(Model.GroupSize == 1 ? "person" : "people") · @Model.Occasion</dd></div></dl>
+            @if (Model.UsesLockedTime)
+            {
+                <p class="provider-session-difference">The date and time come from your locked plan and can’t be changed here.</p>
+            }
+            @if (Model.PlanWhen is not null)
+            {
+                <p class="provider-session-difference">This session is on @Model.When. Your plan is @Model.PlanWhen. Sending requests this session; it does not change your group’s plan.</p>
+            }
+        </div>
+        @if (Model.GuideRate is not null)
+        {
+            <p class="provider-request-note">@Model.GuideRate</p>
+        }
+        <div class="provider-request-fields"><label class="provider-wide-field">Anything the provider should know? <small>Optional</small><textarea name="Note" rows="3" maxlength="2000" placeholder="Accessibility, setup, arrival details…">@Model.Note</textarea></label></div>
+        <p class="provider-request-note">@Model.ManagerName is sending this plan to the provider’s inbox. They will confirm availability and a quote. A request is not a confirmed booking; no payment is taken.</p>
+        <p role="alert">@ViewData.ModelState.Values.SelectMany(value => value.Errors).FirstOrDefault()?.ErrorMessage</p>
+        <button class="btn" type="submit">@(Model.IsGuide ? "Send guide request" : "Reserve") →</button>
+    </form>
+}

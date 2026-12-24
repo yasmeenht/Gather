@@ -2,15 +2,18 @@ using System.Text.RegularExpressions;
 using MasterpieceMVC.Helpers;
 using MasterpieceMVC.Models.Dtos.Providers;
 using MasterpieceMVC.Models.Dtos.Rooms;
+using MasterpieceMVC.Models.ViewModels.FinalPlan;
 using MasterpieceMVC.Models.ViewModels.Providers;
+using MasterpieceMVC.Services.Requests;
 
 namespace MasterpieceMVC.Services.Partners;
 
 /// <summary>Prepares the details dialog of a partner or place, and the list of local guides.</summary>
 public class ProviderDetailsService(ProviderCatalog catalog)
 {
-    /// <summary>room and option are set when a member opens the dialog from their plan.</summary>
-    public async Task<ProviderDetailsViewModel?> GetAsync(string id, RoomDto? room, RecommendationItemDto? option, CancellationToken token)
+    /// <summary>room, option and reservations are set when a member opens the dialog from their plan.</summary>
+    public async Task<ProviderDetailsViewModel?> GetAsync(string id, RoomDto? room, RecommendationItemDto? option,
+        RoomReservations? reservations, CancellationToken token)
     {
         var provider = await catalog.FindAsync(id, token);
         if (provider is null) return null;
@@ -30,15 +33,16 @@ public class ProviderDetailsService(ProviderCatalog catalog)
             GroupSize = room?.Members.Count(member => member.Joined) ?? 0,
             PlanIsLocked = room?.Stage == "final",
             Guides = provider.Destination
-                ? await GuidesAsync(room is null ? null : int.Parse(room.Id), provider.Name, null, null, token) : null
+                ? await GuidesAsync(room is null ? null : int.Parse(room.Id), provider.Name, null, null, reservations, token) : null,
+            Reservation = reservations?.For(provider)
         };
     }
 
     /// <summary>Guides who list the place and speak the language. Without a fixed place the person may choose one.</summary>
-    public async Task<GuideListViewModel> GuidesAsync(int? roomId, string? place, string? chosenPlace, string? language, CancellationToken token)
+    public async Task<GuideListViewModel> GuidesAsync(int? roomId, string? place, string? chosenPlace, string? language,
+        RoomReservations? reservations, CancellationToken token)
     {
-        var guides = (await catalog.AllAsync(token))
-            .Where(provider => provider.Type == "guide" && provider.Workspace.Service?.Active != false).ToList();
+        var guides = await AllGuidesAsync(token);
         var wanted = string.IsNullOrEmpty(place) ? chosenPlace : place;
 
         var matches = guides.Where(guide =>
@@ -61,10 +65,29 @@ public class ProviderDetailsService(ProviderCatalog catalog)
                 Years = guide.Workspace.Profile.Experience is > 0 ? guide.Workspace.Profile.Experience.Value : 5,
                 Languages = string.Join(" · ", guide.Workspace.Profile.Languages),
                 Photo = guide.Photos.FirstOrDefault(),
-                Places = PlacesOf(guide).Where(entry => string.IsNullOrEmpty(wanted) || SamePlace(entry.Name, wanted)).ToList()
+                Places = PlacesOf(guide).Where(entry => string.IsNullOrEmpty(wanted) || SamePlace(entry.Name, wanted)).ToList(),
+                Reservation = reservations?.For(guide)
             }).ToList()
         };
     }
+
+    public async Task<int> GuideCountAsync(CancellationToken token) => (await AllGuidesAsync(token)).Count;
+
+    /// <summary>The guides with a request that was not declined.</summary>
+    public async Task<IEnumerable<ReservationStateViewModel>> AskedGuidesAsync(RoomReservations plan, CancellationToken token) =>
+        (await AllGuidesAsync(token)).Select(plan.For).OfType<ReservationStateViewModel>()
+            .Where(guide => guide.Request is not null && guide.Request.Status != "declined")
+            .OrderByDescending(guide => guide.Request!.UpdatedAt);
+
+    /// <summary>The reservation of the place that won; null when it takes no reservations or is no longer public.</summary>
+    public async Task<ReservationStateViewModel?> ReservationAsync(RoomReservations plan, RecommendationItemDto winner, CancellationToken token) =>
+        await catalog.FindAsync(winner, token) is { } provider ? plan.For(provider) : null;
+
+    private async Task<List<ProviderDto>> AllGuidesAsync(CancellationToken token) => (await catalog.AllAsync(token))
+        .Where(provider => provider.Type == "guide" && provider.Workspace.Service?.Active != false).ToList();
+
+    public static bool GuideCovers(ProviderDto provider, string place) =>
+        provider.Type == "guide" && PlacesOf(provider).Any(entry => SamePlace(entry.Name, place));
 
     /// <summary>"15 JD / group" or "Price by agreement"</summary>
     public static string Rate(ProviderGuidePlaceDto place) => place.Price == 0 ? "Price by agreement"
@@ -107,7 +130,7 @@ public class ProviderDetailsService(ProviderCatalog catalog)
 
     private static IReadOnlyList<ProviderGuidePlaceDto> PlacesOf(ProviderDto guide) => guide.Workspace.Service?.Places ?? [];
 
-    private static bool SamePlace(string first, string second) =>
+    public static bool SamePlace(string first, string second) =>
         string.Equals(first.Trim(), second.Trim(), StringComparison.OrdinalIgnoreCase);
 
     private static string FirstText(params string?[] texts) => texts.FirstOrDefault(text => !string.IsNullOrEmpty(text)) ?? "";

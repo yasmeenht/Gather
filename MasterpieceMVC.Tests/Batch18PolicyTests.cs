@@ -112,7 +112,7 @@ public class Batch18PolicyTests
         var notice = Assert.Single(await s.Db.Notifications.Where(n => n.Kind == "your_turn").ToListAsync());
         Assert.Equal(Member, notice.UserId);
         var bell = Assert.Single(await new NotificationService(s.Db).ListAsync(Member, default));
-        Assert.Contains("recommendations.html", bell.Href);
+        Assert.Equal($"/Recommendations/Index/{s.Room.Id}", bell.Href);
     }
 
     [Fact]

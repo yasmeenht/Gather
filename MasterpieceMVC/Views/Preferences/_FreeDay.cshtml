@@ -1,0 +1,13 @@
+@model FreeDay
+@{
+    var date = Model.Date.ToString("yyyy-MM-dd");
+    var name = $"Slots[{date}]";
+}
+@* One free day. preferences.js draws the hours from the two hidden values. *@
+<div class="hours" style="color:var(--ink)" data-free-day="@date">
+    <input type="hidden" name="Slots.Index" value="@date"><input type="hidden" name="@(name).Date" value="@date">
+    <input type="hidden" name="@(name).FromHour" value="@Model.FromHour" data-hour="from"><input type="hidden" name="@(name).ToHour" value="@Model.ToHour" data-hour="to">
+    <div class="row sp"><div><b class="d" style="font-size:1.6rem" data-day-name>@PageText.FullDay(Model.Date)</b><div class="d" style="font-size:1.1rem;margin-top:4px" data-hours-text></div></div><button type="button" class="chip sm" data-remove-day aria-label="remove">@Html.Icon("x")</button></div>
+    <div class="track"><div class="rail2"></div><div class="fill"></div><div class="th" data-handle="from" tabindex="0" role="slider" aria-valuemin="9" aria-valuemax="24"></div><div class="th" data-handle="to" tabindex="0" role="slider" aria-valuemin="9" aria-valuemax="24"></div></div>
+    <div class="ticks"><span>9 AM</span><span>1 PM</span><span>5 PM</span><span>9 PM</span><span>12 AM</span></div>
+</div>

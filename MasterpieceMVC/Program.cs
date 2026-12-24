@@ -111,7 +111,12 @@ builder.Services.AddSingleton<DesignCatalog>();
 builder.Services.AddScoped<ProviderCatalog>();
 builder.Services.AddScoped<ProviderDetailsService>();
 builder.Services.AddScoped<DashboardService>();
+builder.Services.AddScoped<RoomsPageService>();
+builder.Services.AddScoped<DiscoveryService>();
 builder.Services.AddScoped<PlanPageService>();
+builder.Services.AddScoped<PreferencesPageService>();
+builder.Services.AddScoped<FinalPlanPageService>();
+builder.Services.AddScoped<ReservationPageService>();
 builder.Services.AddScoped<VotingPageService>();
 builder.Services.AddScoped<RecommendationsPageService>();
 // Email and transport security (X05): Development captures mail in App_Data/mail; every other environment
@@ -120,7 +125,7 @@ builder.Services.AddGatherSecurity(builder.Configuration, builder.Environment);
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
-    options.LoginPath = "/pages/login/login.html";
+    options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/error/403";
     // gatherPost (wwwroot/assets/api.js) gets a status code, not a redirect to an HTML page.
     options.Events.OnRedirectToLogin = context => ApiAwareRedirect(context, StatusCodes.Status401Unauthorized);

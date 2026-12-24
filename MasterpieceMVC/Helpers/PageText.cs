@@ -29,8 +29,27 @@ public static class PageText
     /// <summary>"12 Dec 2026"</summary>
     public static string LongDate(DateTime day) => $"{day.Day} {Month(day.Month)} {day.Year}";
 
+    /// <summary>"Sat, Dec 12"</summary>
+    public static string AmericanDay(DateOnly day) => day.ToString("ddd, MMM d", En);
+
+    /// <summary>"18:30" → "6:30 PM"</summary>
+    public static string AmericanTime(string time) =>
+        TimeOnly.TryParse(time, En, out var value) ? value.ToString("h:mm tt", En) : time;
+
+    /// <summary>A saved UTC time as "Dec 12, 6:30 PM" in Amman.</summary>
+    public static string DayAndTime(DateTime utc) =>
+        TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Amman).ToString("MMM d, h:mm tt", En);
+
+    private static readonly TimeZoneInfo Amman = TimeZoneInfo.FindSystemTimeZoneById("Asia/Amman");
+
     // British English shortens September to four letters.
     private static string Month(int month) => month == 9 ? "Sept" : En.DateTimeFormat.GetAbbreviatedMonthName(month);
+
+    /// <summary>"Saturday 26 Dec"</summary>
+    public static string FullDay(DateOnly day) => $"{day.ToString("dddd d", En)} {Month(day.Month)}";
+
+    /// <summary>An hour from 0 to 24: "7 PM", "12 AM".</summary>
+    public static string Hour(int hour) => $"{(hour % 12 == 0 ? 12 : hour % 12)} {(hour is >= 12 and < 24 ? "PM" : "AM")}";
 
     /// <summary>Only web addresses and files of this site may be used as a picture; anything else becomes null.</summary>
     public static string? ImageUrl(string? url)

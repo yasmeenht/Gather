@@ -26,7 +26,11 @@
                     <p class="guide-languages">@guide.Languages</p>
                     <span class="provider-availability"><i></i>Accepting group requests</span>
                     <button class="provider-open" type="button" data-provider-open="@Url.Action("Details", "Providers", new { id = guide.Id, room = Model.RoomId })">Meet your guide ↗</button>
-                    <div class="provider-request-status" role="status"></div>
+                    @if (guide.Reservation is { CanAsk: true } ask)
+                    {
+                        <button type="button" class="btn s" data-provider-open="@Url.Action("Reserve", "FinalPlan", new { id = ask.RoomId, partnerId = ask.PartnerId, language = Model.Language })" data-dialog-class="provider-request-dialog">Share our trip →</button>
+                    }
+                    <div class="provider-request-status" role="status">@if (guide.Reservation is not null) {<partial name="_ReservationStatus" model="guide.Reservation" />}</div>
                 </div>
             </article>
         }

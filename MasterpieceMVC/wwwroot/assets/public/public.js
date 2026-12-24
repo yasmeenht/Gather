@@ -4,7 +4,7 @@
 
     let revealObserver;
 
-    // The views write their own links. These addresses serve buttons with data-go and the shared "#/page" links.
+    // The views write their own links. These addresses serve buttons with data-go.
     const pages = {
         home: '/', how: '/Home/How', features: '/Home/Features', town: '/Home/Town', pricing: '/Pricing',
         login: '/Account/Login', register: '/Rooms/Create', create: '/Rooms/Create'
@@ -12,13 +12,6 @@
 
     function getPageUrl(pageName) {
         return pages[pageName] || pages.home;
-    }
-
-    function connectPageLinks(root = document) {
-        for (const link of root.querySelectorAll('a[href^="#/"]')) {
-            const route = link.getAttribute('href').replace(/^#\/?/, '').split('/')[0] || 'home';
-            link.href = getPageUrl(route) + (link.dataset.scroll ? '#' + link.dataset.scroll : '');
-        }
     }
 
     function scrollToSection(sectionName, behavior = 'smooth') {
@@ -168,8 +161,7 @@
     }
 
     // A small shared API avoids duplicating navigation and motion across public pages.
-    window.GatherPublic = { connectPageLinks, observeReveals, scrollToSection, showConfetti, showToast };
-    connectPageLinks();
+    window.GatherPublic = { observeReveals, scrollToSection, showConfetti, showToast };
     observeReveals();
     initializeParallax();
     document.addEventListener('click', handlePublicNavigation);

@@ -1,0 +1,33 @@
+@using MasterpieceMVC.Models.Dtos.Rooms
+@model MemberDto
+@* One person in "Who's added their preferences". *@
+@{
+    var details = (RoomDetailsViewModel)ViewData["Page"]!;
+    var reminded = (int[])ViewData["Reminded"]!;
+    var picture = PageText.ImageUrl(Model.Avatar);
+    var canRemind = details.CanRemind && !Model.Prefs && Model.Id.StartsWith('u') && Model.MembershipId is not null;
+}
+<div class="mem">
+    <span class="av c@(Model.C) @(Model.Prefs ? "" : "pend")">@if (picture is not null)
+    {<img src="@picture" alt="" data-initials="@PageText.Initials(Model.Name)">}
+    else
+    {@PageText.Initials(Model.Name)}@if (Model.Prefs)
+    {<span class="atk">@Html.Icon("check")</span>}</span>
+    <div class="roomPreferenceName"><b>@Model.Name.Split(' ')[0]</b>@if (Model.Host) { <text> <span class="chip sm but">host</span></text> }<div class="xs mut">@(Model.Prefs ? "Submitted" : Model.Joined ? "Preferences pending" : "Invitation pending")</div></div>
+    @if (canRemind)
+    {
+        var done = reminded.Contains(Model.MembershipId!.Value);
+        <form class="plainForm" method="post" asp-action="Remind" asp-route-id="@details.Room.Id" data-swap="#app">
+            <input type="hidden" name="memberId" value="@Model.MembershipId">
+            @foreach (var id in reminded)
+            {
+                <input type="hidden" name="sent" value="@id">
+            }
+            <button class="chip sm line" aria-label="Remind @Model.Name" disabled="@done">@(done ? "Sent" : "Remind")</button>
+        </form>
+    }
+    @if (Model.Id == "me" && !Model.Prefs)
+    {
+        <a class="btn s y" href="@PageLinks.Preferences(details.Room.Id)">Add yours</a>
+    }
+</div>

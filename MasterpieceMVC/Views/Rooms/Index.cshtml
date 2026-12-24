@@ -1,21 +1,57 @@
+@model RoomsListViewModel
 @{
     ViewData["Title"] = "Rooms | Gather";
+    (string Key, string Text)[] filters = [("all", "All"), ("need", "Needs you"), ("plan", "Planning"), ("final", "Locked in")];
+    var empty = Model.HasRooms
+        ? new EmptyStateViewModel { Compact = true, Stickers = [("mint", "calendar")], Title = "Nothing here right now", Text = "No room matches this filter. Try “All”." }
+        : new EmptyStateViewModel
+        {
+            Note = "your first plan starts here",
+            Title = "No rooms yet",
+            Text = "A room is where your group answers a few questions and Gather finds the plan that fits everyone.",
+            ButtonText = "Start a Gather →",
+            ButtonLink = Url.Action("Create", "Rooms")
+        };
 }
 @section Head {
- <link rel="stylesheet" href="~/assets/colours.css" asp-append-version="true">
- <link rel="stylesheet" href="~/layout/dashboardNavbar/dashboardNavbar.css" asp-append-version="true">
- <link rel="stylesheet" href="~/pages/rooms/rooms.css" asp-append-version="true">
- <link rel="stylesheet" href="~/assets/empty-state.css" asp-append-version="true">
-    <script src="~/assets/empty-state.js" asp-append-version="true" defer></script>
-    <script src="~/assets/room-actions.js" asp-append-version="true" defer></script>
-<script src="~/assets/page-art.js" asp-append-version="true" defer></script>
-<script src="~/pages/rooms/rooms.js" asp-append-version="true" defer></script>
-<script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
+    <link rel="stylesheet" href="~/assets/colours.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/layout/dashboardNavbar/dashboardNavbar.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/pages/rooms/rooms.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/assets/empty-state.css" asp-append-version="true">
+    <script src="~/pages/rooms/rooms.js" asp-append-version="true" defer></script>
+    <script src="~/assets/gather-forms.js" asp-append-version="true" defer></script>
+    <script src="~/assets/page-dialog.js" asp-append-version="true" defer></script>
+    <script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
 }
 
- <a class="skipLink" href="#app">Skip to rooms</a>
- <div id="dashboardNavbar"></div>
-<template id="dashboardNavbarTemplate"><partial name="_DashboardNavbar" /></template>
+<a class="skipLink" href="#app">Skip to rooms</a>
+<div id="dashboardNavbar"><partial name="_DashboardNavbar" view-data='new ViewDataDictionary(ViewData) { ["Active"] = "Rooms", ["BellDialog"] = Url.Action("List", "Notifications") }' /></div>
 
- <main id="app"><div class="page wide"><h1 style="font-size:clamp(3rem,7vw,6rem)">Rooms</h1><p class="roomsMessage" role="status">Loading your rooms…</p></div></main>
- <noscript><p class="wide">Enable JavaScript to load rooms and filters.</p></noscript>
+<main id="app">
+    <partial name="_Toast" />
+    <div class="page"><div class="wide">
+        <div class="row sp w g24" style="align-items:flex-end">
+            <div><div class="cap" style="color:var(--cob)">Your rooms</div><h1 class="mt16" style="font-size:clamp(3rem,7vw,6rem)">Rooms</h1></div>
+            <a class="btn l" asp-action="Create">@Html.Icon("plus")Create a Gather</a>
+        </div>
+        @if (Model.HasRooms)
+        {
+            <form class="filters mt32" method="get" asp-action="Index" data-swap="#app">
+                @foreach (var (key, text) in filters)
+                {
+                    <button class="chip @(Model.Filter == key ? "on" : "")" id="filter-@key" name="filter" value="@(key == "all" ? "" : key)" aria-pressed="@(Model.Filter == key ? "true" : "false")">@text</button>
+                }
+            </form>
+        }
+        <div class="grid mt24 roomsGrid" style="grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:26px">
+            @for (var i = 0; i < Model.Rooms.Count; i++)
+            {
+                <partial name="_RoomTile" model="Model.Rooms[i]" view-data='new ViewDataDictionary(ViewData) { ["Index"] = i }' />
+            }
+            @if (Model.Rooms.Count == 0)
+            {
+                <partial name="_EmptyState" model="empty" />
+            }
+        </div>
+    </div></div>
+</main>

@@ -1,2 +1,7 @@
 /* A form around a button must not change the layout of the row it stands in. */
 .plainForm { display: contents; }
+/* One step of a form with steps: only the open step is shown, without an extra box around it. */
+.formStep { display: contents; }
+/* Conversations: the inbox next to the open conversation, or above it on a phone. */
+.grid.messageLayout { grid-template-columns: minmax(220px, .8fr) minmax(0, 2fr); gap: 24px; }
+@media (max-width: 749.98px) { .grid.messageLayout { grid-template-columns: 1fr; } }

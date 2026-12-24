@@ -1,33 +1,40 @@
 using MasterpieceMVC.Models.Dtos.Rooms;
 using MasterpieceMVC.Services.Accounts;
 using MasterpieceMVC.Services.Partners;
+using MasterpieceMVC.Services.Requests;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MasterpieceMVC.Controllers;
 
 /// <summary>Public partners and places: the content of the details dialog and the list of local guides.</summary>
-public class ProvidersController(ProviderDetailsService details, PlanPageService plans) : Controller
+public class ProvidersController(ProviderDetailsService details, PlanPageService plans, ReservationPageService reservations) : Controller
 {
     /// <summary>room is only used when the visitor has joined that room; otherwise the dialog shows public facts.</summary>
     [HttpGet]
     public async Task<IActionResult> Details(string id, int? room, CancellationToken token)
     {
-        RoomDto? plan = null;
-        RecommendationItemDto? option = null;
-        if (room is not null && User.Identity?.IsAuthenticated == true)
-        {
-            plan = await plans.RoomAsync(room.Value, User.UserId(), User.FullName(), token);
-            if (plan is not null)
-                option = (await plans.OptionsAsync(plan, User.UserId(), token)).Items.FirstOrDefault(item => item.ProviderId == id);
-        }
-
-        var model = await details.GetAsync(id, plan, option, token);
+        var (plan, options, requests) = await PlanAsync(room, token);
+        var option = options.FirstOrDefault(item => item.ProviderId == id);
+        var model = await details.GetAsync(id, plan, option, requests, token);
         return model is null ? NotFound() : PartialView("_Details", model);
     }
 
     /// <summary>The guide list again, after a filter was changed.</summary>
     [HttpGet]
-    public async Task<IActionResult> Guides(int? room, string? place, string? chosenPlace, string? language, CancellationToken token) =>
-        PartialView("_GuideList", await details.GuidesAsync(room, place, chosenPlace, language, token));
+    public async Task<IActionResult> Guides(int? room, string? place, string? chosenPlace, string? language, CancellationToken token)
+    {
+        var (_, _, requests) = await PlanAsync(room, token);
+        return PartialView("_GuideList", await details.GuidesAsync(room, place, chosenPlace, language, requests, token));
+    }
+
+    /// <summary>The visitor's own room with its options and requests. Everything is empty for anyone else.</summary>
+    private async Task<(RoomDto? Room, IReadOnlyList<RecommendationItemDto> Options, RoomReservations? Requests)> PlanAsync(int? roomId, CancellationToken token)
+    {
+        if (roomId is null || User.Identity?.IsAuthenticated != true) return (null, [], null);
+        var room = await plans.RoomAsync(roomId.Value, User.UserId(), User.FullName(), token);
+        if (room is null) return (null, [], null);
+        var (options, _) = await plans.OptionsAsync(room, User.UserId(), token);
+        return (room, options, await reservations.ForRoomAsync(room, options, User.UserId(), token));
+    }
 }

@@ -1,5 +1,10 @@
 @inject MasterpieceMVC.Services.Accounts.ProfileService Profiles
+@* ViewData["Active"] is the active link ("Dashboard" by default, "" for none).
+   ViewData["BellDialog"] is set where the bell opens a dialog instead of the small panel. *@
 @{
+    var active = ViewData["Active"] as string ?? "Dashboard";
+    string? On(string link) => active == link ? "active" : null;
+    string? Current(string link) => active == link ? "page" : null;
     var profile = User.Identity?.IsAuthenticated == true ? await Profiles.NavbarAsync(MasterpieceMVC.Services.Accounts.CurrentUserExtensions.UserId(User), Context.RequestAborted) : null;
 }
 <nav class="dashboardNavbar" aria-label="Dashboard navigation">
@@ -15,15 +20,15 @@
             </a>
 
             <div class="dashboardNavLinks">
-                <a asp-controller="Dashboard" asp-action="Index" class="active">Dashboard</a>
-                <a asp-controller="Rooms" asp-action="Index">Rooms</a>
-                <a asp-controller="Memories" asp-action="Archive">Archive</a>
-                <a asp-controller="Profile" asp-action="Index">Profile</a>
+                <a asp-controller="Dashboard" asp-action="Index" asp-route-id="" class="@On("Dashboard")" aria-current="@Current("Dashboard")">Dashboard</a>
+                <a asp-controller="Rooms" asp-action="Index" asp-route-id="" class="@On("Rooms")" aria-current="@Current("Rooms")">Rooms</a>
+                <a asp-controller="Memories" asp-action="Archive" asp-route-id="" class="@On("Archive")" aria-current="@Current("Archive")">Archive</a>
+                <a asp-controller="Profile" asp-action="Index" asp-route-id="" class="@On("Profile")" aria-current="@Current("Profile")">Profile</a>
             </div>
 
             <div class="dashboardNavActions">
 
-                <button class="dashboardNotifications" type="button" aria-label="Notifications" aria-expanded="false">
+                <button class="dashboardNotifications" type="button" data-dialog="@ViewData["BellDialog"]" data-dialog-class="@(ViewData["BellDialog"] is null ? null : "roomsNotifications")" aria-label="Notifications" aria-expanded="false">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
                         <path d="M10 21h4"></path>
@@ -31,7 +36,7 @@
                     <span class="notificationDot" hidden></span>
                 </button>
 
-                <a asp-controller="Rooms" asp-action="Create" class="dashboardCreateButton">
+                <a asp-controller="Rooms" asp-action="Create" asp-route-id="" class="dashboardCreateButton" aria-current="@(active == "" ? "page" : null)">
                     +&nbsp;New Gather
                 </a>
 

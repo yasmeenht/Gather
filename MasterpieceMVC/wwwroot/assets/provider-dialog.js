@@ -20,12 +20,14 @@
         const response = await fetch(button.dataset.providerOpen, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
         if (!response.ok) return;
         const content = await response.text();
+        // A button inside an open dialog disappears with it: then the focus goes back to where that dialog was opened.
+        const before = returnFocus;
         close();
-        returnFocus = button;
+        returnFocus = button.isConnected ? button : before;
         const dialog = document.createElement('dialog');
-        dialog.className = 'provider-dialog';
-        dialog.setAttribute('aria-labelledby', 'providerTitle');
+        dialog.className = 'provider-dialog ' + (button.dataset.dialogClass || '');
         dialog.innerHTML = content;
+        dialog.setAttribute('aria-labelledby', dialog.querySelector('h2').id);
         document.body.append(dialog);
         previousOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
@@ -62,6 +64,15 @@
         dialog.querySelector('[data-provider-menu-empty]').hidden = shown > 0;
     }
 
+    // The tabs "Your preferences" and "Tour guides" above a planning form.
+    function selectPlanningTab(button) {
+        for (const tab of button.parentElement.querySelectorAll('[role="tab"]')) {
+            tab.setAttribute('aria-selected', String(tab === button));
+            tab.tabIndex = tab === button ? 0 : -1;
+            document.getElementById(tab.getAttribute('aria-controls')).hidden = tab !== button;
+        }
+    }
+
     async function filterGuides(form) {
         const response = await fetch(form.action + '?' + new URLSearchParams(new FormData(form)));
         if (response.ok) form.closest('[data-guide-list]').outerHTML = await response.text();
@@ -72,6 +83,8 @@
         if (button) { event.preventDefault(); open(button); }
         const tab = event.target.closest('.provider-detail-tabs [role="tab"]');
         if (tab) selectTab(tab);
+        const planningTab = event.target.closest('.provider-context-tabs [role="tab"]');
+        if (planningTab) selectPlanningTab(planningTab);
     });
     document.addEventListener('input', event => {
         if (event.target.matches('[data-provider-menu-search],[data-provider-menu-category]')) filterMenu(event.target.closest('dialog'));
@@ -87,7 +100,7 @@
             event.target.click();
             return;
         }
-        const tab = event.target.closest('.provider-detail-tabs [role="tab"]');
+        const tab = event.target.closest('.provider-detail-tabs [role="tab"], .provider-context-tabs [role="tab"]');
         if (!tab || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
         event.preventDefault();
         const tabs = [...tab.parentElement.querySelectorAll('[role="tab"]')];

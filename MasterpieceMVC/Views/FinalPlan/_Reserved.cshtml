@@ -1,0 +1,3 @@
+@model ReserveViewModel
+@* Takes the place of the request form after it was sent. *@
+<div id="reserveForm"><div class="provider-request-success" role="status"><span>✓</span><h3>Reservation sent</h3><p>Your plan is in @Model.ProviderName’s inbox.</p><p><a class="btn w" href="@PageLinks.Messages(Model.RoomId)">Open plan conversation →</a></p><button class="btn" type="button" data-provider-close autofocus>Done</button></div></div>
