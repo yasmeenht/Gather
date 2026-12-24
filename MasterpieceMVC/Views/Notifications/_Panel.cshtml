@@ -1,0 +1,24 @@
+@model NotificationsViewModel
+@if (Model.Items.Count == 0)
+{
+    <text>All caught up.</text>
+}
+@if (Model.Items.Any(item => item.ReadAt is null))
+{
+    <button class="chip" type="button" data-read-all>Mark all as read</button>
+}
+@foreach (var item in Model.Items)
+{
+    var text = item.Title + (string.IsNullOrEmpty(item.Detail) ? "" : " · " + item.Detail);
+    var isNew = item.ReadAt is null;
+    <p>
+        @if (isNew)
+        {<span class="chip sm but" style="margin-right:6px">New</span>}
+        @if (item.Href is not null)
+        {<a class="@(isNew ? "b" : null)" href="@item.Href" data-read="@(isNew ? item.Id : null)">@text</a>}
+        else
+        {<span class="@(isNew ? "b" : null)">@text</span>}
+        <small class="mut" style="display:block">@PageText.DayAndTime(item.CreatedAt)</small>
+    </p>
+}
+<span data-unread="@Model.Unread" hidden></span>

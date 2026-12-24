@@ -10,6 +10,21 @@ public class OldAddressesController : Controller
     [HttpGet("/pages/dashboard/dashboard.html")]
     public IActionResult Dashboard() => To("/Dashboard");
 
+    [HttpGet("/pages/rooms/rooms.html")]
+    public IActionResult Rooms() => To("/Rooms");
+
+    /// <summary>The room, or its join link: "?join=CODE".</summary>
+    [HttpGet("/pages/room/room.html")]
+    public IActionResult Room(string? join) =>
+        string.IsNullOrEmpty(join) ? ToRoom("/Rooms/Details") : RedirectPermanent(PageLinks.Join(join));
+
+    [HttpGet("/pages/invite/invite.html")]
+    public IActionResult Invite() => ToRoom("/Rooms/Invite");
+
+    /// <summary>All conversations, or those of one room.</summary>
+    [HttpGet("/pages/messages/messages.html")]
+    public IActionResult Messages() => Request.Query.ContainsKey("room") ? ToRoom("/Messages/Index") : To("/Messages");
+
     [HttpGet("/pages/combine/combine.html")]
     public IActionResult Combine() => ToRoom("/Preferences/Combine");
 
@@ -18,6 +33,9 @@ public class OldAddressesController : Controller
 
     [HttpGet("/pages/vote/vote.html")]
     public IActionResult Voting() => ToRoom("/Voting/Index");
+
+    [HttpGet("/pages/final/final.html")]
+    public IActionResult FinalPlan() => ToRoom("/FinalPlan/Index");
 
     /// <summary>"?room=5" becomes "/5". A missing or wrong number leads to the rooms list.</summary>
     private IActionResult ToRoom(string page) =>

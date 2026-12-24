@@ -1,4 +1,5 @@
 using MasterpieceMVC.Data;
+using MasterpieceMVC.Helpers;
 using MasterpieceMVC.Models.Dtos.Requests;
 using Microsoft.EntityFrameworkCore;
 
@@ -33,9 +34,9 @@ public sealed class NotificationService(GatherDbContext db)
         if (partnerId.HasValue)
             return "/pages/partners/partners.html?workspace=true" + (requestId.HasValue ? $"&request={requestId}" : "");
         if (roomId.HasValue && kind == "your_turn")
-            return $"/pages/recommendations/recommendations.html?room={roomId}";
+            return PageLinks.Recommendations(roomId.Value.ToString());
         if (roomId.HasValue && requestId.HasValue)
-            return $"/pages/messages/messages.html?room={roomId}&request={requestId}";
-        return roomId.HasValue ? $"/pages/room/room.html?room={roomId}" : null;
+            return $"{PageLinks.Messages(roomId.Value.ToString())}?request={requestId}";
+        return roomId.HasValue ? PageLinks.Room(roomId.Value.ToString()) : null;
     }
 }

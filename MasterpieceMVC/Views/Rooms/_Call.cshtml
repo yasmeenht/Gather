@@ -1,0 +1,8 @@
+@model Uri
+@* The Jitsi call inside a dialog, with a link for browsers that block it there. *@
+<div class="row sp"><h3 id="meetingHeading">Jitsi Meet</h3><button class="chip" type="button" data-close aria-label="Close">Close</button></div>
+<p class="sm mt8">Sign in to the meeting provider if prompted. Allow camera and microphone access to speak or share video. You can join muted.</p>
+<p class="sm mt8">If sign-in is blocked, or permissions or the call fail, open Jitsi in its own tab and check your browser permissions.</p>
+<a class="btn w mt16" href="@Model.AbsoluteUri" target="_blank" rel="noopener noreferrer">Open Jitsi in a new tab</a>
+<iframe title="Jitsi Meet video call" class="mt16" style="display:block;width:100%;height:min(56vh,480px);border:0" referrerpolicy="no-referrer"
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups" allow="camera; microphone; fullscreen; display-capture" src="@Model.AbsoluteUri"></iframe>

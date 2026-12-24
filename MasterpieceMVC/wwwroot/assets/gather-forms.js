@@ -2,6 +2,7 @@
    The server handles it like every other MVC form: it validates, saves and redirects, or shows the form again.
    This file then takes the element named in data-swap from the answer and puts it in the place of the old one.
    A form with method="get" (a filter, "check again") works the same and also updates the address.
+   A form inside a dialog also has data-swap-page: when it is done, the dialog closes and that part of the page is replaced.
    A form with data-confirm="title" first asks "are you sure?".
    An element with data-load="address" is replaced by the partial view from that address after the page has opened.
    Without JavaScript the same forms are ordinary forms. */
@@ -30,6 +31,7 @@
         const message = document.querySelector('main .toast');
         if (message) toast(message.textContent, Number(message.dataset.confetti));
         const place = document.querySelector('[data-scroll-here]');
+        if (place?.dataset.scrollHere === 'top') { window.scrollTo({ top: 0, behavior: 'instant' }); return; }
         (place?.closest('details') || place)?.scrollIntoView({ block: place.dataset.scrollHere || 'center' });
     }
 
@@ -56,7 +58,9 @@
     }
 
     async function send(form, submitter) {
-        const target = form.dataset.swap;
+        let target = form.dataset.swap;
+        // Read now: a disabled button loses the focus.
+        const focused = document.activeElement.id;
         const response = await request(form, submitter);
         if (response.status === 401) {
             location.assign('/pages/login/login.html?returnUrl=' + encodeURIComponent(location.pathname + location.search));
@@ -66,18 +70,28 @@
             toast(problems[response.status] || 'Something went wrong on our side. Please try again.');
             return;
         }
+        // 204: saved, and there is nothing to show. The dialog closes and the page brings its own parts up to date.
+        if (response.status === 204) {
+            form.closest('dialog').querySelector('[data-provider-close]').click();
+            document.dispatchEvent(new CustomEvent('gather:updated', { detail: { element: form } }));
+            return;
+        }
         // The action finished on another page: go there with the usual page transition.
         if (response.redirected && new URL(response.url).pathname !== location.pathname) {
             window.GatherMotion.navigate(response.url);
             return;
         }
         const answer = new DOMParser().parseFromString(await response.text(), 'text/html');
+        if (form.dataset.swapPage && !answer.querySelector(target)) {
+            target = form.dataset.swapPage;
+            window.gatherCloseDialog();
+        }
         const fresh = answer.querySelector(target);
         const old = document.querySelector(target);
         if (!fresh || !old) { location.reload(); return; }
-        const focused = document.activeElement.id;
         old.replaceWith(fresh);
         if (focused) document.getElementById(focused)?.focus();
+        fresh.querySelector('[autofocus]')?.focus({ preventScroll: true });
         document.dispatchEvent(new CustomEvent('gather:updated', { detail: { element: fresh } }));
         showPageMessage();
         loadParts();
@@ -103,6 +117,12 @@
             delete form.dataset.sending;
             buttons.forEach(button => { button.disabled = false; });
         }
+    });
+
+    // A button that only explains why something is not possible yet.
+    document.addEventListener('click', event => {
+        const button = event.target.closest('[data-say]');
+        if (button) toast(button.dataset.say);
     });
 
     window.gatherToast = toast;

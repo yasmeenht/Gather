@@ -1,0 +1,15 @@
+@{
+    ViewData["Title"] = "Gather Room | Gather";
+}
+@* One friendly page for every invitation or link that no longer works. It says nothing about the room itself. *@
+@section Head {
+    <partial name="_RoomPageHead" />
+}
+<div id="dashboardNavbar"><partial name="_PlanNavbar" model='"rooms"' /></div>
+<main id="app">
+    <div class="page wrap">
+        <h1 style="font-size:clamp(2.4rem,6vw,4.4rem)">This invitation is no longer available</h1>
+        <p class="mt16 mut">The Gather may have finished, the invitation may have been cancelled, or the group may already be planning. If you still want to join, ask the person who invited you to send a new invitation.</p>
+        <a class="btn mt24" asp-action="Index" asp-route-id="">Go to your rooms</a>
+    </div>
+</main>

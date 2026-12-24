@@ -1332,7 +1332,8 @@ textarea.in {
     .mem {
         gap: 8px;
     }
-    .mem > .chip {
+    .mem > .chip,
+    .mem > form > .chip {
         padding-inline: 9px;
     }
     .invitePage .row.sp {

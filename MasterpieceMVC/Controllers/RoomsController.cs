@@ -1,7 +1,11 @@
+using System.Text.RegularExpressions;
 using MasterpieceMVC.Data;
+using MasterpieceMVC.Helpers;
+using MasterpieceMVC.Models.Dtos.Rooms;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Models.ViewModels.Rooms;
 using MasterpieceMVC.Services.Accounts;
+using MasterpieceMVC.Services.Email;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,22 +13,20 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Controllers;
 
-/// <summary>Gather rooms: list, create, open and invite.</summary>
+/// <summary>Gather rooms: list, create, open, join and invite.</summary>
 [Authorize]
 [TypeFilter<ParticipantFilter>]
-public class RoomsController : Controller
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+public class RoomsController(GatherDbContext db, RoomQueryService roomQuery, RoomService roomService,
+    RoomsPageService page, PublicLinks links) : RoomPageController
 {
-    private readonly GatherDbContext _db;
-    private readonly RoomQueryService _roomQueryService;
-    private readonly RoomService _roomService;
-    public RoomsController(GatherDbContext db, RoomQueryService roomQueryService, RoomService roomService)
-    {
-        _db = db;
-        _roomService = roomService;
-        _roomQueryService = roomQueryService;
-    }
-    [HttpGet("/pages/rooms/rooms.html")]
-    public IActionResult Index() => View();
+    // ---------- list ----------
+
+    [HttpGet]
+    public async Task<IActionResult> Index(string? filter, CancellationToken token) =>
+        View(await page.ListAsync(User.UserId(), User.FullName(), filter, token));
+
+    // ---------- create ----------
 
     [HttpGet("/pages/create/create.html")]
     public IActionResult Create() => View();
@@ -44,7 +46,7 @@ public class RoomsController : Controller
         {
             model.Region = null;
 
-            cityId = await _db.Cities
+            cityId = await db.Cities
             .Where(c => c.Name == model.City)
             .Select(c => (int?)c.Id)
             .FirstOrDefaultAsync();
@@ -58,7 +60,7 @@ public class RoomsController : Controller
 
         if (model.GatherType == "other")
         {
-            occasionId = await _db.Tags
+            occasionId = await db.Tags
                 .Where(t => t.Kind == "occasion" && t.Name == model.Occasion)
                 .Select(t => (int?)t.Id)
                 .FirstOrDefaultAsync();
@@ -109,39 +111,255 @@ public class RoomsController : Controller
             Support = model.Support
         };
 
-        var created = await _roomService.CreateAsync(room, userId);
+        var created = await roomService.CreateAsync(room, userId);
         if (created.Outcome != RoomOutcome.Ok) return Forbid();
 
         // Post/Redirect/Get: F5 on the Invite page won't create a second room.
-        return Redirect($"/pages/invite/invite.html?room={room.Id}");
+        return RedirectToAction(nameof(Invite), new { id = room.Id });
     }
 
-    [HttpGet("/pages/room/room.html")]
-    public async Task<IActionResult> Details(int? room, string? join)
+    // ---------- one room ----------
+
+    [HttpGet]
+    public async Task<IActionResult> Details(int? id, CancellationToken token)
     {
-        if (!string.IsNullOrEmpty(join)) return View();
+        if (id is null) return RedirectToAction(nameof(Index));
 
-        if (room is null) return RedirectToAction(nameof(Index));
-
-        var access = await _roomQueryService.FindForMemberAsync(room.Value, User.UserId());
-        if (access is null)
+        var item = await FindAsync(id.Value, token);
+        if (item is PendingRoomDto invitation) return View("Invitation", page.Invitation(invitation));
+        if (item is not RoomDto room)
         {
-            // SYNC-01: the same friendly 404 whether the room never existed or the invitation no longer works.
+            // The same friendly 404 whether the room never existed or the invitation no longer works.
             Response.StatusCode = StatusCodes.Status404NotFound;
             return View("Unavailable");
         }
+        if (room.AdminStatus == "Suspended") return View("Suspended");
 
-        return View();
+        var model = await page.DetailsAsync(room, User.UserId(), token);
+        if (room.JoinCode is not null) model.JoinLink = JoinLink(room.JoinCode);
+        return View(model);
     }
 
-    [HttpGet("/pages/invite/invite.html")]
-    public async Task<IActionResult> Invite(int room)
+    /// <summary>The page behind the room's join link.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Join(string? code, CancellationToken token)
     {
-        var access = await _roomQueryService.FindForMemberAsync(room, User.UserId());
-        if (access != null && access.MyStatus == "joined" && !access.IsGuest)
+        if (string.IsNullOrEmpty(code)) return RedirectToAction(nameof(Index));
+
+        var preview = await roomQuery.GetInvitationPreviewAsync(code, User.UserId(), token);
+        if (preview is null) return View("InvitationGone");
+
+        var item = await FindAsync(int.Parse(preview.Id), token);
+        // Already in this room: open it instead of the invitation.
+        if (item is RoomDto) return RedirectToAction(nameof(Details), new { id = preview.Id });
+
+        var model = item is PendingRoomDto invitation ? page.Invitation(invitation) : page.Invitation(preview);
+        model.JoinCode = code;
+        return View("Invitation", model);
+    }
+
+    [HttpPost, ActionName("Join")]
+    public async Task<IActionResult> JoinRoom(string code, CancellationToken token)
+    {
+        var preview = await roomQuery.GetInvitationPreviewAsync(code ?? "", User.UserId(), token);
+        if (preview is null) return View("InvitationGone");
+        return AfterJoining(int.Parse(preview.Id), await roomService.JoinAsync(code!, User.UserId()));
+    }
+
+    /// <summary>Accept my own invitation.</summary>
+    [HttpPost]
+    public async Task<IActionResult> Accept(int id) =>
+        AfterJoining(id, await roomService.AcceptAsync(id, User.UserId()));
+
+    [HttpPost]
+    public async Task<IActionResult> Decline(int id)
+    {
+        var result = await roomService.DeclineAsync(id, User.UserId());
+        return Finish(result, result.Outcome == RoomOutcome.Ok
+            ? RedirectToAction(nameof(Index))
+            : RedirectToAction(nameof(Details), new { id }));
+    }
+
+    /// <summary>An event guest answers "going" or "not_going", on the room page or on the final plan.</summary>
+    [HttpPost]
+    public async Task<IActionResult> Rsvp(int id, EventRsvpRequest answer, string? returnTo, CancellationToken token)
+    {
+        if (!ModelState.IsValid) return BadRequest();
+        var result = await roomService.RsvpAsync(id, User.UserId(), answer.Response, token);
+        TempData["RsvpMessage"] = result.Outcome == RoomOutcome.Ok ? "RSVP saved." : result.Message;
+        if (result.Outcome is RoomOutcome.Invalid or RoomOutcome.Conflict) result = RoomResult.Ok;
+        return Finish(result, returnTo == "final"
+            ? Redirect(PageLinks.FinalPlan(id.ToString()))
+            : RedirectToAction(nameof(Details), new { id }));
+    }
+
+    /// <summary>Reminds one member. "sent" holds the members already reminded on this page.</summary>
+    [HttpPost]
+    public async Task<IActionResult> Remind(int id, int memberId, int[] sent, CancellationToken token)
+    {
+        var result = await roomService.RemindAsync(id, memberId, User.UserId(), token);
+        if (result.Outcome == RoomOutcome.Ok)
         {
-            return View();
+            ShowToast("Reminder sent");
+            sent = [.. sent, memberId];
         }
-        return NotFound();
+        TempData["Reminded"] = sent;
+        return Finish(result, RedirectToAction(nameof(Details), new { id }));
+    }
+
+    // ---------- online meeting ----------
+
+    /// <summary>The "Schedule a meeting" dialog.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Meeting(int id, CancellationToken token)
+    {
+        if (await FindAsync(id, token) is not RoomDto room) return NotFound();
+        if (!PlanPageService.IsManager(room)) return StatusCode(StatusCodes.Status403Forbidden);
+
+        var meeting = room.Meet;
+        var amman = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow, "UTC", "Asia/Amman");
+        var usesJitsi = meeting.CanScheduleJitsi && (meeting.Managed || !meeting.On);
+        return PartialView("_Meeting", new MeetingViewModel
+        {
+            RoomId = id,
+            Date = meeting.DateIso is null ? DateOnly.FromDateTime(amman) : DateOnly.Parse(meeting.DateIso),
+            Time = TimeOnly.Parse(meeting.Time24 ?? "20:30"),
+            Provider = usesJitsi ? "jitsi" : "external",
+            Link = meeting.Managed || meeting.Link?.Contains("meet.gather.app") == true ? "" : meeting.Link,
+            Version = room.Version,
+            CanUseJitsi = meeting.CanScheduleJitsi,
+            Exists = meeting.On
+        });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Meeting(int id, MeetingViewModel model)
+    {
+        model.RoomId = id;
+        if (!ModelState.IsValid) return PartialView("_Meeting", model);
+
+        var at = model.Date!.Value.ToDateTime(model.Time!.Value);
+        var result = model.Provider == "jitsi"
+            ? await roomService.ScheduleJitsiAsync(id, User.UserId(), new JitsiMeetingRequest(at, model.Version))
+            : await roomService.SetMeetingAsync(id, User.UserId(), new MeetingRequest(at, model.Link!.Trim(), model.Version));
+        return AfterMeetingChange(id, model, result, "Meeting saved to the room");
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> CancelMeeting(int id, MeetingViewModel model)
+    {
+        model.RoomId = id;
+        ModelState.Clear();
+        var result = await roomService.ClearMeetingAsync(id, User.UserId(), model.Version);
+        return AfterMeetingChange(id, model, result, "Meeting canceled");
+    }
+
+    /// <summary>The dialog with the Jitsi call. A refusal is a short text the page shows as a message.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Call(int id, CancellationToken token)
+    {
+        var (result, url) = await roomService.JoinJitsiAsync(id, User.UserId(), token);
+        if (url is not null) return PartialView("_Call", url);
+        if (result.Outcome == RoomOutcome.NotFound) return NotFound();
+        Response.StatusCode = StatusCodes.Status400BadRequest;
+        return Content(result.Message ?? "This Jitsi meeting is unavailable. Refresh the room or sign in again.");
+    }
+
+    // ---------- invite ----------
+
+    [HttpGet]
+    public async Task<IActionResult> Invite(int id, CancellationToken token)
+    {
+        if (await FindAsync(id, token) is not RoomDto room || room.Members.Any(member => member.Id == "me" && member.Guest))
+            return NotFound();
+        var joinLink = room.JoinCode is null ? "" : JoinLink(room.JoinCode);
+        return View(await page.InviteAsync(room, User.UserId(), joinLink, token));
+    }
+
+    /// <summary>Invites a contact (the button next to a name), or the name or email the manager typed.</summary>
+    [HttpPost]
+    public async Task<IActionResult> Invite(int id, string? search, int? userId, CancellationToken token)
+    {
+        var contacts = await roomQuery.GetContactsAsync(id, User.UserId(), token);
+        if (contacts is null) return NotFound();
+
+        var text = (search ?? "").Trim();
+        var matching = userId is not null
+            ? contacts.Where(contact => contact.Id == "u" + userId).ToList()
+            : contacts.Where(contact => contact.Name.Equals(text, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        if (userId is null && text == "") return AfterInvite(id, "Enter a name or email first.", failed: true);
+        if (matching.Count > 1)
+            return AfterInvite(id, "More than one user has that name. Choose a contact below or enter their email.", failed: true);
+        if (matching.Count == 1)
+        {
+            var contact = matching[0];
+            var room = (RoomDto?)await FindAsync(id, token);
+            if (room!.Members.Any(member => member.Id == contact.Id))
+                return AfterInvite(id, $"{contact.Name} is already in this room or invited.");
+            var invited = await roomService.InviteUserAsync(id, User.UserId(), User.FirstName(), int.Parse(contact.Id[1..]),
+                HttpContext.Connection.RemoteIpAddress, token);
+            return AfterInvite(id, invited, $"{contact.Name} added as a pending invitation.");
+        }
+
+        if (!Regex.IsMatch(text, @"^[^\s@]+@[^\s@]+\.[^\s@]+$"))
+            return AfterInvite(id, "Choose a matching contact below, or enter a valid email address.", failed: true);
+        if (text.Length > 254) return AfterInvite(id, "That email address is too long.", failed: true);
+        var result = await roomService.InviteEmailAsync(id, User.UserId(), User.FirstName(), text.ToLowerInvariant(),
+            links.Invitation(id), HttpContext.Connection.RemoteIpAddress, token);
+        return AfterInvite(id, result, "Invitation sent. It will be waiting when they sign in.");
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> CancelInvite(int id, int memberId) =>
+        AfterInvite(id, await roomService.RevokeMemberAsync(id, User.UserId(), memberId, joinedMember: false), "Invitation cancelled.");
+
+    [HttpPost]
+    public async Task<IActionResult> ContinueWithoutPending(int id, CancellationToken token) =>
+        AfterInvite(id, await roomService.ContinueWithoutPendingAsync(id, User.UserId(), token),
+            "Pending invitations cancelled. The group can plan with everyone who joined.");
+
+    // ---------- helpers ----------
+
+    private Task<RoomListItem?> FindAsync(int id, CancellationToken token) =>
+        page.FindAsync(id.ToString(), User.UserId(), User.FullName(), token);
+
+    private string JoinLink(string code) => $"{Request.Scheme}://{Request.Host}{PageLinks.Join(code)}";
+
+    /// <summary>The room moved on, or the invitation was cancelled while the page was open: a friendly page says so.</summary>
+    private IActionResult AfterJoining(int id, RoomResult result)
+    {
+        if (result.Outcome is RoomOutcome.Invalid or RoomOutcome.NotFound) return View("InvitationGone");
+        if (result.Outcome == RoomOutcome.Ok) TempData["JustJoined"] = true;
+        return Finish(result, RedirectToAction(nameof(Details), new { id }));
+    }
+
+    private IActionResult AfterMeetingChange(int id, MeetingViewModel model, RoomResult result, string success)
+    {
+        if (result.Outcome is RoomOutcome.Invalid or RoomOutcome.Conflict)
+        {
+            ModelState.AddModelError("", result.Message ?? "Meeting could not be saved. Please try again.");
+            return PartialView("_Meeting", model);
+        }
+        if (result.Outcome == RoomOutcome.Ok) ShowToast(success);
+        return Finish(result, RedirectToAction(nameof(Details), new { id }));
+    }
+
+    private IActionResult AfterInvite(int id, RoomResult result, string success)
+    {
+        if (result.Outcome == RoomOutcome.NotFound) return NotFound();
+        if (result.Outcome == RoomOutcome.Ok) return AfterInvite(id, success);
+        // The limit protects people from too many emails. The room link still works.
+        var message = result.Outcome == RoomOutcome.Throttled
+            ? "You’ve reached the invitation limit for now, so this one was not sent. Try again in about an hour, or share the room link instead."
+            : result.Message ?? "The invitation could not be saved. Please try again.";
+        return AfterInvite(id, message, failed: true);
+    }
+
+    private RedirectToActionResult AfterInvite(int id, string message, bool failed = false)
+    {
+        TempData["InviteMessage"] = message;
+        TempData["InviteFailed"] = failed;
+        return RedirectToAction(nameof(Invite), new { id });
     }
 }

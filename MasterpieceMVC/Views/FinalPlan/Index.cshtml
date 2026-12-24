@@ -1,24 +1,124 @@
+@model FinalPlanViewModel
 @{
     ViewData["Title"] = "Final Plan | Gather";
+    var room = Model.Room;
+    var people = room.Members.Select(member => PlanPageService.Avatar(member)).ToList();
 }
 @section Head {
-        <link rel="stylesheet" href="~/assets/colours.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/assets/shared-pages.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/assets/planning-pages.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/pages/final/final.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/assets/providers.css" asp-append-version="true">
-        <script src="~/assets/providers-store.js" asp-append-version="true" defer></script>
-        <script src="~/assets/plan-context.js" asp-append-version="true" defer></script>
-<script src="~/assets/providers-ui.js" asp-append-version="true" defer></script>
-<script src="~/assets/event-rsvp.js" asp-append-version="true" defer></script>
-<script src="~/assets/page-art.js" asp-append-version="true" defer></script>
-<script src="~/pages/final/final.js" asp-append-version="true" defer></script>
-<script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
+    <partial name="_FinalHead" />
 }
-
-        <div id="dashboardNavbar"></div>
-        <main id="app">
-            <div class="page wrap"><p role="status">Loading your plan…</p></div>
-        </main>
-        <noscript>Enable JavaScript to plan with your group.</noscript>
-    
+<div id="dashboardNavbar"><partial name="_PlanNavbar" model='"rooms"' /></div>
+<main id="app" class="planContent">
+    <partial name="_Toast" />
+    <div class="page flush">
+        <section class="fhero">
+            <div class="ph" style="@Model.Photo.Style"><partial name="_PhotoLayers" model="Model.Photo" /></div>
+            <div class="wrap">
+                <div class="row g16 w rv"><a class="chip" asp-controller="Rooms" asp-action="Details" asp-route-id="@room.Id" style="background:#ffffff26;color:#fff">@Html.Icon("back")@room.Name</a><span class="chip" style="background:var(--but);color:var(--ink)">@Model.Decision</span></div>
+                <div class="hand rv mt24" style="--i:1;font-size:2.6rem;color:var(--but);rotate:-2deg">we actually decided.</div>
+                <h1 class="rv" style="--i:2;margin-top:8px">It’s @Model.Name</h1>
+                <div class="row g8 w">
+                    @if (Model.IsEvent && Model.IsManager && !Model.IsDone)
+                    {
+                        <a class="btn s" asp-controller="Rooms" asp-action="Invite" asp-route-id="@room.Id">Invite guests</a>
+                    }
+                    @if (Model.Option?.ProviderId is not null)
+                    {
+                        <button type="button" class="provider-open" data-provider-open="@Url.Action("Details", "Providers", new { id = Model.Option.ProviderId, room = room.Id })">@(Model.Option.IsRestaurant ? "Photos & menu" : "Photos & details") <span aria-hidden="true">↗</span></button>
+                        @if (Model.Option.Session is not null)
+                        {
+                            <span class="chip sm mint" style="margin:8px 0;color:var(--ink)">Session: @Model.Option.Session</span>
+                        }
+                    }
+                    @if (Model.Guides is not null)
+                    {
+                        <button class="provider-open provider-hero-service" type="button" data-show-guides>Explore local guides · @Model.GuideCount →</button>
+                    }
+                    @if (!Model.IsEventGuest)
+                    {
+                        <a class="provider-open" href="@PageLinks.Messages(room.Id)">Offers &amp; replies<span>@(Model.Conversations > 0 ? $" · {Model.Conversations}" : "")</span> →</a>
+                    }
+                </div>
+                <p class="rv mt16" style="--i:3;font-size:1.35rem;opacity:.9">@room.Date@(string.IsNullOrEmpty(room.Time) ? "" : ", " + room.Time) · @Model.Area</p>
+                <div class="row g16 mt24 w rv" style="--i:4"><partial name="_AvatarStack" model="people" view-data='new ViewDataDictionary(ViewData) { ["Shown"] = 7 }' /><span class="stamp" style="color:var(--but);rotate:-5deg">plan locked ✓</span></div>
+            </div>
+        </section>
+        <div class="wrap" style="padding-bottom:100px">
+            <div class="bigticket rv z">
+                <div><div class="cap mut">Date</div><div class="v">@room.Date</div></div>
+                <div><div class="cap mut">Time</div><div class="v">@(string.IsNullOrEmpty(room.Time) && Model.IsEvent ? "To be arranged" : room.Time)</div></div>
+                <div><div class="cap mut">Place</div><div class="v" style="font-size:1.45rem">@Model.Name</div></div>
+                <div><div class="cap mut">Typical spend</div><div class="v">@Model.Price</div></div>
+            </div>
+            <partial name="_RsvpCard" model='new RsvpViewModel(room, "final")' />
+            @if (Model.Guides is not null)
+            {
+                <section class="provider-plan-services"><details>
+                    <summary>
+                        <span class="provider-service-symbol" aria-hidden="true">✦</span>
+                        <span id="guideSummary" data-fresh><small>THE PLAN IS YOURS. THE DETAILS CAN BE SHARED.</small><b>@Model.GuideTitle</b><em>@Model.GuideText</em></span>
+                        <span class="provider-summary-action">Explore guides ↓</span>
+                    </summary>
+                    <div class="provider-services-expanded"><partial name="_GuideList" model="Model.Guides" /></div>
+                </details></section>
+            }
+            <div class="grid mt32" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:26px;align-items:start">
+                <div class="col" style="gap:26px">
+                    <div class="card rv">
+                        <div class="row sp"><h3 style="font-size:1.9rem">@(Model.IsEvent ? "What the offer includes" : "Why the group landed here")</h3></div>
+                        <ul class="why mt16" style="padding:0">
+                            @if (Model.IsEvent)
+                            {
+                                @foreach (var line in Model.Reasons) {<li>@line</li>}
+                            }
+                            else
+                            {
+                                <partial name="_Reasons" model="Model.Reasons" />
+                            }
+                        </ul>
+                        <div class="row g8 w mt16">@foreach (var chip in Model.Chips) {<span class="chip sm lil">@chip</span>}</div>
+                    </div>
+                    @if (!Model.IsEvent)
+                    {
+                        <div class="card rv" style="padding:20px">
+                            <h3 style="font-size:1.9rem;padding:6px 8px 14px">Getting there</h3>
+                            <div class="mapbox" style="height:300px;box-shadow:none"><partial name="_PlaceMap" /></div>
+                            <p class="xs mut mt8" style="padding:0 8px">Illustration only. Open directions for the real map and route.</p>
+                            <div class="row g8 w mt16" style="padding:0 8px">
+                                <a class="btn" href="@Model.DirectionsLink" target="_blank" rel="noopener noreferrer">@Html.Icon("map")Open directions</a>
+                                <div id="placeReservation" class="plainForm" data-fresh>@if (Model.Reservation is not null) {<partial name="_Reservation" model="Model.Reservation" />}</div>
+                            </div>
+                            <p class="xs mut mt16" style="padding:0 8px">Send your plan to the provider. They confirm availability before your reservation is agreed. No payment is taken.</p>
+                        </div>
+                    }
+                </div>
+                <div class="col" style="gap:26px">
+                    <div class="card rv">
+                        <h3 style="font-size:1.9rem">@(Model.IsEvent ? "Room members" : "Who’s coming")</h3>
+                        <div class="mt16 col" style="gap:2px">
+                            @foreach (var person in people)
+                            {
+                                <div class="mem"><partial name="_Avatar" model="person" /><b style="flex:1">@person.Name</b>@if (!Model.IsEvent) {<span class="chip sm mint">Going</span>}</div>
+                            }
+                        </div>
+                    </div>
+                    @if (room.Meet.On)
+                    {
+                        <partial name="_PlannedCall" model="room" />
+                    }
+                    <div data-load="@Url.Action("Brief", new { id = room.Id })" hidden></div>
+                    @if (!Model.IsEventGuest)
+                    {
+                        <div class="card cob rv" style="rotate:1.2deg">
+                            <h3 style="font-size:1.8rem">After it happens</h3>
+                            <p class="sm mt8" style="opacity:.85">Mark the plan complete and it moves to your archive, ready for everyone’s photos.</p>
+                            <form class="plainForm" method="post" asp-action="Complete" asp-route-id="@room.Id" data-swap="#app">
+                                <button class="btn y blk mt24" data-act="complete" disabled="@(Model.IsDone || !Model.IsManager)">@if (Model.IsDone) {<text>Completed ✓</text>} else {<text>Mark as completed @Html.Icon("check")</text>}</button>
+                            </form>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</main>

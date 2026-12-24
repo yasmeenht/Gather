@@ -1,4 +1,5 @@
 using MasterpieceMVC.Helpers;
+using MasterpieceMVC.Models.Dtos.Providers;
 using MasterpieceMVC.Models.Dtos.Rooms;
 using MasterpieceMVC.Models.ViewModels.Shared;
 using MasterpieceMVC.Services.Matching;
@@ -38,10 +39,6 @@ public class PlanPageService(RoomQueryService rooms, RecommendationService recom
     {
         var provider = await providers.FindAsync(item, token);
         var photoKey = string.IsNullOrEmpty(item.Ph) ? design.Type(room.Type).Ph : item.Ph;
-        var look = design.Look(photoKey);
-        var picture = provider?.Photos.FirstOrDefault(photo => photo.Cover)?.Url ?? "";
-        if (picture == "") picture = provider?.Photos.FirstOrDefault()?.Url ?? "";
-        if (picture == "") picture = photoKey == "sunset" ? "/assets/img/sunset.jpg" : $"/assets/img/providers/{photoKey}.jpg";
 
         return new OptionViewModel
         {
@@ -56,7 +53,7 @@ public class PlanPageService(RoomQueryService rooms, RecommendationService recom
             Price = item.Price,
             Rating = item.Rating is null ? null : PageText.Number(item.Rating.Value),
             Hours = item.Hours,
-            Photo = new PhotoViewModel(picture, look.Scene, look.From, look.To),
+            Photo = Photo(provider, photoKey),
             Reasons = OptionFacts.Reasons(room.City, item, all),
             Session = item.Session is null ? null : $"{PageText.ShortDay(item.Session.Date)} · {item.Session.Time}",
             NewPrice = item.PriceChanged ? PageText.Money(item.CurrentPricePerPerson) : null,
@@ -66,6 +63,19 @@ public class PlanPageService(RoomQueryService rooms, RecommendationService recom
             ProviderName = provider?.Name ?? "",
             IsRestaurant = provider?.Type == "restaurant"
         };
+    }
+
+    /// <summary>The photo of one partner, or the stock photo of the room type.</summary>
+    public async Task<PhotoViewModel> PhotoAsync(string roomType, string providerId, CancellationToken token) =>
+        Photo(await providers.FindAsync(providerId, token), design.Type(roomType).Ph);
+
+    private PhotoViewModel Photo(ProviderDto? provider, string photoKey)
+    {
+        var look = design.Look(photoKey);
+        var picture = provider?.Photos.FirstOrDefault(photo => photo.Cover)?.Url ?? "";
+        if (picture == "") picture = provider?.Photos.FirstOrDefault()?.Url ?? "";
+        if (picture == "") picture = photoKey == "sunset" ? "/assets/img/sunset.jpg" : $"/assets/img/providers/{photoKey}.jpg";
+        return new PhotoViewModel(picture, look.Scene, look.From, look.To);
     }
 
     public static AvatarViewModel Avatar(MemberDto member, string cssClass = "") =>

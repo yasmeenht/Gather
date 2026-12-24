@@ -1,4 +1,5 @@
 using System.Text.Json;
+using MasterpieceMVC.Models.ViewModels.Shared;
 
 namespace MasterpieceMVC.Services.Rooms;
 
@@ -24,6 +25,14 @@ public class DesignCatalog
     {
         var photo = _photos.GetValueOrDefault(key ?? "") ?? _photos["hike1"];
         return new PhotoLook(photo[0], photo[1], photo[2], photo[3]);
+    }
+
+    /// <summary>A stock photo in the wanted width, with the drawing that shows while it loads.</summary>
+    public PhotoViewModel Photo(string key, int width)
+    {
+        var look = Look(key);
+        var url = $"https://images.unsplash.com/photo-{look.UnsplashId}?auto=format&fit=crop&w={width}&q=70";
+        return new PhotoViewModel(url, look.Scene, look.From, look.To);
     }
 
     private sealed record DesignFile(Dictionary<string, GatherTypeInfo> Types, Dictionary<string, string[]> Photos);

@@ -1,0 +1,7 @@
+@model MasterpieceMVC.Models.Dtos.Requests.RoomReservationDto
+<header class="provider-dialog-heading"><div><span class="provider-eyebrow">Group reservation</span><h2 id="providerWithdrawTitle">Withdraw this request?</h2></div><button class="provider-close" type="button" data-provider-close aria-label="Close">×</button></header>
+<form id="withdrawForm" class="provider-plan-brief" method="post" asp-controller="FinalPlan" asp-action="Withdraw" asp-route-requestId="@Model.Id" data-swap="#withdrawForm">
+    <p>@Model.PartnerName will see that your group no longer needs this reservation. Your plan stays locked, and you can send a new request.</p>
+    <p role="alert">@ViewData.ModelState.Values.SelectMany(value => value.Errors).FirstOrDefault()?.ErrorMessage</p>
+    <div class="row g8 w mt16"><button class="btn">Withdraw request</button><button class="btn s w" type="button" data-provider-close>Keep it</button></div>
+</form>

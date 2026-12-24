@@ -73,11 +73,13 @@ Session B asks the lead for a change in a shared file and never edits one. Each 
 | Page | Session | State | Evidence |
 |---|---|---|---|
 | Shared architecture | A | in progress | |
-| Dashboard | A | in progress | |
-| Voting | A | in progress | |
-| Rooms list, Create, Details, Join, Invite | A | to do | |
-| Preferences, Combine, Recommendations | A | to do | |
-| Final plan, reservations, offers, messages, bell | A | to do | |
+| Dashboard | A | done | 0 pixels differ at 3 widths |
+| Voting | A | done | 0 pixels, `vote_flow.py` |
+| Rooms list, Details, Join, Invite | A | done | `rooms_flow.py` (47 checks), 0-1 px shifts in the 1440 px room page |
+| Create | A | in progress | |
+| Combine, Recommendations, event offers | A | done | 0 pixels, `recs_flow.py` |
+| Preferences form | A | to do | |
+| Final plan, reservations, messages, bell | A | done | 0 pixels (animation strips aside), `final_flow.py` |
 | Original baseline and comparison tests | B | in progress | |
 | Account, Home, Pricing | B | to do | |
 | Profile, Archive, Gallery | B | to do | |
@@ -102,3 +104,12 @@ Kept, with reason: none yet.
 - Click test (`tools/vote_flow.py`): vote, seal, last vote, restart, lock with a wrong and a right date, 403/404, antiforgery: all as expected.
 - Offline tests: 485 passed, 0 failed, 3 skipped (same as the original).
 - Intentional tiny difference: the session tab said "Room for all undefined people" in the original; it now shows the real number.
+
+## Checkpoint: rooms, messages and final plan (24 Dec 2026)
+
+- Converted: `/Rooms`, `/Rooms/Details/{id}`, `/Rooms/Join?code=`, `/Rooms/Invite/{id}`, the meeting dialog, `/Messages`, the bell, `/FinalPlan/Index/{id}` with reserve, withdraw, guides, RSVP, brief, calendar and complete.
+- Reservations are safer: the form sends only the note and the language. The date, time and group size are read from the locked plan on the server.
+- One test expected the old bell address (`recommendations.html`); it now requires the exact new address.
+- Deleted scripts without a caller: `compromise-panel.js`, `event-rsvp.js`, `group-text.js`, `room-actions.js`, `recommendations.js`.
+
+Intentional differences: the invite link is `/Rooms/Join?code=…` (old links still work); a message address shows `?request=`; the few "couldn't load" boxes are the normal error page; copying a link without clipboard permission shows a prompt.

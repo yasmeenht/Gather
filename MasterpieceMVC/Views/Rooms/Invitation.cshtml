@@ -1,0 +1,96 @@
+@model InvitationViewModel
+@{
+    ViewData["Title"] = "Gather Room | Gather";
+    var facts = new[] { ("pin", "Where", Model.Area), ("cal", "When", Model.Window) }.Where(fact => fact.Item3 != "").ToList();
+}
+@section Head {
+    <partial name="_RoomPageHead" />
+}
+<div id="dashboardNavbar"><partial name="_PlanNavbar" model='"rooms"' /></div>
+<main id="app" class="roomBody">
+    <partial name="_Toast" />
+    <div class="page flush invitationPage">
+        <section class="rhead invitationHero">
+            <div class="ph" style="@Model.Photo.Style"><partial name="_PhotoLayers" model="Model.Photo" /></div>
+            <div class="wrap">
+                <div class="row g8 w rv">
+                    <a class="chip invitationBack" asp-action="Index" asp-route-id="">@Html.Icon("back")Rooms</a>
+                    <span class="chip but">@Html.Icon("mail")Room invitation</span>
+                    <span class="chip invitationType">@Html.Icon(Model.Type.Ic)@Model.Type.Short</span>
+                </div>
+                <p class="hand invitationGreeting rv mt24">a good plan, with your people.</p>
+                <h1 class="rv mt16">You’re invited.</h1>
+                @if (Model.Host is { } host)
+                {
+                    <p class="invitationHost rv mt24"><partial name="_Avatar" model="host" /><span><b>@host.Name</b> saved you a spot.</span></p>
+                }
+            </div>
+            <div class="invitationSpark" aria-hidden="true">✦</div>
+        </section>
+        <div class="wrap invitationContent">
+            <div class="invitationGrid">
+                <article class="card invitationTicket rv">
+                    <div class="row sp w g16"><span class="cap">Your next Gather</span>@if (Model.Joined.Count > 0) { <span class="chip mint sm">@Html.Icon("users")@Model.Joined.Count already in</span> }</div>
+                    <h2 class="mt24">@Model.RoomName</h2>
+                    <p class="mut invitationIntro mt16">@(Model.IsEventGuest ? "The event plan is set. Join the room to see it and send your RSVP." : "A table, a few familiar faces, and a plan you get to make together.")</p>
+                    @if (facts.Count > 0)
+                    {
+                        <div class="invitationFacts mt24">
+                            @foreach (var (icon, label, value) in facts)
+                            {
+                                <div>@Html.Icon(icon)<span><small>@label</small><b>@value</b></span></div>
+                            }
+                        </div>
+                    }
+                    @if (Model.Joined.Count > 0)
+                    {
+                        <div class="row g16 mt24"><partial name="_AvatarStack" model="Model.Joined" /><span class="sm mut">Good company. One shared plan.</span></div>
+                    }
+                </article>
+                <aside class="invitationActions card cob rv">
+                    <span class="chip but sm">@Html.Icon("spark")You’re on the list</span>
+                    <h3 class="mt24">Better with<br> you there.</h3>
+                    <p class="mt16">@(Model.IsEventGuest ? "Join the room, see the event plan, and let the manager know if you’re going." : "Join the room, add your availability and preferences, then help your friends pick the place.")</p>
+                    <div class="invitationSteps mt24">
+                        <span>1</span>Join the room
+                        @if (Model.IsEventGuest)
+                        {
+                            <span>2</span>@:View the plan
+                            <span>3</span>@:RSVP
+                        }
+                        else
+                        {
+                            <span>2</span>@:Share what works for you
+                            <span>3</span>@:Decide together
+                        }
+                    </div>
+                    @if (Model.JoinCode is not null)
+                    {
+                        <form class="plainForm" method="post" asp-action="Join" asp-route-id="" data-swap="#app">
+                            <input type="hidden" name="code" value="@Model.JoinCode">
+                            <button class="btn y blk l mt32">Accept invitation @Html.Icon("arrow")</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form class="plainForm" method="post" asp-action="Accept" asp-route-id="@Model.RoomId" data-swap="#app">
+                            <button class="btn y blk l mt32">Accept invitation @Html.Icon("arrow")</button>
+                        </form>
+                    }
+                    @if (Model.IsInvited)
+                    {
+                        <form class="plainForm" method="post" asp-action="Decline" asp-route-id="@Model.RoomId" data-swap="#app">
+                            <button class="btn o blk mt16">Decline</button>
+                        </form>
+                    }
+                    else
+                    {
+                        @* A join link without an invitation behind it: nothing to save, just go back. *@
+                        <a class="btn o blk mt16" asp-action="Index" asp-route-id="">Decline</a>
+                    }
+                    <p class="xs invitationFootnote mt24">@(Model.IsEventGuest ? "You can update your RSVP from the room or Final Plan page." : "The place is decided together. You’ll add your preferences after joining.")</p>
+                </aside>
+            </div>
+        </div>
+    </div>
+</main>

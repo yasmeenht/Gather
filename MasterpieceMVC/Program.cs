@@ -109,7 +109,10 @@ builder.Services.AddSingleton<DesignCatalog>();
 builder.Services.AddScoped<ProviderCatalog>();
 builder.Services.AddScoped<ProviderDetailsService>();
 builder.Services.AddScoped<DashboardService>();
+builder.Services.AddScoped<RoomsPageService>();
 builder.Services.AddScoped<PlanPageService>();
+builder.Services.AddScoped<FinalPlanPageService>();
+builder.Services.AddScoped<ReservationPageService>();
 builder.Services.AddScoped<VotingPageService>();
 builder.Services.AddScoped<RecommendationsPageService>();
 // Email and transport security (X05): Development captures mail in App_Data/mail; every other environment

@@ -1,4 +1,5 @@
 using MasterpieceMVC.Models.Dtos.Providers;
+using MasterpieceMVC.Models.ViewModels.FinalPlan;
 using MasterpieceMVC.Models.ViewModels.Shared;
 
 namespace MasterpieceMVC.Models.ViewModels.Providers;
@@ -20,6 +21,8 @@ public class ProviderDetailsViewModel
     public bool PlanIsLocked { get; set; }
     /// <summary>Only for a destination.</summary>
     public GuideListViewModel? Guides { get; set; }
+    /// <summary>Only when the locked plan includes this provider.</summary>
+    public ReservationStateViewModel? Reservation { get; set; }
 }
 
 /// <summary>Local guides for a trip, with the two filters.</summary>
@@ -44,4 +47,5 @@ public class GuideCardViewModel
     public string Languages { get; set; } = "";
     public ProviderPhotoDto? Photo { get; set; }
     public List<ProviderGuidePlaceDto> Places { get; set; } = [];
+    public ReservationStateViewModel? Reservation { get; set; }
 }

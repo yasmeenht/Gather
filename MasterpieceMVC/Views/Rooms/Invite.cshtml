@@ -1,116 +1,116 @@
+@model InviteViewModel
 @{
     ViewData["Title"] = "Invite your group | Gather";
+    var message = TempData["InviteMessage"] as string;
+    var failed = TempData["InviteFailed"] is true;
 }
 @section Head {
-        <link rel="stylesheet" href="~/assets/colours.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/layout/dashboardNavbar/dashboardNavbar.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/pages/invite/invite.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/assets/confirm-dialog.css" asp-append-version="true" />
-        <script src="~/assets/confirm-dialog.js" asp-append-version="true" defer></script>
-        <script src="~/pages/invite/invite.js" asp-append-version="true" defer></script>
-<script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
+    <link rel="stylesheet" href="~/assets/colours.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/layout/dashboardNavbar/dashboardNavbar.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/pages/invite/invite.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/assets/confirm-dialog.css" asp-append-version="true" />
+    <script src="~/assets/plan-motion.js" asp-append-version="true" defer></script>
+    <script src="~/assets/confirm-dialog.js" asp-append-version="true" defer></script>
+    <script src="~/assets/gather-forms.js" asp-append-version="true" defer></script>
+    <script src="~/pages/invite/invite.js" asp-append-version="true" defer></script>
+    <script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
 }
 
-        <div id="dashboardNavbar"></div>
-        <main class="page invitePage">
-            <div class="wrap inviteWrap">
-                <div id="inviteLoadState" class="card" role="status">Loading your group…</div>
-                <div id="invitePage" hidden>
-                    <span class="chip ink rv" id="inviteCreatedChip"
-                        ><span class="dot live" style="color:var(--mint)"></span>Room created</span
-                    >
-                    <h1 class="rv mt16" style="--i:1" id="inviteHeading">Invite your group</h1>
-                    <p class="inviteLead rv mt16" style="--i:2" id="inviteLead">
-                        Share a link, or add people directly. Everyone will be asked for their own
-                        availability and preferences.
-                    </p>
-                    <p class="srOnly" id="inviteRoomName"></p>
+<div id="dashboardNavbar"><partial name="_PlanNavbar" model='"rooms"' /></div>
+<main class="page invitePage" id="app">
+    <div class="wrap inviteWrap">
+        <div id="invitePage">
+            @if (Model.IsManager)
+            {
+                <span class="chip ink rv" id="inviteCreatedChip"><span class="dot live" style="color:var(--mint)"></span>Room created</span>
+            }
+            <h1 class="rv mt16" style="--i:1" id="inviteHeading">@(Model.IsManager ? "Invite your group" : "Who’s coming")</h1>
+            <p class="inviteLead rv mt16" style="--i:2" id="inviteLead">@(Model.IsManager
+                ? "Share a link, or add people directly. Everyone will be asked for their own availability and preferences."
+                : "Only the room manager can invite people. Here is everyone in this room so far.")</p>
+            <p class="srOnly" id="inviteRoomName">@Model.RoomName</p>
 
-                    <section class="card ink mt32 rv" style="--i:3" aria-label="Invite link" id="inviteLinkSection">
-                        <div class="inviteLinkRow">
-                            <div class="inviteLinkField">
-                                <svg class="ic " viewBox="0 0 24 24" aria-hidden="true">
-                                    <path
-                                        d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"
-                                    />
-                                    <path
-                                        d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"
-                                    />
-                                </svg>
-                                <input id="inviteLink" readonly aria-label="Invite link" />
-                            </div>
-                            <button class="btn y" id="inviteCopy" type="button">
-                                <svg class="ic " viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="8.5" y="8.5" width="12" height="12" rx="3" />
-                                    <path
-                                        d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"
-                                    /></svg
-                                >Copy link
-                            </button>
+            @if (Model.IsManager)
+            {
+                <section class="card ink mt32 rv" style="--i:3" aria-label="Invite link" id="inviteLinkSection">
+                    <div class="inviteLinkRow">
+                        <div class="inviteLinkField">
+                            @Html.Icon("link")
+                            <input id="inviteLink" readonly aria-label="Invite link" value="@Model.JoinLink" />
                         </div>
-                    </section>
-
-                    <section class="card mt24 rv" style="--i:4" aria-label="Invite people" id="invitePeopleSection">
-                        <form id="inviteForm">
-                            <label for="inviteSearch" class="inviteSearchLabel"
-                                >Add by name or email</label
-                            >
-                            <div class="inviteAddRow">
-                                <input
-                                    class="in"
-                                    id="inviteSearch"
-                                    placeholder="Type a name or email"
-                                    maxlength="254"
-                                    autocomplete="off"
-                                />
-                                <button class="btn m" id="inviteAdd" type="submit">
-                                    <svg class="ic " viewBox="0 0 24 24" aria-hidden="true">
-                                        <path d="M12 5v14M5 12h14" /></svg
-                                    >Add
-                                </button>
-                            </div>
-                        </form>
-                        <p
-                            class="inviteMessage"
-                            id="inviteMessage"
-                            role="status"
-                            aria-live="polite"
-                        ></p>
-                        <h2 class="lbl">From your contacts</h2>
-                        <div class="col inviteContacts" id="inviteContacts"></div>
-                    </section>
-
-                    <section
-                        class="card mt24 rv"
-                        style="--i:5"
-                        aria-labelledby="inviteMembersHeading"
-                    >
-                        <div class="row sp w">
-                            <h2 id="inviteMembersHeading">In this room</h2>
-                            <span class="sm mut" id="inviteMemberCount"></span>
-                        </div>
-                        <div class="col mt16" id="inviteMembers"></div>
-                        <div class="inviteContinueWithout mt24" id="inviteContinueWithout" hidden>
-                            <p class="sm mut">
-                                Matching waits until every invitation is answered. You can stop waiting and plan
-                                with the people who have joined.
-                            </p>
-                            <button class="btn w s mt8" id="inviteSkipPending" type="button">
-                                Continue without pending invitees
-                            </button>
-                        </div>
-                    </section>
-
-                    <div class="row sp w mt32">
-                        <a class="btn w" id="inviteSkip">Skip for now</a>
-                        <a class="btn l" id="inviteContinue"
-                            >Go to the room
-                            <svg class="ic " viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M5 12h14M13 6l6 6-6 6" /></svg
-                        ></a>
+                        <button class="btn y" id="inviteCopy" type="button">@Html.Icon("copy")Copy link</button>
                     </div>
+                </section>
+
+                <section class="card mt24 rv" style="--i:4" aria-label="Invite people" id="invitePeopleSection">
+                    <form id="inviteForm" method="post" asp-action="Invite" asp-route-id="@Model.RoomId" data-swap="#app">
+                        <label for="inviteSearch" class="inviteSearchLabel">Add by name or email</label>
+                        <div class="inviteAddRow">
+                            <input class="in" id="inviteSearch" name="search" placeholder="Type a name or email" maxlength="254" autocomplete="off" />
+                            <button class="btn m" id="inviteAdd" type="submit">@Html.Icon("plus")Add</button>
+                        </div>
+                    </form>
+                    <p class="inviteMessage @(failed ? "error" : "")" id="inviteMessage" role="status" aria-live="polite">@message</p>
+                    <h2 class="lbl">From your contacts</h2>
+                    <div class="col inviteContacts" id="inviteContacts">
+                        @foreach (var contact in Model.Contacts)
+                        {
+                            var free = contact.State == "Invite";
+                            <div class="contact @(free ? "" : "sent")" data-name="@contact.Name.ToLowerInvariant()">
+                                <span class="av" style="background:@contact.Color" title="@contact.Name">@contact.Initials</span>
+                                <div class="contactIdentity"><b>@contact.Name</b></div>
+                                <button class="btn s @(free ? "k" : "m")" form="inviteForm" name="userId" value="@contact.UserId" disabled="@(!free)" aria-label="@contact.State @contact.Name">@if (!free) { @Html.Icon("check") }@contact.State</button>
+                            </div>
+                        }
+                        <p class="mut" id="inviteNoMatch" hidden="@(Model.Contacts.Count > 0)">No matching contacts. Enter an email to add a pending invitation.</p>
+                    </div>
+                </section>
+            }
+
+            <section class="card mt24 rv" style="--i:5" aria-labelledby="inviteMembersHeading">
+                <div class="row sp w">
+                    <h2 id="inviteMembersHeading">In this room</h2>
+                    <span class="sm mut" id="inviteMemberCount">@Model.Joined joined · @Model.Pending pending</span>
                 </div>
+                <div class="col mt16" id="inviteMembers">
+                    @foreach (var member in Model.Members)
+                    {
+                        <div class="mem">
+                            <span class="av" style="background:@member.Color" title="@member.Name">@member.Initials</span>
+                            <div class="memberIdentity"><b>@member.Name</b>@if (member.IsManager) { <span class="chip sm but">Room manager</span> }@if (member.IsMe) { <span class="sm mut">(you)</span> }</div>
+                            <span class="chip sm @(member.Joined ? "mint" : "line")">@(member.Joined ? "Joined" : "Pending")</span>
+                            @if (member.CancelId is not null)
+                            {
+                                <form class="plainForm" method="post" asp-action="CancelInvite" asp-route-id="@Model.RoomId" data-swap="#app"
+                                      data-confirm="Cancel this invite?" data-confirm-text="@member.Name will no longer be able to join with this invitation. You can invite them again later."
+                                      data-confirm-yes="Cancel invite" data-confirm-keep="Keep invite">
+                                    <input type="hidden" name="memberId" value="@member.CancelId">
+                                    <button class="chip sm line" aria-label="Cancel invite for @member.Name">Cancel invite</button>
+                                </form>
+                            }
+                        </div>
+                    }
+                </div>
+                @if (Model.CanContinueWithout)
+                {
+                    <div class="inviteContinueWithout mt24" id="inviteContinueWithout">
+                        <p class="sm mut">Matching waits until every invitation is answered. You can stop waiting and plan with the people who have joined.</p>
+                        <form class="plainForm" method="post" asp-action="ContinueWithoutPending" asp-route-id="@Model.RoomId" data-swap="#app"
+                              data-confirm="Continue without them?" data-confirm-text="Every invitation that is still pending will be cancelled. Those people can no longer join with it, and the group plans with the members who have joined."
+                              data-confirm-yes="Cancel pending invitations" data-confirm-keep="Keep waiting">
+                            <button class="btn w s mt8" id="inviteSkipPending">Continue without pending invitees</button>
+                        </form>
+                    </div>
+                }
+            </section>
+
+            <div class="row sp w mt32">
+                @if (Model.IsManager)
+                {
+                    <a class="btn w" id="inviteSkip" asp-action="Details" asp-route-id="@Model.RoomId">Skip for now</a>
+                }
+                <a class="btn l" id="inviteContinue" asp-action="Details" asp-route-id="@Model.RoomId">Go to the room @Html.Icon("arrow")</a>
             </div>
-        </main>
-        <noscript>Enable JavaScript to invite your group.</noscript>
-    
+        </div>
+    </div>
+</main>

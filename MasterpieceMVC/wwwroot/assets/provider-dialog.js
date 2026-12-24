@@ -20,12 +20,14 @@
         const response = await fetch(button.dataset.providerOpen, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
         if (!response.ok) return;
         const content = await response.text();
+        // A button inside an open dialog disappears with it: then the focus goes back to where that dialog was opened.
+        const before = returnFocus;
         close();
-        returnFocus = button;
+        returnFocus = button.isConnected ? button : before;
         const dialog = document.createElement('dialog');
-        dialog.className = 'provider-dialog';
-        dialog.setAttribute('aria-labelledby', 'providerTitle');
+        dialog.className = 'provider-dialog ' + (button.dataset.dialogClass || '');
         dialog.innerHTML = content;
+        dialog.setAttribute('aria-labelledby', dialog.querySelector('h2').id);
         document.body.append(dialog);
         previousOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';

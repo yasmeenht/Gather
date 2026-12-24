@@ -1,0 +1,9 @@
+@model MasterpieceMVC.Models.Dtos.Rooms.RoomDto
+@{
+    ViewData["Title"] = "Final Plan | Gather";
+}
+@section Head {
+    <partial name="_FinalHead" />
+}
+<div id="dashboardNavbar"><partial name="_PlanNavbar" model='"rooms"' /></div>
+<main id="app"><div class="page wrap"><h2>The plan isn’t locked yet</h2><p class="mt16 mut">Finish voting first.</p><a class="btn mt24" href="@PageLinks.Voting(Model.Id)">Open voting</a></div></main>

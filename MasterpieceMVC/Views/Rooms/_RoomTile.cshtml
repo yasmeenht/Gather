@@ -1,0 +1,28 @@
+@model RoomTileViewModel
+@{
+    var index = (int)ViewData["Index"]!;
+    var button = Model.Status.Style switch { "a" => "y", "b" => "", _ => "m" };
+}
+<article class="tilt rv" style="--i:@index;--hr:@(index % 2 == 0 ? "-1.5" : "1.2")deg;background:#fff;border-radius:32px;overflow:hidden;box-shadow:var(--sh);text-decoration:none;display:block">
+    <div class="ph zoom" style="@(Model.Photo.Style)height:200px">
+        <partial name="_PhotoLayers" model="Model.Photo" />
+        <span class="chip sm ov" style="left:14px;top:14px;background:@Model.Type.Color;color:#fff">@Html.Icon(Model.Type.Ic)@Model.Type.Short</span>
+        <span class="chip sm ov" style="right:14px;top:14px">@Model.Window</span>
+    </div>
+    <div style="padding:20px 22px 22px">
+        <h3 style="font-size:1.7rem"><a class="roomTitleLink" asp-action="Details" asp-route-id="@Model.Id">@Model.Name</a></h3>
+        @if (Model.Area != "")
+        {
+            <p class="sm mut mt8">@Html.Icon("pin") @Model.Area</p>
+        }
+        <div class="row sp mt16"><span class="sm b roomStatus">@Model.Status.Text</span></div>
+        @if (Model.Progress is { } progress)
+        {
+            <div class="prog cob mt8" role="progressbar" aria-label="Room progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@progress"><i data-w="@progress"></i></div>
+        }
+        <div class="row sp mt16 roomFooter">
+            <partial name="_AvatarStack" model="Model.Members" view-data='new ViewDataDictionary(ViewData) { ["Class"] = "sm" }' />
+            <a class="btn s @button" href="@Model.Status.Link">@Model.Status.Button</a>
+        </div>
+    </div>
+</article>
