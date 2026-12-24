@@ -26,7 +26,7 @@
 
     function loginUrl() {
         const here = location.pathname + location.search + location.hash;
-        return '/pages/login/login.html?returnUrl=' + encodeURIComponent(here);
+        return '/Account/Login?returnUrl=' + encodeURIComponent(here);
     }
 
     /**
@@ -122,7 +122,7 @@
     let avatarFailed = false;
     function showNavbarAvatar() {
         if (avatarFailed || !currentUser?.avatar) return;
-        document.querySelectorAll('.nav .bar a[href*="/profile/profile.html"] .av').forEach(element => {
+        document.querySelectorAll('.nav .bar a[href="/Profile"] .av').forEach(element => {
             if (element.querySelector('img')) return;
             const image = document.createElement('img');
             image.src = currentUser.avatar;
@@ -134,7 +134,7 @@
         });
     }
 
-    if (currentUser?.avatar && location.pathname !== '/pages/profile/profile.html') {
+    if (currentUser?.avatar && location.pathname !== '/Profile') {
         document.addEventListener('DOMContentLoaded', () => {
             showNavbarAvatar();
             new MutationObserver(showNavbarAvatar).observe(document.body, {childList:true, subtree:true});

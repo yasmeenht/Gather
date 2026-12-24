@@ -1,0 +1,5 @@
+@model PastEventDto
+@{ var isNew = Model.Id == 0; }
+<form novalidate method="post" asp-action="PastEvent" asp-route-id="@(isNew ? null : Model.Id)" data-swap="#hub"><partial name="_DialogHead" model='("", isNew ? "Add past event" : "Edit past event")' />
+    <div class="h-modal-body"><label class="field"><span>Title</span><input class="in" name="Title" type="text" value="@Model.Title" required><em>Required</em></label><label class="field"><span>Date held</span><input class="in" name="HeldOn" type="date" value="@(isNew ? "" : PartnerText.Day(Model.HeldOn))" required><em>Required</em></label><label class="field"><span>Description</span><textarea class="in" name="Description" rows="3" required>@Model.Description</textarea><em>Required</em></label>
+        <partial name="_DialogActions" model='"Save event"' /></div></form>

@@ -1,0 +1,8 @@
+@model ListingCardViewModel
+<article class="h-card">
+    <div class="h-card-art"><partial name="~/Views/Partners/_Art.cshtml" model="new PhotoTileViewModel(null, Model.Type.Art, Model.Type.Color, Model.Type.Color2)" /><span class="chip h-badge">@Model.Badge</span></div>
+    <div class="h-card-body"><span class="cap">@Model.Type.Short · <span data-card="city">@(string.IsNullOrEmpty(Model.City) ? "Your city" : Model.City)</span></span>
+        <h3 data-card="business">@(string.IsNullOrEmpty(Model.Business) ? "Your business name" : Model.Business)</h3>
+        <div class="h-tags" data-card="tags">@foreach (var tag in Model.Tags)
+            {<span class="chip sm">@tag</span>}@if (Model.Tags.Count == 0)
+            {<span class="chip sm">Your tags appear here</span>}</div></div></article>

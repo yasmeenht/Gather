@@ -1,0 +1,23 @@
+@model WorkspaceViewModel
+@{ var state = Model.Subscription; var days = state.DaysLeft; }
+@if (!Model.Subscribed || Model.PublishRefused)
+{
+    <div class="h-banner @(state.Status is "expired" or "rejected" ? "bad" : "warn")" role="status"><span><b>@HubService.PublishGateMessage</b></span><a class="btn small" href="@HubService.SubscriptionUrl(Model.Partner.Id)">Subscription</a></div>
+}
+else if (days <= 7 && state.Pending is null)
+{
+    <div class="h-banner warn" role="status"><span><b>Your subscription ends in @days @(days == 1 ? "day." : "days.")</b> Renew to stay visible.</span><a class="btn small" href="@HubService.SubscriptionUrl(Model.Partner.Id)">Subscription</a></div>
+}
+@if (Model.ReadOnly)
+{
+    <div class="h-banner bad" role="alert"><b>Your partner account is suspended.</b> Your listing is hidden from groups.@(string.IsNullOrEmpty(Model.Partner.SuspensionReason) ? "" : $" Gather says: “{Model.Partner.SuspensionReason}”")</div>
+}
+@if (Model.Notices.Count > 0)
+{
+    <div class="h-banner warn h-notices" role="status"><b>@(Model.Notices.Count == 1 ? "Notice from Gather" : $"{Model.Notices.Count} notices from Gather")</b>@foreach (var notice in Model.Notices)
+        {<span class="h-notice"><span>@notice.Text</span><form class="plainForm" method="post" asp-action="ReadNotice" asp-route-id="@notice.Id" data-swap="#hub"><button class="h-mini-x" aria-label="Dismiss notice">Got it</button></form></span>}</div>
+}
+@if (Model.HiddenListings > 0)
+{
+    <div class="h-banner warn" role="status">@Model.HiddenListings of your listings @(Model.HiddenListings > 1 ? "are" : "is") hidden by Gather moderation. Open the listing to see why and request a review.</div>
+}

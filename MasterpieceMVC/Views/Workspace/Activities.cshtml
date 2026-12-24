@@ -1,0 +1,20 @@
+@model WorkspaceViewModel
+@{ var activities = Model.Listings.Activities; }
+<header class="h-ws-head"><div><div class="hand">what you offer</div><h1>Activities</h1><p>@activities.Count activities. Choose walk-in, request-based or scheduled visits for each activity.</p></div><div class="h-ws-actions"><button type="button" class="btn" data-hub-dialog="@Url.Action("Activity")">+ Add activity</button></div></header>
+@if (activities.Count == 0)
+{
+    <div class="h-empty"><span class="hand">nothing yet</span><p>Describe your first activity and choose how people can visit.</p></div>
+}
+else
+{
+    <div class="h-dishes">@foreach (var item in activities)
+        {
+            var next = Model.UpcomingSessions.FirstOrDefault(session => session.ActivityId == item.Id);
+            var paused = item.Status == "paused";
+            <article class="h-dish @(paused ? "out" : "")"><partial name="~/Views/Partners/_Art.cshtml" model='PhotoTileViewModel.For(item.Url, "games", "ocean")' /><div class="h-dish-body"><div class="h-row-between"><h3>@item.Name</h3><b class="h-price">@PartnerText.Jd(item.Price)</b></div>
+                <p>@item.Description</p><div class="h-tags"><span class="chip sm">@item.Category</span><span class="chip sm">@item.Duration min</span><span class="chip sm">@item.MinGroup–@item.MaxGroup people</span>@if (item.MinAge > 0) {<span class="chip sm">@item.MinAge+</span>}@if (paused) {<span class="chip coral sm">Paused</span>}</div>
+                <small class="mut">@if (next is not null) {<text>Next: @next.When · <b>@SessionFill.Text(next)</b></text>}</small><partial name="_ItemNote" model="(item.Id, item.Moderation)" />
+                <div class="h-mini"><button type="button" data-hub-dialog="@Url.Action("Activity", new { id = item.Id })">Edit</button>@if (item.Mode == "scheduled")
+                    {<form class="plainForm" method="get" asp-action="Sessions"><button name="activityId" value="@item.Id">Manage times</button></form>}<form class="plainForm" method="post" asp-action="PauseActivity" asp-route-id="@item.Id" asp-route-paused="@(!paused)" data-swap="#hub"><button>@(paused ? "Resume" : "Pause")</button></form><form class="plainForm" method="post" asp-action="DeleteActivity" asp-route-id="@item.Id" data-swap="#hub" data-confirm="Delete @item.Name?" data-confirm-text="Its sessions are removed too." data-confirm-yes="Delete activity"><button>Delete</button></form></div></div></article>
+        }</div>
+}

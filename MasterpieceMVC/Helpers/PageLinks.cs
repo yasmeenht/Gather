@@ -4,7 +4,7 @@ namespace MasterpieceMVC.Helpers;
 public static class PageLinks
 {
     public const string Rooms = "/Rooms";
-    public const string Archive = "/pages/archive/archive.html";
+    public const string Archive = "/Memories/Archive";
     public const string CreateRoom = "/Rooms/Create";
 
     public static string Room(string id) => "/Rooms/Details/" + id;
@@ -17,5 +17,5 @@ public static class PageLinks
     public static string FinalPlan(string id) => "/FinalPlan/Index/" + id;
     public static string EventOffers(string id) => "/EventOffers/Index/" + id;
     public static string Messages(string id) => "/Messages/Index/" + id;
-    public static string Gallery(string id) => "/pages/gallery/gallery.html?archive=a-" + id;
+    public static string Gallery(string id) => "/Memories/Gallery/" + id;
 }

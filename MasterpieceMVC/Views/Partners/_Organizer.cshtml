@@ -1,0 +1,14 @@
+@model OrganizerProfileViewModel
+@{ var about = Model.Profile.About; var sections = Model.Profile.Sections; }
+<div class="h-modal-body"><div class="organizer-browser"><h2>@about.Name</h2>
+    <nav class="h-ws-tabs" aria-label="Organizer profile">@foreach (var (id, label) in OrganizerProfileViewModel.Tabs)
+        {<button class="@(id == Model.Tab ? "on" : "")" aria-pressed="@(id == Model.Tab ? "true" : "false")" data-hub-dialog="@Url.Action("Organizer", "Partners", new { id = about.Id, tab = id, directory = Model.FromDirectory })">@label</button>}</nav>
+    @switch (Model.Tab)
+    {
+        case "packages": <partial name="~/Views/Partners/_EventPackages.cshtml" model="new EventListViewModel<EventPackageDto>(sections.Packages, false)" /> break;
+        case "past-events": <partial name="~/Views/Partners/_PastEvents.cshtml" model="new EventListViewModel<PastEventDto>(sections.PastEvents, false)" /> break;
+        case "features": <partial name="~/Views/Partners/_EventFeatures.cshtml" model="new EventListViewModel<EventFeatureDto>(sections.Features, false)" /> break;
+        default: <partial name="~/Views/Partners/_EventAbout.cshtml" model="new EventAboutViewModel(about.Email, about.Phone, about.Whatsapp, about.StreetAddress, about.Area, about.City, about.MapLocation, about.Latitude, about.Longitude)" /> break;
+    }
+    @if (Model.FromDirectory) {<button class="btn ghost" data-hub-dialog="@Url.Action("Organizers", "Partners")">Back to results</button>}</div>
+    <div class="h-actions"><span></span><button class="btn ghost" data-ui="close">Close</button></div></div>

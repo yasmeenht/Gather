@@ -21,6 +21,8 @@ public sealed class PartnerApplicationForm
     [StringLength(200)] public string? StreetAddress { get; set; }
     [StringLength(500)] public string? MapLocation { get; set; }
     [StringLength(4000)] public string Answers { get; set; } = "{}";
+    /// <summary>The chosen answers of the form, for example Choices[cuisine]. The controller turns them into Answers.</summary>
+    public Dictionary<string, List<string>> Choices { get; set; } = [];
     [StringLength(300)] public string? Authority { get; set; }
     [StringLength(300)] public string? Portfolio { get; set; }
     public bool Consent { get; set; }
@@ -345,7 +347,7 @@ public sealed class PartnerApplicationService(GatherDbContext db, IWebHostEnviro
         return new(row.Id, row.PartnerType, row.Status, row.BusinessName, row.OwnerName, row.Email, row.Phone, row.Whatsapp,
             row.CityId, row.City.Name, row.Area, row.StreetAddress, row.MapUrl, answers.RootElement.Clone(),
             row.ApplicationProofs.ToDictionary(proof => proof.Kind, proof => new PartnerProofDto(proof.FileName,
-                proof.FilePath is null ? null : $"/api/partner-applications/proofs/{proof.Id}", proof.TextValue)),
+                proof.FilePath is null ? null : $"/Partners/Proof/{proof.Id}", proof.TextValue)),
             row.SubmittedAt, row.DecisionReason, row.Partner?.Id, row.Partner?.IsPublished == true);
     }
 }

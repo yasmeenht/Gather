@@ -1,0 +1,12 @@
+@model EventListViewModel<EventPackageDto>
+<div class="h-rows">@foreach (var row in Model.Rows)
+    {<article class="h-panel">
+        <div class="h-row-between"><h2>@row.Title</h2><b>@PartnerText.Jd(row.Price)</b></div>
+        <p class="mut">@row.Included</p>@if (row.IsHidden) {<span class="chip sm coral">Hidden</span>}
+        <partial name="~/Views/Partners/_EventPhotos.cshtml" model='new EventPhotosViewModel(row.Photos, "Package", row.Id, Model.Editing)' />
+        @if (Model.Editing) {<div class="h-mini">
+            <button data-hub-dialog="@Url.Action("Package", "Workspace", new { id = row.Id })">Edit</button>
+            <form class="plainForm" method="post" asp-controller="Workspace" asp-action="ShowPackage" asp-route-id="@row.Id" asp-route-hidden="@(!row.IsHidden)" data-swap="#hub"><button>@(row.IsHidden ? "Show" : "Hide")</button></form>
+            <button data-hub-dialog="@Url.Action("EventPhoto", "Workspace", new { owner = "Package", ownerId = row.Id })">+ Add photo</button></div>}
+    </article>}
+    @if (Model.Rows.Count == 0) {<div class="h-panel"><p class="mut">No packages listed yet.</p></div>}</div>

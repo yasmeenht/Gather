@@ -1,0 +1,13 @@
+@model WorkspaceViewModel
+@{ var p = Model.Partner; }
+@if (Model.Type.Id == "guide")
+{
+    <section class="h-panel listing-preferences"><h2>Languages and experience</h2><partial name="_Languages" model="Model" /><partial name="_ProfileForm" model="Model" /></section>
+}
+else
+{
+    <partial name="_ListingTags" model="Model" />
+    <div class="h-panel setup-practical"><h2>Group capacity</h2><div class="h-cap"><label class="field"><span>Smallest group</span><input class="in" type="number" min="1" form="capacityForm" name="MinGroup" value="@p.MinGroup"></label><label class="field"><span>Biggest group</span><input class="in" type="number" min="1" form="capacityForm" name="MaxGroup" value="@p.MaxGroup"></label>@if (Model.Type.Id == "restaurant") {<label class="field"><span>Total seats</span><input class="in" type="number" min="1" form="capacityForm" name="Seats" value="@p.TotalSeats"></label>}</div>
+        <h3 class="setup-hours-heading">Opening hours</h3><div class="setup-hours-tools"><p class="mut">Set one day and copy it if your hours are the same.</p><button type="button" class="btn ghost small" data-copy-hours="open">Copy first open day</button></div><partial name="_Hours" model="Model" />
+        <partial name="_PracticalForms" model="Model" /></div>
+}

@@ -1,0 +1,19 @@
+@{
+    Layout = "_PartnerLayout";
+    ViewData["Title"] = "Gather Partner Hub";
+    ViewData["HubRole"] = "main";
+}
+<section class="h-choose">
+    <nav class="h-nav dark"><a class="h-brand" asp-controller="Home" asp-action="Index"><span class="mark"><i></i><i></i><i></i></span>Gather</a>
+        <button form="backForm" class="btn ghost">Back</button></nav>
+    <div class="h-choose-head"><h1>How will you partner with Gather?</h1><p>Pick the option that fits what you offer. We’ll tailor the application to you.</p></div>
+    <form class="h-types" method="get" asp-action="Apply">
+        @foreach (var type in PartnerTypeCatalog.All)
+        {
+            <button class="h-type" style="@type.Style" name="type" value="@type.Id">
+                <span class="partner-type-label">@type.Hand</span><h3>@type.Name</h3>
+                <p>@type.Blurb</p><ul>@foreach (var perk in type.Perks) {<li>@perk</li>}</ul><span class="btn">Apply as @type.Short.ToLowerInvariant()</span></button>
+        }
+    </form>
+</section>
+<form id="backForm" method="get" asp-action="Index"></form>

@@ -1,0 +1,8 @@
+@model SessionDialog
+@{ var row = Model.Session; var chosen = row?.ActivityId ?? Model.ActivityId; }
+<form novalidate method="post" asp-action="Session" asp-route-id="@row?.Id" data-swap="#hub"><partial name="_DialogHead" model='("pick a time", row is null ? "New session" : "Edit session")' />
+    <div class="h-modal-body"><label class="field"><span>Activity</span><select class="in" name="ActivityId">@foreach (var item in Model.Activities) {<option value="@item.Id" selected="@(item.Id == chosen)">@item.Name</option>}</select></label><label class="field"><span>Date</span><input class="in" name="Date" type="date" value="@PartnerText.Day(row?.Date ?? Model.Tomorrow)" required><em>Required</em></label><label class="field"><span>Start time</span><input class="in" name="Time" type="time" value="@(row is null ? "19:00" : PartnerText.Clock(row.Time))" required><em>Required</em></label><label class="field"><span>Capacity (people)</span><input class="in" name="Capacity" type="number" min="1" value="@(row?.Capacity ?? 16)" required><em>At least 1 person</em></label>@if (row is null)
+        {<label class="field"><span>Repeat weekly: number of sessions</span><input class="in" name="Repeat" type="number" min="1" value="1" required><em>At least 1</em></label>}
+        else
+        {<label class="field"><span>Seats already booked</span><input class="in" name="booked" type="number" min="0" value="@row.Booked" required><em>0 or more</em></label>}
+        <partial name="_DialogActions" model='row is null ? "Add session" : "Save session"' /></div></form>

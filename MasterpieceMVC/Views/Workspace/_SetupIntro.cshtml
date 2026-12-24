@@ -1,0 +1,9 @@
+@model WorkspaceViewModel
+@{ var p = Model.Partner; var guide = Model.Type.Id == "guide"; }
+<section class="h-panel setup-profile"><h2>Your listing</h2>
+    <div class="setup-fields"><label class="field"><span>@(guide ? "Public name" : "Business name")</span><input class="in" form="profileForm" name="Name" value="@p.Name"></label><label class="field"><span>One-line introduction</span><input class="in" form="profileForm" name="Tagline" value="@p.Tagline"></label></div>
+    <label class="field"><span>Your story <small>at least 40 characters</small></span><textarea class="in" rows="3" form="profileForm" name="Description">@p.Description</textarea></label>
+    <details class="setup-contact"><summary>@(guide ? "Contact from your application" : "Contact and address from your application")</summary>
+        <div class="setup-fields">@if (guide) {<label class="field"><span>WhatsApp number</span><input class="in" form="profileForm" name="Whatsapp" value="@p.Whatsapp" type="tel"></label>} else {<label class="field"><span>District or neighbourhood</span><input class="in" form="profileForm" name="Area" value="@p.Area" data-map-part></label>}<label class="field"><span>City</span><input class="in" form="profileForm" name="City" value="@Model.City" data-map-city></label>@if (!guide) {<label class="field"><span>Street and building number</span><input class="in" form="profileForm" name="StreetAddress" value="@p.StreetAddress" data-map-part></label>}<label class="field"><span>Phone</span><input class="in" form="profileForm" name="Phone" value="@p.Phone"></label><label class="field"><span>Email</span><input class="in" form="profileForm" name="Email" value="@p.Email" type="email"></label></div>
+        <partial name="~/Views/Partners/_MapField.cshtml" model='new MapFieldViewModel("MapLocation", p.MapUrl, p.StreetAddress, p.Area, Model.City, "profileForm")' />
+    </details><partial name="_ProfileForm" model="Model" /></section>

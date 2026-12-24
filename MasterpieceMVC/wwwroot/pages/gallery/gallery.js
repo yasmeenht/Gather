@@ -1,1457 +1,233 @@
-/* After-plan pages use the original Gather views and the memories API. */
+/* The gallery studio. Razor draws every photo, panel and dialog, and every change is a form (Views/Memories).
+   This file only helps: it shows panels, previews what is typed, filters, drags, animates and opens the large view. */
 (() => {
     'use strict';
-    const pageMode = 'gallery';
-    // A browser can restore this page from history after sign-out in another tab.
-    window.addEventListener('pageshow', (event) => {
-        if (event.persisted) location.reload();
+    const find = (selector, root = document) => root.querySelector(selector);
+    const findAll = (selector, root = document) => [...root.querySelectorAll(selector)];
+    const readOnlyMessage = 'This room is suspended. Its gallery is read-only.';
+
+    // What is open on the page. It survives a saved change, because the server draws the page again.
+    const state = { panel: null, photo: null, person: '', preview: false, hint: true };
+
+    /* ---------- showing the state ---------- */
+    function photosShown() {
+        return findAll('#gwall .gi').filter(photo => !photo.hidden);
+    }
+
+    function show() {
+        const page = find('#gpage');
+        page.classList.toggle('pv', state.preview);
+        findAll('.gtog button').forEach(button => button.classList.toggle('on', (button.dataset.mode === 'preview') === state.preview));
+        findAll('#gwall .gi').forEach(photo => photo.classList.toggle('sel', photo.dataset.id === state.photo));
+        findAll('#gdock [data-panel]').forEach(button => button.classList.toggle('on', button.dataset.panel === state.panel));
+        find('#gdock [data-panel="photo"]').disabled = !state.photo;
+        if (!state.hint) find('#gdock .hint')?.remove();
+        findAll('[data-panel-of]').forEach(panel => {
+            panel.hidden = panel.dataset.panelOf !== state.panel || (state.panel === 'photo' && panel.dataset.photo !== state.photo);
+        });
+    }
+
+    // Show only the photos with one person. The note follows the second photo and the ticket the fourth.
+    function filter() {
+        findAll('[data-act="filter"]').forEach(button => button.classList.toggle('on', button.dataset.person === state.person));
+        const wall = find('#gwall');
+        for (const photo of findAll('.gi', wall)) {
+            photo.hidden = state.person !== '' && !photo.dataset.people.split('|').includes(state.person);
+            photo.style.display = photo.hidden ? 'none' : '';
+        }
+        const shown = photosShown();
+        shown.forEach((photo, index) => photo.style.setProperty('--n', index));
+        const place = (extra, after) => {
+            if (!extra) return;
+            extra.style.display = after ? '' : 'none';
+            after?.after(extra);
+        };
+        place(find('.gx.sticky', wall), shown[1]);
+        place(find('.gx.tkt', wall), shown[3]);
+        find('.gempty[data-nobody]', wall)?.remove();
+        if (!shown.length && state.person) {
+            wall.append(find('#nobodyFound').content.cloneNode(true));
+            find('.gempty', wall).dataset.nobody = 'true';
+        }
+    }
+
+    function enterPhotos() {
+        const wall = find('#gwall');
+        wall.classList.add('anim');
+        setTimeout(() => wall.classList.remove('anim'), 1800);
+    }
+
+    /* ---------- after a saved change ---------- */
+    let before = null, scrolled = 0;
+    // Remember where every photo is, so that a moved photo can glide from its old place to its new one.
+    document.addEventListener('submit', event => {
+        scrolled = find('[data-panel-of]:not([hidden]) .gpanel')?.scrollTop || 0;
+        before = event.target.matches('[data-motion="flip"]')
+            ? new Map(photosShown().map(photo => [photo.dataset.id, photo.getBoundingClientRect()])) : null;
+    }, true);
+
+    function glide() {
+        for (const photo of photosShown()) {
+            const old = before.get(photo.dataset.id), now = photo.getBoundingClientRect();
+            if (!old || Math.abs(old.left - now.left) + Math.abs(old.top - now.top) <= 2) continue;
+            photo.animate([{ translate: old.left - now.left + 'px ' + (old.top - now.top) + 'px' }, { translate: '0 0' }],
+                { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        }
+    }
+
+    document.addEventListener('gather:updated', () => {
+        if (!find('#gpage')) return;
+        find('#gwall').classList.remove('anim');
+        if (state.photo && !find(`.gi[data-id="${state.photo}"]`)) { state.photo = null; state.panel = null; }
+        const added = find('#gpage').dataset.justAdded;
+        if (added) finishUpload(Number(added)); else gatherPhotos.close();
+        show();
+        filter();
+        const panel = find('[data-panel-of]:not([hidden]) .gpanel');
+        if (panel) panel.scrollTop = scrolled;
+        if (before) glide();
+        before = null;
+        gatherLightbox.refresh();
+        loadRecap();
     });
-    const params = new URLSearchParams(location.search);
-    const requestedAlbum = params.get('archive') || params.get('id');
-    const requestedRoom = params.get('room') || (requestedAlbum?.startsWith('a-') ? requestedAlbum.slice(2) : null);
-    const content = document.querySelector('#app');
-    let projectData, people, albums, renderPage;
-    const pageViews = {},
-        actionHandlers = {},
-        pageInitializers = {};
-    const pageState = { me: {}, savedPlaces: [] };
-    let returnFocus;
-    const repository = {
-        async json(url) {
-            const response = await fetch(url, {
-                headers: { Accept: 'application/json', 'X-Requested-With':'XMLHttpRequest' }
-            });
-            if (response.status === 401) {
-                location.assign('/pages/login/login.html?returnUrl=' + encodeURIComponent(location.pathname + location.search));
-                throw Error('Please sign in again.');
+
+    /* ---------- typing shows at once; leaving the field saves ---------- */
+    const live = {
+        title: input => { find('#gtitle').textContent = input.value || 'Untitled'; },
+        note: input => findAll('.gx .sn').forEach(note => { note.textContent = '“' + input.value + '”'; }),
+        caption: input => { find(`.gi[data-id="${state.photo}"] .gcap`).textContent = input.value; },
+        tilt: input => {
+            find(`.gi[data-id="${state.photo}"]`).style.setProperty('--r', input.value + 'deg');
+            input.previousElementSibling.textContent = 'Tilt · ' + input.value + '°';
+        },
+        background: input => {
+            const rgb = parseInt(input.value.slice(1), 16);
+            const dark = (rgb >> 16) * .299 + ((rgb >> 8) & 255) * .587 + (rgb & 255) * .114 < 140;
+            find('#gpage').style.setProperty('--gb', input.value);
+            find('#gpage').style.setProperty('--gi', dark ? '#fff' : '#0E1630');
+        },
+        accent: input => find('#gpage').style.setProperty('--ga', input.value)
+    };
+    document.addEventListener('input', event => live[event.target.dataset.live]?.(event.target));
+    document.addEventListener('change', event => {
+        if (event.target.form?.matches('[data-autosave]') && !event.target.readOnly) event.target.form.requestSubmit();
+    });
+
+    /* ---------- the large view (photo-lightbox.js) and adding photos (photo-upload.js) ---------- */
+    function openLightbox(id) {
+        gatherLightbox.open(photosShown().map(photo => photo.dataset.id), id);
+    }
+
+    function addFiles(files) {
+        if (find('#gpage').dataset.readOnly === 'true') { gatherToast(readOnlyMessage); return; }
+        gatherPhotos.open(find('#addPhotosAddress').dataset.dialogAddress, files);
+    }
+
+    function finishUpload(added) {
+        gatherPhotos.finish(added);
+        state.person = '';
+        if (added) enterPhotos();
+    }
+
+    /* ---------- dragging: reorder photos and drop files ---------- */
+    let dragged = null;
+    const hasFiles = event => [...(event.dataTransfer?.types || [])].includes('Files');
+
+    document.addEventListener('dragstart', event => {
+        const photo = event.target.closest?.('.gi[data-id]');
+        if (!photo) return;
+        if (state.preview) { event.preventDefault(); return; }
+        dragged = photo.dataset.id;
+        photo.classList.add('drag');
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', dragged);
+    });
+    document.addEventListener('dragover', event => {
+        if (hasFiles(event)) { event.preventDefault(); find('#gpage').classList.add('dropping'); return; }
+        const photo = event.target.closest?.('.gi[data-id]');
+        if (!photo || !dragged) return;
+        event.preventDefault();
+        findAll('.gi.over').forEach(other => other.classList.remove('over'));
+        if (photo.dataset.id !== dragged) photo.classList.add('over');
+    });
+    document.addEventListener('dragleave', event => { if (!event.relatedTarget) find('#gpage').classList.remove('dropping'); });
+    document.addEventListener('dragend', () => {
+        dragged = null;
+        findAll('.gi.drag,.gi.over').forEach(photo => photo.classList.remove('drag', 'over'));
+    });
+    document.addEventListener('drop', event => {
+        find('#gpage').classList.remove('dropping');
+        if (event.dataTransfer?.files.length) { event.preventDefault(); addFiles(event.dataTransfer.files); return; }
+        const photo = event.target.closest?.('.gi[data-id]');
+        if (!photo || !dragged) return;
+        event.preventDefault();
+        if (photo.dataset.id === dragged) return;
+        const form = find('#movePhotoForm');
+        form.elements.photoId.value = dragged;
+        form.elements.position.value = findAll('#gwall .gi').sort((a, b) => a.dataset.index - b.dataset.index).indexOf(photo);
+        dragged = null;
+        form.requestSubmit();
+    });
+
+    /* ---------- buttons ---------- */
+    const actions = {
+        mode(button) {
+            state.preview = button.dataset.mode === 'preview';
+            if (state.preview) {
+                state.photo = null;
+                scrollTo({ top: 0, behavior: 'smooth' });
+                gatherToast('Previewing — this is how friends see it');
             }
-            if (!response.ok) throw Error('Request failed (' + response.status + ')');
-            return response.json();
+            show();
+        },
+        panel(button) {
+            state.hint = false;
+            state.panel = state.panel === button.dataset.panel ? null : button.dataset.panel;
+            show();
+        },
+        photo(photo) {
+            if (state.preview) { openLightbox(photo.dataset.id); return; }
+            Object.assign(state, { photo: photo.dataset.id, panel: 'photo', hint: false });
+            show();
+        },
+        open(button) { openLightbox(button.closest('.gi')?.dataset.id || state.photo); },
+        filter(button) { state.person = button.dataset.person; filter(); enterPhotos(); },
+        add() {
+            if (find('#gpage').dataset.readOnly === 'true') gatherToast(readOnlyMessage); else gatherPhotos.choose(addFiles);
+        },
+        async share() {
+            try {
+                await navigator.clipboard.writeText(location.href);
+                gatherToast('Gallery link copied');
+            } catch { gatherToast('Copy this page’s address to share the gallery'); }
         }
     };
-    function destination(route) {
-        const parts = route.replace(/^#\//, '').split('/');
-        const paths = {
-            archive: '../archive/archive.html',
-            gallery: '../gallery/gallery.html',
-            profile: '../profile/profile.html',
-            subscription: '../subscription/subscription.html',
-            dashboard: '../dashboard/dashboard.html',
-            room: '../room/room.html',
-            create: '../create/create.html',
-            login: '../login/login.html',
-            forgot: '../forgot/forgot.html',
-            pricing: '../subscription/subscription.html',
-            town: '../town/town.html',
-            admin: '../admin/dashboard/dashboard.html',
-            '': '../dashboard/dashboard.html'
-        };
-        return (
-            (paths[parts[0]] || '../dashboard/dashboard.html') +
-            (parts[1]
-                ? '?' +
-                  (parts[0] === 'gallery' ? 'archive' : 'room') +
-                  '=' +
-                  encodeURIComponent(parts[1])
-                : '')
-        );
-    }
-    function closeModal() {
-        if (document.querySelector('.scrim [data-act="cmpdone"]')) {
-            for (const item of pageState.cmp?.items || []) URL.revokeObjectURL(item.src);
-            pageState.cmp = null;
-        }
-        document.querySelector('.scrim')?.remove();
-        document.body.style.overflow = document.querySelector('#lb') ? 'hidden' : '';
-        returnFocus?.focus();
-    }
-    async function loadNavbar() {
-        const navbar = document.createElement('div');
-        navbar.className = 'nav';
-        navbar.innerHTML =
-            '<div class="bar"><a class="brand" href="/"><span class="mark"><i></i><i></i><i></i></span>Gather</a><div class="nav-links"><a href="../dashboard/dashboard.html">Dashboard</a><a class="on" aria-current="page" href="../rooms/rooms.html">Rooms</a><a href="../archive/archive.html">Archive</a><a href="../profile/profile.html">Profile</a></div><span style="width:8px"></span><button class="bell" type="button" aria-label="Notifications"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg><s></s></button><a class="btn s" href="../create/create.html"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Gather</a><a href="../profile/profile.html" aria-label="Your profile" style="padding:0"><span class="av c0">' + (window.gatherCurrentUser?.initials || '') + '</span></a></div>';
-        navbar.querySelectorAll('.nav-links a').forEach((link) => {
-            const text = link.textContent.trim();
-            const active =
-                text ===
-                'Archive';
-            link.classList.toggle('on', active);
-            if (active) link.setAttribute('aria-current', 'page');
-            else link.removeAttribute('aria-current');
-        });
-        const profile = navbar.querySelector('.av');
-        if (profile) {
-            // api.js adds the profile picture.
-            profile.textContent = window.gatherCurrentUser?.initials || '';
-        }
-        document.querySelector('#dashboardNavbar').replaceChildren(navbar);
-    }
-
-    function adaptAlbum(album) {
-        return {...album, id:String(album.id), photos:album.photos.map(photo => ({
-            ...photo, id:String(photo.id), src:photo.url, liked:photo.likedByMe,
-            by:photo.mine?'me':null, sz:photo.size, rot:photo.rotation
-        }))};
-    }
-
-    async function initializePage() {
-        try {
-            const [rooms, records] = await Promise.all([repository.json('/api/rooms'), repository.json('/api/albums')]);
-            projectData = rooms;
-            people = projectData.people;
-            for (const room of projectData.rooms)
-                for (const member of room.members) people[member.id] ||= member;
-            pageState.me = {name:people.me.name, avatar:window.gatherCurrentUser?.avatar};
-            albums = records.map(adaptAlbum);
-
-            configurePageHelpers();
-            configureIconPaths();
-            configurePhotoCatalog();
-            configureAlbumMetadata();
-            configurePhotoInputs();
-            configurePhotoComposer();
-            configureLightbox();
-            configureGalleryStudio();
-            registerGalleryDragEvents();
-            configureServerWrites();
-            await configurePageRendering();
-        } catch (error) {
-            console.error(error);
-            content.innerHTML =
-                '<div class="page wrap"><h2>Gather</h2><p class="mt16" role="alert">We couldn’t load this page. Check your connection, then try again.</p><button class="btn mt24" onclick="location.reload()">Try again</button></div>';
-        }
-    }
-    // Page-local values are assigned by startup sections in their original order.
-    let queryElement,
-        queryElements,
-        escapeHtml;
-    let clamp, iconPaths;
-    let icon, photoCatalog, fallbackArtwork, unsplashUrl;
-    let person, renderAvatar, renderAvatarStack;
-    let findAlbum, brand, polaroid, albumTypeLabels;
-    let albumMembers, inputHandlers, currentUserName, loadImageFiles;
-    let photoAspectRatio, isDarkColor, renderPhotoComposer, refreshPhotoComposer;
-    let lightboxState, galleryThemes, galleryBackgrounds, galleryAccentColors;
-    let galleryTextures, galleryFrames, galleryLayouts, defaultPhotoRotations;
-    let defaultPhotoSizes, layoutIcons, galleryDecorations, createGalleryTheme;
-    let getGallerySettings, getCurrentAlbum, getSelectedPhoto, renderGalleryDock;
-    let openGalleryLightbox, addGalleryImageFiles;
-
-    function artSvg(kind) {
-        return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${fallbackArtwork[kind] || fallbackArtwork.hills}</svg>`;
-    }
-
-    function photo(key, options = {}) {
-        const photoDetails = photoCatalog[key] || photoCatalog.hike1;
-        const [id, kind, gradientStart, gradientEnd, backgroundPosition, zoom] = photoDetails;
-        const className = options.cls || '';
-        const width = options.w || 800;
-        const local = id === 'LOCAL';
-        return `<div class="ph ${className} ${local ? 'local' : ''}" style="--g1:${gradientStart};--g2:${gradientEnd};${local ? `--local:var(--hero);--bp:${backgroundPosition};--zoom:${zoom};` : ''}${options.style || ''}"${options.attr ? ' ' + options.attr : ''}>
-   ${local ? '' : `<div class="art">${artSvg(kind)}</div>`}
-   ${local ? '' : `<img src="${unsplashUrl(id, width)}" alt="${escapeHtml(options.alt || '')}" loading="lazy" onload="this.classList.add('ok')" onerror="this.remove()">`}${options.inner || ''}</div>`;
-    }
-
-    function showToast(message) {
-        document.querySelector('.toast')?.remove();
-        const node = document.createElement('div');
-        node.className = 'toast';
-        node.role = 'status';
-        node.textContent = message;
-        document.body.append(node);
-        setTimeout(() => node.remove(), 3000);
-    }
-
-    function openModal(markup) {
-        closeModal();
-        returnFocus = document.activeElement;
-        const node = document.createElement('div');
-        node.className = 'scrim';
-        node.innerHTML =
-            '<div class="modal" role="dialog" aria-modal="true">' + markup + '</div>';
-        document.body.append(node);
-        document.body.style.overflow = 'hidden';
-        node.addEventListener('click', (event) => {
-            if (event.target === node) closeModal();
-        });
-        node.querySelector('input,textarea,button,a')?.focus();
-        return node;
-    }
-
-    function chooseImageFiles(onFilesChosen, multi = true) {
-        const index = document.createElement('input');
-        index.type = 'file';
-        index.accept = 'image/*';
-        index.multiple = multi;
-        // Attach the picker until selection completes so browser previews can access it reliably.
-        index.hidden = true;
-        document.body.append(index);
-        index.onchange = async () => {
-            try { if (index.files.length) await onFilesChosen(index.files); }
-            catch (error) { showToast(error.message || 'Those photos could not be loaded'); }
-            finally { index.remove(); }
-        };
-        index.addEventListener('cancel', () => index.remove(), {once:true});
-        index.click();
-    }
-
-    function renderPhotoImage(photoRecord, options = {}) {
-        if (photoRecord.src) {
-            return `<div class="ph ${options.cls || ''}" style="${options.style || ''}"><img class="ok" src="${escapeHtml(photoRecord.src)}" alt="${escapeHtml(photoRecord.cap || '')}" loading="lazy">${options.inner || ''}</div>`;
-        } else {
-            return photo(photoRecord.k, options);
-        }
-    }
-
-            /* composer modal (used by gallery + profile) */
-    function openPhotoComposer(options) {
-        pageState.cmp = options;
-        openModal(renderPhotoComposer());
-    }
-
-    function renderComposerPeople() {
-        return pageState.cmp.items.map((item, index) => '<fieldset class="field mt16"><legend>Tag people · photo ' + (index + 1) + '</legend><div class="row g8 w">' + Object.values(people).filter(person => person.id !== 'me' && (findAlbum(pageState.cmp.albumId || pageState.cmp.share)?.members || []).includes(person.id)).map(person => '<label class="chip line"><input type="checkbox" data-tag-photo="' + index + '" value="' + Number(person.id.slice(1)) + '" ' + ((item.tagIds || []).includes(Number(person.id.slice(1))) ? 'checked' : '') + '> ' + escapeHtml(person.name) + '</label>').join('') + '</div></fieldset>').join('');
-    }
-    document.addEventListener('change', event => {
-        const input = event.target.closest('[data-tag-photo]');
-        if (!input) return;
-        pageState.cmp.items[Number(input.dataset.tagPhoto)].tagIds = [...document.querySelectorAll('[data-tag-photo="' + input.dataset.tagPhoto + '"]:checked')].map(box => Number(box.value));
+    document.addEventListener('click', event => {
+        const button = event.target.closest('[data-act]');
+        if (button && !button.disabled) actions[button.dataset.act]?.(button);
     });
-    function handleCmpcap(target) {
-        pageState.cmp.items[Number(target.dataset.i)].cap = target.value;
-    }
-
-    function handleCmpshare(target) {
-        pageState.cmp.share = target.value;
-        pageState.cmp.items.forEach(item => { item.people = []; });
-        refreshPhotoComposer();
-    }
-
-    function removeComposerPhoto(button) {
-        const [removed] = pageState.cmp.items.splice(Number(button.dataset.i), 1);
-        if (removed) URL.revokeObjectURL(removed.src);
-        pageState.cmp.items.length ? refreshPhotoComposer() : closeModal();
-    }
-
-    function chooseMoreComposerPhotos() {
-        return chooseImageFiles(async (files) => {
-            (await loadImageFiles(files)).forEach((imageItem) => pageState.cmp.items.push({ ...imageItem, cap: imageItem.name }));
-            refreshPhotoComposer();
-        });
-    }
-
-    async function finishPhotoComposer(button) {
-        const options = pageState.cmp;
-        button.disabled = true;
-        try { await options.done(options.items); }
-        catch (error) {
-            if (queryElement('.scrim [data-act="cmpdone"]')) refreshPhotoComposer();
-            throw error;
-        } finally { button.disabled = false; }
-    }
-
-    function openLightbox(items, index, context = {}) {
-        closeLightbox(true);
-        lightboxState = { items, i: index, ctx: context };
-        const element = document.createElement('div');
-        element.className = 'lb';
-        element.id = 'lb';
-        element.innerHTML = `<div class="lbbg"></div><button class="chip lbx" data-act="lbclose" aria-label="Close">${icon('x')}</button><button class="lbnav prev" data-act="lbnav" data-d="-1" aria-label="Previous">${icon('back')}</button><button class="lbnav next" data-act="lbnav" data-d="1" aria-label="Next">${icon('arrow')}</button><div class="lbst"></div><div class="lbth">${items.map((photoRecord, key) => `<button data-act="lbgo" data-i="${key}" aria-label="Photo ${key + 1}">${renderPhotoImage(photoRecord, { w: 120 })}</button>`).join('')}</div>`;
-        document.body.appendChild(element);
-        document.body.style.overflow = 'hidden';
-        let x0 = 0;
-        element.addEventListener(
-            'touchstart',
-            (event) => {
-            x0 = event.touches[0].clientX;
-        },
-            { passive: true }
-        );
-        element.addEventListener('touchend', (event) => {
-            const horizontalDistance = event.changedTouches[0].clientX - x0;
-            if (Math.abs(horizontalDistance) > 60) actionHandlers.lbnav({ dataset: { d: horizontalDistance < 0 ? 1 : -1 } });
-        });
-        renderLightboxPhoto(0);
-    }
-
-    function renderLightboxPhoto(direction) {
-        const { items, i: index, ctx: context } = lightboxState,
-            photoRecord = items[index],
-            element = queryElement('#lb');
-        const photoDetails = photoCatalog[photoRecord.k] || photoCatalog.hike1;
-        queryElement('.lbbg', element).style.backgroundImage = photoRecord.src
-            ? `url(${JSON.stringify(String(photoRecord.src))})`
-            : `linear-gradient(135deg,${photoDetails[2]},${photoDetails[3]})`;
-        queryElement('.lbst', element).innerHTML =
-            `<figure class="lbf ${direction < 0 ? 'l' : direction > 0 ? 'r' : ''}" style="--ar:${photoAspectRatio(photoRecord)};--r:${[-1.5, 1.2, -0.8][index % 3]}deg"><div class="lbimg">${renderPhotoImage(photoRecord, { w: 1400 })}</div><input class="lbcap" data-in="lbcap" data-photo-id="${photoRecord.id}" ${photoRecord.mine && !getCurrentAlbum().readOnly?'':'readonly'} value="${escapeHtml(photoRecord.cap || '')}" placeholder="Add a caption…" maxlength="60" aria-label="Caption"></figure>
-  <div class="lbmeta">${photoRecord.loc ? `<span class="chip sm lil">${icon('pin')}${escapeHtml(photoRecord.loc)}</span>` : ''}${photoRecord.date ? `<span class="chip sm">${icon('cal')}${escapeHtml(photoRecord.date)}</span>` : ''}${(photoRecord.people || []).map((count) => `<span class="chip sm but">${escapeHtml(count)}</span>`).join('')}<button class="lbheart ${photoRecord.liked ? 'on' : ''}" data-act="lbheart" aria-label="Like" ${getCurrentAlbum().readOnly?'disabled':''}>${icon('heart')}</button><span data-like-count>${photoRecord.likes}</span>${context.actions ? context.actions(photoRecord) : ''}<span class="chip sm ink">${index + 1} / ${items.length}</span></div>`;
-        queryElements('.lbth button', element).forEach((secondItem, key) => {
-            secondItem.classList.toggle('on', key === index);
-            if (key === index) secondItem.scrollIntoView({ inline: 'center', block: 'nearest' });
-        });
-    }
-
-    function closeLightbox(silent) {
-        const element = queryElement('#lb');
-        if (!element) return;
-        element.remove();
-        document.body.style.overflow = '';
-        const color = lightboxState && lightboxState.ctx;
-        lightboxState = null;
-        if (!silent && color && color.onClose) color.onClose();
-    }
-
-    function handleLbcap(target) {
-        lightboxState.items[lightboxState.i].cap = target.value;
-    }
-
-    function closeLightboxFromButton() {
-        return closeLightbox();
-    }
-
-    function navigateLightboxFromButton(button) {
-        if (!lightboxState) return;
-        const day = Number(button.dataset.d),
-            count = lightboxState.items.length;
-        lightboxState.i = (lightboxState.i + day + count) % count;
-        renderLightboxPhoto(day);
-    }
-
-    function selectLightboxThumbnail(button) {
-        const key = Number(button.dataset.i);
-        if (key === lightboxState.i) return;
-        let day;
-        if (key > lightboxState.i) {
-            day = 1;
-        } else {
-            day = -1;
-        }
-        lightboxState.i = key;
-        renderLightboxPhoto(day);
-    }
-
-    async function togglePhotoLike(button) {
-        const photoRecord = lightboxState.items[lightboxState.i];
-        button.disabled = true;
-        try {
-            const result = await gatherPost('/api/photos/' + photoRecord.id + '/like');
-            photoRecord.liked = result.liked;
-            photoRecord.likes = result.count;
-            const count = queryElement('#lb [data-like-count]');
-            if (count) count.textContent = result.count;
-        } finally { button.disabled = false; }
-        button.classList.toggle('on', photoRecord.liked);
-        if (photoRecord.liked) {
-            const bounds = button.getBoundingClientRect();
-            for (let key = 0; key < 7; key++) {
-                const heartElement = document.createElement('span');
-                heartElement.className = 'fh';
-                heartElement.textContent = ['❤️', '💛', '💙', '✨'][key % 4];
-                heartElement.style.left = bounds.left + bounds.width / 2 - 10 + 'px';
-                heartElement.style.top = bounds.top + 'px';
-                heartElement.style.setProperty('--dx', Math.random() * 120 - 60 + 'px');
-                heartElement.style.animationDelay = key * 70 + 'ms';
-                document.body.appendChild(heartElement);
-                setTimeout(() => heartElement.remove(), 1700);
-            }
-        }
-    }
-
-    function applyGalleryAppearance(album) {
-        const gallerySettings = getGallerySettings(album),
-            galleryPage = queryElement('#gpage'),
-            galleryWall = queryElement('#gwall');
-        if (!galleryPage) return;
-        galleryPage.style.setProperty('--gb', gallerySettings.bg);
-        galleryPage.style.setProperty('--gi', isDarkColor(gallerySettings.bg) ? '#fff' : '#0E1630');
-        galleryPage.style.setProperty('--ga', gallerySettings.acc);
-        galleryPage.className =
-            galleryPage.className
-                .replace(/\b(tx|d)-\S+/g, '')
-                .replace(/\s+/g, ' ')
-                .trim() +
-            ' tx-' +
-            gallerySettings.tex +
-            Object.keys(gallerySettings.deco)
-                .filter((key) => gallerySettings.deco[key])
-                .map((key) => ' d-' + key)
-                .join('');
-        galleryWall.className =
-            'gwall L-' +
-            gallerySettings.layout +
-            ' fr-' +
-            (gallerySettings.layout === 'polaroid' ? 'pola' : gallerySettings.layout === 'collage' ? 'bare' : gallerySettings.frame) +
-            (galleryWall.classList.contains('anim') ? ' anim' : '');
-    }
-
-    function renderGalleryItems(album) {
-        const filterName = pageState.gfilter || 'all',
-            result = [];
-        const ps = album.photos.filter((photoRecord) => filterName === 'all' || (photoRecord.people || []).includes(filterName));
-        ps.forEach((photoRecord, index) => {
-            const photoIndex = album.photos.indexOf(photoRecord);
-            photoRecord.id = photoRecord.id || 'g' + photoIndex + Date.now();
-            result.push(
-                `<figure class="gi sz-${photoRecord.sz || defaultPhotoSizes[photoIndex % 8]} look-${photoRecord.look || 'none'} ${pageState.gsel === photoRecord.id ? 'sel' : ''}" data-id="${photoRecord.id}" data-act="gtile" role="button" tabindex="0" aria-label="${escapeHtml('Photo: ' + (photoRecord.cap || 'untitled'))}" draggable="true" style="--r:${photoRecord.rot ?? defaultPhotoRotations[photoIndex % 8]}deg;--ar:${photoAspectRatio(photoRecord)};--n:${index}"><div class="gimg">${renderPhotoImage(photoRecord, { w: 800 })}</div><figcaption class="gcap">${escapeHtml(photoRecord.cap)}</figcaption><span class="tape" style="--r:${photoIndex % 2 ? 5 : -6}deg"></span><span class="pin"></span><button class="gxp" data-act="gexp" aria-label="Open photo">${icon('eye')}</button>${
-                    (photoRecord.people || []).length
-                        ? `<div class="ptag">${photoRecord.people
-                            .slice(0, 3)
-                            .map((count) => `<span>${escapeHtml(count.split(' ')[0])}</span>`)
-                            .join('')}</div>`
-                        : ''
-                }</figure>`
-            );
-            if (index === 1)
-                result.push(
-                    `<div class="gx sticky ${['', 'mint', 'lil', 'coral'][album.id.length % 4]}" style="--r:-4deg;--n:${index}"><span class="tape" style="left:calc(50% - 39px);top:-12px"></span><span class="sn">“${escapeHtml(album.note)}”</span></div>`
-                );
-            if (index === 3)
-                result.push(
-                    `<div class="gx tkt" style="--r:3deg;--n:${index}"><div class="row sp"><span class="cap" style="opacity:.8;font-size:10px">Admit all friends</span>${icon('ticket')}</div><b class="d" style="font-size:1.5rem;display:block;margin-top:6px;line-height:1">${escapeHtml(album.place)}</b><div class="xs" style="opacity:.85;margin-top:6px">${escapeHtml(album.date)} · ${escapeHtml(album.location)}</div></div>`
-                );
-        });
-        return (
-            result.join('') ||
-            `<div class="gempty" data-act="gadd">${icon('upload')}<h3 style="margin-top:10px">${filterName === 'all' ? 'Add your first photos' : 'No photos with them yet'}</h3><p class="mt8">${filterName === 'all' ? 'Tap here or drop pictures anywhere on the page.' : 'Tag people when you add memories.'}</p></div>`
-        );
-    }
-
-            // Measure positions before and after reordering, then animate their difference.
-    // The existing timing and transforms keep the gallery motion unchanged.
-    function animateGalleryReorder(updateGalleryMarkup) {
-        const galleryWall = document.querySelector('#gwall');
-        const previousBounds = new Map();
-        for (const photoElement of galleryWall.querySelectorAll('.gi')) {
-            previousBounds.set(photoElement.dataset.id, photoElement.getBoundingClientRect());
-        }
-        updateGalleryMarkup();
-        for (const photoElement of galleryWall.querySelectorAll('.gi')) {
-            const oldBounds = previousBounds.get(photoElement.dataset.id);
-            if (!oldBounds) continue;
-            const newBounds = photoElement.getBoundingClientRect();
-            const horizontalDistance = oldBounds.left - newBounds.left;
-            const verticalDistance = oldBounds.top - newBounds.top;
-            if (Math.abs(horizontalDistance) + Math.abs(verticalDistance) <= 2) continue;
-            // Start at the old visual position and finish at the new layout position.
-            photoElement.animate([
-                { translate: horizontalDistance + 'px ' + verticalDistance + 'px' },
-                { translate: '0 0' }
-            ], { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)' });
-        }
-    }
-
-    function refreshGallery(album, mode) {
-        const galleryWall = document.querySelector('#gwall');
-        if (!galleryWall) return;
-        if (mode === 'anim') {
-            galleryWall.classList.add('anim');
-            renderGalleryWall(album, galleryWall);
-            setTimeout(function () { galleryWall.classList.remove('anim'); }, 1800);
-        } else if (mode === 'flip') {
-            animateGalleryReorder(function () { renderGalleryWall(album, galleryWall); });
-        } else {
-            renderGalleryWall(album, galleryWall);
-        }
-    }
-
-    function renderGalleryPanel(album) {
-        const gallerySettings = getGallerySettings(album),
-            target = pageState.gtab;
-        if (!target) return '';
-        const renderToggle = (l, key) =>
-            `<div class="gsrow"><span>${l}</span><button class="sw ${gallerySettings.deco[key] ? 'on' : ''}" data-act="gdeco" data-k="${key}" aria-label="${l}" aria-pressed="${!!gallerySettings.deco[key]}"></button></div>`;
-        const chips = (list, currentValue, act, disabledAttribute) =>
-            `<div class="row g8 w" style="${disabledAttribute ? 'opacity:.4;pointer-events:none' : ''}">${list.map(([key, l]) => `<button class="chip pk ${currentValue === key ? 'on' : ''}" data-act="${act}" data-k="${key}">${l}</button>`).join('')}</div>`;
-        if (target === 'theme')
-            return `<h5>Pick a vibe</h5><div class="gths">${Object.entries(galleryThemes)
-                .map(
-                    ([key, item]) =>
-                        `<button class="gth ${gallerySettings.theme === key ? 'on' : ''}" data-act="gtheme" data-k="${key}" style="background:${item.bg};color:${isDarkColor(item.bg) ? '#fff' : '#0E1630'}"><i style="background:${item.acc}"></i>${item.n}</button>`
-                )
-                            .join(
-                    ''
-                )}</div><p class="xs mut mt16">Themes set colors, texture, frames and decorations in one go. Fine-tune under Style and Extras.</p>`;
-        if (target === 'layout')
-            return `<h5>How should it hang?</h5><div class="glays">${galleryLayouts.map(([key, l]) => `<button class="glay ${gallerySettings.layout === key ? 'on' : ''}" data-act="glay" data-k="${key}">${layoutIcons[key]}${l}</button>`).join('')}</div><p class="xs mut mt16">Drag photos to reorder them, or select one and use the arrows under Photo.</p>`;
-        if (target === 'style')
-            return `<h5>Background</h5><div class="swts">${galleryBackgrounds.map((host) => `<button class="swt ${gallerySettings.bg.toLowerCase() === host.toLowerCase() ? 'on' : ''}" data-act="gbg" data-c="${host}" style="background:${host}" aria-label="Background ${host}"></button>`).join('')}<label class="swt" style="background:conic-gradient(#FF6A4D,#FFE17A,#8CE7C0,#3347FF,#C9C2FF,#FF6A4D);position:relative;overflow:hidden"><input type="color" data-in="gbgc" value="${gallerySettings.bg}" style="opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer" aria-label="Custom background"></label></div>
-  <h5>Accent</h5><div class="swts">${galleryAccentColors.map((host) => `<button class="swt ${gallerySettings.acc.toLowerCase() === host.toLowerCase() ? 'on' : ''}" data-act="gacc" data-c="${host}" style="background:${host}" aria-label="Accent ${host}"></button>`).join('')}<label class="swt" style="background:conic-gradient(#FF6A4D,#FFE17A,#8CE7C0,#3347FF,#C9C2FF,#FF6A4D);position:relative;overflow:hidden"><input type="color" data-in="gaccc" value="${gallerySettings.acc}" style="opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer" aria-label="Custom accent"></label></div>
-  <h5>Texture</h5>${chips(galleryTextures, gallerySettings.tex, 'gtex')}<h5>Frames ${['polaroid', 'collage'].includes(gallerySettings.layout) ? '<span style="text-transform:none;letter-spacing:0">· set by layout</span>' : ''}</h5>${chips(galleryFrames, gallerySettings.frame, 'gframe', ['polaroid', 'collage'].includes(gallerySettings.layout))}`;
-        if (target === 'extras')
-            return `<h5>Decorations</h5>${renderToggle('Washi tape', 'tape')}${renderToggle('Push pins', 'pins')}${renderToggle('Floating doodles', 'doodles')}${renderToggle('Sticky note & ticket stub', 'extras')}<label class="field mt16"><span>Gallery title</span><input class="in" data-in="gtitle" value="${escapeHtml(album.name)}" maxlength="40"></label><label class="field" style="margin:0"><span>Sticky note</span><input class="in" data-in="gnote" value="${escapeHtml(album.note)}" maxlength="70"></label>`;
-        const photoRecord = getSelectedPhoto(album);
-        if (!photoRecord) return `<p class="mut">Tap a photo in the gallery to edit it.</p>`;
-        const photoIndex = album.photos.indexOf(photoRecord),
-            editable = photoRecord.mine && !album.readOnly,
-            rotation = photoRecord.rot ?? defaultPhotoRotations[photoIndex % 8];
-        return `<div class="gins"><div>${renderPhotoImage(photoRecord, { w: 300 })}<div class="row g8 mt8"><button class="chip sm" data-act="gmove" data-d="-1" aria-label="Move earlier">${icon('back')}</button><button class="chip sm" data-act="gmove" data-d="1" aria-label="Move later">${icon('arrow')}</button></div></div><div><label class="field" style="margin-bottom:10px"><span>Caption</span><input class="in" data-in="gcap" ${editable?'':'readonly'} value="${escapeHtml(photoRecord.cap)}" maxlength="60"></label><label class="field" style="margin-bottom:0"><span>Where</span><input class="in" data-in="gloc" maxlength="140" ${editable?'':'readonly'} value="${escapeHtml(photoRecord.loc || '')}"></label></div></div>
-  <h5>Tilt · ${rotation}°</h5><input type="range" class="rg" min="-14" max="14" value="${rotation}" data-in="grot" ${editable?'':'disabled'} aria-label="Tilt">
-  <h5>Size</h5>${chips(
-[
-  ['s', 'Small'],
-  ['m', 'Medium'],
-  ['l', 'Large']
-],
-photoRecord.sz || defaultPhotoSizes[photoIndex % 8],
-'gsz', !editable
-)}<h5>Look</h5>${chips(
-[
-  ['none', 'Natural'],
-  ['warm', 'Warm'],
-  ['fade', 'Faded'],
-  ['bw', 'Black & white'],
-  ['pop', 'Pop']
-],
-photoRecord.look || 'none',
-'glook', !editable
-)}
-  <div class="row g8 mt24"><button class="btn s w" data-act="gexp">${icon('eye')}Open</button><button class="btn s ghost" data-act="gdel" ${editable?'':'disabled'}>${icon('trash')}Remove</button>${!album.readOnly?'<button class="btn s w" data-act="gtags">Tag people</button>':''}</div>`;
-    }
-
-    function refreshGalleryControls(album) {
-        const element = queryElement('#gdock'),
-            width = queryElement('#gpanelw');
-        if (!element) return;
-        element.innerHTML = renderGalleryDock();
-        const old = queryElement('.gpanel', width),
-            previousScrollTop = old ? old.scrollTop : 0;
-        const host = renderGalleryPanel(album);
-        width.innerHTML = host ? `<div class="gpanel">${host}</div>` : '';
-        const count = queryElement('.gpanel', width);
-        if (count && old) count.scrollTop = previousScrollTop;
-    }
-
-    function renderGalleryPage(id) {
-        const album = findAlbum(id);
-        pageState.ga = album.id;
-        pageState.gsel = null;
-        pageState.gtab = null;
-        pageState.ghint = 0;
-        pageState.gfilter = 'all';
-        const durationMs = albumMembers(album);
-        return `<div class="page flush gpage" id="gpage"><div class="gdec">${galleryDecorations}</div><div class="wide" style="position:relative;z-index:2">
-  <div class="gtop"><a class="chip" href="#/archive" style="background:#fff;color:var(--ink)">${icon('back')}Archive</a><div class="gtog"><button class="on" data-act="gmode" data-m="edit">${icon('gear')}Customize</button><button data-act="gmode" data-m="pv">${icon('eye')}Preview</button></div></div>
-  <div class="row sp w g24 mt24" style="align-items:flex-end"><div><div class="hand rv" style="font-size:2.6rem;color:color-mix(in srgb,var(--ga) 55%,var(--ink));rotate:-3deg;margin-bottom:22px">memories from our day</div><h1 class="rv" id="gtitle" style="--i:1;font-size:clamp(3rem,8vw,7rem);max-width:12ch">${escapeHtml(album.name)}</h1>
-   <div class="row g16 w mt16 rv" style="--i:2"><span class="chip">${icon('cal')}${escapeHtml(album.date)}</span><span class="chip">${icon('pin')}${escapeHtml(album.place)}</span></div></div>
-   <div class="col rv" style="--i:3;align-items:flex-end;gap:14px">${renderAvatarStack(durationMs, '', 6)}<div class="row g8 w" style="justify-content:flex-end"><button class="btn w" data-act="gshare">${icon('link')}Share</button><button class="btn" data-act="gadd">${icon('upload')}Add photos</button></div></div></div>
-  <section class="card mt24 recapCard" id="recapCard" hidden aria-live="polite"></section>
-  <div class="filters mt32 rv" style="--i:4"><span class="cap" style="opacity:.6;margin-right:6px">Filter</span><button class="chip on" data-act="gfilter" data-k="all">Everyone</button>${durationMs.map((member) => `<button class="chip" data-act="gfilter" data-k="${escapeHtml(member.name)}">${renderAvatar(member, 'sm')}${escapeHtml(member.name.split(' ')[0])}</button>`).join('')}</div>
-  <div class="gwall anim" id="gwall">${renderGalleryItems(album)}</div></div>
-  <div class="gdock" id="gdock"></div><div id="gpanelw"></div><button class="btn y s gpvx" data-act="gmode" data-m="edit">${icon('gear')}Back to customizing</button></div>`;
-    }
-
-    // Q3: the memory recap. Facts and names are filled in by the server; the AI only words it (or a template).
-    const recaps = new Map();
-    async function loadRecap(albumId) {
-        if (!recaps.has(albumId)) recaps.set(albumId, repository.json('/api/ai/albums/' + encodeURIComponent(albumId) + '/recap').catch(() => null));
-        const recap = await recaps.get(albumId);
-        const host = queryElement('#recapCard');
-        if (!recap?.story || !host) return;
-        host.innerHTML = `<div class="row sp w g8"><h2 style="font-size:1.5rem">The story so far</h2><span class="chip sm">${recap.source === 'ai' ? 'Worded by AI · facts by Gather' : 'Gather summary'}</span></div><p class="mt8">${escapeHtml(recap.story)}</p>`;
-        host.hidden = false;
-    }
-
-    function renderGalleryPage2(id) {
-        const album = findAlbum(id);
-        loadRecap(album.id);
-        applyGalleryAppearance(album);
-        refreshGalleryControls(album);
-        setTimeout(() => {
-            const galleryWall = queryElement('#gwall');
-            galleryWall && galleryWall.classList.remove('anim');
-        }, 1800);
-    }
-
-    function changeGalleryMode(button) {
-        const previewMode = button.dataset.m === 'pv',
-            galleryPage = queryElement('#gpage');
-        galleryPage.classList.toggle('pv', previewMode);
-        queryElements('.gtog button').forEach((secondItem) =>
-            secondItem.classList.toggle('on', (secondItem.dataset.m === 'pv') === previewMode)
-        );
-        if (previewMode) {
-            pageState.gsel = null;
-            queryElements('.gi.sel').forEach((item) => item.classList.remove('sel'));
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            showToast('Previewing — this is how friends see it', 'eye');
-        }
-    }
-
-    function toggleGalleryPanel(button) {
-        pageState.ghint = 1;
-        pageState.gtab = pageState.gtab === button.dataset.k ? null : button.dataset.k;
-        refreshGalleryControls(getCurrentAlbum());
-    }
-
-    function chooseGalleryTheme(button) {
-        const album = getCurrentAlbum(),
-            gallerySettings = getGallerySettings(album);
-        gallerySettings.theme = button.dataset.k;
-        Object.assign(gallerySettings, createGalleryTheme(gallerySettings.theme));
-        applyGalleryAppearance(album);
-        refreshGalleryControls(album);
-    }
-
-    function chooseGalleryLayout(button) {
-        const album = getCurrentAlbum();
-        getGallerySettings(album).layout = button.dataset.k;
-        refreshGallery(album, 'flip');
-        refreshGalleryControls(album);
-    }
-
-    function chooseGalleryBackground(button) {
-        const album = getCurrentAlbum();
-        getGallerySettings(album).bg = button.dataset.c;
-        applyGalleryAppearance(album);
-        refreshGalleryControls(album);
-    }
-
-    function chooseGalleryAccent(button) {
-        const album = getCurrentAlbum();
-        getGallerySettings(album).acc = button.dataset.c;
-        applyGalleryAppearance(album);
-        refreshGalleryControls(album);
-    }
-
-    function chooseGalleryTexture(button) {
-        const album = getCurrentAlbum();
-        getGallerySettings(album).tex = button.dataset.k;
-        applyGalleryAppearance(album);
-        refreshGalleryControls(album);
-    }
-
-    function choosePhotoFrame(button) {
-        const album = getCurrentAlbum();
-        getGallerySettings(album).frame = button.dataset.k;
-        applyGalleryAppearance(album);
-        refreshGalleryControls(album);
-    }
-
-    function toggleGalleryDecoration(button) {
-        const album = getCurrentAlbum(),
-            gallerySettings = getGallerySettings(album),
-            key = button.dataset.k;
-        gallerySettings.deco[key] = gallerySettings.deco[key] ? 0 : 1;
-        button.classList.toggle('on', !!gallerySettings.deco[key]);
-        applyGalleryAppearance(album);
-    }
-
-    function handleGbgc(target) {
-        const album = getCurrentAlbum();
-        getGallerySettings(album).bg = target.value;
-        applyGalleryAppearance(album);
-    }
-
-    function handleGaccc(target) {
-        const album = getCurrentAlbum();
-        getGallerySettings(album).acc = target.value;
-        applyGalleryAppearance(album);
-    }
-
-    function handleGtitle(target) {
-        getCurrentAlbum().name = target.value;
-        queryElement('#gtitle').textContent = target.value || 'Untitled';
-    }
-
-    function handleGnote(target) {
-        const album = getCurrentAlbum();
-        album.note = target.value;
-        queryElements('.gx .sn').forEach((item) => (item.textContent = '“' + target.value + '”'));
-    }
-
-    function handleGcap(target) {
-        const photoRecord = getSelectedPhoto(getCurrentAlbum());
-        photoRecord.cap = target.value;
-        const event = queryElement(`.gi[data-id="${photoRecord.id}"] .gcap`);
-        if (event) event.textContent = target.value;
-    }
-
-    function handleGloc(target) {
-        getSelectedPhoto(getCurrentAlbum()).loc = target.value;
-    }
-
-    function handleGrot(target) {
-        const photoRecord = getSelectedPhoto(getCurrentAlbum());
-        photoRecord.rot = +target.value;
-        const event = queryElement(`.gi[data-id="${photoRecord.id}"]`);
-        event && event.style.setProperty('--r', target.value + 'deg');
-        if (target.previousElementSibling)
-            target.previousElementSibling.textContent = 'Tilt · ' + target.value + '°';
-    }
-
-    function selectGalleryPhoto(button) {
-        const album = getCurrentAlbum(),
-            galleryPage = queryElement('#gpage');
-        if (galleryPage.classList.contains('pv')) return openGalleryLightbox(album, button.dataset.id);
-        pageState.gsel = button.dataset.id;
-        pageState.gtab = 'photo';
-        pageState.ghint = 1;
-        queryElements('.gi').forEach((item) => item.classList.toggle('sel', item === button));
-        refreshGalleryControls(album);
-    }
-
-    function expandGalleryPhoto(button) {
-        const album = getCurrentAlbum(),
-            gallery = button.closest && button.closest('.gi');
-        openGalleryLightbox(album, gallery ? gallery.dataset.id : pageState.gsel);
-    }
-
-    function moveGalleryPhoto(button) {
-        const album = getCurrentAlbum(),
-            index = album.photos.findIndex((item) => item.id === pageState.gsel),
-            innerIndex = clamp(index + Number(button.dataset.d), 0, album.photos.length - 1);
-        if (index < 0 || index === innerIndex) return;
-        const [member] = album.photos.splice(index, 1);
-        album.photos.splice(innerIndex, 0, member);
-        refreshGallery(album, 'flip');
-    }
-
-    function resizeGalleryPhoto(button) {
-        const album = getCurrentAlbum();
-        getSelectedPhoto(album).sz = button.dataset.k;
-        refreshGallery(album, 'flip');
-        refreshGalleryControls(album);
-    }
-
-    function choosePhotoEffect(button) {
-        const album = getCurrentAlbum();
-        getSelectedPhoto(album).look = button.dataset.k;
-        refreshGallery(album);
-        refreshGalleryControls(album);
-    }
-
-    function deleteGalleryPhoto() {
-        const album = getCurrentAlbum(),
-            index = album.photos.findIndex((item) => item.id === pageState.gsel);
-        if (index < 0) return;
-        album.photos.splice(index, 1);
-        pageState.gsel = null;
-        pageState.gtab = null;
-        refreshGallery(album, 'flip');
-        refreshGalleryControls(album);
-        showToast('Photo removed', 'trash');
-    }
-
-    function filterGalleryPhotos(button) {
-        pageState.gfilter = button.dataset.k;
-        queryElements('[data-act="gfilter"]').forEach((secondItem) => secondItem.classList.toggle('on', secondItem === button));
-        refreshGallery(getCurrentAlbum(), 'anim');
-    }
-
-    function shareGalleryLink() {
-        try {
-            navigator.clipboard && navigator.clipboard.writeText(location.href);
-        } catch (error) {}
-        showToast('Link copied — friends see this exact design', 'link');
-    }
-
-    function chooseGalleryPhotos() {
-        return chooseImageFiles(addGalleryImageFiles);
-    }
-
-    function closeDialogFromButton() {
-        return closeModal();
-    }
-
-    async function copyGalleryPageLink() {
-        try {
-            await navigator.clipboard.writeText(location.href);
-            showToast('Gallery link copied');
-        } catch {
-            showToast('Copy this page’s address to share the gallery');
-        }
-    }
-
-    function decorate() {
-        document
-            .querySelectorAll('a[href^="#/"]')
-            .forEach((link) => (link.href = destination(link.getAttribute('href'))));
-        content.querySelectorAll('.rv').forEach((node) => node.classList.add('vis'));
-        content
-            .querySelectorAll('[data-count]')
-            .forEach((node) => (node.textContent = node.dataset.count));
-        content
-            .querySelectorAll('[data-w]')
-            .forEach((node) => (node.style.width = node.dataset.w + '%'));
-        content.querySelectorAll('.setrow .sw').forEach((button) => {
-            const key = button.getAttribute('aria-label');
-            if (key in pageState.settings) button.classList.toggle('on', pageState.settings[key]);
-            button.setAttribute('role', 'switch');
-            button.setAttribute('aria-checked', button.classList.contains('on'));
-        });
-    }
-    function configurePageHelpers() {
-/* ================= GATHER — core ================= */
-        queryElement = (selector, rootElement = document) => rootElement.querySelector(selector);
-        queryElements = (selector, rootElement = document) => [...rootElement.querySelectorAll(selector)];
-
-        escapeHtml = window.GatherPage.escape;
-
-        clamp = (value, minimum, maximum) => Math.max(minimum, Math.min(maximum, value));
-    }
-
-    function configureIconPaths() {
-
-            /* ---------- icons ---------- */
-        iconPaths = window.GatherArt.iconPaths;
-
-        icon = (iconName, className = '') =>
-            `<svg class="ic ${className}" viewBox="0 0 24 24" aria-hidden="true">${iconPaths[iconName] || ''}</svg>`;
-    }
-
-    function configurePhotoCatalog() {
-
-            /* ---------- photography ---------- */
-            /* [unsplash id, scene, g1, g2] — hotlinked; every photo has a drawn fallback so nothing ever looks broken */
-        photoCatalog = projectData.photos;
-
-        fallbackArtwork = window.GatherArt.fallbackArtwork;
-
-        unsplashUrl = (id, width) =>
-            `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${width}&q=70`;
-
-        person = (id) => people[id] || { id, name: id, c: 0 };
-
-        renderAvatar = window.GatherPage.avatar;
-
-        renderAvatarStack = window.GatherPage.avatarStack;
-
-        findAlbum = (id) => albums.find((album) => album.id === id);
-
-        brand = (route = '') =>
-            `<a class="brand" href="/"><span class="mark"><i></i><i></i><i></i></span>Gather</a>`;
-
-        polaroid = (key, caption, options = {}) =>
-            `<div class="polaroid ${options.cls || ''}" style="${options.style || ''}">${photo(key, { w: options.w || 500 })}<span class="cp">${caption}</span></div>`;
-    }
-
-    function configureAlbumMetadata() {
-
-            /* ================= AFTER THE PLAN: archive, gallery, profile, subscription ================= */
-        albumTypeLabels = {
-            restaurant: 'Food',
-            activity: 'Activity',
-            tourism: 'Trip',
-            other: 'Other'
-        };
-
-        albumMembers = (album) => album.members.map((id) => person(id));
-    }
-
-    function configurePhotoInputs() {
-
-            /* ================= shared helpers: files, photos, inputs ================= */
-        inputHandlers = {};
-
-        currentUserName = pageState.me.name;
-
-        document.addEventListener('input', (event) => {
-            const target = event.target.closest && event.target.closest('[data-in]');
-            if (target && inputHandlers[target.dataset.in]) inputHandlers[target.dataset.in](target, event);
-        });
-
-        loadImageFiles = readSelectedImageFiles;
-
-        photoAspectRatio = (photoRecord) => photoRecord.ar || { t: 1, ls: 1.5, p: 0.8 }[photoRecord.lay] || 1;
-
-        isDarkColor = (hexColor) => {
-            const count = parseInt(hexColor.slice(1), 16);
-            return (count >> 16) * 0.299 + ((count >> 8) & 255) * 0.587 + (count & 255) * 0.114 < 140;
-        };
-    }
-
-    function configurePhotoComposer() {
-
-        renderPhotoComposer = () => {
-            const options = pageState.cmp,
-                count = options.items.length;
-            return `<div class="row sp"><h3 style="font-size:2rem">${options.title}</h3><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div><p class="sm mut mt8">${count} photo${count > 1 ? 's' : ''} ready. Give each a caption — you can change everything later.</p>
- <div class="cmp mt16">${options.items.map((imageItem, index) => `<div class="cmpi" style="--i:${index}"><div class="tb" style="--r:${[-3, 2, -1, 3][index % 4]}deg"><div class="ph"><img class="ok" src="${imageItem.src}" alt=""></div><button data-act="cmprm" data-i="${index}" aria-label="Remove">${icon('x')}</button></div><input class="in" data-in="cmpcap" maxlength="60" data-i="${index}" value="${escapeHtml(imageItem.cap)}" placeholder="Caption (optional)"></div>`).join('')}</div>
- ${renderComposerPeople()}${options.extra ? options.extra() : ''}<div class="row mt16"><button class="chip" data-act="cmpmore">${icon('plus')}Add more</button></div><button class="btn blk l mt16" data-act="cmpdone" ${count ? '' : 'disabled'}>${icon('check')}${options.cta}</button>`;
-        };
-
-        refreshPhotoComposer = () => {
-            const dialog = queryElement('.modal');
-            if (dialog) dialog.innerHTML = renderPhotoComposer();
-        };
-
-        inputHandlers.cmpcap = handleCmpcap;
-
-        inputHandlers.cmpshare = handleCmpshare;
-
-        actionHandlers.cmprm = removeComposerPhoto;
-
-        actionHandlers.cmpmore = chooseMoreComposerPhotos;
-
-        actionHandlers.cmpdone = finishPhotoComposer;
-    }
-
-    function configureLightbox() {
-
-            /* lightbox */
-        lightboxState = null;
-
-        inputHandlers.lbcap = handleLbcap;
-
-        actionHandlers.lbclose = closeLightboxFromButton;
-
-        actionHandlers.lbnav = navigateLightboxFromButton;
-
-        actionHandlers.lbgo = selectLightboxThumbnail;
-
-        actionHandlers.lbheart = togglePhotoLike;
-
-        document.addEventListener('click', (event) => {
-            if (
-                event.target.id === 'lb' ||
-                (event.target.classList && event.target.classList.contains('lbst'))
-            )
-                closeLightbox();
-        });
-
+    document.addEventListener('keydown', event => {
         // Photos are figures, so Enter and Space must open them the way a click does.
-        document.addEventListener('keydown', (event) => {
-            if (!event.target.matches?.('.gi[role=button]') || (event.key !== 'Enter' && event.key !== ' ')) return;
+        if (event.target.matches?.('.gi[role=button]') && (event.key === 'Enter' || event.key === ' ')) {
             event.preventDefault();
             event.target.click();
-        });
-
-        document.addEventListener('keydown', (event) => {
-            if (!lightboxState) return;
-            if (event.key === 'Escape') closeLightbox();
-            else if (!/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
-                if (event.key === 'ArrowRight') actionHandlers.lbnav({ dataset: { d: 1 } });
-                if (event.key === 'ArrowLeft') actionHandlers.lbnav({ dataset: { d: -1 } });
-            }
-        });
-    }
-
-    function configureGalleryStudio() {
-
-            /* ================= SHARED GALLERY STUDIO ================= */
-        galleryThemes = {
-            scrapbook: {
-                n: 'Scrapbook',
-                bg: '#F5EEDF',
-                acc: '#FF6A4D',
-                tex: 'paper',
-                frame: 'pola',
-                deco: { tape: 1, pins: 0, doodles: 1, extras: 1 }
-            },
-            sunny: {
-                n: 'Sunny day',
-                bg: '#FFE17A',
-                acc: '#3347FF',
-                tex: 'dots',
-                frame: 'print',
-                deco: { tape: 0, pins: 1, doodles: 1, extras: 1 }
-            },
-            lilac: {
-                n: 'Lilac hour',
-                bg: '#C9C2FF',
-                acc: '#FF6A4D',
-                tex: 'grid',
-                frame: 'pola',
-                deco: { tape: 1, pins: 0, doodles: 1, extras: 0 }
-            },
-            midnight: {
-                n: 'Midnight',
-                bg: '#0E1630',
-                acc: '#FFE17A',
-                tex: 'stars',
-                frame: 'print',
-                deco: { tape: 0, pins: 0, doodles: 1, extras: 1 }
-            },
-            garden: {
-                n: 'Mint garden',
-                bg: '#8CE7C0',
-                acc: '#0E1630',
-                tex: 'lines',
-                frame: 'pola',
-                deco: { tape: 1, pins: 1, doodles: 1, extras: 1 }
-            },
-            cobalt: {
-                n: 'Cobalt',
-                bg: '#3347FF',
-                acc: '#FFE17A',
-                tex: 'dots',
-                frame: 'bare',
-                deco: { tape: 0, pins: 0, doodles: 1, extras: 0 }
-            }
-        };
-
-        galleryBackgrounds = [
-                '#F5EEDF',
-                '#FFE17A',
-                '#C9C2FF',
-                '#8CE7C0',
-                '#FFE3DC',
-                '#EEF1F7',
-                '#FFFFFF',
-                '#3347FF',
-                '#0E1630'
-            ];
-        galleryAccentColors = ['#FF6A4D', '#3347FF', '#FFE17A', '#8CE7C0', '#C9C2FF', '#0E1630', '#FFFFFF'];
-
-        galleryTextures = [
-                ['paper', 'Paper'],
-                ['dots', 'Dots'],
-                ['grid', 'Grid'],
-                ['lines', 'Notebook'],
-                ['stars', 'Stars'],
-                ['none', 'Plain']
-            ];
-        galleryFrames = [
-                            ['pola', 'Polaroid'],
-                            ['print', 'Print'],
-                            ['bare', 'Borderless']
-                        ];
-
-        galleryLayouts = [
-                ['scrap', 'Scrapbook'],
-                ['collage', 'Collage'],
-                ['polaroid', 'Polaroids'],
-                ['wall', 'Photo wall']
-            ];
-        defaultPhotoRotations = [-4, 3, -2, 5, -3, 4, -5, 2];
-        defaultPhotoSizes = ['m', 's', 'l', 's', 'm', 's', 'm', 'l'];
-
-        layoutIcons = {
-            scrap: '<svg viewBox="0 0 56 38"><g fill="currentColor"><rect x="3" y="6" width="16" height="20" rx="2" transform="rotate(-6 11 16)"/><rect x="21" y="12" width="16" height="20" rx="2" transform="rotate(4 29 22)" opacity=".6"/><rect x="39" y="4" width="14" height="18" rx="2" transform="rotate(-3 46 13)" opacity=".8"/></g></svg>',
-            collage:
-                '<svg viewBox="0 0 56 38"><g fill="currentColor"><rect x="2" y="2" width="24" height="22" rx="3"/><rect x="28" y="2" width="12" height="10" rx="3" opacity=".6"/><rect x="42" y="2" width="12" height="22" rx="3" opacity=".8"/><rect x="28" y="14" width="12" height="22" rx="3" opacity=".7"/><rect x="2" y="26" width="24" height="10" rx="3" opacity=".5"/><rect x="42" y="26" width="12" height="10" rx="3"/></g></svg>',
-            polaroid:
-                '<svg viewBox="0 0 56 38"><path d="M0 6h56" stroke="currentColor" stroke-width="2"/><g fill="currentColor"><rect x="4" y="9" width="14" height="22" rx="1"/><rect x="21" y="9" width="14" height="22" rx="1" opacity=".6"/><rect x="38" y="9" width="14" height="22" rx="1" opacity=".8"/></g></svg>',
-            wall: '<svg viewBox="0 0 56 38"><g fill="currentColor"><rect x="2" y="2" width="16" height="16" rx="2"/><rect x="20" y="2" width="16" height="16" rx="2" opacity=".6"/><rect x="38" y="2" width="16" height="16" rx="2" opacity=".8"/><rect x="2" y="20" width="16" height="16" rx="2" opacity=".7"/><rect x="20" y="20" width="34" height="16" rx="2" opacity=".5"/></g></svg>'
-        };
-
-        galleryDecorations = '<svg style="left:3%;top:22%;width:64px" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.2H22l-6 4.6 2.3 7.2L12 16.4 5.7 21l2.3-7.2-6-4.6h7.6z"/></svg><svg style="right:4%;top:34%;width:78px;--i:1" viewBox="0 0 60 30" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M3 20c8-18 14 14 22-4s14 14 22-4 6 6 10-2"/></svg><svg style="left:46%;top:13%;width:90px;--i:2" viewBox="0 0 90 60" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 50C26 10 56 6 82 24M82 24l-16-2M82 24l-6 15"/></svg><svg style="left:7%;bottom:12%;width:54px;--i:3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l2.1 5.9L20 11l-5.9 2.1L12 19l-2.1-5.9L4 11l5.9-2.1z"/></svg><svg style="right:8%;bottom:10%;width:60px;--i:4" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="5"/></svg>';
-
-        createGalleryTheme = (key) => {
-            const target = galleryThemes[key];
-            return { bg: target.bg, acc: target.acc, tex: target.tex, frame: target.frame, deco: { ...target.deco } };
-        };
-
-        getGallerySettings = (album) =>
-            album.cfg || (album.cfg = { theme: 'scrapbook', layout: 'scrap', ...createGalleryTheme('scrapbook') });
-
-        getCurrentAlbum = () => findAlbum(pageState.ga);
-        getSelectedPhoto = (album) => album.photos.find((item) => item.id === pageState.gsel);
-
-        renderGalleryDock = () => {
-            const target = pageState.gtab,
-                panelButtons = (key, iconName, l, item = '') =>
-                    `<button class="${target === key ? 'on' : ''}" data-act="gtab" data-k="${key}" aria-label="${l}" ${item}>${icon(iconName)}<span>${l}</span></button>`;
-            return `${pageState.ghint ? '' : '<div class="hint">make it yours ↓</div>'}${panelButtons('theme', 'spark', 'Theme')}${panelButtons('layout', 'grid', 'Layout')}${panelButtons('style', 'sun', 'Style')}${panelButtons('extras', 'star', 'Extras')}${panelButtons('photo', 'camera', 'Photo', pageState.gsel ? '' : 'disabled')}<button class="add" data-act="gadd" aria-label="Add photos">${icon('upload')}<span>Add</span></button><button data-act="gmode" data-m="pv" aria-label="Preview">${icon('eye')}<span>Preview</span></button>`;
-        };
-
-        pageViews.gallery = renderGalleryPage;
-
-        pageInitializers.gallery = renderGalleryPage2;
-
-        actionHandlers.gmode = changeGalleryMode;
-
-        actionHandlers.gtab = toggleGalleryPanel;
-
-        actionHandlers.gtheme = chooseGalleryTheme;
-
-        actionHandlers.glay = chooseGalleryLayout;
-
-        actionHandlers.gbg = chooseGalleryBackground;
-
-        actionHandlers.gacc = chooseGalleryAccent;
-
-        actionHandlers.gtex = chooseGalleryTexture;
-
-        actionHandlers.gframe = choosePhotoFrame;
-
-        actionHandlers.gdeco = toggleGalleryDecoration;
-
-        inputHandlers.gbgc = handleGbgc;
-
-        inputHandlers.gaccc = handleGaccc;
-
-        inputHandlers.gtitle = handleGtitle;
-
-        inputHandlers.gnote = handleGnote;
-
-        inputHandlers.gcap = handleGcap;
-
-        inputHandlers.gloc = handleGloc;
-
-        inputHandlers.grot = handleGrot;
-
-        openGalleryLightbox = (album, id) => {
-            const filterName = pageState.gfilter || 'all',
-                list = album.photos.filter((photoRecord) => filterName === 'all' || (photoRecord.people || []).includes(filterName));
-            openLightbox(
-                list,
-                Math.max(
-                    0,
-                    list.findIndex((photoRecord) => photoRecord.id === id)
-                ),
-                { onClose: () => refreshGallery(getCurrentAlbum()), actions: item =>
-                    content.dataset.photoReporting === 'true' && !album.readOnly
-                        ? `<button class="chip sm" data-act="greport" data-id="${item.id}">Report photo</button>` : '' }
-            );
-        };
-
-        actionHandlers.gtile = selectGalleryPhoto;
-
-        actionHandlers.gexp = expandGalleryPhoto;
-
-        actionHandlers.gmove = moveGalleryPhoto;
-
-        actionHandlers.gsz = resizeGalleryPhoto;
-
-        actionHandlers.glook = choosePhotoEffect;
-
-        actionHandlers.gdel = deleteGalleryPhoto;
-
-        actionHandlers.gfilter = filterGalleryPhotos;
-
-        actionHandlers.gshare = shareGalleryLink;
-
-        addGalleryImageFiles = async (files) => {
-            const album = getCurrentAlbum(),
-                items = await loadImageFiles(files);
-            if (!items.length) return showToast('Choose image files (JPG, PNG, WebP)', 'camera');
-            openPhotoComposer({
-                title: 'Add to the scrapbook',
-                albumId: album.id,
-                cta: 'Add photos',
-                items: items.map(image => ({...image, cap:image.name})),
-                done: async imageItems => {
-                    try {
-                        while (imageItems.length) {
-                            const item = imageItems[0];
-                            const form = new FormData();
-                            form.append('file', item.file);
-                            form.append('caption', item.cap);
-                            form.append('location', album.location || '');
-                            const photo = item.uploaded || await gatherUpload('/api/albums/' + album.id + '/photos', form);
-                            item.uploaded = photo;
-                            if (item.tagIds?.length) await gatherPut('/api/photos/' + photo.id + '/tags', {userIds:item.tagIds});
-                            imageItems.shift();
-                            URL.revokeObjectURL(item.src);
-                        }
-                        closeModal();
-                        pageState.gfilter = 'all';
-                        queryElements('[data-act="gfilter"]').forEach(item => item.classList.toggle('on', item.dataset.k === 'all'));
-                        showToast('Photos added');
-                    } finally { await reloadGallery(album.id, 'anim'); }
-                }
-            });
-        };
-
-        actionHandlers.gadd = chooseGalleryPhotos;
-    }
-
-    function registerGalleryDragEvents() {
-
-            /* drag: reorder photos + drop files */
-        document.addEventListener('dragstart', (event) => {
-            const gallery = event.target.closest && event.target.closest('.gi[data-id]');
-            if (!gallery) return;
-            if (queryElement('#gpage.pv')) {
-                event.preventDefault();
-                return;
-            }
-            pageState.gdrag = gallery.dataset.id;
-            gallery.classList.add('drag');
-            event.dataTransfer.effectAllowed = 'move';
-            try {
-                event.dataTransfer.setData('text/plain', gallery.dataset.id);
-            } catch (unusedValue) {}
-        });
-
-        document.addEventListener('dragover', (event) => {
-            const galleryPage = queryElement('#gpage'),
-                profileElement = queryElement('#pprof');
-            if (!galleryPage && !profileElement) return;
-            if ([...(event.dataTransfer?.types || [])].includes('Files')) {
-                event.preventDefault();
-                galleryPage && galleryPage.classList.add('dropping');
-                return;
-            }
-            const gallery = event.target.closest && event.target.closest('.gi[data-id]');
-            if (gallery && pageState.gdrag) {
-                event.preventDefault();
-                queryElements('.gi.over').forEach((item) => item.classList.remove('over'));
-                if (gallery.dataset.id !== pageState.gdrag) gallery.classList.add('over');
-            }
-        });
-
-        document.addEventListener('dragleave', (event) => {
-            if (!event.relatedTarget) {
-                const galleryPage = queryElement('#gpage');
-                galleryPage && galleryPage.classList.remove('dropping');
-            }
-        });
-
-        document.addEventListener('dragend', () => {
-            pageState.gdrag = null;
-            queryElements('.gi.drag,.gi.over').forEach((item) => item.classList.remove('drag', 'over'));
-        });
-
-        document.addEventListener('drop', async (event) => {
-            const galleryPage = queryElement('#gpage'),
-                profileElement = queryElement('#pprof');
-            galleryPage && galleryPage.classList.remove('dropping');
-            const droppedFiles = event.dataTransfer && event.dataTransfer.files;
-            if (droppedFiles && droppedFiles.length && (galleryPage || profileElement)) {
-                event.preventDefault();
-                if (galleryPage && !getCurrentAlbum().readOnly) {
-                    try { await addGalleryImageFiles(droppedFiles); } catch (error) { showToast(error.message); }
-                }
-                return;
-            }
-            const gallery = event.target.closest && event.target.closest('.gi[data-id]');
-            if (!gallery || !pageState.gdrag) return;
-            event.preventDefault();
-            const album = getCurrentAlbum(),
-                from = album.photos.findIndex((item) => item.id === pageState.gdrag),
-                to = album.photos.findIndex((item) => item.id === gallery.dataset.id);
-            pageState.gdrag = null;
-            if (from < 0 || to < 0 || from === to) return;
-            try {
-                await saveGalleryMutation(async () => {
-                    const [member] = album.photos.splice(from, 1);
-                    album.photos.splice(to, 0, member);
-                    await saveOrder(album);
-                }, 'flip');
-            } catch (error) { showToast(error.message); }
-        });
-    }
-
-    let galleryWritePending = false;
-
-    async function reloadGallery(id, mode) {
-        const incoming = adaptAlbum(await repository.json('/api/albums/' + id));
-        const index = albums.findIndex(album => album.id === id);
-        if (index < 0) return;
-        albums[index] = incoming;
-        const title = queryElement('#gtitle');
-        if (title) title.textContent = incoming.name;
-        refreshGallery(incoming, mode);
-        refreshGalleryControls(incoming);
-        decorate();
-    }
-
-    async function saveGalleryMutation(work, mode) {
-        const album = getCurrentAlbum();
-        if (album.readOnly) throw Error('This room is suspended. Its gallery is read-only.');
-        if (galleryWritePending) throw Error('Wait for the current gallery change to finish.');
-        galleryWritePending = true;
-        try {
-            await work();
-        } finally {
-            try { await reloadGallery(album.id, mode); }
-            finally { galleryWritePending = false; }
         }
-    }
+    });
 
-    function saveOrder(album) {
-        return gatherPut('/api/albums/' + album.id + '/order', {photoIds:album.photos.map(photo => Number(photo.id))});
-    }
-
-    function savePhoto(photo) {
-        return gatherPut('/api/photos/' + photo.id, {
-            caption:photo.cap || '', location:photo.loc || '', look:photo.look, size:photo.sz, rotation:photo.rot
-        });
-    }
-
-    function saveStyle(album) {
-        const {theme,layout,bg,acc,tex,frame,deco} = album.cfg;
-        return gatherPut('/api/albums/' + album.id + '/style', {
-            title:album.name, stickyNote:album.note || '', theme, layout, background:bg, accent:acc, texture:tex, frame,
-            showTape:!!deco.tape, showPins:!!deco.pins, showDoodles:!!deco.doodles, showExtras:!!deco.extras
-        });
-    }
-
-    function configureServerWrites() {
-        const styleActions = ['gtheme','glay','gbg','gacc','gtex','gframe','gdeco'];
-        const photoActions = ['gsz','glook'];
-        for (const action of [...styleActions, ...photoActions, 'gmove']) {
-            const apply = actionHandlers[action];
-            actionHandlers[action] = button => saveGalleryMutation(async () => {
-                const album = getCurrentAlbum();
-                const photo = getSelectedPhoto(album);
-                if (photoActions.includes(action) && !photo?.mine) return;
-                apply(button);
-                if (styleActions.includes(action)) await saveStyle(album);
-                else if (action === 'gmove') await saveOrder(album);
-                else await savePhoto(photo);
-            });
+    /* ---------- the story of the day (written by the server, a moment after the page) ---------- */
+    let story = null;
+    async function loadRecap() {
+        const card = find('#recapCard');
+        if (story === null) {
+            const response = await fetch(card.dataset.address, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).catch(() => null);
+            story = response?.ok ? await response.text() : '';
         }
-        actionHandlers.gdel = () => saveGalleryMutation(async () => {
-            const photo = getSelectedPhoto(getCurrentAlbum());
-            if (!photo?.mine) return;
-            await gatherDelete('/api/photos/' + photo.id);
-            pageState.gsel = null;
-            pageState.gtab = null;
-            showToast('Photo removed');
-        }, 'flip');
-        actionHandlers.close = closeDialogFromButton;
-        actionHandlers.gshare = copyGalleryPageLink;
-        const add = actionHandlers.gadd;
-        actionHandlers.gadd = button => {
-            if (getCurrentAlbum().readOnly) throw Error('This room is suspended. Its gallery is read-only.');
-            return add(button);
-        };
-
-        document.addEventListener('change', async event => {
-            const input = event.target.closest('[data-in]');
-            if (!input) return;
-            const key = input.dataset.in;
-            try {
-                if (['gtitle','gnote','gbgc','gaccc'].includes(key)) {
-                    await saveGalleryMutation(() => saveStyle(getCurrentAlbum()));
-                } else if (['gcap','gloc','grot','lbcap'].includes(key)) {
-                    const album = getCurrentAlbum();
-                    const photo = key === 'lbcap' ? album.photos.find(item => item.id === input.dataset.photoId) : getSelectedPhoto(album);
-                    if (!photo?.mine || input.readOnly) return;
-                    if (key === 'lbcap') photo.cap = input.value;
-                    await saveGalleryMutation(() => savePhoto(photo));
-                }
-            } catch (error) { showToast(error.message); }
-        });
-
-        actionHandlers.gtags = () => {
-            const album = getCurrentAlbum(), photo = getSelectedPhoto(album);
-            if (!photo || album.readOnly) return;
-            const options = album.members.filter(id=>id !== 'me').map(id => {
-                const userId = Number(id.slice(1));
-                return `<label class="chip line"><input type="checkbox" name="tagUser" value="${userId}" ${photo.tagIds.includes(userId)?'checked':''}> ${escapeHtml(person(id).name)}</label>`;
-            }).join('');
-            openModal(`<div class="row sp"><h3>Tag people</h3><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div>
-                <div class="row g8 w mt16">${options || '<p class="mut">There are no other joined members.</p>'}</div><button class="btn blk mt16" data-act="gtagsave" data-id="${photo.id}">Save tags</button>`);
-        };
-        actionHandlers.gtagsave = button => saveGalleryMutation(async () => {
-            const album = getCurrentAlbum();
-            const photo = album.photos.find(item => item.id === button.dataset.id);
-            const userIds = queryElements('.modal input[name="tagUser"]:checked').map(input => Number(input.value));
-            // Keep tags outside this editor's choices, such as the uploader's own tag.
-            for (const id of photo.tagIds) if (!album.members.includes('u' + id)) userIds.push(id);
-            await gatherPut('/api/photos/' + button.dataset.id + '/tags', {userIds});
-            closeModal();
-            showToast('Tags saved');
-        });
-
-        actionHandlers.greport = button => {
-            const dialog = openModal(`<div class="row sp"><h3>Report photo</h3><button class="chip" data-act="close" aria-label="Close">${icon('x')}</button></div>
-                <label class="field mt16"><span>Reason</span><select class="in" id="galleryReportReason"><option value="">Choose a reason</option><option value="no_permission">Shared without permission</option><option value="inappropriate">Inappropriate content</option><option value="harassment">Harassment or hate</option><option value="spam">Spam</option><option value="other">Other</option></select></label>
-                <label class="field"><span>Additional context (optional)</span><textarea class="in" id="galleryReportContext" maxlength="300"></textarea></label>
-                <button class="btn blk mt16" data-act="greportsend" data-id="${button.dataset.id}">Submit report</button>`);
-            dialog.style.zIndex = "270";
-        };
-        actionHandlers.greportsend = async button => {
-            const reason = queryElement('#galleryReportReason').value;
-            if (!reason) return showToast('Choose a reason.');
-            button.disabled = true;
-            try {
-                await gatherPost('/api/photos/' + button.dataset.id + '/report',
-                    {reason,context:queryElement('#galleryReportContext').value});
-                closeModal();
-                showToast('Report submitted for review');
-            } finally { button.disabled = false; }
-        };
+        if (!story) return;
+        find('#recapCard').innerHTML = story;
+        find('#recapCard').hidden = false;
     }
 
-    async function configurePageRendering() {
-
-        renderPage = () => {
-            const selected = requestedRoom ? albums.find(album => String(album.roomId) === requestedRoom) :
-                requestedAlbum ? albums.find(album => album.id === requestedAlbum) : albums[0];
-            if (!selected) {
-                content.innerHTML = requestedAlbum || requestedRoom
-                    ? '<div class="page wrap"><h2>Gallery not found</h2><a class="btn mt24" href="../archive/archive.html">Open archive</a></div>'
-                    : '<div class="page wrap"><h2>No memories yet</h2><a class="btn mt24" href="../rooms/rooms.html">Open rooms</a></div>';
-                return;
-            }
-            content.innerHTML = pageViews[pageMode](selected?.id);
-            content.classList.add('memoryContent');
-            pageInitializers.gallery(pageState.ga);
-            decorate();
-        };
-
-        document.addEventListener('click', handleMemoryActionClick);
-
-        document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape') closeModal();
-            const dialog = document.querySelector('.modal');
-            if (event.key === 'Tab' && dialog) {
-                const nodes = [
-                    ...dialog.querySelectorAll(
-                            'button:not(:disabled),input,textarea,select,a[href]'
-                        )
-                    ],
-                    first = nodes[0],
-                    last = nodes.at(-1);
-                if (event.shiftKey && document.activeElement === first) {
-                    event.preventDefault();
-                    last?.focus();
-                } else if (!event.shiftKey && document.activeElement === last) {
-                    event.preventDefault();
-                    first?.focus();
-                }
-            }
-        });
-
-        renderPage();
-
-        await loadNavbar();
-    }
-
-    /* ---------- Image loading: selection, reading, and dimensions ---------- */
-    async function readSelectedImageFiles(files) {
-        const imageRequests = [];
-        for (const file of files) {
-                        if (imageRequests.length === 24) break;
-            imageRequests.push(readSingleImageFile(file));
-        }
-        // Independent files can load together; Promise.all preserves selection order.
-        return Promise.all(imageRequests);
-    }
-
-    async function readSingleImageFile(file) {
-        const imageSource = URL.createObjectURL(file);
-        const imageRatio = await measureImageAspectRatio(imageSource);
-        return {
-            file,
-            src: imageSource,
-            ar: clamp(imageRatio, 0.65, 1.8),
-            name: file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').slice(0, 40)
-        };
-    }
-
-    function measureImageAspectRatio(imageSource) {
-        // Image dimensions are available only after the browser finishes decoding it.
-        return new Promise(function (resolve) {
-            const image = new Image();
-            image.onload = function () { resolve(image.naturalWidth / image.naturalHeight); };
-            image.onerror = function () { resolve(1); };
-            image.src = imageSource;
-        });
-    }
-
-    async function handleMemoryActionClick(event) {
-        const button = event.target.closest('[data-act]');
-        if (!button || button.disabled) return;
-        const handleAction = actionHandlers[button.dataset.act];
-        if (!handleAction) return;
-        try {
-            await handleAction(button, event);
-            decorate();
-        } catch (error) {
-            showToast(error.message || 'That change could not be saved');
-        }
-    }
-
-    function renderGalleryWall(album, galleryWall) {
-        galleryWall.innerHTML = renderGalleryItems(album);
-        applyGalleryAppearance(album);
-    }
-
-    initializePage();
+    enterPhotos();
+    show();
+    loadRecap();
 })();

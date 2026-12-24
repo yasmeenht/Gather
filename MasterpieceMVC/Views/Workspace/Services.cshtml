@@ -1,0 +1,14 @@
+@model WorkspaceViewModel
+@{ var places = Model.Listings.Places; var service = Model.Listings.Service; }
+<section class="h-panel guide-destinations"><div class="h-row-between"><div><h2>Places I guide</h2><p class="mut">Select a destination to set its rate. Travelers will find you on matching plans.</p></div><button type="button" class="btn small" data-hub-dialog="@Url.Action("GuidePlace")">Add a place</button></div>
+    <div class="guide-destination-options">@foreach (var destination in Model.Listings.Destinations)
+        {
+            var listed = places.FirstOrDefault(place => place.PlaceId == destination.Id);
+            <button type="button" class="h-pick-chip @(listed is null ? "" : "on")" aria-pressed="@(listed is null ? "false" : "true")" data-hub-dialog="@Url.Action("GuidePlace", new { id = listed?.Id, placeId = listed is null ? destination.Id : (int?)null })">@(listed is null ? "" : "✓ ")@destination.Name</button>
+        }</div>
+    <div class="guide-editor-list">@foreach (var place in places)
+        {<article class="guide-editor-place"><div><h3>@place.Name</h3><p>@place.Rate@(place.Duration is { } hours ? $" · {PageText.Number(hours)} hours" : "")</p><p class="mut">@place.Notes</p>@if (place.Offer != "") {<p class="guide-offer-note">@place.Offer</p>}<partial name="_ItemNote" model="(place.Id, place.Moderation)" /></div><div class="h-mini"><button type="button" data-hub-dialog="@Url.Action("GuidePlace", new { id = place.Id })">Edit</button><form class="plainForm" method="post" asp-action="RemoveGuidePlace" asp-route-id="@place.Id" data-swap="#hub"><button>Remove</button></form></div></article>}
+        @if (places.Count == 0) {<p class="mut mt24">Select a place to add your first guiding rate.</p>}</div></section>
+<section class="h-panel"><h2>What it is like to explore with me</h2>
+    <label class="field"><span>Your approach</span><textarea class="in" rows="3" form="serviceForm" name="Scope" required>@service.Scope</textarea></label><label class="field"><span>Availability and notice</span><input class="in" form="serviceForm" name="Availability" required value="@service.Availability"></label><p class="mut">Languages and experience are editable in Profile. Prices and duration belong to each listed place.</p></section>
+<form id="serviceForm" method="post" asp-action="Services" data-autosave data-swap="#hub"></form>

@@ -1,0 +1,4 @@
+@model HubInquiryDto
+<form novalidate method="post" asp-action="DeclineRequest" asp-route-id="@Model.Id" data-swap="#hub"><partial name="_DialogHead" model='("be kind", "Decline this request?")' />
+    <div class="h-modal-body"><label class="field"><span>Reason for the group (optional)</span><textarea class="in" name="reason" rows="3" maxlength="1000" placeholder="For example: we are fully booked that evening."></textarea><em>Required</em></label>
+        <partial name="_DialogActions" model='"Decline request"' /></div></form>

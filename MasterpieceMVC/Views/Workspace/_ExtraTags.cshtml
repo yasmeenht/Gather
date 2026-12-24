@@ -1,0 +1,4 @@
+@model string
+<form novalidate method="post" asp-action="ExtraTags" data-swap="#hub"><partial name="_DialogHead" model='("", "Details people can filter by")' />
+    <div class="h-modal-body"><label class="field"><span>Listing tags (comma separated)</span><input class="in" name="value" type="text" value="@Model" placeholder="e.g. Outdoor seating, Wheelchair access, Family friendly"><em>Required</em></label>
+        <partial name="_DialogActions" model='"Save"' /></div></form>

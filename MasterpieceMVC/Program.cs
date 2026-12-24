@@ -56,6 +56,7 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options => options.Val
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<ProfileService>();
+builder.Services.AddScoped<ProfilePageService>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Memories.PhotoService>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Memories.AlbumService>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Admin.AdminUserService>();
@@ -90,6 +91,7 @@ builder.Services.AddScoped<AiTextClient>();
 builder.Services.AddSingleton<AiQuota>();
 builder.Services.AddScoped<PlanSentenceReader>();
 builder.Services.AddScoped<MemoryRecapWriter>();
+builder.Services.AddScoped<MasterpieceMVC.Services.Memories.MemoriesPageService>();
 builder.Services.AddScoped<FairnessService>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Admin.ReportTriage>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Partners.DescribeSearch>();
@@ -110,6 +112,7 @@ builder.Services.AddScoped<ProviderCatalog>();
 builder.Services.AddScoped<ProviderDetailsService>();
 builder.Services.AddScoped<DashboardService>();
 builder.Services.AddScoped<RoomsPageService>();
+builder.Services.AddScoped<DiscoveryService>();
 builder.Services.AddScoped<PlanPageService>();
 builder.Services.AddScoped<PreferencesPageService>();
 builder.Services.AddScoped<FinalPlanPageService>();
@@ -122,7 +125,7 @@ builder.Services.AddGatherSecurity(builder.Configuration, builder.Environment);
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
-    options.LoginPath = "/pages/login/login.html";
+    options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/error/403";
     // gatherPost (wwwroot/assets/api.js) gets a status code, not a redirect to an HTML page.
     options.Events.OnRedirectToLogin = context => ApiAwareRedirect(context, StatusCodes.Status401Unauthorized);

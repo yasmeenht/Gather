@@ -1,39 +1,6 @@
-/* Shared helpers for the sign-in pages: page links, form errors and the server's one-time notices. */
+/* Shared helpers for the sign-in pages: form errors and the server's one-time notices. */
 (function initializeGatherAuthentication() {
     'use strict';
-
-    const projectRoot = new URL('../../', document.currentScript.src);
-
-    // The email from the page address, if it is a valid one. Nothing is invented and nothing is stored.
-    // Verify and Reset show the email from the server (the ViewModel), not from this function.
-    function getEmailAddress() {
-        const requestedEmail = new URLSearchParams(location.search).get('email');
-        return requestedEmail && isEmailAddress(requestedEmail) ? requestedEmail.trim() : '';
-    }
-
-    function isEmailAddress(emailAddress) {
-        const emailInput = document.createElement('input');
-        emailInput.type = 'email';
-        emailInput.value = emailAddress.trim();
-        return Boolean(emailInput.value) && emailInput.checkValidity();
-    }
-
-    function getPageUrl(pageName, emailAddress) {
-        const pagePaths = {
-            login: 'pages/login/login.html',
-            register: 'pages/register/register.html',
-            create: 'pages/create/create.html',
-            verify: 'pages/verify/verify.html',
-            forgot: 'pages/forgot/forgot.html',
-            reset: 'pages/reset/reset.html',
-            dashboard: 'pages/dashboard/dashboard.html',
-            home: 'pages/home/home.html'
-        };
-        const pageUrl = new URL(pagePaths[pageName] || pagePaths.home, projectRoot);
-        if (new URLSearchParams(location.search).get('next') === 'create') pageUrl.searchParams.set('next', 'create');
-        if (emailAddress) pageUrl.searchParams.set('email', emailAddress);
-        return pageUrl.href;
-    }
 
     function showFormError(message) {
         const errorMessage = document.querySelector('#authFormError');
@@ -45,20 +12,10 @@
         showFormError('');
     }
 
-    // Carry the requested destination across login, registration and verification.
-    if (new URLSearchParams(location.search).get('next') === 'create') {
-        for (const link of document.querySelectorAll('.auth a')) {
-            if (!/\/pages\/(login|register)\//.test(link.href)) continue;
-            const target = new URL(link.href);
-            target.searchParams.set('next', 'create');
-            link.href = target.href;
-        }
-    }
-
     // A one-time notice from the server (for example "a new code is on its way") shows as the usual toast.
     const notice = document.querySelector('[data-auth-notice]');
     if (notice && notice.dataset.authNotice && window.GatherPublic) window.GatherPublic.showToast(notice.dataset.authNotice);
 
     // These are small shared browser utilities, not an authentication/session system.
-    window.GatherAuth = { getEmailAddress, getPageUrl, showFormError, clearFormError };
+    window.GatherAuth = { showFormError, clearFormError };
 })();

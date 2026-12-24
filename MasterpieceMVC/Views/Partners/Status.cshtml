@@ -1,0 +1,57 @@
+@model ApplicationStatusViewModel
+@{
+    Layout = "_PartnerLayout";
+    ViewData["Title"] = "Gather Partner Hub";
+    ViewData["HubRole"] = "main";
+    var application = Model.Application;
+    var status = application.Status;
+    var (headline, hand) = status switch
+    {
+        "pending" => ("Application in review", "sit tight"),
+        "approved" => ("Application approved", "welcome to the crew"),
+        _ => ("Not approved yet", "a note for you")
+    };
+}
+<section class="h-status @status" style="@Model.Type.Style">
+    <nav class="h-nav dark"><a class="h-brand" asp-controller="Home" asp-action="Index"><span class="mark"><i></i><i></i><i></i></span>Gather</a><span class="h-nav-tag">application status</span><button form="statusForm" class="btn ghost">Apply with another business</button></nav>
+    <div class="h-status-grid"><div class="h-status-copy"><div class="h-stamp">@(status == "pending" ? "IN REVIEW" : status.ToUpperInvariant())</div>
+        <div class="hand">@hand</div><h1>@headline</h1>
+        @if (status == "pending")
+        {
+            <p>Thanks, @application.Owner.Split(' ')[0]! The Gather team is checking your details for @application.Business.</p>
+        }
+        else if (status == "approved")
+        {
+            <p>@application.Business is now a Gather partner. Here is your setup checklist.</p>
+        }
+        else
+        {
+            <p>Thanks for applying. The team left you a note:</p>
+        }
+        <ol class="h-timeline"><li class="done"><i></i><b>Submitted</b><span>We received your application</span></li>
+            <li class="@(status == "pending" ? "now" : "done")"><i></i><b>Admin review</b><span>@(status == "pending" ? "In progress · usually within a day" : "Reviewed by the Gather team")</span></li>
+            <li class="@(status switch { "approved" => "done", "rejected" => "bad", _ => "" })"><i></i><b>Decision</b><span>@(status switch { "approved" => "Approved: welcome aboard", "rejected" => "Not approved this time", _ => "Waiting for the review" })</span></li></ol>
+        @if (status == "pending")
+        {
+            <div class="h-note"><b>What happens next</b><ol><li>We verify your private details (admins only).</li><li>You get a decision here.</li><li>Approved partners unlock their workspace.</li></ol></div>
+        }
+        else if (status == "approved")
+        {
+            <section class="approval-progress" aria-labelledby="approval-progress-title">
+                <h2 id="approval-progress-title">Listing creation progress</h2>
+                <ol>@foreach (var (step, index) in SetupSteps.For(Model.Type.Id).Select((step, index) => (step, index)))
+                {
+                    <li aria-current="@(index == 0 ? "step" : null)"><span>@(index + 1)</span>@step.Title</li>
+                }</ol>
+                <button form="workspaceForm" class="btn y">Start listing setup →</button></section>
+        }
+        else
+        {
+            <blockquote class="h-reason">@application.Reason</blockquote><button form="editForm" class="btn">Edit and resubmit</button>
+        }
+    </div>
+    <aside class="h-live-col"><div class="hand">your card on Gather</div><div class="h-tilt"><partial name="_ListingCard" model="Model.Card" /></div></aside></div>
+</section>
+<form id="statusForm" method="get" asp-action="Status"></form>
+<form id="workspaceForm" method="get" asp-controller="Workspace" asp-action="Index"></form>
+<form id="editForm" method="get" asp-action="Apply"><input type="hidden" name="type" value="@Model.Type.Id"></form>

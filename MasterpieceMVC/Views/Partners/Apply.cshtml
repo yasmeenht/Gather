@@ -1,0 +1,121 @@
+@model ApplyViewModel
+@{
+    Layout = "_PartnerLayout";
+    ViewData["Title"] = "Gather Partner Hub";
+    ViewData["HubRole"] = "main";
+    var type = Model.Type;
+    string[] steps = ["You", Model.IsGuide ? "Contact" : "Business", "Details", "Proof", "Review"];
+}
+@* One form with five steps. apply.js shows one step at a time, fills the card beside it and the last step.
+   The server checks every answer again when the form is sent. *@
+<section class="h-wizard" style="@type.Style">
+    <nav class="h-nav dark"><a class="h-brand" asp-controller="Home" asp-action="Index"><span class="mark"><i></i><i></i><i></i></span>Gather</a><button form="chooseForm" class="btn ghost">Change type</button></nav>
+    <div class="h-wiz-grid">
+        <form class="h-form" id="applyForm" method="post" asp-action="Apply" enctype="multipart/form-data" novalidate>
+            <input type="hidden" asp-for="Form.TypeId" value="@type.Id">
+            <ol class="h-progress">@for (var i = 0; i < steps.Length; i++) {<li class="@(i == 0 ? "now" : "")"><i></i>@steps[i]</li>}</ol>
+
+            <div class="h-step enter" data-step>
+                <div class="hand">hi there</div><h2>First, who are you?</h2>
+                <label class="field"><span>Your full name</span><input class="in" asp-for="Form.Owner" data-required placeholder="Layla Haddad"><em>Please check this one</em></label>
+                <label class="field"><span>Email</span><input class="in" asp-for="Form.Email" type="text" data-required="email" placeholder="you@@business.com"><em>Please check this one</em></label>
+                <label class="field"><span>Phone</span><input class="in" asp-for="Form.Phone" data-required placeholder="07 9000 0000"><em>Please check this one</em></label>
+            </div>
+
+            <div class="h-step" data-step hidden>
+                @if (Model.IsGuide)
+                {
+                    <h2>Where are you based?</h2>
+                    <label class="field"><span>Public or business name (optional)</span><input class="in" asp-for="Form.Business" placeholder="Leave empty to use your own name"><em>Please check this one</em></label>
+                }
+                else
+                {
+                    <div class="hand">nice to meet you</div><h2>Tell us about the place.</h2>
+                    <label class="field"><span>Business name</span><input class="in" asp-for="Form.Business" data-required placeholder="What do groups call it?"><em>Please check this one</em></label>
+                }
+                <label class="field"><span>City</span><select class="in" asp-for="Form.CityId" data-required asp-items='new SelectList(Model.Cities, "Id", "Name")'><option value="">Choose a city</option></select><em>Please choose a city</em></label>
+                @if (Model.IsGuide)
+                {
+                    <label class="field"><span>WhatsApp number</span><input class="in" asp-for="Form.Whatsapp" data-required="whatsapp" placeholder="e.g. +962 7 9000 0000"><em>Please check this one</em></label>
+                }
+                else
+                {
+                    <label class="field"><span>District or neighbourhood</span><input class="in" asp-for="Form.Area" data-map-part data-required placeholder="e.g. Jabal Amman"><em>Please check this one</em></label>
+                    <label class="field"><span>Street and building number</span><input class="in" asp-for="Form.StreetAddress" data-map-part placeholder="e.g. Rainbow Street, building 13"><em>Please check this one</em></label>
+                    <partial name="_MapField" model='new MapFieldViewModel("Form.MapLocation", Model.Form.MapLocation, Model.Form.StreetAddress, Model.Form.Area, Model.City)' />
+                }
+            </div>
+
+            <div class="h-step" data-step hidden>
+                <div class="hand">the fun part</div><h2>What makes you, you?</h2>
+                @foreach (var question in type.Questions)
+                {
+                    var chosen = Model.Answers(question.Key);
+                    <div class="field" data-question="@question.Key" data-multi="@question.Multi"><span>@question.Label@if (question.Multi) {<text> <small>(pick any)</small></text>}</span><div class="h-chips">
+                        @foreach (var option in question.Options.Union(chosen))
+                        {<button type="button" class="h-pick-chip @(chosen.Contains(option) ? "on" : "")" data-pick>@option<input type="checkbox" hidden name="Form.Choices[@question.Key]" value="@option" checked="@chosen.Contains(option)"></button>}
+                        @if (question.AllowsOwnAnswer) {<button type="button" class="h-pick-chip" data-own-answer>+ Other / add your own</button>}</div><em>Pick at least one</em></div>
+                }
+            </div>
+
+            <div class="h-step" data-step hidden>
+                <div class="hand">just between us</div><h2>Quick verification.</h2><p class="h-private">Upload your documents for verification. Only you and Gather administrators can download them.</p>
+                @foreach (var proof in type.Proofs)
+                {
+                    var existing = Model.Proofs.GetValueOrDefault(proof.Key);
+                    if (proof.IsDocument)
+                    {
+                        <label class="field partner-document">
+                            <span id="proof-label-@proof.Key">@proof.Label</span>
+                            <span class="partner-document-row">
+                                <span class="partner-document-name" title="@(existing?.Name ?? "No file attached")">@(existing?.Name ?? "No file attached")</span>
+                                <span class="partner-document-icon">
+                                    <input type="file" name="@proof.Key" data-document data-attached="@(existing?.DownloadUrl is null ? null : "true")" accept="application/pdf,image/jpeg,image/png" aria-labelledby="proof-label-@proof.Key" aria-describedby="proof-@proof.Key" aria-invalid="false">
+                                    <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m-5 5 5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+                                </span>
+                            </span>
+                            <small id="proof-@proof.Key" role="status">PDF, PNG, or JPG · Up to 1 MB</small>
+                        </label>
+                    }
+                    else
+                    {
+                        <label class="field"><span>@proof.Label</span><input class="in" name="Form.@(proof.Key == "authority" ? "Authority" : "Portfolio")" value="@(proof.Key == "authority" ? Model.Form.Authority : Model.Form.Portfolio)" maxlength="300" data-text-proof data-required placeholder="@proof.Placeholder"><em>Please check this one</em></label>
+                    }
+                }
+            </div>
+
+            <div class="h-step" data-step hidden>
+                <h2>Review your application</h2>
+                @* apply.js copies the answers of the other steps into these lists. *@
+                <div class="partner-review-groups">
+                    <section><h3>Contact</h3><dl class="h-review"><dt>Name</dt><dd data-review="Owner"></dd><dt>Email</dt><dd data-review="Email"></dd><dt>Phone</dt><dd data-review="Phone"></dd></dl></section>
+                    @if (Model.IsGuide)
+                    {
+                        <section><h3>Guide contact</h3><dl class="h-review"><dt>Base city</dt><dd data-review="City"></dd><dt>WhatsApp</dt><dd data-review="Whatsapp"></dd></dl></section>
+                    }
+                    else
+                    {
+                        <section><h3>Business</h3><dl class="h-review"><dt>Name</dt><dd data-review="Business"></dd><dt>Address</dt><dd data-review="Address"></dd><dt>Google Maps</dt><dd data-review="Map"></dd></dl></section>
+                    }
+                    <section><h3>Listing details</h3><dl class="h-review">@foreach (var question in type.Questions) {<dt>@question.Label</dt><dd data-review-question="@question.Key"></dd>}</dl></section>
+                    <section><h3>Verification</h3><dl class="h-review">@foreach (var proof in type.Proofs) {<dt>@proof.Label</dt><dd data-review-proof="@(proof.IsDocument ? proof.Key : "")"></dd>}</dl></section>
+                </div>
+                <label class="h-consent"><input type="checkbox" name="Form.Consent" value="true" data-consent> I confirm these details are accurate and agree to Gather's partner terms.</label>
+            </div>
+
+            <div class="h-actions"><span data-no-back></span><button type="button" class="btn ghost" data-nav="back" hidden>Back</button>
+                <button class="btn" data-nav="next">Continue</button></div>
+        </form>
+        <aside class="h-live-col"><div class="hand">this is how groups will see you</div><div id="liveCard" class="h-tilt"><partial name="_ListingCard" model="Model.Card" /></div></aside>
+    </div>
+</section>
+<form id="chooseForm" method="get" asp-action="Choose"></form>
+<template id="ownAnswerDialog">
+    <form novalidate><div class="h-modal-head" style="background:var(--tc,#3347FF)"><span class="hand"></span><h2>Add your own option</h2></div>
+        <div class="h-modal-body"><label class="field"><span data-own-label></span><input class="in" name="value" required><em>Required</em></label>
+            <div class="h-actions"><button type="button" class="btn ghost" data-ui="close">Cancel</button><button class="btn">Save</button></div></div></form>
+</template>
+@section Scripts {
+    <script src="~/assets/partner-location.js" asp-append-version="true"></script>
+    <script src="~/pages/partners/apply.js" asp-append-version="true"></script>
+}

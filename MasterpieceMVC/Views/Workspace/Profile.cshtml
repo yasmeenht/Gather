@@ -1,0 +1,81 @@
+@model WorkspaceViewModel
+@{
+    var p = Model.Partner;
+    var restaurant = Model.Type.Id == "restaurant";
+    var guide = Model.Type.Id == "guide";
+    var title = Model.Type.Id switch { "restaurant" => "Restaurant profile", "activity" => "Activity profile", _ => "Guide profile" };
+    string[] sections = Model.Type.Id switch
+    {
+        "restaurant" => ["The basics", "Location and contact", "Group capacity", "Opening hours", "Listing tags"],
+        "activity" => ["The basics", "Location and contact", "Your activity space", "Listing tags"],
+        _ => ["The basics", "Location and contact", "Languages and experience"]
+    };
+    (string Code, string Label)[] prices = [("low", "$ · under 8 JD"), ("medium", "$$ · 8–18 JD"), ("high", "$$$ · 18 JD+")];
+}
+<header class="h-ws-head"><div><div class="hand">this is you</div><h1>@title</h1><p>Everything here feeds your card on Gather. Changes are live in your preview instantly.</p></div><div class="h-ws-actions"><a class="btn y" asp-action="Preview">See preview</a></div></header>
+<div class="provider-profile-layout">
+    <nav class="profile-steps" aria-label="Profile sections">@for (var i = 0; i < sections.Length; i++)
+        {<button type="button" data-profile-section="@i" aria-controls="profile-section-@i" aria-pressed="@(i == 0 ? "true" : "false")">@sections[i]</button>}</nav>
+    <div class="provider-profile-panels">
+        <div class="h-panel" id="profile-section-0"><h2>The basics</h2><button hidden form="profileForm"></button>
+            <label class="field"><span>@(restaurant ? "Restaurant name" : guide ? "Public name" : "Business name")</span><input class="in" form="profileForm" name="Name" value="@p.Name"></label>
+            <label class="field"><span>One-line tagline</span><input class="in" form="profileForm" name="Tagline" value="@p.Tagline"></label>
+            <label class="field"><span>Your story</span><textarea class="in" rows="4" form="profileForm" name="Description" placeholder="What makes @(restaurant ? "your place" : "you") special for a group of friends?">@p.Description</textarea></label>
+            @if (!Model.ReadOnly)
+            {
+                <div class="field listingDraft"><span>Need words? Write a few notes and get a draft</span>
+                    <textarea class="in" rows="2" maxlength="300" data-draft-notes placeholder="e.g. family grill, big terrace, vegan options, near the citadel"></textarea>
+                    <div class="h-row-between"><button class="btn ghost small" type="button" data-draft-run="@Url.Action("Draft")">Draft with AI</button><small role="status" data-draft-status></small></div></div>
+            }
+            @if (restaurant)
+            {
+                <div class="field"><span>Price range</span><div class="h-chips">@foreach (var (code, label) in prices)
+                    {<button class="h-pick-chip @((p.PriceRange is "low" or "high" ? p.PriceRange : "medium") == code ? "on" : "")" form="profileForm" name="PriceRange" value="@code">@label</button>}</div></div>
+            }
+            @if (!guide)
+            {
+                <label class="field"><span>Required fee per person in JD (entry or cover charge, 0 if none)</span><input class="in" form="profileForm" name="MandatoryFeePerPerson" value="@PageText.Number(p.MandatoryFeePerPerson)" inputmode="decimal"></label>
+            }
+        </div>
+        <div class="h-panel" id="profile-section-1" hidden><h2>Location and contact</h2>
+            @if (guide)
+            {
+                <label class="field"><span>City</span><input class="in" form="profileForm" name="City" value="@Model.City"></label>
+                <label class="field"><span>WhatsApp number</span><input class="in" form="profileForm" name="Whatsapp" value="@p.Whatsapp" type="tel"></label>
+            }
+            else
+            {
+                <div class="setup-fields"><label class="field"><span>District or neighbourhood</span><input class="in" form="profileForm" name="Area" value="@p.Area" data-map-part></label><label class="field"><span>City</span><input class="in" form="profileForm" name="City" value="@Model.City" data-map-city></label></div>
+                <label class="field"><span>Street and building number</span><input class="in" form="profileForm" name="StreetAddress" value="@p.StreetAddress" data-map-part placeholder="e.g. Rainbow Street, building 13"></label>
+                <label class="field"><span>@(restaurant ? "Landmark hint" : "Meeting point or landmark")</span><input class="in" form="profileForm" name="Landmark" value="@p.Landmark"></label>
+            }
+            <label class="field"><span>Phone</span><input class="in" form="profileForm" name="Phone" value="@p.Phone"></label>
+            <label class="field"><span>Email</span><input class="in" form="profileForm" name="Email" value="@p.Email"></label>
+            @if (!guide)
+            {
+                <partial name="~/Views/Partners/_MapField.cshtml" model='new MapFieldViewModel("MapLocation", p.MapUrl, p.StreetAddress, p.Area, Model.City, "profileForm")' />
+            }
+        </div>
+        @if (restaurant)
+        {
+            <div class="h-panel" id="profile-section-2" hidden><h2>Group capacity</h2>
+                <div class="h-cap"><label class="field"><span>Biggest group</span><input class="in" type="number" min="1" form="capacityForm" name="MaxGroup" value="@p.MaxGroup"></label><label class="field"><span>Smallest group</span><input class="in" type="number" min="1" form="capacityForm" name="MinGroup" value="@p.MinGroup"></label><label class="field"><span>Total seats</span><input class="in" type="number" min="1" form="capacityForm" name="Seats" value="@p.TotalSeats"></label></div></div>
+            <div class="h-panel" id="profile-section-3" hidden><div class="h-row-between"><h2>Opening hours</h2><button type="button" class="btn ghost small" data-copy-hours="first">Copy Sunday to all open days</button></div><partial name="_Hours" model="Model" /></div>
+            <partial name="_ListingTags" model="Model" view-data='new ViewDataDictionary(ViewData) { ["Id"] = "profile-section-4" }' />
+        }
+        else if (guide)
+        {
+            <div class="h-panel" style="margin-bottom:18px" id="profile-section-2" hidden><h2>Languages and experience</h2><partial name="_Languages" model="Model" /></div>
+        }
+        else
+        {
+            <div class="h-panel" style="margin-bottom:18px" id="profile-section-2" hidden><h2>Your activity space</h2>
+                <label class="field"><span>Your activity type</span><input class="in" form="profileForm" name="Category" value="@p.Category" placeholder="e.g. Bowling or climbing centre"></label>
+                <div class="h-cap" style="max-width:420px"><label class="field"><span>Smallest group</span><input class="in" form="capacityForm" name="MinGroup" value="@p.MinGroup" type="number" min="1"></label><label class="field"><span>Biggest group</span><input class="in" form="capacityForm" name="MaxGroup" value="@p.MaxGroup" type="number" min="1"></label></div>
+                <h3 style="margin:18px 0 10px">Opening hours</h3><partial name="_Hours" model="Model" /></div>
+            <partial name="_ListingTags" model="Model" view-data='new ViewDataDictionary(ViewData) { ["Id"] = "profile-section-3" }' />
+        }
+    </div>
+</div>
+<partial name="_ProfileForm" model="Model" />
+<partial name="_PracticalForms" model="Model" />

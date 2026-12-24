@@ -1,4 +1,3 @@
-using System.Globalization;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Models.ViewModels.Partners;
@@ -15,11 +14,8 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
     public const int PhotoLimit = 5 * 1024 * 1024;
     public const string PublishGateMessage = "Your listing can go live once your subscription is active.";
 
-    public static string SubscriptionUrl(int partnerId) => $"/pages/partners/subscription.html?partner={partnerId}";
+    public static string SubscriptionUrl(int partnerId) => $"/Partners/Subscription?partner={partnerId}";
     private static readonly string[] Days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-    public Task<Partner?> FindOwnedAsync(int partnerId, int userId, CancellationToken token) =>
-        db.Partners.AsNoTracking().SingleOrDefaultAsync(row => row.Id == partnerId && row.OwnerId == userId, token);
 
     // Serialize this hub's writes for one partner, including concurrent first cover selections.
     public async Task<RoomResult> WriteAsync(int partnerId, int userId, Func<Partner, Task<RoomResult>> change, CancellationToken token,
@@ -64,55 +60,37 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
     private readonly List<string> newPhotos = [];
     private readonly List<string> retiredPhotos = [];
 
-    public async Task<object> WorkspaceAsync(Partner partner, CancellationToken token)
+    /// <summary>The partner of the owner's current application; null when Gather has not approved one yet.</summary>
+    public async Task<Partner?> MineAsync(int userId, CancellationToken token)
+    {
+        var application = await db.PartnerApplications.Where(row => row.UserId == userId)
+            .OrderByDescending(row => row.Status == "approved" || row.Status == "pending")
+            .ThenByDescending(row => row.SubmittedAt).ThenByDescending(row => row.Id).Select(row => (int?)row.Id).FirstOrDefaultAsync(token);
+        return await db.Partners.AsNoTracking().FirstOrDefaultAsync(row => row.ApplicationId == application && row.OwnerId == userId, token);
+    }
+
+    /// <summary>Everything the workspace shows. Every tab uses the same model, because the navigation counts all of it.</summary>
+    public async Task<WorkspaceViewModel> WorkspaceAsync(Partner partner, CancellationToken token)
     {
         var tags = await db.PartnerTags.Where(row => row.PartnerId == partner.Id)
             .Select(row => new { row.Tag.Kind, row.Tag.Name }).OrderBy(row => row.Name).ToListAsync(token);
-        string[] Names(string kind) => tags.Where(row => row.Kind == kind).Select(row => row.Name).ToArray();
-        var city = await db.Cities.Where(row => row.Id == partner.CityId).Select(row => row.Name).SingleAsync(token);
         var hours = await db.PartnerHours.AsNoTracking().Where(row => row.PartnerId == partner.Id).ToDictionaryAsync(row => row.Weekday, token);
-        var photos = await db.GalleryPhotos.Where(row => row.PartnerId == partner.Id).OrderBy(row => row.SortOrder).ThenBy(row => row.Id)
-            .Select(row => new { id = row.Id.ToString(), row.Url, kind = row.Scene, row.Palette, row.Caption, cover = row.IsCover }).ToListAsync(token);
-        var notices = await db.Notifications.Where(row => row.PartnerId == partner.Id && row.UserId == partner.OwnerId && row.Kind == "partner_notice")
-            .OrderByDescending(row => row.CreatedAt).Select(row => new { id = row.Id.ToString(),
-                text = row.Detail == null ? row.Title : row.Title + ": " + row.Detail, read = row.ReadAt != null }).ToListAsync(token);
-        var requests = await reservationRequests.WorkspaceInquiriesAsync(partner, token);
-        var listingData = await listings.ReadAsync(partner, token);
-        var subscription = await subscriptions.MineAsync(partner.Id, partner.OwnerId, token);
-        var eventProfile = partner.PartnerType == "events" ? await events.SectionsAsync(partner.Id, true, token) : null;
-        return new
+        return new WorkspaceViewModel
         {
-            partnerId = partner.Id, requestId = partner.ApplicationId.ToString(), type = partner.PartnerType,
-            readOnly = partner.Status != "active", published = partner.IsPublished, suspensionReason = partner.SuspensionReason,
-            setup = new { step = Math.Min(partner.SetupStep, (byte)4), done = partner.SetupStep == 5 || partner.SetupDoneAt.HasValue, error = "" },
-            profile = new
-            {
-                partner.Name, tagline = partner.Tagline ?? "", description = partner.Description ?? "", city,
-                area = partner.Area ?? "", streetAddress = partner.StreetAddress ?? "", landmark = partner.Landmark ?? "",
-                partner.Phone, partner.Email, partner.MandatoryFeePerPerson, whatsapp = partner.Whatsapp ?? "", mapLocation = partner.MapUrl ?? "",
-                mapCoordinates = partner.Latitude is { } lat && partner.Longitude is { } lng ? new { latitude = lat, longitude = lng } : null,
-                category = partner.Category ?? "", experience = partner.ExperienceYears, partner.MinGroup, partner.MaxGroup,
-                capacity = partner.PartnerType == "restaurant" ? new { partner.MinGroup, partner.MaxGroup, seats = partner.TotalSeats } : null,
-                price = partner.PriceRange switch { "low" => "$ · under 8 JD", "high" => "$$$ · 18 JD+", _ => "$$ · 8–18 JD" },
-                cuisine = Names("cuisine"), dietary = Names("dietary"), atmosphere = Names("atmosphere"),
-                environment = Names("setting"), intensity = Names("intensity"), languages = Names("language"),
-                expertise = Names("expertise"), tags = Names("detail"),
-                hours = partner.PartnerType == "guide" ? null : Days.Select((name, index) =>
-                {
-                    var row = hours.GetValueOrDefault((byte)index);
-                    return new { day = name, closed = row?.IsClosed ?? true, open = Clock(row?.OpensAt),
-                        close = Clock(row?.ClosesAt), rooftopOpen = Clock(row?.RooftopOpensAt) };
-                }).ToArray()
-            },
-            gallery = photos, notices,
-            inquiries = requests,
-            settings = new { partner.AcceptGroups, bookingLink = partner.BookingUrl ?? "" },
-            listingData.Menu, listingData.Activities, listingData.Sessions, listingData.Offers, listingData.Service,
-            listingData.Destinations,
-            counts = new { listings = listingData.Count, requests = requests.Count },
-            eventProfile,
-            subscriptionState = subscription?.State,
-            publishGate = new { message = PublishGateMessage, subscriptionUrl = SubscriptionUrl(partner.Id) }
+            Partner = partner,
+            Type = PartnerTypeCatalog.Find(partner.PartnerType)!,
+            City = await db.Cities.Where(row => row.Id == partner.CityId).Select(row => row.Name).SingleAsync(token),
+            Tags = tags.ToLookup(row => row.Kind, row => row.Name),
+            Hours = Days.Select((name, index) => WorkspaceDay.For(name, hours.GetValueOrDefault((byte)index))).ToList(),
+            Gallery = await db.GalleryPhotos.Where(row => row.PartnerId == partner.Id).OrderBy(row => row.SortOrder).ThenBy(row => row.Id)
+                .Select(row => new WorkspacePhoto(row.Id, row.Url, row.Scene, row.Palette, row.Caption, row.IsCover)).ToListAsync(token),
+            Notices = await db.Notifications.Where(row => row.PartnerId == partner.Id && row.UserId == partner.OwnerId &&
+                    row.Kind == "partner_notice" && row.ReadAt == null).OrderByDescending(row => row.CreatedAt)
+                .Select(row => new WorkspaceNotice(row.Id, row.Detail == null ? row.Title : row.Title + ": " + row.Detail)).ToListAsync(token),
+            Requests = await reservationRequests.WorkspaceInquiriesAsync(partner, token),
+            Listings = await listings.ReadAsync(partner, token),
+            Subscription = (await subscriptions.MineAsync(partner.Id, partner.OwnerId, token))!.State,
+            Events = partner.PartnerType == "events" ? await events.SectionsAsync(partner.Id, true, token) : null
         };
     }
 
@@ -209,13 +187,6 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
         db.PartnerTags.RemoveRange(existing.Where(row => !retained.Contains(row.TagId)));
         foreach (var tag in tags.Where(tag => tag.Id == 0 || existing.All(row => row.TagId != tag.Id)))
             db.PartnerTags.Add(new PartnerTag { PartnerId = partner.Id, Tag = tag });
-        return RoomResult.Ok;
-    }
-
-    public static RoomResult Settings(Partner partner, HubSettingsInput input)
-    {
-        if (!IsHttps(input.BookingLink)) return RoomResult.Invalid("Enter a valid HTTPS booking link.");
-        partner.BookingUrl = Clean(input.BookingLink);
         return RoomResult.Ok;
     }
 
@@ -365,7 +336,6 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
         return header.Length >= 12 && header[..4].SequenceEqual("RIFF"u8) && header[8..12].SequenceEqual("WEBP"u8) ? ".webp" : null;
     }
 
-    private static string Clock(TimeOnly? value) => value?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "";
     internal static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     private static bool IsHttps(string? value) => Clean(value) is not { } text ||
         (Uri.TryCreate(text, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && uri.UserInfo.Length == 0);

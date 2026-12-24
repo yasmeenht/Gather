@@ -1,0 +1,5 @@
+@model WorkspaceMenuCategory
+@{ var isNew = Model.Id == 0; }
+<form novalidate method="post" asp-action="Category" asp-route-id="@(isNew ? null : Model.Id)" data-swap="#hub"><partial name="_DialogHead" model='("", isNew ? "Add menu category" : "Rename category")' />
+    <div class="h-modal-body"><label class="field"><span>Category name</span><input class="in" name="Name" type="text" value="@Model.Name" placeholder="e.g. Starters" required><em>Required</em></label>
+        <partial name="_DialogActions" model='isNew ? "Add category" : "Save name"' /></div></form>

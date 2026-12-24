@@ -1,0 +1,13 @@
+@model WorkspaceViewModel
+@if (Model.Events is null)
+{
+    <partial name="_RequestBoard" model="Model" />
+}
+else
+{
+    <partial name="_EventRequests" model="Model" />
+}
+@if (ViewData["OpenRequest"] is int open && !Model.ReadOnly)
+{
+    <i hidden data-open-dialog="@Url.Action("Reply", new { id = open })"></i>
+}

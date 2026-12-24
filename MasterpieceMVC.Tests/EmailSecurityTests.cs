@@ -51,7 +51,7 @@ public class EmailSecurityTests
     {
         var links = new PublicLinks(Config("https://gather.example.test:9443/"), new MailEnvironment("Production"));
         var reset = new Uri(links.Reset("user+test@example.test", "abc&next=//other.test"));
-        Assert.Equal("https://gather.example.test:9443/pages/reset/reset.html", reset.GetLeftPart(UriPartial.Path));
+        Assert.Equal("https://gather.example.test:9443/Account/Reset", reset.GetLeftPart(UriPartial.Path));
         var query = QueryHelpers.ParseQuery(reset.Query);
         Assert.Equal("user+test@example.test", query["email"].ToString());
         Assert.Equal("abc&next=//other.test", query["token"].ToString());

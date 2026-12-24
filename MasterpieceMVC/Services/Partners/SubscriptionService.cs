@@ -59,6 +59,9 @@ public sealed class SubscriptionService(GatherDbContext db)
         };
     }
 
+    public Task<int?> FirstPartnerAsync(int userId, CancellationToken token) =>
+        db.Partners.Where(row => row.OwnerId == userId).OrderBy(row => row.Id).Select(row => (int?)row.Id).FirstOrDefaultAsync(token);
+
     public async Task<PartnerSubscriptionsDto?> MineAsync(int partnerId, int userId, CancellationToken token = default)
     {
         var partner = await db.Partners.Where(row => row.Id == partnerId && row.OwnerId == userId)

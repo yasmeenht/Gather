@@ -1,0 +1,5 @@
+@model EventPackageDto
+@{ var isNew = Model.Id == 0; }
+<form novalidate method="post" asp-action="Package" asp-route-id="@(isNew ? null : Model.Id)" data-swap="#hub"><partial name="_DialogHead" model='("", isNew ? "Add package" : "Edit package")' />
+    <div class="h-modal-body"><label class="field"><span>Title</span><input class="in" name="Title" type="text" value="@Model.Title" required><em>Required</em></label><label class="field"><span>What is included?</span><textarea class="in" name="Included" rows="3" required>@Model.Included</textarea><em>Required</em></label><label class="field"><span>Price in JD</span><input class="in" name="Price" type="number" step="0.01" min="0.01" value="@(isNew ? "" : PageText.Number(Model.Price))" required><em>Required</em></label><label class="field"><span>Display order</span><input class="in" name="SortOrder" type="number" step="1" min="0" value="@Model.SortOrder" required><em>Required</em></label>
+        <partial name="_DialogActions" model='"Save package"' /></div></form>

@@ -39,7 +39,7 @@
             <circle cx="82" cy="224" r="4" fill="#8CE7C0"/>
         </svg>
     </div>
-</section><div class="form"><div class="box"><a class="brand" href="#/"><span class="mark"><i></i><i></i><i></i></span>Gather</a>
+</section><div class="form"><div class="box"><a class="brand" asp-controller="Home" asp-action="Index"><span class="mark"><i></i><i></i><i></i></span>Gather</a>
     <h2 id="authHeading" aria-level="1">Forgot your password?</h2>
     <p class="mut">Enter your email and we’ll send you a link to reset your password.</p>
     <form id="forgotPasswordForm" data-form="forgot" novalidate="" class="mt24" method="post" asp-action="Forgot" data-auth-notice="@TempData["AuthNotice"]">
@@ -47,6 +47,6 @@
     </label><button class="btn blk l" type="submit">Send reset link</button>
     <partial name="_AuthFormError" />
     </form>
-    <p class="center mt24 sm"><a class="link" href="#/home">Back to Gather</a>
+    <p class="center mt24 sm"><a class="link" asp-controller="Home" asp-action="Index">Back to Gather</a>
     </p>
     </div></div></div></div></main>

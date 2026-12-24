@@ -1,0 +1,9 @@
+@model EventListViewModel<EventFeatureDto>
+<div class="h-rows">@foreach (var row in Model.Rows)
+    {<article class="h-panel">
+        <div class="h-row-between"><h2>@row.Name</h2><b>@PartnerText.Jd(row.Price) @(row.Unit == "per_guest" ? "per guest" : "per event")</b></div>
+        @if (row.IsHidden) {<span class="chip sm coral">Hidden</span>}
+        @if (Model.Editing) {<div class="h-mini"><button data-hub-dialog="@Url.Action("Feature", "Workspace", new { id = row.Id })">Edit</button>
+            <form class="plainForm" method="post" asp-controller="Workspace" asp-action="ShowFeature" asp-route-id="@row.Id" asp-route-hidden="@(!row.IsHidden)" data-swap="#hub"><button>@(row.IsHidden ? "Show" : "Hide")</button></form></div>}
+    </article>}
+    @if (Model.Rows.Count == 0) {<div class="h-panel"><p class="mut">No features listed yet.</p></div>}</div>

@@ -1,0 +1,5 @@
+@model EventAboutViewModel
+<div class="h-two"><section class="h-panel"><h2>Contact</h2>
+    <p>Email: @Model.Email</p><p>Phone: @Model.Phone</p>@if (!string.IsNullOrEmpty(Model.Whatsapp)) {<p>WhatsApp: @Model.Whatsapp</p>}
+</section><section class="h-panel"><h2>Location</h2><p>@Model.Address</p>
+    @if (Model.Map.Length > 0) {<a class="h-linkbtn" href="@Model.Map" target="_blank" rel="noopener noreferrer">Open map</a>}</section></div>

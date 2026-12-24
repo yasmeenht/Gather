@@ -1,0 +1,25 @@
+@model WorkspaceViewModel
+@{
+    var p = Model.Partner;
+    var guide = Model.Type.Id == "guide";
+    var photo = Model.Gallery.FirstOrDefault(row => row.Cover) ?? Model.Gallery.FirstOrDefault();
+    string[] shownKinds = guide ? ["language"] : ["cuisine", "dietary", "atmosphere", "setting", "detail"];
+}
+<header class="h-ws-head"><div><div class="hand">your public listing</div><h1>How people see you</h1><p>A preview of the details you have entered. Publish when you are ready.</p></div><div class="h-ws-actions"></div></header>
+<div class="h-pv-bar"><a class="btn ghost small" asp-action="Setup" asp-route-review="true">Review setup</a><span>@(p.IsPublished ? "Live on Gather" : "Draft — visible only to you")</span><partial name="_PublishButton" model="Model" /></div>
+<article class="public-card">@if (photo is not null) {<partial name="~/Views/Partners/_Art.cshtml" model="PhotoTileViewModel.For(photo.Url, photo.Scene, photo.Palette)" />}<div class="public-card-body"><span class="chip sm">@Model.Type.Short</span><h2>@p.Name</h2><p>@p.Tagline</p><p class="mut">@(guide ? Model.City : Model.Address)</p><p>@p.Description</p><div class="h-tags">@foreach (var tag in shownKinds.SelectMany(kind => Model.Tags[kind]).Distinct()) {<span class="chip">@tag</span>}</div>@if (guide)
+    {
+        <h3>Service</h3><p>@Model.Listings.Service.Scope</p><h3>Places I guide</h3>@foreach (var place in Model.Listings.Places)
+        {<div class="public-line"><div><b>@place.Name</b><p>@(place.Offer != "" ? place.Offer : place.Notes)</p></div><b>@place.Rate</b></div>}<p>@Model.Listings.Service.Pricing</p><p>@Model.Listings.Service.Availability</p><p class="mut">Groups can request a guide for their chosen itinerary.</p>
+    }
+    else if (Model.Type.Id == "restaurant")
+    {
+        <h3>Menu</h3>@foreach (var item in Model.VisibleDishes)
+        {<div class="public-line"><partial name="_MenuThumb" model="item" /><span>@item.Name@(item.SoldOut ? " · Unavailable" : "")</span><b>Ask for price</b></div>}
+    }
+    else
+    {
+        <h3>Activities</h3>@foreach (var item in Model.ActiveActivities)
+        {<div class="public-line"><div><b>@item.Name</b><p>@item.Description</p><small>@VisitModes.Text(item.Mode) · @item.Duration minutes · @item.MinGroup–@item.MaxGroup people</small></div><b>Ask for price</b></div>}
+    }</div></article>
+@if (!guide) {<button type="button" class="btn ghost" data-hub-dialog="@Url.Action("ExtraTags")">Edit additional tags</button>}

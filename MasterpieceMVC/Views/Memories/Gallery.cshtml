@@ -1,29 +1,72 @@
+@model GalleryViewModel
 @{
     ViewData["Title"] = "Gallery | Gather";
-    var galleriesOn = ViewData["GalleriesOn"] is true;
+    var album = Model.Album;
+    var photos = album.Photos.Select((photo, index) => new GalleryPhotoViewModel { Gallery = Model, Photo = photo, Index = index }).ToList();
+    string[] noteColors = ["", "mint", "lil", "coral"];
 }
 @section Head {
-        <link rel="stylesheet" href="~/assets/colours.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/assets/shared-pages.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/assets/memory-pages.css" asp-append-version="true" />
-        @if (galleriesOn)
-        {
-            <script src="~/assets/page-art.js" asp-append-version="true" defer></script>
-            <script src="~/pages/gallery/gallery.js" asp-append-version="true" defer></script>
-        }
-<script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
+    <partial name="_MemoryPageHead" />
+    <script src="~/assets/photo-lightbox.js" asp-append-version="true" defer></script>
+    <script src="~/assets/photo-upload.js" asp-append-version="true" defer></script>
+    <script src="~/pages/gallery/gallery.js" asp-append-version="true" defer></script>
+    @* A dialog opened from the large photo view lies above it. *@
+    <style>#lb ~ .scrim { z-index: 270; }</style>
 }
 
-        <div id="dashboardNavbar"></div>
-        <main id="app" data-photo-reporting="@(ViewData["PhotoReportingOn"] is true ? "true" : "false")">
-            @if (galleriesOn)
+<div id="dashboardNavbar"><partial name="_PlanNavbar" model='"archive"' /></div>
+<main id="app" class="memoryContent">
+    <partial name="_Toast" />
+    <div class="@Model.PageClass" id="gpage" style="@Model.PageColors" data-read-only="@(album.ReadOnly ? "true" : "false")" data-just-added="@Model.JustAdded">
+        <div class="gdec"><svg style="left:3%;top:22%;width:64px" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.2H22l-6 4.6 2.3 7.2L12 16.4 5.7 21l2.3-7.2-6-4.6h7.6z"/></svg><svg style="right:4%;top:34%;width:78px;--i:1" viewBox="0 0 60 30" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M3 20c8-18 14 14 22-4s14 14 22-4 6 6 10-2"/></svg><svg style="left:46%;top:13%;width:90px;--i:2" viewBox="0 0 90 60" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 50C26 10 56 6 82 24M82 24l-16-2M82 24l-6 15"/></svg><svg style="left:7%;bottom:12%;width:54px;--i:3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l2.1 5.9L20 11l-5.9 2.1L12 19l-2.1-5.9L4 11l5.9-2.1z"/></svg><svg style="right:8%;bottom:10%;width:60px;--i:4" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="5"/></svg></div>
+        <div class="wide" style="position:relative;z-index:2">
+            <div class="gtop"><a class="chip" asp-action="Archive" asp-route-id="" style="background:#fff;color:var(--ink)">@Html.Icon("back")Archive</a><div class="gtog"><button class="on" type="button" data-act="mode" data-mode="edit">@Html.Icon("gear")Customize</button><button type="button" data-act="mode" data-mode="preview">@Html.Icon("eye")Preview</button></div></div>
+            <div class="row sp w g24 mt24" style="align-items:flex-end">
+                <div>
+                    <div class="hand rv vis" style="font-size:2.6rem;color:color-mix(in srgb,var(--ga) 55%,var(--ink));rotate:-3deg;margin-bottom:22px">memories from our day</div>
+                    <h1 class="rv vis" id="gtitle" style="--i:1;font-size:clamp(3rem,8vw,7rem);max-width:12ch">@album.Name</h1>
+                    <div class="row g16 w mt16 rv vis" style="--i:2"><span class="chip">@Html.Icon("cal")@album.Date</span><span class="chip">@Html.Icon("pin")@album.Place</span></div>
+                </div>
+                <div class="col rv vis" style="--i:3;align-items:flex-end;gap:14px"><partial name="_AvatarStack" model="Model.People" /><div class="row g8 w" style="justify-content:flex-end"><button class="btn w" type="button" data-act="share">@Html.Icon("link")Share</button><button class="btn" type="button" data-act="add">@Html.Icon("upload")Add photos</button></div></div>
+            </div>
+            <section class="card mt24 recapCard" id="recapCard" data-address="@Url.Action("Recap", new { id = album.Id })" hidden aria-live="polite"></section>
+            <div class="filters mt32 rv vis" style="--i:4"><span class="cap" style="opacity:.6;margin-right:6px">Filter</span><button class="chip on" type="button" data-act="filter" data-person="">Everyone</button>@foreach (var person in Model.People)
+                {<button class="chip" type="button" data-act="filter" data-person="@person.Name"><partial name="_Avatar" model='person with { CssClass = "sm" }' />@person.Name.Split(' ')[0]</button>}</div>
+
+            <div class="gwall L-@Model.Style.Layout fr-@Model.Frame anim" id="gwall">
+                @foreach (var photo in photos)
+                {
+                    <partial name="_GalleryPhoto" model="photo" />
+                    if (photo.Index == 1)
+                    {
+                        <div class="gx sticky @(noteColors[album.Id.ToString().Length % 4])" style="--r:-4deg;--n:1"><span class="tape" style="left:calc(50% - 39px);top:-12px"></span><span class="sn">“@album.Note”</span></div>
+                    }
+                    if (photo.Index == 3)
+                    {
+                        <div class="gx tkt" style="--r:3deg;--n:3"><div class="row sp"><span class="cap" style="opacity:.8;font-size:10px">Admit all friends</span>@Html.Icon("ticket")</div><b class="d" style="font-size:1.5rem;display:block;margin-top:6px;line-height:1">@album.Place</b><div class="xs" style="opacity:.85;margin-top:6px">@album.Date · @album.Location</div></div>
+                    }
+                }
+                @if (photos.Count == 0)
+                {
+                    <div class="gempty" data-act="add">@Html.Icon("upload")<h3 style="margin-top:10px">Add your first photos</h3><p class="mt8">Tap here or drop pictures anywhere on the page.</p></div>
+                }
+            </div>
+            <template id="nobodyFound"><div class="gempty" data-act="add">@Html.Icon("upload")<h3 style="margin-top:10px">No photos with them yet</h3><p class="mt8">Tag people when you add memories.</p></div></template>
+        </div>
+
+        <div class="gdock" id="gdock"><div class="hint">make it yours ↓</div><button type="button" data-act="panel" data-panel="theme" aria-label="Theme">@Html.Icon("spark")<span>Theme</span></button><button type="button" data-act="panel" data-panel="layout" aria-label="Layout">@Html.Icon("grid")<span>Layout</span></button><button type="button" data-act="panel" data-panel="style" aria-label="Style">@Html.Icon("sun")<span>Style</span></button><button type="button" data-act="panel" data-panel="extras" aria-label="Extras">@Html.Icon("star")<span>Extras</span></button><button type="button" data-act="panel" data-panel="photo" aria-label="Photo" disabled>@Html.Icon("camera")<span>Photo</span></button><button class="add" type="button" data-act="add" aria-label="Add photos">@Html.Icon("upload")<span>Add</span></button><button type="button" data-act="mode" data-mode="preview" aria-label="Preview">@Html.Icon("eye")<span>Preview</span></button></div>
+        <div id="gpanelw">
+            <partial name="_StylePanels" />
+            @foreach (var photo in photos)
             {
-                <div class="page wrap"><p role="status">Loading your memories…</p></div>
+                <partial name="_PhotoPanel" model="photo" />
             }
-            else
-            {
-                <div class="page wrap"><h2>Shared galleries are currently disabled</h2><a class="btn mt24" href="/pages/archive/archive.html">Back to archive</a></div>
-            }
-        </main>
-        <noscript>Enable JavaScript to use Gather.</noscript>
-    
+        </div>
+        <button class="btn y s gpvx" type="button" data-act="mode" data-mode="edit">@Html.Icon("gear")Back to customizing</button>
+
+        @* Dragging a photo fills this form and sends it. *@
+        <form id="movePhotoForm" hidden method="post" asp-action="MovePhoto" asp-route-id="@album.Id" asp-route-room="@album.RoomId" data-swap="#app" data-motion="flip"><input name="photoId"><input name="position"></form>
+        <template id="addPhotosAddress" data-dialog-address="@Url.Action("AddPhotos", new { id = album.Id })"></template>
+        <partial name="_Lightbox" model="photos" />
+    </div>
+</main>

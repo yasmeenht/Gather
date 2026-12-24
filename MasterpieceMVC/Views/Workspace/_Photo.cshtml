@@ -1,0 +1,5 @@
+@model WorkspacePhoto
+@{ var isNew = Model.Id == 0; }
+<form novalidate method="post" enctype="multipart/form-data" asp-action="Photo" asp-route-id="@(isNew ? null : Model.Id)" data-swap="#hub"><partial name="_DialogHead" model='(isNew ? "say cheese" : "make it better", isNew ? "Add a photo" : "Edit photo")' />
+    <div class="h-modal-body"><partial name="_PhotoFields" model="(PhotoChoices.Scenes, false, Model.Scene, Model.Palette, Model.Caption)" />
+        <partial name="_DialogActions" model='isNew ? "Add to gallery" : "Save"' /></div></form>

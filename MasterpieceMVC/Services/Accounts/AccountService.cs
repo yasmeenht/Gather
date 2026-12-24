@@ -214,8 +214,8 @@ public sealed class AccountService(
             return;
         }
 
-        var login = WebUtility.HtmlEncode(new Uri(origin, "/pages/login/login.html").AbsoluteUri);
-        var reset = WebUtility.HtmlEncode(new Uri(origin, "/pages/forgot/forgot.html").AbsoluteUri);
+        var login = WebUtility.HtmlEncode(new Uri(origin, "/Account/Login").AbsoluteUri);
+        var reset = WebUtility.HtmlEncode(new Uri(origin, "/Account/Forgot").AbsoluteUri);
         await TrySendAsync(inbox, "You already have a Gather account",
             $"""
             <p>Someone entered your email address on Gather’s sign-up page.</p>

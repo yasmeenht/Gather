@@ -1,0 +1,5 @@
+@model EventPhotoDialog
+@{ var photo = Model.Photo; var isNew = photo.Id == 0; }
+<form novalidate method="post" enctype="multipart/form-data" asp-action="EventPhoto" asp-route-id="@(isNew ? null : photo.Id)" asp-route-owner="@Model.Owner" asp-route-ownerId="@Model.OwnerId" data-swap="#hub"><partial name="_DialogHead" model='("", isNew ? "Add a photo" : "Edit photo")' />
+    <div class="h-modal-body"><partial name="_PhotoFields" model="(PhotoChoices.EventScenes, true, photo.Kind, photo.Palette, photo.Caption)" />
+        <partial name="_DialogActions" model='"Save photo"' /></div></form>

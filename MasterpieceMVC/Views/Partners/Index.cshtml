@@ -1,50 +1,50 @@
 @{
+    Layout = "_PartnerLayout";
     ViewData["Title"] = "Gather Partner Hub";
-    ViewData["PageMotion"] = false;
+    ViewData["HubRole"] = "main";
+    var organizer = ViewData["Organizer"] as OrganizerProfileViewModel;
+    var example = new ListingCardViewModel(PartnerTypeCatalog.Find("restaurant")!, "Olive & Ember Grill", "Amman", ["Levantine", "Grill", "$$ · 8–18 JD"]);
 }
-@section Head {
-<script>if (location.hash === '#admin') location.replace('../admin/partners/partners.html');</script>
-    <link rel="stylesheet" href="~/assets/colours.css" asp-append-version="true">
-    <link rel="stylesheet" href="~/assets/design-base.css" asp-append-version="true">
-    <link rel="stylesheet" href="~/pages/partners/workspace/hub.css" asp-append-version="true">
-    <link rel="stylesheet" href="~/assets/providers.css" asp-append-version="true">
-    <link rel="stylesheet" href="~/assets/partner-ui.css" asp-append-version="true">
-    <script src="~/assets/partner-location.js" asp-append-version="true"></script>
-    <script src="~/assets/providers-store.js" asp-append-version="true"></script>
-    <script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
-    <script src="~/assets/partner-documents.js" asp-append-version="true"></script>
+<div class="partner-landing">
+    <header class="partner-header"><nav class="partner-container partner-landing-nav" aria-label="Partner navigation">
+        <a class="h-brand" asp-controller="Home" asp-action="Index"><span class="mark"><i></i><i></i><i></i></span>Gather</a>
+        <div class="partner-nav-links"><a href="#how">How it works</a><a href="#partner-tools">Partner tools</a></div>
+        <div class="partner-nav-actions"><a asp-action="Login">Sign in</a><button form="chooseForm" class="partner-primary">Become a partner</button></div>
+    </nav></header>
+    <section class="partner-hero"><div class="partner-container partner-hero-grid">
+        <div class="partner-hero-copy">
+            <p class="partner-kicker">For restaurants, activities, guides, and event organizers</p>
+            <h1>Be the place <em>they pick.</em></h1>
+            <p>Get your business in front of groups planning their next outing in Jordan. Show them what you offer and manage their requests in one place.</p>
+            <div class="partner-hero-actions"><button form="chooseForm" class="partner-primary">Start your application</button><a href="#how">See how it works ↓</a></div>
+        </div>
+        <div class="partner-hero-visual h-hero-art" aria-hidden="true"><div class="h-sun"></div><div class="h-orbit"></div>
+            <div class="h-polaroid p1"><partial name="_Art" model='new PhotoTileViewModel(null, "picnic", "#FF6A4D", "#FFB199")' /><span class="hand">mezze night</span></div>
+            <div class="h-polaroid p2"><partial name="_Art" model='new PhotoTileViewModel(null, "castle", "#3FAE84", "#9BE3C4")' /><span class="hand">Jerash, sunset</span></div>
+            <div class="h-live"><partial name="_ListingCard" model="example" /></div></div>
+    </div></section>
+    <section class="partner-process" id="how" aria-labelledby="partner-process"><div class="partner-container">
+        <h2 id="partner-process">From application to your first group</h2>
+        <ol class="partner-steps">
+            <li><span class="partner-step-number" aria-hidden="true">1</span><h3>Tell us what you offer</h3><p>Choose your partner type, then add contact, location, and verification details.</p></li>
+            <li><span class="partner-step-number" aria-hidden="true">2</span><h3>Build your listing</h3><p>After approval, add photos and the details groups need, from menu prices to the places you guide.</p></li>
+            <li><span class="partner-step-number" aria-hidden="true">3</span><h3>Publish and reply</h3><p>Publish your listing when it’s ready and manage requests from your workspace.</p></li>
+        </ol>
+    </div></section>
+    <section class="partner-tools" id="partner-tools"><div class="partner-container">
+        <h2>What you can do on Gather</h2>
+        <div class="partner-tool-grid">
+            <article><img src="~/assets/img/providers/terrace.jpg" alt="" loading="lazy"><div><h3>Give groups a feel for your place</h3><p>Add photos, prices, and what’s included so people can choose with confidence.</p></div></article>
+            <article><img src="~/assets/img/providers/castle.jpg" alt="" loading="lazy"><div><h3>Keep your listing current</h3><p>Update menus, hours, activities, or the destinations you cover whenever they change.</p></div></article>
+            <article><img src="~/assets/img/providers/friends4.jpg" alt="" loading="lazy"><div><h3>Get the details with every request</h3><p>See the proposed date, time, and group size before you reply.</p></div></article>
+        </div>
+        <button form="chooseForm" class="partner-primary">Choose how to partner</button>
+    </div></section>
+</div>
+<form id="chooseForm" method="get" asp-action="Choose"></form>
+@section Dialog {
+    @if (organizer is not null)
+    {
+        <div class="h-scrim" data-ui="bg"><div class="h-modal" role="dialog" aria-modal="true"><partial name="_Organizer" model="organizer" /></div></div>
+    }
 }
-
-
-    <div id="hub"></div>
-    <div id="toastHost" aria-live="polite"></div>
-    <div id="modalHost"></div>
-    <!-- Order matters: art and data first, the store next, screens after, the shell last. -->
-    <script src="~/assets/hub-art.js" asp-append-version="true"></script>
-    <script src="~/pages/partners/workspace/visuals.js" asp-append-version="true"></script>
-    <script src="~/pages/partners/workspace/data.js" asp-append-version="true"></script>
-    <script src="~/pages/partners/workspace/store.js" asp-append-version="true"></script>
-    <script src="~/pages/partners/workspace/forms.js" asp-append-version="true"></script>
-    <script src="~/pages/partners/workspace/workspace-data.js" asp-append-version="true"></script>
-    <script src="~/pages/partners/workspace/provider-kinds.js" asp-append-version="true"></script>
-    <script src="~/pages/partners/workspace/landing.js" asp-append-version="true"></script>
-    <script src="~/pages/partners/workspace/application-wizard.js" asp-append-version="true"></script>
-    <script src="~/pages/partners/workspace/status.js" asp-append-version="true"></script>
-    <script src="~/pages/partners/workspace/workspace.js" asp-append-version="true"></script>
-    <script src="~/pages/partners/workspace/profile.js" asp-append-version="true"></script>
-    <script src="~/pages/partners/workspace/menu.js" asp-append-version="true"></script>
-    <script src="~/pages/partners/workspace/offers-and-requests.js" asp-append-version="true"></script>
-    <script src="~/pages/partners/workspace/listing-notes.js" asp-append-version="true"></script>
-    <script src="~/pages/partners/workspace/activity-profile.js" asp-append-version="true"></script>
-    <script src="~/pages/partners/workspace/activity.js" asp-append-version="true"></script>
-    <script src="~/pages/partners/workspace/accounts.js" asp-append-version="true"></script>
-    <script src="~/pages/partners/workspace/setup.js" asp-append-version="true"></script>
-    <script src="~/pages/partners/workspace/services.js" asp-append-version="true"></script>
-    <script src="~/pages/partners/workspace/organizer-directory.js" asp-append-version="true"></script>
-    <script src="~/assets/provider-hub.js" asp-append-version="true"></script>
-    <script src="~/assets/hub-api.js" asp-append-version="true"></script>
-    <script src="~/assets/listing-draft.js" asp-append-version="true"></script>
-    <script src="~/assets/event-profile.js" asp-append-version="true"></script>
-    <script src="~/assets/partner-applications.js" asp-append-version="true"></script>
-    <script src="~/pages/partners/workspace/shell.js" asp-append-version="true"></script>
-    <script src="~/pages/partners/workspace/dialog-focus.js" asp-append-version="true"></script>

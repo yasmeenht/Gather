@@ -1,0 +1,15 @@
+@model SavedPlacesViewModel
+<div class="row sp"><h3>Saved places</h3><button class="chip" type="button" data-close aria-label="Close">@Html.Icon("x")</button></div>
+@* Search opens this dialog again with the typed words (profile.js puts them into the address). *@
+<div class="row g8 mt16"><input class="in" id="savedPlaceQuery" value="@Model.Query" placeholder="Search places" aria-label="Search places"><button class="btn s" type="button" id="searchPlaces" data-dialog="@Url.Action("SavedPlaces", new { q = Model.Query })">Search</button></div>
+<div class="col mt16" style="gap:12px">
+    @foreach (var place in Model.Places)
+    {
+        var saved = Model.Saved.Contains(place.Id);
+        <div class="row sp g8"><div><b>@place.Name</b><div class="xs mut">@place.Area</div></div><form class="plainForm" method="post" asp-action="@(saved ? "RemovePlace" : "SavePlace")" asp-route-id="@place.Id" data-swap="#app"><button class="btn s w" aria-label="@(saved ? "Remove" : "Save") @place.Name">@(saved ? "Remove" : "Save")</button></form></div>
+    }
+    @if (Model.Places.Count == 0)
+    {
+        <p class="mut">No live places found.</p>
+    }
+</div>

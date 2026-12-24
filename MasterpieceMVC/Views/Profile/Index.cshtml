@@ -1,19 +1,138 @@
+@model ProfileViewModel
 @{
     ViewData["Title"] = "Profile | Gather";
+    var me = Model.Data.Profile;
+    var posts = Model.Data.Posts;
+    var saved = Model.Data.SavedPlaces;
+    var settings = Model.Data.Settings;
+    string[] chipColors = ["but", "mint", "lil", "coral", "but", "mint", "lil"];
+    (int Count, string Label)[] numbers =
+    [
+        (Model.Gathers.Count, Model.Gathers.Count == 1 ? "Gather" : "Gathers"),
+        (Model.Friends, Model.Friends == 1 ? "person you plan with" : "people you plan with"),
+        (saved.Count, saved.Count == 1 ? "saved place" : "saved places"),
+        (posts.Count, posts.Count == 1 ? "photo" : "photos")
+    ];
+    (string Key, string Label, bool On)[] switches =
+    [
+        ("push", "Push notifications", settings.PushEnabled),
+        ("myTurn", "Email me when it’s my turn", settings.EmailMyTurn),
+        ("digest", "Email me a weekly Gather summary", settings.WeeklyDigestOptIn),
+        ("suggestions", "Show me in friends’ suggestions", settings.ShowInSuggestions)
+    ];
+    // The large photo view shows posts and tagged photos the same way; only posts can be changed.
+    var large = posts.Select(post => new LargePhotoViewModel(post.Id, post.Url, post.Cap, post.Loc, post.Date, post.Ar, [], post.Liked, true))
+        .Concat(Model.Tagged.Select(photo => new LargePhotoViewModel(photo.Id, photo.Url, photo.Cap, photo.Loc, photo.Date, photo.Ar, photo.People, photo.Liked, false)))
+        .ToList();
 }
 @section Head {
-        <link rel="stylesheet" href="~/assets/colours.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/assets/shared-pages.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/assets/memory-pages.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/pages/profile/profile.css" asp-append-version="true" />
-        <script src="~/assets/page-art.js" asp-append-version="true" defer></script>
-        <script src="~/pages/profile/profile.js" asp-append-version="true" defer></script>
-<script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
+    <partial name="~/Views/Memories/_MemoryPageHead.cshtml" />
+    <link rel="stylesheet" href="~/pages/profile/profile.css" asp-append-version="true" />
+    <script src="~/assets/photo-lightbox.js" asp-append-version="true" defer></script>
+    <script src="~/assets/photo-upload.js" asp-append-version="true" defer></script>
+    <script src="~/pages/profile/profile.js" asp-append-version="true" defer></script>
+    @* A dialog opened from the large photo view lies above it. *@
+    <style>#lb ~ .scrim{z-index:270}</style>
 }
 
-        <div id="dashboardNavbar"></div>
-        <main id="app">
-            <div class="page wrap"><p role="status">Loading your memories…</p></div>
-        </main>
-        <noscript>Enable JavaScript to use Gather.</noscript>
-    
+<div id="dashboardNavbar"><partial name="_PlanNavbar" model='"profile"' /></div>
+<main id="app" class="memoryContent">
+    <div class="page" id="pprof" data-just-added="@Model.JustAdded" data-keep-dialog="@(Model.KeepDialog ? "true" : null)" data-add-photos="@Url.Action("AddPhotos")">
+        <div class="wrap">
+            <div class="pcov rv z vis">
+                <div class="doodle" style="right:30px;top:20px;opacity:.25;color:#fff"><svg width="180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z" /></svg></div>
+                @for (var i = 0; i < Math.Min(posts.Count, 2); i++)
+                {
+                    <div class="polaroid hide-s fl" style="position:absolute;right:@(5 + i * 10)%;top:@(i == 1 ? 22 : 12)px;width:78px;rotate:@(i == 1 ? 7 : -6)deg;--i:@i;z-index:2"><div class="ph "><img class="ok" src="@posts[i].Url" alt="@(posts[i].Cap ?? "")" loading="lazy"></div><span class="cp" style="font-size:17px">@posts[i].Cap</span></div>
+                }
+            </div>
+            <div class="ptop">
+                <div class="pavw"><partial name="_Avatar" model="Model.Avatar" /><button class="pcam" type="button" data-act="picture" aria-label="Change profile picture">@Html.Icon("camera")</button></div>
+                <div>
+                    <div class="row sp w g16">
+                        <div>
+                            <h1 style="font-size:clamp(2.2rem,5vw,3.6rem)">@me.Name</h1>
+                            <p class="mut" style="margin-top:6px">@string.Join(" · ", new[] { string.IsNullOrEmpty(me.User) ? null : "@" + me.User, me.City }.Where(part => !string.IsNullOrEmpty(part)))</p>
+                        </div>
+                        <div class="row g8 w"><a class="btn w s" asp-controller="Messages" asp-action="Index">@Html.Icon("mail")Messages</a><button class="btn w s" type="button" data-dialog="@Url.Action("Edit")">@Html.Icon("gear")Edit profile</button><button class="btn s" type="button" data-act="add">@Html.Icon("plus")Add photo</button></div>
+                    </div>
+                    <div class="pnums">@foreach (var (count, label) in numbers)
+                        {<div><b>@count</b><span>@label</span></div>}</div>
+                    <p style="max-width:52ch;font-size:1.05rem">@me.Bio</p>
+                    <div class="chips2 mt16">@for (var i = 0; i < Model.Data.Interests.Length; i++)
+                        {<span class="chip @chipColors[i % 7]">@Model.Data.Interests[i]</span>}</div>
+                </div>
+            </div>
+            <div class="hls"><button class="hl1 new" type="button" data-dialog="@Url.Action("Pin")" aria-label="Pin a Gather"><div class="rg2">@Html.Icon("plus")</div>Pin a Gather</button>@for (var i = 0; i < Model.Gathers.Count; i++)
+                {
+                    var gather = Model.Gathers[i];
+                    @* The two newest are shown; pinning shows another one. *@
+                    <a class="hl1" data-room="@gather.RoomId" style="@(i < 2 ? null : "display:none")" asp-controller="Memories" asp-action="Gallery" asp-route-id="@gather.RoomId"><div class="rg2"><div class="ph  " style="@gather.Photo.Style"><partial name="_PhotoLayers" model="gather.Photo" /></div></div>@gather.Name</a>
+                }</div>
+            <div class="ptabs">
+                <div><button class="ptab on" type="button" data-act="tab" data-tab="posts">@Html.Icon("grid")Photos<small>@posts.Count</small></button><button class="ptab" type="button" data-act="tab" data-tab="tagged">@Html.Icon("tag")Photos of you<small>@Model.Tagged.Count</small></button><button class="ptab" type="button" data-act="tab" data-tab="settings">@Html.Icon("gear")Settings</button></div>
+            </div>
+            <div id="ptab">
+                <div data-tab-panel="posts">
+                    <div class="pgrid@(posts.Count == 0 ? " empty" : "")">
+                        <button class="pt up" type="button" data-act="add">@Html.Icon("upload")<div>Add photos from your Gathers<div class="xs" style="font-weight:500">tap, or drop files here</div></div></button>
+                        @for (var i = 0; i < posts.Count; i++)
+                        {
+                            var post = posts[i];
+                            <figure class="pt @(posts.Count > 3 && i % 9 == 0 ? "big" : "") @(i < Model.JustAdded ? "fresh" : "")" data-act="open" data-photo="@post.Id">
+                                <div class="ph zoom"><img class="ok" src="@post.Url" alt="@(post.Cap ?? "")" loading="lazy"></div>
+                                <figcaption class="ov2"><div class="hand">@post.Cap</div><span>@Html.Icon("heart")@post.Likes<i style="font-style:normal;opacity:.7;margin-left:6px">@post.Loc</i></span></figcaption>
+                            </figure>
+                        }
+                    </div>
+                </div>
+                <div data-tab-panel="tagged" hidden>
+                    <p class="hand" style="font-size:2rem;color:var(--cob-d);margin-bottom:16px">photos your friends tagged you in</p>
+                    <div class="pgrid">
+                        @foreach (var photo in Model.Tagged)
+                        {
+                            <figure class="pt" data-act="open" data-photo="@photo.Id">
+                                <div class="ph zoom"><img class="ok" src="@photo.Url" alt="@(photo.Cap ?? "")" loading="lazy"></div><span class="chip sm but gtag">@Html.Icon("ticket")@Model.GatherName(photo.RoomId)</span>
+                                <figcaption class="ov2"><div class="hand">@photo.Cap</div></figcaption>
+                            </figure>
+                        }
+                        @if (Model.Tagged.Count == 0)
+                        {
+                            <p class="mut">Nothing yet.</p>
+                        }
+                    </div>
+                </div>
+                <div data-tab-panel="settings" hidden>
+                    <div class="grid g2" style="gap:24px;align-items:start">
+                        <div class="col" style="gap:24px">
+                            <div class="card">
+                                <div class="row sp"><h3>Saved places</h3><div class="row g8"><span class="sm mut">@saved.Count saved</span><button class="btn s w" type="button" data-dialog="@Url.Action("SavedPlaces")">Manage</button></div></div>
+                                <div class="grid g4 mt16" style="gap:12px">@foreach (var place in saved)
+                                    {
+                                        var picture = Model.PlacePhotos[place.Id];
+                                        <div title="@(place.Name + " · " + place.Area)" style="border-radius:20px;overflow:hidden;aspect-ratio:1;position:relative"><div class="ph zoom " style="@(picture.Style)position:absolute;inset:0"><partial name="_PhotoLayers" model="picture" /></div></div>
+                                    }</div>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <h3>Settings</h3>
+                            <div class="mt16">
+                                @foreach (var (key, label, on) in switches)
+                                {
+                                    <div class="setrow"><span>@label</span><form class="plainForm" method="post" asp-action="Setting" data-swap="#app"><input type="hidden" name="on" value="@(on ? "false" : "true")"><button class="sw @(on ? "on" : "")" id="setting-@key" name="setting" value="@key" role="switch" aria-checked="@(on ? "true" : "false")" aria-label="@label"></button></form></div>
+                                }
+                                <div class="setrow"><span>Email</span><span class="mut">@me.Email</span></div>
+                                <div class="setrow"><span>Password</span><a class="link sm" asp-controller="Account" asp-action="Forgot">Change</a></div>
+                                <div class="setrow"><span>Log out</span><form method="post" asp-controller="Account" asp-action="Logout" style="margin:0"><button type="submit" class="btn s ghost">Log out</button></form></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <form id="pictureForm" hidden method="post" enctype="multipart/form-data" asp-action="UploadPicture" data-swap="#app"><input type="file" name="file" accept="image/*" aria-label="Profile picture"></form>
+        <form id="removePictureForm" hidden method="post" asp-action="RemovePicture" data-swap="#app"></form>
+        <partial name="_Lightbox" model="large" />
+    </div>
+    <partial name="_Toast" />
+</main>

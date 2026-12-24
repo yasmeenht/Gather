@@ -66,7 +66,7 @@
         const focused = document.activeElement.id;
         const response = await request(form, submitter);
         if (response.status === 401) {
-            location.assign('/pages/login/login.html?returnUrl=' + encodeURIComponent(location.pathname + location.search));
+            location.assign('/Account/Login?returnUrl=' + encodeURIComponent(location.pathname + location.search));
             return;
         }
         if (!response.ok) {

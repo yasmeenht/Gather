@@ -1,0 +1,55 @@
+@model GalleryViewModel
+@* The four panels of the dock that change the whole gallery. gallery.js shows one at a time. *@
+@{
+    var album = Model.Album;
+    var style = Model.Style;
+    const string rainbow = "background:conic-gradient(#FF6A4D,#FFE17A,#8CE7C0,#3347FF,#C9C2FF,#FF6A4D);position:relative;overflow:hidden";
+    const string overSwatch = "opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer";
+    (string Name, string Field, bool On)[] extras =
+    [
+        ("Washi tape", "ShowTape", style.Deco.Tape), ("Push pins", "ShowPins", style.Deco.Pins),
+        ("Floating doodles", "ShowDoodles", style.Deco.Doodles), ("Sticky note & ticket stub", "ShowExtras", style.Deco.Extras)
+    ];
+    bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+}
+<div data-panel-of="theme" hidden><div class="gpanel">
+    <form class="plainForm" method="post" asp-action="Theme" asp-route-id="@album.Id" asp-route-room="@album.RoomId" data-swap="#app">
+        <h5>Pick a vibe</h5><div class="gths">@foreach (var theme in GalleryChoices.Themes)
+            {<button class="gth @(style.Theme == theme.Key ? "on" : "")" name="Theme" value="@theme.Key" style="background:@theme.Background;color:@GalleryChoices.TextOn(theme.Background)"><i style="background:@theme.Accent"></i>@theme.Name</button>}</div>
+        <p class="xs mut mt16">Themes set colors, texture, frames and decorations in one go. Fine-tune under Style and Extras.</p>
+        <partial name="_StyleFields" />
+    </form>
+</div></div>
+
+<div data-panel-of="layout" hidden><div class="gpanel">
+    <form class="plainForm" method="post" asp-action="Style" asp-route-id="@album.Id" asp-route-room="@album.RoomId" data-swap="#app" data-motion="flip">
+        <h5>How should it hang?</h5><div class="glays">@foreach (var (key, name) in GalleryChoices.Layouts)
+            {<button class="glay @(style.Layout == key ? "on" : "")" name="Layout" value="@key"><partial name="_LayoutIcon" model="key" />@name</button>}</div>
+        <p class="xs mut mt16">Drag photos to reorder them, or select one and use the arrows under Photo.</p>
+        <partial name="_StyleFields" />
+    </form>
+</div></div>
+
+<div data-panel-of="style" hidden><div class="gpanel">
+    <form class="plainForm" method="post" asp-action="Style" asp-route-id="@album.Id" asp-route-room="@album.RoomId" data-swap="#app" data-autosave>
+        <h5>Background</h5><div class="swts">@foreach (var color in GalleryChoices.Backgrounds)
+            {<button class="swt @(Same(style.Bg, color) ? "on" : "")" name="Background" value="@color" style="background:@color" aria-label="Background @color"></button>}<label class="swt" style="@rainbow"><input type="color" name="Background" value="@style.Bg" data-live="background" style="@overSwatch" aria-label="Custom background"></label></div>
+        <h5>Accent</h5><div class="swts">@foreach (var color in GalleryChoices.Accents)
+            {<button class="swt @(Same(style.Acc, color) ? "on" : "")" name="Accent" value="@color" style="background:@color" aria-label="Accent @color"></button>}<label class="swt" style="@rainbow"><input type="color" name="Accent" value="@style.Acc" data-live="accent" style="@overSwatch" aria-label="Custom accent"></label></div>
+        <h5>Texture</h5><div class="row g8 w">@foreach (var (key, name) in GalleryChoices.Textures)
+            {<button class="chip pk @(style.Tex == key ? "on" : "")" name="Texture" value="@key">@name</button>}</div>
+        <h5>Frames @if (Model.FrameSetByLayout) {<span style="text-transform:none;letter-spacing:0">· set by layout</span>}</h5><div class="row g8 w" style="@(Model.FrameSetByLayout ? "opacity:.4;pointer-events:none" : "")">@foreach (var (key, name) in GalleryChoices.Frames)
+            {<button class="chip pk @(style.Frame == key ? "on" : "")" name="Frame" value="@key">@name</button>}</div>
+        <partial name="_StyleFields" />
+    </form>
+</div></div>
+
+<div data-panel-of="extras" hidden><div class="gpanel">
+    <form class="plainForm" method="post" asp-action="Style" asp-route-id="@album.Id" asp-route-room="@album.RoomId" data-swap="#app" data-autosave>
+        <h5>Decorations</h5>@foreach (var (name, field, on) in extras)
+        {<div class="gsrow"><span>@name</span><button class="sw @(on ? "on" : "")" name="@field" value="@(on ? "false" : "true")" aria-label="@name" aria-pressed="@(on ? "true" : "false")"></button></div>}
+        <label class="field mt16"><span>Gallery title</span><input class="in" name="Title" value="@album.Name" data-live="title" maxlength="40"></label>
+        <label class="field" style="margin:0"><span>Sticky note</span><input class="in" name="StickyNote" value="@album.Note" data-live="note" maxlength="70"></label>
+        <partial name="_StyleFields" />
+    </form>
+</div></div>

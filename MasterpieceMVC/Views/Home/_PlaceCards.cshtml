@@ -1,0 +1,24 @@
+@model DiscoveryViewModel
+@for (var i = 0; i < Model.Cards.Count; i++)
+{
+    var card = Model.Cards[i];
+    <div class="disc rv" style="--i:@(i % 4)@(Model.OnTownPage ? ";width:auto" : "")" data-category="@card.Category">
+        <div class="ph zoom" style="@Model.Look.Style" role="button" tabindex="0" data-provider-open="@Url.Action("Details", "Providers", new { id = card.Id })" data-provider-label="@card.DetailsLabel" aria-label="@card.DetailsLabel: @card.Name">
+            <div class="art">@Html.Drawing(Model.Look.Scene)</div>
+            @if (!Model.OnTownPage)
+            {
+                <span class="chip sm but ov" style="left:14px;top:14px">@card.Category</span>
+            }
+            @if (card.PhotoUrl is not null)
+            {
+                <img alt="@card.Name" loading="lazy" src="@card.PhotoUrl">
+            }
+        </div>
+        <div class="bd">
+            <h4>@card.Name</h4>
+            <div class="row sp mt8"><span class="sm mut">@if (!Model.OnTownPage) {@Html.Icon("pin")} @card.Location</span><b class="sm">@card.Price</b></div>
+            <a class="btn s mt16" asp-controller="Rooms" asp-action="Create" asp-route-id="" asp-route-type="@card.PlanType">Plan it with friends</a>
+        </div>
+    </div>
+}
+<p class="mut" data-no-places hidden="@(Model.Cards.Count > 0)">No places or providers are available in this category.</p>

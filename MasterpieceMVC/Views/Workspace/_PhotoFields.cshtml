@@ -1,0 +1,5 @@
+@model (string[] Scenes, bool PlainPalettes, string? Scene, string? Palette, string? Caption)
+<label class="field"><span>Upload a photo (optional)</span><input class="in" type="file" name="Photo" accept="image/*"></label>
+<label class="field"><span>Or choose a Gather scene</span><select class="in" name="Kind">@foreach (var scene in Model.Scenes) {<option value="@scene" selected="@(scene == Model.Scene)">@PhotoChoices.Label(scene)</option>}</select></label>
+<label class="field"><span>Color mood</span><select class="in" name="Palette">@foreach (var palette in PhotoChoices.Palettes) {<option value="@palette" selected="@(palette == Model.Palette)">@(Model.PlainPalettes ? palette : PhotoChoices.Label(palette))</option>}</select></label>
+<label class="field"><span>Caption</span><input class="in" name="Caption" type="text" value="@Model.Caption" placeholder="@(Model.PlainPalettes ? "" : "Friday night at the terrace")" required><em>Required</em></label>

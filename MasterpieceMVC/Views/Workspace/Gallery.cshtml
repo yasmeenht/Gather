@@ -1,0 +1,14 @@
+@model WorkspaceViewModel
+@{ string[] tilt = ["-3", "2", "-1.5", "3"]; }
+<header class="h-ws-head"><div><div class="hand">show off</div><h1>Photo gallery</h1><p>Great photos get picked. Upload your own or choose a Gather scene. You need at least 3 to go live.</p></div><div class="h-ws-actions"><button type="button" class="btn" data-hub-dialog="@Url.Action("Photo")">+ Add photo</button></div></header>
+@if (Model.Gallery.Count == 0)
+{
+    <div class="h-empty"><span class="hand">so empty!</span><p>Add your first photo.</p></div>
+}
+else
+{
+    <div class="h-gallery">@foreach (var (photo, index) in Model.Gallery.Select((photo, index) => (photo, index)))
+        {<figure class="h-snap" style="--r:@(tilt[index % 4])deg"><partial name="~/Views/Partners/_Art.cshtml" model="PhotoTileViewModel.For(photo.Url, photo.Scene, photo.Palette)" />@if (photo.Cover) {<span class="chip but cover">★ Cover</span>}
+            <figcaption><span class="hand">@(string.IsNullOrEmpty(photo.Caption) ? "untitled" : photo.Caption)</span><div class="h-mini">@if (!photo.Cover)
+                {<form class="plainForm" method="post" asp-action="CoverPhoto" asp-route-id="@photo.Id" data-swap="#hub"><button>Make cover</button></form>}<button type="button" data-hub-dialog="@Url.Action("Photo", new { id = photo.Id })">Edit</button><form class="plainForm" method="post" asp-action="RemovePhoto" asp-route-id="@photo.Id" data-swap="#hub" data-confirm="Remove this photo?" data-confirm-text="It will disappear from your gallery and your Gather card." data-confirm-yes="Remove photo"><button>Remove</button></form></div></figcaption></figure>}</div>
+}

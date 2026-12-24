@@ -161,8 +161,8 @@ public sealed class AccountSecurityTests : IDisposable
         Assert.Equal(AccountResult.Success, await accounts.RegisterAsync(Form(Address.ToUpperInvariant())));
         Assert.Equal(AccountResult.Success, await accounts.RegisterAsync(Form(Address)));
         var message = Assert.Single(inbox.Messages);
-        Assert.Contains("https://gather.example.test/pages/login/login.html", message);
-        Assert.Contains("https://gather.example.test/pages/forgot/forgot.html", message);
+        Assert.Contains("https://gather.example.test/Account/Login", message);
+        Assert.Contains("https://gather.example.test/Account/Forgot", message);
         Assert.DoesNotContain("untrusted.example.test", message);
         Assert.DoesNotContain("token=", message);
         Assert.Equal(1, await database.Db.Users.CountAsync(row => row.Email == Address));
@@ -259,7 +259,7 @@ public sealed class AccountSecurityTests : IDisposable
         Assert.Equal(2, inbox.Messages.Count);
         var link = WebUtility.HtmlDecode(Regex.Match(inbox.Messages.Last(), "href=\\\"([^\\\"]+)").Groups[1].Value);
         var url = new Uri(link);
-        Assert.Equal("https://gather.example.test/pages/reset/reset.html", url.GetLeftPart(UriPartial.Path));
+        Assert.Equal("https://gather.example.test/Account/Reset", url.GetLeftPart(UriPartial.Path));
         var query = QueryHelpers.ParseQuery(url.Query);
         Assert.Equal(Address, query["email"].ToString());
         var form = new ResetViewModel { Email = Address, Token = query["token"].ToString(), NewPassword = "Only-Test-Password2" };

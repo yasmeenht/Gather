@@ -1,0 +1,9 @@
+@model WorkspaceViewModel
+@if (Model.Events is null)
+{
+    <partial name="_ListingPreview" model="Model" />
+}
+else
+{
+    <partial name="_EventPreview" model="Model" />
+}

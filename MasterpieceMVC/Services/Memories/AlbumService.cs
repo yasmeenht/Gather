@@ -14,7 +14,7 @@ public sealed record GalleryPhotoRow(int Id, string Url, string? Cap, string? Lo
     decimal? Ar, int Likes, bool LikedByMe, bool Mine, string Size, string Look, short Rotation, short SortOrder, int[] TagIds);
 public sealed record GalleryAlbumRow(int Id, int RoomId, string Name, string Type, string Place, string Location, string Date,
     string Mon, string Ph, string[] Members, string? Note, GalleryPhotoRow[] Photos, GalleryStyle Cfg, bool ReadOnly);
-public sealed record GalleryResult(int Status, string? Message = null, object? Data = null);
+public sealed record GalleryResult(int Status, string? Message = null, int? NewId = null);
 
 public class AlbumService(GatherDbContext db, PhotoService storage, SiteSettingsService settings)
 {
@@ -114,7 +114,7 @@ public class AlbumService(GatherDbContext db, PhotoService storage, SiteSettings
                     sql.Message.Contains("UX_photos_shared_once", StringComparison.OrdinalIgnoreCase))
                 { return new(400, "Already in this album."); }
 
-                return new(201, Data: new { id = photo.Id, url = $"/media/photos/{photo.Id}" });
+                return new(201, NewId: photo.Id);
             }, ct);
             committed = result.Status == 201;
             return result;
@@ -166,8 +166,7 @@ public class AlbumService(GatherDbContext db, PhotoService storage, SiteSettings
                 db.PhotoLikes.Add(new PhotoLike { PhotoId = id, UserId = userId });
                 await db.SaveChangesAsync(ct);
             }
-            var count = await db.PhotoLikes.CountAsync(l => l.PhotoId == id, ct);
-            return new(200, Data: new { liked, count });
+            return new(200);
         }, ct);
 
     public Task<GalleryResult> OrderAsync(int userId, int id, PhotoOrderInput input, CancellationToken ct) =>

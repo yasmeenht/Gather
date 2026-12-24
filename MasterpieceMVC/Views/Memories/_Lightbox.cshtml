@@ -1,0 +1,22 @@
+@model List<GalleryPhotoViewModel>
+@* The large photo view. gallery.js puts it on the page when a photo is opened and moves between the photos. *@
+<template id="lightbox">
+    <div class="lb" id="lb"><div class="lbbg"></div><button class="chip lbx" type="button" data-act="lbclose" aria-label="Close">@Html.Icon("x")</button><button class="lbnav prev" type="button" data-act="lbnav" data-step="-1" aria-label="Previous">@Html.Icon("back")</button><button class="lbnav next" type="button" data-act="lbnav" data-step="1" aria-label="Next">@Html.Icon("arrow")</button><div class="lbst"></div><div class="lbth">@foreach (var item in Model)
+        {<button type="button" data-act="lbgo" data-photo="@item.Photo.Id"><div class="ph "><img class="ok" src="@item.Photo.Url" alt="@(item.Photo.Cap ?? "")" loading="lazy"></div></button>}</div></div>
+</template>
+@foreach (var item in Model)
+{
+    var photo = item.Photo;
+    var album = item.Gallery.Album;
+    <template data-large-photo="@photo.Id">
+        <figure class="lbf " style="--ar:@item.Ratio"><div class="lbimg"><div class="ph "><img class="ok" src="@photo.Url" alt="@(photo.Cap ?? "")" loading="lazy"></div></div><input class="lbcap" form="lbcapForm" name="Caption" readonly="@(!item.CanEdit)" value="@photo.Cap" placeholder="Add a caption…" maxlength="60" aria-label="Caption"></figure>
+        <div class="lbmeta">@if (!string.IsNullOrEmpty(photo.Loc))
+            {<span class="chip sm lil">@Html.Icon("pin")@photo.Loc</span>}@foreach (var person in photo.People)
+            {<span class="chip sm but">@person</span>}<form class="plainForm" method="post" asp-action="LikePhoto" asp-route-id="@photo.Id" asp-route-room="@album.RoomId" data-swap="#app"><button class="lbheart @(photo.LikedByMe ? "on" : "")" aria-label="Like" disabled="@album.ReadOnly">@Html.Icon("heart")</button></form><span data-like-count>@photo.Likes</span>@if (item.Gallery.CanReport)
+            {<button class="chip sm" type="button" data-dialog="@Url.Action("ReportPhoto", new { id = photo.Id, room = album.RoomId })">Report photo</button>}<span class="chip sm ink" data-position></span></div>
+        @if (item.CanEdit)
+        {
+            <form id="lbcapForm" class="plainForm" method="post" asp-action="EditPhoto" asp-route-id="@photo.Id" asp-route-room="@album.RoomId" data-swap="#app" data-autosave><input type="hidden" name="Location" value="@photo.Loc"><input type="hidden" name="Look" value="@photo.Look"><input type="hidden" name="Size" value="@photo.Size"><input type="hidden" name="Rotation" value="@photo.Rotation"></form>
+        }
+    </template>
+}

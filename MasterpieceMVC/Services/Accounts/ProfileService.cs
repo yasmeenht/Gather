@@ -114,19 +114,21 @@ public class ProfileService(GatherDbContext db, PhotoService photos)
         return rows.Select(place => new ProfilePlace(place.Id, place.Name, place.Area, Art(place.Category))).ToList();
     }
 
-    public async Task<ProfileResult> UpdateAsync(int userId, ProfileInput input, CancellationToken ct)
+    public async Task<ProfileResult> EditAsync(int userId, EditProfileViewModel input, CancellationToken ct)
     {
         var name = input.FullName.Trim();
         if (name.Length < 2) return new(400, "Enter a name between 2 and 100 characters.");
         if (input.CityId is { } cityId && !await db.Cities.AnyAsync(city => city.Id == cityId, ct))
             return new(400, "Choose a valid city.");
 
-        var interests = (input.Interests ?? []).Select(Clean).OfType<string>().Distinct().ToArray();
+        var interests = (input.Interests ?? "").Split(',').Select(Clean).OfType<string>().Distinct().ToArray();
         if (interests.Length > 10 || interests.Any(item => item.Length > 40))
             return new(400, "Enter up to 10 interests of 40 characters each.");
         var interestsJson = interests.Length == 0 ? null : JsonSerializer.Serialize(interests, InterestJson);
         if (interestsJson?.Length > 600) return new(400, "These interests are too long to save together.");
 
+        var bio = Clean(input.Bio)?.ReplaceLineEndings("\n");
+        if (bio?.Length > 160) return new(400, "Your bio can be at most 160 characters.");
         var handle = Clean(input.Handle);
         if (handle is not null && await db.Users.AnyAsync(user => user.Id != userId && user.Handle == handle, ct))
             return new(400, "That username is taken.");
@@ -136,17 +138,30 @@ public class ProfileService(GatherDbContext db, PhotoService photos)
         user.FullName = name;
         user.Handle = handle;
         user.CityId = input.CityId;
-        user.Bio = Clean(input.Bio);
+        user.Bio = bio;
         user.Interests = interestsJson;
-        user.PushEnabled = input.PushEnabled;
-        user.EmailMyTurn = input.EmailMyTurn;
-        user.ShowInSuggestions = input.ShowInSuggestions;
-        if (input.WeeklyDigestOptIn.HasValue) user.WeeklyDigestOptIn = input.WeeklyDigestOptIn.Value;
         try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateException ex) when (Unique(ex) && ex.InnerException!.Message.Contains("UQ_users_handle", StringComparison.OrdinalIgnoreCase))
         {
             return new(400, "That username is taken.");
         }
+        return new(204);
+    }
+
+    /// <summary>Turns one switch of the Settings tab on or off.</summary>
+    public async Task<ProfileResult> SetSettingAsync(int userId, string setting, bool on, CancellationToken ct)
+    {
+        var user = await db.Users.FindAsync([userId], ct);
+        if (user is null) return new(404);
+        switch (setting)
+        {
+            case "push": user.PushEnabled = on; break;
+            case "myTurn": user.EmailMyTurn = on; break;
+            case "digest": user.WeeklyDigestOptIn = on; break;
+            case "suggestions": user.ShowInSuggestions = on; break;
+            default: return new(400, "Choose a setting.");
+        }
+        await db.SaveChangesAsync(ct);
         return new(204);
     }
 

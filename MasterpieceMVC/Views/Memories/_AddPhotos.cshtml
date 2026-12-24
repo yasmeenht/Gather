@@ -1,0 +1,21 @@
+@model AddPhotosViewModel
+@* photo-upload.js copies the two templates once for every chosen picture. KEY becomes the number of that picture,
+   so MVC binds them all to List<NewPhotoInput> photos. *@
+<form id="addPhotosForm" method="post" enctype="multipart/form-data" asp-action="AddPhotos" asp-route-id="@Model.AlbumId" asp-route-room="@Model.RoomId" data-swap="#app">
+    <div class="row sp"><h3 style="font-size:2rem">Add to the scrapbook</h3><button class="chip" type="button" data-close aria-label="Close">@Html.Icon("x")</button></div>
+    <p class="sm mut mt8"><span data-photo-count></span> ready. Give each a caption — you can change everything later.</p>
+    <div class="cmp mt16"></div>
+    <div data-tag-lists></div>
+    <div class="row mt16"><button class="chip" type="button" data-more>@Html.Icon("plus")Add more</button></div>
+    <button class="btn blk l mt16">@Html.Icon("check")Add photos</button>
+
+    <partial name="_PhotoRow" />
+    <template data-tag-row>
+        <fieldset class="field mt16" data-key="KEY"><legend>Tag people · photo <span></span></legend><div class="row g8 w">
+            @foreach (var person in Model.People)
+            {
+                <label class="chip line"><input type="checkbox" name="photos[KEY].TagIds" value="@person.UserId"> @person.Name</label>
+            }
+        </div></fieldset>
+    </template>
+</form>

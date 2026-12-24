@@ -1,0 +1,3 @@
+@model WorkspaceMenuItem
+@{ var hasPhoto = !string.IsNullOrEmpty(Model.Url); }
+<div class="dish-thumb" aria-label="@(hasPhoto ? "Menu item photo" : "Illustrated menu placeholder")"><partial name="~/Views/Partners/_Art.cshtml" model='hasPhoto ? PhotoTileViewModel.For(Model.Url, null, null) : PhotoTileViewModel.For(null, "bowl", "sunset")' /></div>

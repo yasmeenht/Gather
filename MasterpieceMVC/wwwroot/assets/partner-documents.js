@@ -10,7 +10,7 @@
 
     function valid(file) {
         return file instanceof File ? file.size > 0 && file.size <= limit && accept.split(',').includes(file.type)
-            : typeof file?.name === 'string' && /^\/api\/partner-applications\/proofs\/\d+$/.test(file.downloadUrl || '');
+            : typeof file?.name === 'string' && /^\/Partners\/Proof\/\d+$/.test(file.downloadUrl || '');
     }
 
     function field(config, existing, errors) {
