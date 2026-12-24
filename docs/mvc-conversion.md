@@ -156,7 +156,7 @@ The tests are outside the repository, in `C:\Users\user\GatherMvc\compare` and `
 
 | What | Result |
 |---|---|
-| 15 business cycles, 184 steps (`outcome.py`) | Same saved rows, same letters, same messages. Left: addresses and the differences below |
+| 15 business cycles, 212 steps (`outcome.py`) | Same saved rows, same letters, same messages. Left: addresses and the differences below |
 | Who may open what (`access.py pages`), 1,090 checks | Same page and status; partner and workspace pages have a more exact address |
 | Forms sent by people who may not use them (`access.py actions`, `dialogs.py`), 416 requests and 55 dialog forms | None changed a row it should not |
 | Votes, budgets, wishes and hidden scores of others (`access.py private`) | Never sent to another person |
