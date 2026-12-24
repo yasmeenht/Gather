@@ -1,0 +1,4 @@
+@model WorkspaceViewModel
+@* The forms of the group sizes and the opening hours; their fields name them with form="…". *@
+<form id="capacityForm" method="post" asp-action="Capacity" data-autosave data-swap="#hub">@if (Model.Type.Id != "restaurant") {<input type="hidden" name="Seats" value="@Model.Partner.TotalSeats">}</form>
+<form id="hoursForm" method="post" asp-action="Hours" data-autosave data-swap="#hub"></form>

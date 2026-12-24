@@ -1,0 +1,4 @@
+@model WorkspaceSession
+<form novalidate method="post" asp-action="Booking" asp-route-id="@Model.Id" data-swap="#hub"><partial name="_DialogHead" model='($"{Model.Left} spots left", $"Record a booking · {Model.When}")' />
+    <div class="h-modal-body"><label class="field"><span>Who booked? (walk-in or phone)</span><input class="in" name="Name" type="text" placeholder="Omar K." required><em>Required</em></label><label class="field"><span>Seats</span><input class="in" name="Seats" type="number" min="1" value="1" required><em>At least 1</em></label>
+        <partial name="_DialogActions" model='"Add booking"' /></div></form>

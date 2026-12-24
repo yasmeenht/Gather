@@ -1,0 +1,12 @@
+@model EventListViewModel<PastEventDto>
+<div class="h-rows">@foreach (var row in Model.Rows)
+    {<article class="h-panel">
+        <div class="h-row-between"><h2>@row.Title</h2><time datetime="@PartnerText.Day(row.HeldOn)">@PartnerText.Day(row.HeldOn)</time></div>
+        <p class="mut">@row.Description</p>
+        <partial name="~/Views/Partners/_EventPhotos.cshtml" model='new EventPhotosViewModel(row.Photos, "PastEvent", row.Id, Model.Editing)' />
+        @if (Model.Editing) {<div class="h-mini">
+            <button data-hub-dialog="@Url.Action("PastEvent", "Workspace", new { id = row.Id })">Edit</button>
+            <form class="plainForm" method="post" asp-controller="Workspace" asp-action="RemovePastEvent" asp-route-id="@row.Id" data-swap="#hub" data-confirm="Remove past event?" data-confirm-text="This event and its photos will be removed from your profile." data-confirm-yes="Remove event"><button>Remove</button></form>
+            <button data-hub-dialog="@Url.Action("EventPhoto", "Workspace", new { owner = "PastEvent", ownerId = row.Id })">+ Add photo</button></div>}
+    </article>}
+    @if (Model.Rows.Count == 0) {<div class="h-panel"><p class="mut">No past events listed yet.</p></div>}</div>

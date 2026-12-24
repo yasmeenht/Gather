@@ -1,0 +1,35 @@
+@model WorkspaceViewModel
+@{
+    var menu = Model.Listings.Menu;
+    var category = menu.Categories.FirstOrDefault(row => row.Id == Model.CategoryId);
+    var shown = menu.Items.Where(item => category is null || item.CategoryId == category.Id).ToList();
+}
+<header class="h-ws-head"><div><div class="hand">your menu</div><h1>Menu</h1><p>Create categories first, then choose one for each item.</p></div><div class="h-ws-actions"><div class="menu-actions"><button type="button" class="btn ghost" data-hub-dialog="@Url.Action("Category")">+ Add category</button>
+    <button type="button" class="btn" data-hub-dialog="@Url.Action("MenuItem")">+ Add menu item</button></div></div></header>
+@if (menu.Items.Count == 0 && menu.Categories.Count == 0)
+{
+    <div class="h-panel empty-menu"><h2>Start with one item people can order</h2>
+        <p class="mut">For example, add “Grilled chicken with rice”, choose “Grills” as its section, and enter the price. Photos and extra tags are optional.</p>
+        <button type="button" class="btn" data-hub-dialog="@Url.Action("MenuItem")">Add your first menu item</button></div>
+}
+else
+{
+    <label class="field"><span>Find an item in your menu</span><input class="in" data-menu-find placeholder="Search by item name or ingredient"></label>
+    <form class="plainForm" method="get" data-swap="#hub"><label class="field"><span>Menu category</span><select class="in" id="menuCategory" name="categoryId" data-send-on-change><option value="">All categories</option>@foreach (var row in menu.Categories) {<option value="@row.Id" selected="@(row == category)">@row.Name</option>}</select></label></form>
+    @if (category is not null)
+    {
+        <div class="h-mini menu-category-tools"><button type="button" data-hub-dialog="@Url.Action("Category", new { id = category.Id })">Rename this category</button>@if (menu.Items.Any(item => item.CategoryId == category.Id))
+            {<button type="button" data-hub-toast="Move the items in this category to another one first.">Delete this category</button>}
+            else
+            {<form class="plainForm" method="post" asp-action="DeleteCategory" asp-route-id="@category.Id" data-swap="#hub"><button>Delete this category</button></form>}</div>
+    }
+    <div class="menu-rows">@foreach (var item in shown)
+        {<article class="h-panel menu-row" data-search="@item.Name @item.Description"><partial name="_MenuThumb" model="item" /><div class="menu-item-copy"><h3>@item.Name</h3>
+            <small>@menu.Categories.FirstOrDefault(row => row.Id == item.CategoryId)?.Name</small><p class="mut">@item.Description</p>
+            <div class="h-tags">@foreach (var tag in item.Tags) {<span class="chip sm">@tag</span>}</div>@if (!item.HiddenByOwner) {<partial name="_ItemNote" model="(item.Id, item.Moderation)" />}</div>
+            <b>@PartnerText.Jd(item.Price)</b><div class="h-mini">@if (item.HiddenByOwner) {<span class="chip sm coral">Hidden</span>}@if (item.SoldOut) {<span class="chip sm">Sold out</span>}<button type="button" data-hub-dialog="@Url.Action("MenuItem", new { id = item.Id })">Edit</button>@if (item.HiddenByOwner)
+                {<form class="plainForm" method="post" asp-action="ShowMenuItem" asp-route-id="@item.Id" data-swap="#hub"><button>Show</button></form>}
+                else if (!item.Moderation.Hidden)
+                {<form class="plainForm" method="post" asp-action="HideMenuItem" asp-route-id="@item.Id" data-swap="#hub" data-confirm="Hide @item.Name?" data-confirm-text="It will be hidden from your public menu. You can show it again later." data-confirm-yes="Hide dish"><button>Hide</button></form>}</div></article>}
+        <p data-menu-empty hidden="@(shown.Count > 0)">@(menu.Items.Count > 0 ? "No items match. Try a different name or ingredient." : "No items yet. Add your first menu item.")</p></div>
+}

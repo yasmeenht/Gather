@@ -1,0 +1,10 @@
+@model GuidePlaceDialog
+@{
+    var place = Model.Place;
+    var chosen = place?.PlaceId ?? Model.PlaceId;
+    var unit = place is null ? "session" : place.RateUnit;
+    var oldUnit = place is not null && unit is not ("hour" or "session");
+}
+<form novalidate method="post" asp-action="GuidePlace" asp-route-id="@place?.Id" data-swap="#hub"><partial name="_DialogHead" model='("", place is null ? "Add a place you guide" : "Edit guided place")' />
+    <div class="h-modal-body"><label class="field"><span>Tourist place</span><select class="in" name="PlaceId">@foreach (var row in Model.Destinations) {<option value="@row.Id" selected="@(row.Id == chosen)">@row.Name</option>}@if (place is not null && Model.Destinations.All(row => row.Id != place.PlaceId)) {<option value="@place.PlaceId" selected>@place.Name</option>}</select></label><label class="field"><span>Rate in JOD</span><input class="in" name="Price" type="number" step="0.5" min="0.5" value="@(place is null ? "" : PageText.Number(place.Price))" required><em>Required</em></label><label class="field"><span>Rate is per</span><select class="in" name="RateUnit">@if (oldUnit) {<option value="group" selected>Group (existing rate)</option>}<option value="hour" selected="@(unit == "hour")">Hour</option><option value="session" selected="@(unit == "session")">Session</option></select></label><label class="field"><span>Typical duration (hours, optional)</span><input class="in" name="Duration" type="number" step="0.5" min="0.5" value="@(place?.Duration is { } hours ? PageText.Number(hours) : "")"><em>Required</em></label><label class="field"><span>What is included? (optional)</span><textarea class="in" name="Notes" rows="3" placeholder="Walking tour, heritage sites, accessibility…">@place?.Notes</textarea><em>Required</em></label><label class="field"><span>Offer for this destination (optional)</span><input class="in" name="Offer" type="text" value="@place?.Offer" placeholder="e.g. Include a short neighborhood walk"><em>Required</em></label>
+        <partial name="_DialogActions" model='"Save place"' /></div></form>

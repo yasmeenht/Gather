@@ -1,0 +1,10 @@
+@model PhotoTileViewModel
+@* A partner's photo, or a drawn Gather scene on two colours when there is no photo. *@
+@if (string.IsNullOrEmpty(Model.Url))
+{
+    <div class="h-art @Model.CssClass" style="--g1:@Model.From;--g2:@Model.To">@Html.Drawing(PageArt.HasDrawing(Model.Scene) ? Model.Scene : "friends")</div>
+}
+else
+{
+    <div class="h-art @Model.CssClass" style="--g1:@Model.From;--g2:@Model.To;background-image:url(@Model.Url);background-size:cover;background-position:center"></div>
+}

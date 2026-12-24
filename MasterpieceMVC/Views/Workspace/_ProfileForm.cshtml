@@ -1,0 +1,24 @@
+@model WorkspaceViewModel
+@* The profile is one form. Its fields stand in several panels and name it with form="profileForm".
+   workspace.js saves it after every changed field. Fields this kind of partner does not see are sent back unchanged. *@
+@{
+    var p = Model.Partner;
+    var guide = Model.Type.Id == "guide";
+    var setup = Model.Tab == "intro";
+}
+<form id="profileForm" method="post" asp-action="Profile" data-autosave data-swap="#hub">
+    @if (guide)
+    {
+        <input type="hidden" name="Area" value="@p.Area"><input type="hidden" name="StreetAddress" value="@p.StreetAddress">
+    }
+    else
+    {
+        <input type="hidden" name="Whatsapp" value="@p.Whatsapp">
+    }
+    @if (guide || setup) {<input type="hidden" name="Landmark" value="@p.Landmark">}
+    @if (guide && !setup) {<input type="hidden" name="MapLocation" value="@p.MapUrl">}
+    @if (guide || setup) {<input type="hidden" name="MandatoryFeePerPerson" value="@PageText.Number(p.MandatoryFeePerPerson)">}
+    @if (Model.Type.Id != "activity" || setup) {<input type="hidden" name="Category" value="@p.Category">}
+    @if (!guide || setup) {<input type="hidden" name="Experience" value="@p.ExperienceYears">}
+    <input type="hidden" name="PriceRange" value="@p.PriceRange">
+</form>

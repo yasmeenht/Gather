@@ -1,0 +1,3 @@
+@model WorkspaceViewModel
+<header class="h-ws-head"><div><div class="hand">your offers</div><h1>Packages</h1><p>Show what each package includes.</p></div><div class="h-ws-actions"><button type="button" class="btn" data-hub-dialog="@Url.Action("Package")">+ Add package</button></div></header>
+<partial name="~/Views/Partners/_EventPackages.cshtml" model="new EventListViewModel<EventPackageDto>(Model.Events!.Packages, true)" />

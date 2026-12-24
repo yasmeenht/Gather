@@ -1,0 +1,4 @@
+@model IReadOnlyList<MissingItem>
+<div class="h-modal-body"><div class="hand" style="font-size:24px;color:var(--tc)">almost there</div><h2>A few things before you go live</h2>
+    <form class="h-tasks" method="get">@foreach (var item in Model) {<button class="h-task" formaction="@Url.Action(item.Tab)"><i></i><span><b>@item.Label</b><small>@item.Hint</small></span><em>Fix</em></button>}</form>
+    <div class="h-actions"><span></span><button type="button" class="btn ghost" data-ui="close">Close</button></div></div>

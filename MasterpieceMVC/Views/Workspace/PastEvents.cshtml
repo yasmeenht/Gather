@@ -1,0 +1,3 @@
+@model WorkspaceViewModel
+<header class="h-ws-head"><div><div class="hand">your portfolio</div><h1>Past events</h1><p>Show groups the events you have organized.</p></div><div class="h-ws-actions"><button type="button" class="btn" data-hub-dialog="@Url.Action("PastEvent")">+ Add past event</button></div></header>
+<partial name="~/Views/Partners/_PastEvents.cshtml" model="new EventListViewModel<PastEventDto>(Model.Events!.PastEvents, true)" />

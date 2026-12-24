@@ -1,0 +1,25 @@
+@* The frame of every partner page: landing, application, status and workspace.
+   #hub is the part a saved form replaces; messages and dialogs stay outside it. *@
+@{
+    Layout = "_Layout";
+    ViewData["PageMotion"] = false;
+}
+@section Head {
+    <link rel="stylesheet" href="~/assets/colours.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/assets/design-base.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/pages/partners/workspace/hub.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/assets/providers.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/assets/partner-ui.css" asp-append-version="true">
+}
+<div id="hub" role="@ViewData["HubRole"]" data-keep-dialog="@(TempData["KeepDialog"] is true ? "true" : null)">
+    @RenderBody()
+    @if (TempData["Toast"] is string message)
+    {
+        <p hidden data-page-toast data-link="@TempData["ToastLink"]">@message</p>
+    }
+</div>
+<div id="toastHost" aria-live="polite"></div>
+<div id="modalHost">@await RenderSectionAsync("Dialog", required: false)</div>
+<script src="~/pages/partners/partner-page.js" asp-append-version="true"></script>
+<script src="~/assets/gather-forms.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)

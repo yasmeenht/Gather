@@ -1,0 +1,9 @@
+@model (int Id, Moderation Moderation)
+@* Something Gather hid: the reason, and the button that asks for another look. *@
+@if (Model.Moderation.Hidden)
+{
+    <div class="h-itemnote"><span class="chip coral sm">Hidden by Gather</span><small class="h-modwhy">@Model.Moderation.Reason</small>@if (Model.Moderation.ReviewRequested)
+        {<span class="chip sm">Review requested</span>}
+        else
+        {<form class="plainForm" method="post" asp-controller="Workspace" asp-action="RequestReview" asp-route-id="@Model.Id" data-swap="#hub"><button class="h-linkbtn">Request a review</button></form>}</div>
+}

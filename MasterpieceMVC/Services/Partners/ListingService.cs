@@ -7,74 +7,43 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Services.Partners;
 
-public sealed record HubMenuCategory(string Id, string Name);
-public sealed record HubMenuItem(string Id, string Cat, string Name, string? Desc, decimal Price, string? Url,
-    bool Popular, bool SoldOut, string[] Tags, bool Veg, bool Hidden, bool CanShow, HubMenuModeration Mod);
-public sealed record HubMenuModeration(string Status, string? Reason, bool Review);
-public sealed record HubMenu(IReadOnlyList<HubMenuCategory> Categories, IReadOnlyList<HubMenuItem> Items);
-public sealed record HubListings(HubMenu? Menu, object Activities, object Sessions, object Offers, object Service, object Destinations, int Count);
-
 public sealed class ListingService(GatherDbContext db)
 {
     private const string RemovedReason = "Removed by the partner.";
     private const string OwnerHiddenReason = "Hidden by the owner";
-    internal async Task<HubListings> ReadAsync(Partner partner, CancellationToken token)
+    /// <summary>Everything the owner listed, with hidden items but without removed ones.</summary>
+    internal async Task<WorkspaceListings> ReadAsync(Partner partner, CancellationToken token)
     {
-        var owned = db.Listings.AsNoTracking().Where(row => row.PartnerId == partner.Id);
-        var visibleToOwner = owned.Where(row => row.HiddenReason == null || row.HiddenReason != RemovedReason);
-        var activities = await visibleToOwner.Where(row => row.Activity != null)
-            .OrderBy(row => row.Id).Select(row => new
-            {
-                id = row.Id.ToString(), row.Activity!.Name, row.Activity.Category, desc = row.Activity.Description,
-                row.Activity.Price, duration = row.Activity.DurationMinutes, row.Activity.MinGroup, row.Activity.MaxGroup,
-                row.Activity.MinAge, visitMode = row.Activity.VisitMode, url = row.Activity.PhotoUrl, row.Activity.Status,
-                tags = row.ListingTags.OrderBy(tag => tag.Tag.Name).Select(tag => tag.Tag.Name).ToList(),
-                mod = new { status = row.Moderation, reason = row.HiddenReason, review = row.ReviewRequestedAt != null }
-            }).ToListAsync(token);
-        var sessions = await db.ActivitySessions.Where(row => visibleToOwner.Any(listing => listing.Id == row.ActivityId))
+        var owned = db.Listings.AsNoTracking().Where(row => row.PartnerId == partner.Id &&
+            (row.HiddenReason == null || row.HiddenReason != RemovedReason));
+
+        var activities = await owned.Where(row => row.Activity != null).OrderBy(row => row.Id)
+            .Select(row => new WorkspaceActivity(row.Id, row.Activity!.Name, row.Activity.Category, row.Activity.Description,
+                row.Activity.Price, row.Activity.DurationMinutes, row.Activity.MinGroup, row.Activity.MaxGroup, row.Activity.MinAge,
+                row.Activity.VisitMode, row.Activity.PhotoUrl, row.Activity.Status,
+                row.ListingTags.OrderBy(tag => tag.Tag.Name).Select(tag => tag.Tag.Name).ToList(),
+                new Moderation(row.Moderation, row.HiddenReason, row.ReviewRequestedAt != null))).ToListAsync(token);
+        var sessions = await db.ActivitySessions.Where(row => owned.Any(listing => listing.Id == row.ActivityId))
             .OrderBy(row => row.SessionDate).ThenBy(row => row.StartTime).ThenBy(row => row.Id)
-            .Select(row => new { id = row.Id.ToString(), activityId = row.ActivityId.ToString(), date = row.SessionDate,
-                time = row.StartTime, row.Capacity, booked = row.SeatsBooked, row.Status }).ToListAsync(token);
-        var offers = await visibleToOwner.Where(row => row.GroupOffer != null).OrderByDescending(row => row.Id)
-            .Select(row => new
-            {
-                id = row.Id.ToString(), row.GroupOffer!.Title, desc = row.GroupOffer.Description ?? "", kind = "percent",
-                value = row.GroupOffer.PercentOff, mealId = row.GroupOffer.MenuItemId == null ? "" : row.GroupOffer.MenuItemId.Value.ToString(),
-                mealName = row.GroupOffer.MenuItem == null ? "" : row.GroupOffer.MenuItem.Name,
-                start = row.GroupOffer.StartsOn, end = row.GroupOffer.EndsOn, ended = row.GroupOffer.EndedAt != null,
-                mod = new { status = row.Moderation, reason = row.HiddenReason, review = row.ReviewRequestedAt != null }
-            }).ToListAsync(token);
-        var places = await visibleToOwner.Where(row => row.GuidePlace != null).OrderBy(row => row.Id)
-            .Select(row => new
-            {
-                id = row.Id.ToString(), row.GuidePlace!.PlaceId, row.GuidePlace.Place.Name, price = row.GuidePlace.Rate,
-                row.GuidePlace.RateUnit, duration = row.GuidePlace.DurationHours, notes = row.GuidePlace.Notes ?? "",
-                offer = row.GuidePlace.OfferText ?? "",
-                mod = new { status = row.Moderation, reason = row.HiddenReason, review = row.ReviewRequestedAt != null }
-            }).ToListAsync(token);
-        var service = await visibleToOwner.Where(row => row.PartnerService != null).Select(row => new
-        {
-            id = row.Id.ToString(), area = row.PartnerService!.CoverageArea ?? "", row.PartnerService.Scope,
-            pricing = row.PartnerService.Pricing ?? "", row.PartnerService.Availability, active = row.PartnerService.IsActive,
-            mod = new { status = row.Moderation, reason = row.HiddenReason, review = row.ReviewRequestedAt != null }
-        }).SingleOrDefaultAsync(token);
+            .Select(row => new WorkspaceSession(row.Id, row.ActivityId, row.SessionDate, row.StartTime, row.Capacity,
+                row.SeatsBooked, row.Status)).ToListAsync(token);
+        var offers = await owned.Where(row => row.GroupOffer != null).OrderByDescending(row => row.Id)
+            .Select(row => new WorkspaceOffer(row.Id, row.GroupOffer!.Title, row.GroupOffer.Description ?? "", row.GroupOffer.PercentOff,
+                row.GroupOffer.MenuItemId, row.GroupOffer.StartsOn, row.GroupOffer.EndsOn, row.GroupOffer.EndedAt != null,
+                new Moderation(row.Moderation, row.HiddenReason, row.ReviewRequestedAt != null))).ToListAsync(token);
+        var places = await owned.Where(row => row.GuidePlace != null).OrderBy(row => row.Id)
+            .Select(row => new WorkspaceGuidePlace(row.Id, row.GuidePlace!.PlaceId, row.GuidePlace.Place.Name, row.GuidePlace.Rate,
+                row.GuidePlace.RateUnit, row.GuidePlace.DurationHours, row.GuidePlace.Notes ?? "", row.GuidePlace.OfferText ?? "",
+                new Moderation(row.Moderation, row.HiddenReason, row.ReviewRequestedAt != null))).ToListAsync(token);
+        var service = await owned.Where(row => row.PartnerService != null)
+            .Select(row => new WorkspaceService(row.PartnerService!.Scope, row.PartnerService.Pricing ?? "", row.PartnerService.Availability))
+            .SingleOrDefaultAsync(token);
         var destinations = partner.PartnerType != "guide" ? [] : await db.Places
             .Where(row => row.Kind == "destination" && row.Status == "live").OrderBy(row => row.Name)
-            .Select(row => new { row.Id, row.Name }).ToArrayAsync(token);
+            .Select(row => new WorkspaceDestination(row.Id, row.Name)).ToListAsync(token);
 
-        return new(
-            partner.PartnerType == "restaurant" ? await ReadMenuAsync(partner.Id, token) : null,
-            activities.Select(row => new
-            {
-                row.id, row.Name, row.Category, row.desc, row.Price, row.duration, row.MinGroup, row.MaxGroup, row.MinAge,
-                mode = row.visitMode switch { "scheduled" => "Scheduled times", "walk_in" => "Walk in during opening hours", _ => "Ask before visiting" },
-                row.url, row.Status, row.tags, row.mod, art = new { kind = "games", palette = "ocean", row.url }
-            }),
-            sessions.Select(row => new { row.id, row.activityId, row.date,
-                time = row.time.ToString("HH:mm", CultureInfo.InvariantCulture), row.Capacity, row.booked, row.Status }),
-            offers, new { id = service?.id, area = service?.area ?? "", scope = service?.Scope ?? "", pricing = service?.pricing ?? "",
-                availability = service?.Availability ?? "", active = service?.active ?? true, mod = service?.mod, places },
-            destinations, await visibleToOwner.CountAsync(token));
+        return new(partner.PartnerType == "restaurant" ? await ReadMenuAsync(partner.Id, token) : WorkspaceMenu.Empty,
+            activities, sessions, offers, places, service ?? WorkspaceService.Empty, destinations, await owned.CountAsync(token));
     }
 
     public async Task<RoomResult> ActivityAsync(Partner partner, int? id, HubActivityInput input, CancellationToken token)
@@ -152,6 +121,9 @@ public sealed class ListingService(GatherDbContext db)
         }
         return RoomResult.Ok;
     }
+
+    public Task<short?> BookedSeatsAsync(Partner partner, int sessionId, CancellationToken token) =>
+        SessionQuery(partner).Where(row => row.Id == sessionId).Select(row => (short?)row.SeatsBooked).SingleOrDefaultAsync(token);
 
     public async Task<RoomResult> SessionStatusAsync(Partner partner, int id, string status, CancellationToken token)
     {
@@ -317,30 +289,19 @@ public sealed class ListingService(GatherDbContext db)
         return RoomResult.Ok;
     }
 
-    public async Task<HubMenu?> ListMenuAsync(int partnerId, int userId, CancellationToken token)
-    {
-        if (!await Mine(partnerId, userId).AnyAsync(token)) return null;
-        return await ReadMenuAsync(partnerId, token);
-    }
-
-    private async Task<HubMenu> ReadMenuAsync(int partnerId, CancellationToken token)
+    private async Task<WorkspaceMenu> ReadMenuAsync(int partnerId, CancellationToken token)
     {
         var categories = await db.MenuCategories.Where(row => row.PartnerId == partnerId)
             .OrderBy(row => row.SortOrder).ThenBy(row => row.Name).ThenBy(row => row.Id)
-            .Select(row => new HubMenuCategory(row.Id.ToString(), row.Name)).ToListAsync(token);
+            .Select(row => new WorkspaceMenuCategory(row.Id, row.Name)).ToListAsync(token);
         var items = await db.MenuItems.Where(row => row.PartnerId == partnerId)
             .OrderBy(row => row.Category.SortOrder).ThenBy(row => row.Category.Name).ThenBy(row => row.Name).ThenBy(row => row.ListingId)
-            .Select(row => new
-            {
-                row.ListingId, row.CategoryId, row.Name, row.Description, row.Price, row.PhotoUrl, row.IsPopular, row.IsSoldOut,
-                row.Listing.Moderation, row.Listing.HiddenReason, row.Listing.ModeratedBy, row.Listing.ReviewRequestedAt,
-                tags = row.Listing.ListingTags.OrderBy(link => link.Tag.Name).Select(link => link.Tag.Name).ToArray()
-            }).ToListAsync(token);
-        return new(categories, items.Select(row => new HubMenuItem(
-            row.ListingId.ToString(), row.CategoryId.ToString(), row.Name, row.Description, row.Price, row.PhotoUrl,
-            row.IsPopular, row.IsSoldOut, row.tags, row.tags.Contains("Vegetarian", StringComparer.OrdinalIgnoreCase),
-            row.Moderation == "hidden", row.Moderation == "hidden" && row.ModeratedBy is null && row.HiddenReason == OwnerHiddenReason,
-            new HubMenuModeration(row.Moderation, row.HiddenReason, row.ReviewRequestedAt.HasValue))).ToArray());
+            .Select(row => new WorkspaceMenuItem(row.ListingId, row.CategoryId, row.Name, row.Description, row.Price, row.PhotoUrl,
+                row.IsPopular, row.IsSoldOut, row.Listing.ListingTags.OrderBy(link => link.Tag.Name).Select(link => link.Tag.Name).ToList(),
+                // A dish the owner hid can be shown again; one that Gather hid cannot.
+                row.Listing.Moderation == "hidden" && row.Listing.ModeratedBy == null && row.Listing.HiddenReason == OwnerHiddenReason,
+                new Moderation(row.Listing.Moderation, row.Listing.HiddenReason, row.Listing.ReviewRequestedAt != null))).ToListAsync(token);
+        return new(categories, items);
     }
 
     public async Task<RoomResult> CreateMenuItemAsync(int partnerId, int userId, MenuItemInput input, CancellationToken token, string? uploadedUrl = null)

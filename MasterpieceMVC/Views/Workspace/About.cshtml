@@ -1,0 +1,19 @@
+@model WorkspaceViewModel
+@{ var p = Model.Partner; }
+<header class="h-ws-head"><div><div class="hand">this is you</div><h1>About</h1><p>Share how groups can reach you and where you work.</p></div><div class="h-ws-actions"><a class="btn y" asp-action="Preview">See preview</a></div></header>
+<form method="post" asp-action="About" data-swap="#hub"><div class="h-two"><section class="h-panel"><h2>Contact</h2><label class="field"><span>Business name</span><input class="in" type="text" name="Name" value="@p.Name" required></label>
+        <label class="field"><span>Email</span><input class="in" type="email" name="Email" value="@p.Email" required></label><label class="field"><span>Phone</span><input class="in" type="tel" name="Phone" value="@p.Phone" required></label>
+        <label class="field"><span>WhatsApp</span><input class="in" type="tel" name="Whatsapp" value="@p.Whatsapp"></label>
+    </section><section class="h-panel"><h2>Location</h2>
+        <div class="setup-fields"><label class="field"><span>District or neighbourhood</span><input class="in" type="text" name="Area" value="@p.Area" data-map-part></label><label class="field"><span>City</span><input class="in" type="text" name="City" value="@Model.City" required data-map-city></label></div>
+        <label class="field"><span>Street and building number</span><input class="in" type="text" name="StreetAddress" value="@p.StreetAddress" data-map-part></label><partial name="~/Views/Partners/_MapField.cshtml" model='new MapFieldViewModel("MapLocation", p.MapUrl, p.StreetAddress, p.Area, Model.City, "")' />
+    </section></div><button type="submit" class="btn">Save details</button></form>
+<form class="h-panel" style="margin:18px 0" method="post" asp-action="ServiceCities" data-swap="#hub"><h2>Cities you serve</h2>
+    <p class="mut">You receive event briefs only from these cities.</p>
+    <div class="h-chips">@foreach (var city in Model.Cities) {<label class="h-consent">
+        <input type="checkbox" name="cityIds" value="@city.Id" checked="@Model.ServiceCityIds.Contains(city.Id)"> @city.Name</label>}</div>
+    <button type="submit" class="btn" style="margin-top:14px">Save cities</button></form>
+<section class="h-panel"><h2>How people find you</h2>
+    <button type="button" class="btn ghost" data-hub-dialog="@Url.Action("Organizers", "Partners")">See the group’s organizer directory →</button>
+    @if (p.IsPublished && Model.Subscribed) {<a class="btn ghost" href="@Url.Action("Index", "Partners", new { organizer = p.Id })">View public profile</a>}
+</section>

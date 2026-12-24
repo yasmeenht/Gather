@@ -1,0 +1,2 @@
+@model int
+<div class="partner-account-tools"><a class="partner-signout" asp-controller="Partners" asp-action="Subscription" asp-route-partner="@Model">Subscription</a><form class="plainForm" method="post" asp-controller="Account" asp-action="Logout" asp-route-returnUrl="@Url.Action("Login", "Partners")"><button class="partner-signout">Sign out</button></form></div>

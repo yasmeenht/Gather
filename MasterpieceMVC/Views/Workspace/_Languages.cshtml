@@ -1,0 +1,3 @@
+@model WorkspaceViewModel
+@{ var languages = string.Join(", ", Model.Tags["language"]); }
+<label class="field"><span>Years of experience</span><input class="in" form="profileForm" name="Experience" value="@Model.Partner.ExperienceYears" type="number" min="0"></label><h3>Languages</h3><p>@(languages.Length > 0 ? languages : "None added")</p><button type="button" class="btn ghost small" data-hub-dialog="@Url.Action("Language")">+ Add language</button>

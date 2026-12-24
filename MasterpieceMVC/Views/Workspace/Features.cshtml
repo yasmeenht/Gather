@@ -1,0 +1,3 @@
+@model WorkspaceViewModel
+<header class="h-ws-head"><div><div class="hand">make it theirs</div><h1>Features</h1><p>Price extras per event or per guest.</p></div><div class="h-ws-actions"><button type="button" class="btn" data-hub-dialog="@Url.Action("Feature")">+ Add feature</button></div></header>
+<partial name="~/Views/Partners/_EventFeatures.cshtml" model="new EventListViewModel<EventFeatureDto>(Model.Events!.Features, true)" />

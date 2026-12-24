@@ -31,7 +31,7 @@ public sealed class NotificationService(GatherDbContext db)
     private static string? Link(string kind, int? roomId, int? requestId, int? partnerId)
     {
         if (partnerId.HasValue)
-            return "/pages/partners/partners.html?workspace=true" + (requestId.HasValue ? $"&request={requestId}" : "");
+            return "/Workspace" + (requestId.HasValue ? $"?request={requestId}" : "");
         if (roomId.HasValue && kind == "your_turn")
             return $"/pages/recommendations/recommendations.html?room={roomId}";
         if (roomId.HasValue && requestId.HasValue)

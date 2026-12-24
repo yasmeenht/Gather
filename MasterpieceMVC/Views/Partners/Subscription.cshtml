@@ -1,7 +1,27 @@
-@model int
+@model SubscriptionViewModel
 @{
     ViewData["Title"] = "Subscription | Gather Partners";
     ViewData["PageMotion"] = false;
+    var state = Model.State;
+    var plans = Model.Partner.Plans;
+    string Day(DateOnly? day) => day is null ? "—" : PageText.LongDate(day.Value.ToDateTime(TimeOnly.MinValue));
+    string Money(decimal price) => price > 0 ? PageText.Number(price) + " JD" : "Free";
+    var (title, text) = state.Status switch
+    {
+        "pending" => ("Waiting for activation", "Gather is checking your request. You will see it here when it is active."),
+        "active" => ($"{Model.PlanName(state.Current?.Plan)} is active", $"Your listing can be shown until {Day(state.EndsOn)}." + (state.Pending is null ? "" : " Your renewal is waiting for activation.")),
+        "expired" => ("Your subscription has ended", "Your listing is hidden, but nothing was deleted. Renew to show it again."),
+        "rejected" => ("Your request was not accepted", state.Last?.Reason ?? "Check your payment reference and try again."),
+        _ => ("No subscription yet", "Choose a plan below. Your listing can go live once it is active.")
+    };
+    var chip = state.Status switch { "active" => "mint", "pending" => "but", "expired" or "rejected" => "coral", _ => "lil" };
+    (string Label, string Color) Shown(string status) => status switch
+    {
+        "pending" => ("Waiting for Gather", "but"), "active" => ("Active", "mint"), "scheduled" => ("Starts later", "lil"),
+        "expired" => ("Ended", "line"), _ => ("Not accepted", "coral")
+    };
+    var chosen = plans[Model.Plan];
+    var free = chosen.Id == "trial";
 }
 @section Head {
     <link rel="stylesheet" href="~/assets/public/public.css" asp-append-version="true">
@@ -13,8 +33,8 @@
 <div class="nav">
     <div class="bar">
         <a class="brand" asp-controller="Home" asp-action="Index"><span class="mark"><i></i><i></i><i></i></span>Gather</a>
-        <span class="sub-partner" id="partnerName"></span>
-        <a class="btn s" asp-controller="Partners" asp-action="Index">My workspace</a>
+        <span class="sub-partner" id="partnerName">@Model.Partner.Name</span>
+        <a class="btn s" asp-controller="Workspace" asp-action="Index">My workspace</a>
     </div>
 </div>
 
@@ -24,55 +44,66 @@
             <div class="cap">Partner subscription</div>
             <h1 class="mt16">Stay where groups decide.</h1>
             <p class="sub-lead mt16">Groups plan for free. Your subscription keeps your listing in their searches and recommendations.</p>
-            <div class="card sub-status mt32" id="subscriptionStatus" role="status" hidden></div>
+            <div class="card sub-status mt32" id="subscriptionStatus" role="status"><div><span class="chip sm @chip">@(state.Status == "none" ? "not active" : state.Status)</span><h2 class="mt8">@title</h2><p class="mut mt8">@text</p></div>@if (state.Status == "active")
+                {<div class="sub-days"><b>@state.DaysLeft</b><span class="sm mut">@(state.DaysLeft == 1 ? "day" : "days") left</span></div>}</div>
         </div>
     </section>
 
     <section class="sub-body">
         <div class="wide">
-            <div class="card" id="signInNeeded" hidden>
-                <h2>Sign in to your workspace first.</h2>
-                <p class="mut mt8">Subscriptions belong to an approved partner account.</p>
-                <div class="row g16 w mt24">
-                    <a class="btn" asp-controller="Partners" asp-action="Login">Provider sign in</a>
-                    <a class="btn w" asp-controller="Partners" asp-action="Index">Become a partner</a>
-                </div>
-            </div>
-
-            <form id="subscriptionForm" data-partner-id="@Model" asp-controller="Partners" asp-action="Subscription" method="post" hidden>
+            @if (Model.ShowForm)
+            {
+            <form id="subscriptionForm" asp-controller="Partners" asp-action="Subscription" asp-route-partner="@Model.PartnerId" method="post">
                 <fieldset class="sub-plans">
                     <legend><span class="sub-step">1</span> Choose your plan</legend>
-                    <div class="sub-plan-grid" id="planChoices"></div>
+                    <div class="sub-plan-grid" id="planChoices">
+                        @foreach (var plan in plans.Values)
+                        {
+                            var blocked = plan.Id == "trial" && !state.CanTry;
+                            <label class="plan sub-plan"><input type="radio" name="plan" value="@plan.Id" data-price="@Money(plan.Price)" checked="@(plan.Id == chosen.Id)" disabled="@blocked">
+                                <span class="chip sm @plan.Chip">@plan.Tag</span><h3>@plan.Name</h3>
+                                <div class="sub-price">@Money(plan.Price)@if (plan.Price > 0) {<small> / @plan.Per</small>}</div>
+                                <p class="mut">@(blocked ? "You have already used your free month." : plan.Note)</p></label>
+                        }
+                    </div>
                 </fieldset>
 
                 <div class="card sub-pay mt32">
-                    <h2><span class="sub-step">2</span> <span id="payTitle">Sample payment</span></h2>
-                    <div id="paymentDetails">
+                    <h2><span class="sub-step">2</span> <span id="payTitle">@(free ? "Start your free month" : "Sample payment")</span></h2>
+                    <div id="paymentDetails" hidden="@free">
                         <p class="sub-note"><strong>Sample payment details. Do not send money.</strong></p>
                         <dl class="sub-details">
                             <div><dt>CliQ alias</dt><dd>GATHER-SAMPLE</dd></div>
                             <div><dt>Bank transfer</dt><dd>JO00 SAMPLE 0000 0000</dd></div>
                         </dl>
-                        <p class="mut mt8">Plan price is <b id="payAmount"></b>. Enter a sample reference to try the demo.</p>
+                        <p class="mut mt8">Plan price is <b id="payAmount">@Money(chosen.Price)</b>. Enter a sample reference to try the demo.</p>
                         <label class="field mt24"><span>Sample payment reference</span>
-                            <input class="in" id="paymentReference" name="paymentReference" maxlength="100" autocomplete="off" placeholder="e.g. CLQ-482019">
+                            <input class="in" id="paymentReference" name="paymentReference" maxlength="100" required="@(!free)" value="@Model.Reference" autocomplete="off" placeholder="e.g. CLQ-482019">
                         </label>
                     </div>
-                    <p class="mut mt8" id="trialDetails" hidden>Your first month is free, so there is nothing to pay. Gather activates it after a quick check.</p>
-                    <p class="sub-error" id="subscriptionError" role="alert"></p>
+                    <p class="mut mt8" id="trialDetails" hidden="@(!free)">Your first month is free, so there is nothing to pay. Gather activates it after a quick check.</p>
+                    <p class="sub-error" id="subscriptionError" role="alert">@Model.Error</p>
                     <button class="btn l" type="submit">Send for activation</button>
                 </div>
             </form>
+            }
 
-            <section class="mt48" id="subscriptionHistory" hidden>
+            @if (state.History.Count > 0)
+            {
+            <section class="mt48" id="subscriptionHistory">
                 <h2>Your subscriptions</h2>
                 <div class="tbl mt16"><table>
                     <thead><tr><th>Plan</th><th>Price</th><th>Reference</th><th>Period</th><th>Status</th></tr></thead>
-                    <tbody id="historyRows"></tbody>
+                    <tbody id="historyRows">@foreach (var item in state.History)
+                    {
+                        var (label, color) = Shown(item.Shown);
+                        <tr><td><b>@Model.PlanName(item.Plan)</b></td><td>@Money(item.Price)</td><td>@(string.IsNullOrEmpty(item.Reference) ? "—" : item.Reference)</td>
+                            <td>@(item.StartsOn is null ? "Not started" : $"{Day(item.StartsOn)} – {Day(item.EndsOn)}")</td><td><span class="chip sm @color">@label</span>@if (!string.IsNullOrEmpty(item.Reason)) {<div class="xs mut mt8">@item.Reason</div>}</td></tr>
+                    }</tbody>
                 </table></div>
             </section>
+            }
         </div>
     </section>
     <partial name="_PublicFooter" />
 </main>
-<noscript>Enable JavaScript to manage your subscription.</noscript>

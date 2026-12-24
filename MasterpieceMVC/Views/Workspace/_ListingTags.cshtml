@@ -1,0 +1,16 @@
+@model WorkspaceViewModel
+@{
+    (string Kind, string Label, string[] Options)[] groups = Model.Type.Id == "restaurant"
+        ? [("cuisine", "Cuisines", ["Levantine", "Grill", "Italian", "Burgers", "Seafood", "Street food", "Café & dessert"]),
+           ("dietary", "Dietary options", ["Vegetarian options", "Vegan", "Gluten-free", "Allergy requests"]),
+           ("atmosphere", "Atmosphere", ["Quiet", "Lively", "Rooftop", "Garden"]), ("setting", "Seating", ["Indoor", "Outdoor"])]
+        : [("setting", "Setting", ["Indoor", "Outdoor"]), ("intensity", "Intensity", ["Chill", "Moderate", "Intense"])];
+    var extra = Model.Tags["detail"].Where(tag => !groups.Any(group => Model.Tags[group.Kind].Contains(tag)));
+    var id = ViewData["Id"] as string;
+}
+@* Each group of boxes is its own form, saved as soon as a box changes. *@
+<section class="h-panel listing-preferences" id="@id" hidden="@(id is not null)"><h2>Listing tags</h2><p class="mut">These details appear on your public profile.</p><div class="listing-preference-grid">@foreach (var (kind, label, options) in groups)
+    {<fieldset class="field" style="border:0;padding:0"><legend>@label</legend><div class="h-tags">@foreach (var option in options.Union(Model.Tags[kind]))
+        {<label class="chip"><input type="checkbox" form="tags-@kind" name="names" value="@option" checked="@Model.Tags[kind].Contains(option)"> @option</label>}</div></fieldset>}</div>
+    <div class="listing-extra-tags">@foreach (var tag in extra) {<span class="chip">@tag</span>}<button type="button" class="btn ghost small" data-hub-dialog="@Url.Action("ExtraTags")">Edit additional tags</button></div>
+    @foreach (var group in groups) {<form id="tags-@group.Kind" hidden method="post" asp-action="Tags" asp-route-kind="@group.Kind" data-autosave></form>}</section>

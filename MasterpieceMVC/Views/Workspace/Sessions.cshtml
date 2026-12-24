@@ -1,0 +1,37 @@
+@model WorkspaceViewModel
+@{
+    var today = Model.Today;
+    var activities = Model.Listings.Activities;
+    var sessions = Model.Listings.Sessions.Where(row => Model.ActivityId is null || row.ActivityId == Model.ActivityId).ToList();
+    bool Matches(WorkspaceSession row, string filter) => filter switch
+    {
+        "all" => true, "past" => row.Date < today, "cancelled" => row.Cancelled, _ => row.Status == "open" && row.Date >= today
+    };
+    var shown = sessions.Where(row => Matches(row, Model.Show)).ToList();
+}
+<header class="h-ws-head"><div><div class="hand">your calendar</div><h1>Sessions</h1><p>@Model.UpcomingSessions.Count upcoming sessions with @Model.UpcomingSessions.Sum(row => row.Left) spots still open.</p></div><div class="h-ws-actions">@if (activities.Count == 0)
+    {<button type="button" class="btn" data-hub-toast="Add an activity first, then schedule its sessions.">+ Add session</button>}
+    else
+    {<button type="button" class="btn" data-hub-dialog="@Url.Action("Session", new { activityId = Model.ActivityId })">+ Add session</button>}</div></header>
+<form class="h-toolbar" method="get" data-swap="#hub"><input type="hidden" name="show" value="@Model.Show"><div class="h-chips">@foreach (var name in new[] { "upcoming", "past", "cancelled", "all" })
+    {<button class="h-pick-chip @(Model.Show == name ? "on" : "")" name="show" value="@name">@(char.ToUpperInvariant(name[0]) + name[1..]) (@sessions.Count(row => Matches(row, name)))</button>}</div><label class="h-inline-select"><span class="sr">Filter by activity</span><select class="in" id="sessionActivity" name="activityId" data-send-on-change aria-label="Filter by activity"><option value="">All activities</option>@foreach (var item in activities) {<option value="@item.Id" selected="@(item.Id == Model.ActivityId)">@item.Name</option>}</select></label></form>
+<div class="h-rows">@foreach (var row in shown)
+    {
+        var past = row.Date < today;
+        var off = row.Cancelled;
+        <article class="h-sess @(off || past ? "off" : "")"><div class="h-sess-when"><b>@PageText.ShortDay(row.Date)</b><span>@PartnerText.Clock(row.Time)</span></div>
+            <div class="h-sess-main"><b>@(activities.FirstOrDefault(item => item.Id == row.ActivityId)?.Name ?? "Removed activity")</b><small>@row.Booked of @row.Capacity booked · @row.Left remaining</small><div class="h-meter" role="img" aria-label="@row.Booked of @row.Capacity booked"><i style="width:@(row.Capacity > 0 ? PageText.Number(Math.Min(100m, row.Booked * 100m / row.Capacity)) : "0")%"></i></div></div>
+            <div class="h-sess-state">@if (off) {<span class="chip coral sm">Cancelled</span>} else if (past) {<span class="chip sm">Past</span>} else {<span class="chip @SessionFill.Color(row) sm">@SessionFill.Text(row)</span>}</div>
+            <div class="h-mini">@if (!off && !past)
+                {
+                    if (row.Left == 0) {<button type="button" data-hub-toast="This session is full.">+ Booking</button>}
+                    else {<button type="button" data-hub-dialog="@Url.Action("Booking", new { id = row.Id })">+ Booking</button>}
+                }<button type="button" data-hub-dialog="@Url.Action("Session", new { id = row.Id })">Edit</button>@if (off)
+                {<form class="plainForm" method="post" asp-action="ReopenSession" asp-route-id="@row.Id" data-swap="#hub"><button>Reopen</button></form>}
+                else if (!past)
+                {<form class="plainForm" method="post" asp-action="CancelSession" asp-route-id="@row.Id" data-swap="#hub" data-confirm="Cancel this session?" data-confirm-text="@(row.Booked > 0 ? $"{row.Booked} seats are booked. Those groups will be told it is cancelled." : "No one has booked yet, so nobody is affected.")" data-confirm-yes="Cancel session"><button>Cancel</button></form>}@if (row.Booked > 0 && row.Status == "open" && !past)
+                {<button type="button" data-hub-toast="This session has bookings. Cancel it instead of deleting.">Delete</button>}
+                else
+                {<form class="plainForm" method="post" asp-action="DeleteSession" asp-route-id="@row.Id" data-swap="#hub" data-confirm="Delete this session?" data-confirm-text="It disappears from your calendar." data-confirm-yes="Delete"><button>Delete</button></form>}</div></article>
+    }
+    @if (shown.Count == 0) {<div class="h-empty"><span class="hand">quiet calendar</span><p>No sessions match. Add one so groups can book.</p></div>}</div>

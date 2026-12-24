@@ -194,9 +194,10 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
     }
 
     [HttpPost]
-    public async Task<IActionResult> Logout()
+    public async Task<IActionResult> Logout(string? returnUrl = null)
     {
         await signIn.SignOutAsync();
+        if (LocalReturnUrl(null, returnUrl) is { } next) return LocalRedirect(next);
         return RedirectToAction("Index", "Home");
     }
 

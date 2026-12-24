@@ -1,0 +1,22 @@
+@model WorkspaceViewModel
+@{
+    Layout = "~/Views/Partners/_PartnerLayout.cshtml";
+    var steps = SetupSteps.For(Model.Type.Id);
+    var step = steps[Model.Step];
+    var last = Model.Step == steps.Count - 1;
+}
+<div class="h-ws setup-shell" data-kind="@Model.Type.Id" style="@Model.Type.Style"><nav class="setup-top"><a class="h-brand" href="/">Gather</a><span class="chip mint">Approved partner</span><span class="mut">@Model.Partner.Name</span><partial name="_AccountTools" model="Model.Partner.Id" /></nav>
+    <main class="setup-main"><div class="setup-progress"><span>Step @(Model.Step + 1) of @steps.Count</span><span>@Model.Type.Name</span></div><div class="setup-track">@for (var i = 0; i < steps.Count; i++) {<i class="@(i <= Model.Step ? "filled" : "")"></i>}</div>
+        <header class="setup-heading"><span class="hand">@(Model.Step == 0 ? "you’re approved — let’s make it yours" : "a little at a time")</span><h1>@step.Title</h1><p>@step.Text</p></header>
+        <div class="setup-content">@switch (step.Section)
+            {
+                case "intro": <partial name="_SetupIntro" model="Model" /> break;
+                case "details": <partial name="_SetupDetails" model="Model" /> break;
+                case "gallery": <partial name="Gallery" model="Model" /> break;
+                case "menu": <partial name="Menu" model="Model" /> break;
+                case "activities": <partial name="Activities" model="Model" /> break;
+                case "services": <partial name="Services" model="Model" /> break;
+                default: <partial name="_SetupReview" model="Model" /> break;
+            }</div>@if (Model.SetupError is not null) {<p class="setup-error" role="alert">@Model.SetupError</p>}
+        <form class="setup-footer" method="post" asp-action="Setup" asp-route-step="@Model.Step" asp-route-review="@Model.Reviewing" data-swap="#hub"><button class="btn ghost" name="direction" value="back" disabled="@(Model.Step == 0)">← Back</button><small class="mut">Changes are saved to your workspace.</small><button class="btn" name="direction" value="next">@(last ? "Open my profile →" : "Continue →")</button></form></main></div>
+@section Scripts { <partial name="_Scripts" /> }

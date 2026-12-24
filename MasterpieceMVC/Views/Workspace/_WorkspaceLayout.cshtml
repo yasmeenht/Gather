@@ -1,0 +1,9 @@
+@model WorkspaceViewModel
+@{ Layout = "~/Views/Partners/_PartnerLayout.cshtml"; }
+<div class="h-ws" data-kind="@Model.Type.Id" data-read-only="@(Model.ReadOnly ? "true" : null)" style="@Model.Type.Style">
+    <nav class="h-ws-nav" aria-label="@Model.Type.Name workspace"><div class="partner-workspace-brand"><a class="h-brand" asp-action="Index"><span class="mark"><i></i><i></i><i></i></span>Gather</a><span>@Model.Partner.Name</span></div>
+        <form class="h-ws-tabs" method="get">@foreach (var (action, label) in Model.Tabs)
+            {<button class="@(Model.Tab == action ? "on" : "")" formaction="@Url.Action(action)" aria-current="@(Model.Tab == action ? "page" : null)">@label@if (action == "Requests" && Model.NewRequests > 0) {<i>@Model.NewRequests</i>}</button>}</form>
+        <partial name="_AccountTools" model="Model.Partner.Id" /></nav>
+    <main class="h-ws-main enter @(Model.Tab == "Preview" ? "workspace-listing-preview" : "")"><partial name="_Banners" model="Model" />@* A suspended partner can look at everything but change nothing. *@<fieldset class="plainForm" disabled="@Model.ReadOnly">@RenderBody()</fieldset></main></div>
+@section Scripts { <partial name="_Scripts" /> }

@@ -1,0 +1,9 @@
+@model WorkspaceViewModel
+@{ var p = Model.Partner; var sections = Model.Events!; }
+<header class="h-ws-head"><div><div class="hand">your public listing</div><h1>How people see you</h1><p>Preview the details groups will see.</p></div><div class="h-ws-actions"></div></header>
+<div class="h-pv-bar"><span>@(p.IsPublished ? "Published" : "Draft — visible only to you")</span><partial name="_PublishButton" model="Model" /></div>
+<article class="h-panel"><h2>@p.Name</h2><p>@p.Tagline</p><p>@p.Description</p></article>
+<partial name="~/Views/Partners/_EventAbout.cshtml" model="new EventAboutViewModel(p.Email, p.Phone, p.Whatsapp, p.StreetAddress, p.Area, Model.City, p.MapUrl, p.Latitude, p.Longitude)" />
+<h2>Packages</h2><partial name="~/Views/Partners/_EventPackages.cshtml" model="new EventListViewModel<EventPackageDto>(sections.Packages.Where(row => !row.IsHidden).ToList(), false)" />
+<h2>Past events</h2><partial name="~/Views/Partners/_PastEvents.cshtml" model="new EventListViewModel<PastEventDto>(sections.PastEvents, false)" />
+<h2>Features</h2><partial name="~/Views/Partners/_EventFeatures.cshtml" model="new EventListViewModel<EventFeatureDto>(sections.Features.Where(row => !row.IsHidden).ToList(), false)" />
