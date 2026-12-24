@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace MasterpieceMVC.Models.ViewModels.Rooms;
 
 /// <summary>
-/// PUT /api/rooms/{id}/preferences: the current member's answers from the six preference steps.
+/// The current member's answers from the six preference steps.
 /// There is no member id here: the server always saves the signed-in user's own row.
 /// </summary>
 public class PreferencesViewModel : IValidatableObject

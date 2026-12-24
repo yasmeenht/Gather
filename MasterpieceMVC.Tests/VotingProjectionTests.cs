@@ -1,3 +1,5 @@
+using MasterpieceMVC.Models.ViewModels.Voting;
+using MasterpieceMVC.Controllers;
 using MasterpieceMVC.Models.Dtos.Rooms;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.AspNetCore.Mvc;
@@ -27,7 +29,7 @@ public class VotingProjectionTests
 
     private static async Task<RoomVotingDto> Summary(PlanningScenario s, int user, string? expected = "open")
     {
-        var room = Assert.IsType<RoomDto>(Assert.Single((await s.As(user).Get(default)).Rooms));
+        var room = Assert.IsType<RoomDto>(Assert.Single((await s.Rooms.GetForUserAsync(user, "Member " + user, default)).Rooms));
         Assert.Equal(expected, room.VoteOutcome);
         Assert.Empty(room.Votes);
         var json = JsonSerializer.SerializeToElement<RoomListItem>(room, JsonSerializerOptions.Web);
@@ -54,7 +56,7 @@ public class VotingProjectionTests
         await Cast(s, Third, ids[0]);
         var before = await s.Voting.GetAsync(id, Manager);
         Assert.Equal(new[] { 2, 1, 0 }, before!.Counts);
-        Assert.IsType<NoContentResult>(await s.As(Manager).LockPlan(id, new(ids[0], Day, new TimeOnly(12, 0)), default));
+        Assert.IsType<RedirectResult>(await s.Page<VotingController>(Manager).Lock(id, new LockPlanViewModel { RecommendationId = ids[0], Date = Day, Time = new TimeOnly(12, 0) }, default));
         s.Db.ChangeTracker.Clear();
         Assert.Equal(RoomResult.Ok, await s.Membership.RevokeMemberAsync(id, Manager, member, true));
         s.Db.ChangeTracker.Clear();
@@ -94,7 +96,7 @@ public class VotingProjectionTests
             Assert.Equal(0, closed.Winner);
         }
         Assert.Equal(ids, (await s.Recommendations.GenerateAsync(id, Manager, new(Generate: true))).Payload!.Items.Select(i => i.Id));
-        Assert.IsType<NoContentResult>(await s.As(Manager).LockPlan(id, new(ids[0], Day, new TimeOnly(12, 0)), default));
+        Assert.IsType<RedirectResult>(await s.Page<VotingController>(Manager).Lock(id, new LockPlanViewModel { RecommendationId = ids[0], Date = Day, Time = new TimeOnly(12, 0) }, default));
         Assert.Equal("viewPlan", (await Summary(s, Member, null)).NextAction);
     }
 

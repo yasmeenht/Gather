@@ -2,17 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace MasterpieceMVC.Models.Dtos.Rooms;
 
-// Small request bodies, one per room action. The current user never comes from these.
-
-public record JoinRoomRequest([Required] string Code);
-
-public record InviteEmailRequest(
-    [Required(ErrorMessage = "Enter an email address.")]
-    [EmailAddress(ErrorMessage = "Enter a valid email address.")]
-    [StringLength(254, ErrorMessage = "That email address is too long.")]
-    string Email);
-
-public record InviteUserRequest([Range(1, int.MaxValue)] int UserId);
+// Small inputs, one per room action. The current user never comes from these.
 
 public record EditRoomRequest(
     [Required(ErrorMessage = "Give your Gather a name.")]
@@ -34,29 +24,10 @@ public record MeetingRequest(
 
 public record JitsiMeetingRequest([Required] DateTime? At, string? Version = null);
 
-/// <summary>Version is the room's version from /api/rooms; when sent, a newer room answers 409.</summary>
-public record RoomVersionRequest(string? Version = null);
+public record EventRsvpRequest([RegularExpression("^(going|not_going)$")] string Response);
 
 /// <summary>Date and time are required for plans without a session. RecommendationId breaks an equal-score revote tie.</summary>
-public record EventRsvpRequest([System.ComponentModel.DataAnnotations.RegularExpression("^(going|not_going)$")] string Response);
-
 public record LockPlanRequest(int? RecommendationId, DateOnly? Date, TimeOnly? Time);
-
-/// <summary>GET /api/rooms/invitation?code=: what someone with the join link may see before joining. No emails, no user ids.</summary>
-public record InvitationPreviewDto(
-    string Id,
-    string Name,
-    string Type,
-    DateOnly StartDate,
-    DateOnly EndDate,
-    string Window,
-    string Area,
-    string ManagerName,
-    int MemberCount,
-    IReadOnlyList<PreviewMemberDto> Members,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    string? AdminStatus,
-    bool GuestInvite = false);
 
 /// <summary>A joined member, first name only.</summary>
 public record PreviewMemberDto(string Name, int C, bool Host);

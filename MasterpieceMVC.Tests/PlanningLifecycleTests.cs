@@ -1,3 +1,4 @@
+using MasterpieceMVC.Controllers;
 using MasterpieceMVC.Models.Dtos.Rooms;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Services.Ai;
@@ -16,13 +17,20 @@ public class PlanningLifecycleTests
     public async Task DraftsAreEditableButSubmissionCannotBeReplacedOrCleared()
     {
         using var s = new PlanningScenario();
-        var api = s.As(Member);
+        var page = s.Page<PreferencesController>(Member);
         int id = s.Room.Id;
-        Assert.IsType<NoContentResult>(await api.SavePreferences(id, Answer(false, 10), default));
-        Assert.IsType<NoContentResult>(await api.SavePreferences(id, Answer(false, 15), default));
-        Assert.IsType<NoContentResult>(await api.SavePreferences(id, Answer(), default));
+        await page.Save(id, Answer(false, 10), 1, 2, default);
+        Assert.False(page.TempData.ContainsKey("Toast") && !page.TempData.ContainsKey("PreferencesSent"));
+        await page.Save(id, Answer(false, 15), 1, 2, default);
+        Assert.False(page.TempData.ContainsKey("Toast") && !page.TempData.ContainsKey("PreferencesSent"));
+        await page.Save(id, Answer(), 6, 6, default);
+        Assert.Equal(true, page.TempData["PreferencesSent"]);
         foreach (bool submit in new[] { false, true })
-            Assert.Equal(409, Assert.IsAssignableFrom<ObjectResult>(await api.SavePreferences(id, Answer(submit, 99), default)).StatusCode);
+        {
+            // The page only shows why it was refused; the saved answers stay as they were.
+            Assert.Equal(RoomOutcome.Conflict, (await s.Preferences.SaveAsync(id, Member, Answer(submit, 99))).Outcome);
+            Assert.IsType<RedirectToActionResult>(await page.Save(id, Answer(submit, 99), 1, 2, default));
+        }
         var saved = await s.Db.Preferences.AsNoTracking().SingleAsync();
         Assert.Equal(25, saved.Budget);
         Assert.NotNull(saved.SubmittedAt);
@@ -37,7 +45,7 @@ public class PlanningLifecycleTests
         await s.Db.SaveChangesAsync();
         await s.SubmitAsync(Manager, Member);
         Assert.Equal(RoomOutcome.Invalid, (await s.Recommendations.GenerateAsync(id, Manager, Generate)).Fail!.Outcome);
-        Assert.IsType<NoContentResult>(await s.As(Manager).ContinueWithoutPending(id, default));
+        Assert.IsType<RedirectToActionResult>(await s.Page<RoomsController>(Manager).ContinueWithoutPending(id, default));
         Assert.Equal(2, await s.Db.RoomMembers.CountAsync(m => m.Status == "revoked"));
         Assert.Equal(2, await s.Db.RoomMembers.CountAsync(m => m.Status == "joined"));
         Assert.NotEqual(RoomOutcome.Ok, (await s.Membership.AcceptAsync(id, Third)).Outcome);

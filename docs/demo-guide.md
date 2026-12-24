@@ -23,14 +23,14 @@ Passwords are in the private file `C:\Users\user\GatherDemo\DEMO-ACCOUNTS.md` (o
 
 | # | Room | State | Page |
 |---|---|---|---|
-| 1 | Weekend brunch with old classmates | 3 invitations pending | `/pages/invite/invite.html?room=1` |
-| 2 | Friday dinner in Jabal Amman | 2 of 4 answered | `/pages/room/room.html?room=2` |
-| 3 | Team lunch downtown | Top 3 saved, voting not opened | `/pages/recommendations/recommendations.html?room=3` |
-| 4 | Board-game night in Weibdeh | Voting, one option was lost | `/pages/vote/vote.html?room=4` |
-| 5 | Basel's birthday dinner | Locked, restaurant confirmed | `/pages/final/final.html?room=5` |
+| 1 | Weekend brunch with old classmates | 3 invitations pending | `/Rooms/Invite/1` |
+| 2 | Friday dinner in Jabal Amman | 2 of 4 answered | `/Rooms/Details/2` |
+| 3 | Team lunch downtown | Top 3 saved, voting not opened | `/Recommendations/Index/3` |
+| 4 | Board-game night in Weibdeh | Voting, one option was lost | `/Voting/Index/4` |
+| 5 | Basel's birthday dinner | Locked, restaurant confirmed | `/FinalPlan/Index/5` |
 | 6 | Games night after exams | Completed, album with 4 photos | Archive → the album |
-| 7 | North Jordan day trip | Locked, guide request waiting | `/pages/final/final.html?room=7` |
-| 8 | Lina's graduation party | Offer of 280 JD waiting | `/pages/room/room.html?room=8` |
+| 7 | North Jordan day trip | Locked, guide request waiting | `/FinalPlan/Index/7` |
+| 8 | Lina's graduation party | Offer of 280 JD waiting | `/Rooms/Details/8` |
 
 ## The walkthrough
 

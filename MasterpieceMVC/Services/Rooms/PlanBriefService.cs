@@ -17,7 +17,7 @@ public sealed record PlanFacts(int RoomId, string RoomName, string Place, string
     int? DurationMinutes, decimal? PricePerPerson, string MapLink, string PlanLink,
     decimal? Total = null);
 
-/// <summary>GET /api/ai/rooms/{id}/plan-brief. Source is "ai" or "template".</summary>
+/// <summary>The final plan in a few lines. Source is "ai" or "template".</summary>
 public sealed record PlanBriefDto(IReadOnlyList<string> Lines, string Share, string Source);
 
 /// <summary>C10: the final-plan brief, the WhatsApp share text and the calendar file.</summary>

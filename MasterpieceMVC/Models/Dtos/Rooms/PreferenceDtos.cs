@@ -2,7 +2,7 @@ using MasterpieceMVC.Services.Matching;
 namespace MasterpieceMVC.Models.Dtos.Rooms;
 
 /// <summary>
-/// GET /api/rooms/{id}/preferences: the questions for this room's type, my own saved answers
+/// The questions for this room's type, my own saved answers
 /// (in the preferences page's shape) and how many joined members have submitted.
 /// </summary>
 public record PreferencesPayloadDto(
@@ -33,7 +33,7 @@ public record MyPreferencesDto(
 public record PreferenceProgressDto(int Joined, int Submitted, int PendingInvites);
 
 /// <summary>
-/// The only preference data /api/rooms sends: one "group" entry for the combine page's summary chips.
+/// The only preference data the room lists carry: one "group" entry for the combine page's summary chips.
 /// No member's own budget, days or text.
 /// </summary>
 public record GroupPreferenceDto(decimal? Budget, IReadOnlyDictionary<string, IReadOnlyList<string>> Selections,

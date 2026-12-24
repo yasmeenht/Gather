@@ -105,7 +105,7 @@ public class AdministratorSettingsTests
         var context = new DefaultHttpContext { RequestServices = provider };
         context.Request.Path = path;
         context.Response.Body = new MemoryStream();
-        context.User = s.As(admin ? Third : Member).User;
+        context.User = RequestOf(admin ? Third : Member).User;
         // A stale role claim alone must not bypass maintenance.
         ((ClaimsIdentity)context.User.Identity!).AddClaim(new Claim(ClaimTypes.Role, AppRoles.Admin));
         var middleware = new MaintenanceMiddleware(ctx => { ctx.Response.StatusCode = 204; return Task.CompletedTask; });

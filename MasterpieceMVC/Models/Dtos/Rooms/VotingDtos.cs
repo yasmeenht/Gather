@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations;
 namespace MasterpieceMVC.Models.Dtos.Rooms;
 
 /// <summary>
-/// GET /api/rooms/{id}/voting, in the shape vote.js's getVotingStatus builds. Indexes are recommendations.rank - 1;
-/// member keys are "me" or "u" + user id, like /api/rooms. While the round is open: who voted and my own
+/// The latest voting round. Indexes are recommendations.rank - 1;
+/// member keys are "me" or "u" + user id, like in RoomDto. While the round is open: who voted and my own
 /// choice only (Counts null, Votes holds "me" alone). After it closes: aggregate results only.
 /// </summary>
 public record VotingStatusDto(

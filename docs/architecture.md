@@ -3,13 +3,12 @@
 Gather is one ASP.NET Core MVC application (.NET 10) with one SQL Server database. There is no separate
 front-end project and no build step for JavaScript or CSS.
 
-All `/api` addresses: [api.md](api.md).
+It is a traditional MVC application: controllers, typed ViewModels, Razor views and forms. All addresses: [addresses.md](addresses.md).
 
 ```
-Browser ── page request ──► Controllers/            returns a Razor view (the page shell)
+Browser ── GET page ─────► Controllers/  or  Areas/Admin/    asks a service, fills a ViewModel, returns a Razor view
    │
-   └── fetch /api/... ────► Controllers/Api/        returns small JSON objects (DTOs)
-                            Areas/Admin/            the same two jobs, admins only
+   └── POST form ────────► the same controllers             check the form, call a service, redirect to a page
                                  │
                                  ▼
                             Services/<area>/        all business rules
@@ -25,13 +24,19 @@ Browser ── page request ──► Controllers/            returns a Razor vi
 
 | Layer | Does | Does not |
 |---|---|---|
-| Razor view | Page frame, links to CSS and scripts | Load business data |
-| Page script (`wwwroot/pages/<page>/`) | Calls the API, draws the page, shows loading, empty and error states | Decide permissions or calculate results |
-| Controller | Finds out who is calling, calls one service, returns its answer | Hold rules |
+| Razor view | Draws the whole page from its ViewModel, with partial views and Tag Helpers | Read the database or decide rules |
+| ViewModel (`Models/ViewModels/`) | Holds what one page shows, or what one form sends, with its validation | Know about the database |
+| Page script (`wwwroot/pages/<page>/`) | Animations, dialogs, steps, live search | Fetch business data, decide permissions, calculate results |
+| Controller | Finds out who is calling, checks the form, calls a service, chooses the view or the redirect | Hold rules |
+| Page service (`…PageService`) | Collects what one page shows into its ViewModel | Change data |
 | Service | Checks role, room stage and input; changes data in a transaction | Know about HTML |
 | `Middleware/` | Maintenance mode, before a request reaches a controller | |
 | `Data/Seeding/` | First admin, demo places, demo rooms. Runs at start-up or by a command, never from a page | |
 | EF Core configuration | Table names, relationships, unique rules, check constraints | |
+
+**Forms without a page flash.** A form with `data-swap="#app"` is sent by `assets/gather-forms.js`. The server answers with an
+ordinary page, and the script puts the new `#app` in place of the old one. Without JavaScript the same form is an ordinary post.
+Slow parts, such as a text from the AI, are partial views that load after the page (`data-load`).
 
 If a page hides a button, the service still refuses the action. The page is a convenience; the server is the rule.
 
@@ -68,26 +73,13 @@ More: [ai-features.md](ai-features.md).
 | `shared-pages.css` | Base styles shared by the member pages |
 | `planning-pages.css` | Extra styles shared by the planning pages |
 | `memory-pages.css` | Extra styles shared by gallery, archive and profile |
-| `page-art.js` | The drawn icons and the fallback pictures (`window.GatherArt`) |
-| `api.js` | Sends requests with the antiforgery token |
-| `room-actions.js` | Decides the one next action of a room for Dashboard, Rooms and the room page |
-| `plan-waiting.js`, `empty-state.js`, `confirm-dialog.js` | Waiting cards, empty and error cards, the "are you sure?" box |
-| `page-helpers.js` | Shared `GatherPage` helpers: safe text, photos with initials as fallback, prices, unavailable notices |
-| `plan-context.js` | `GatherOptionFacts`: the reasons, price notes and comparison table of the options, made only from facts the whole group may see |
-| `app-state.js` | Keeps an unfinished create-room draft for this browser tab |
 | `design-base.css` | Base styles of the partner pages and the admin area |
-| `providers-store.js`, `providers-ui.js` | Partner data from the server, partner cards, reservation and event-offer screens |
-| `provider-hub.js`, `partner-applications.js` | The partner hub and applications |
+| `gather-forms.js` | Sends forms and swaps the part of the page they change; loads the slow parts |
+| `page-dialog.js`, `confirm-dialog.js`, `provider-dialog.js` | Dialogs, the "are you sure?" box, the details of a partner or place |
+| `page-motion.js`, `plan-motion.js` | Page transitions, elements that appear while scrolling, confetti |
 
 A page's own folder holds only what that page needs: `wwwroot/pages/vote/vote.js` and `vote.css`.
 Load order in a view: shared CSS first, page CSS after it, so a page can override a shared rule.
 
 **All data comes from the server.** No page contains sample data or saves only in the browser. The demo places for the import command
 (`--import-demo-providers`) are in `Data/Seeding/Fixtures/providers.json`, outside the public folder.
-
-### Two bigger pages
-
-| Where | Files | Start with |
-|---|---|---|
-| Partner workspace, `wwwroot/pages/partners/workspace/` | One file per tab or job: `landing`, `application-wizard`, `status`, `setup`, `profile`, `menu`, `activity`, `services`, `offers-and-requests` … | `store.js` (the state), `workspace.js` (the tabs), then `shell.js` (draws the page) |
-| Admin, `wwwroot/pages/admin/shared/` | `admin-core.js` helpers and drawing · `admin-state.js` filters and dialogs · `admin-data.js` loading · `admin-workspace.js` menu and partners · `admin-navigation.js` starts the page | `admin-core.js`, then the page's own script, for example `users/users.js` |

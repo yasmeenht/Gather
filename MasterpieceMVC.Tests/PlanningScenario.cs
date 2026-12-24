@@ -1,6 +1,5 @@
 using System.Data.Common;
 using System.Security.Claims;
-using MasterpieceMVC.Controllers.Api;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Models.ViewModels.Rooms;
@@ -11,10 +10,15 @@ using MasterpieceMVC.Services.Rooms;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Abstractions;
+using Microsoft.AspNetCore.Mvc.Routing;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 
 namespace MasterpieceMVC.Tests;
@@ -80,13 +84,36 @@ internal sealed class PlanningScenario : IDisposable
         }
     }
 
-    public RoomsApiController As(int userId)
+    /// <summary>A request of this signed-in user.</summary>
+    public static DefaultHttpContext RequestOf(int userId) => new()
     {
-        var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test");
-        var api = new RoomsApiController(Rooms, Membership, Preferences, Recommendations, Voting,
-            new FinalPlanService(Db, Rooms, Voting), new MasterpieceMVC.Services.Requests.RequestService(Db), Links);
-        api.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) } };
-        return api;
+        User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString()), new Claim(ClaimTypes.Name, "Member " + userId)], "Test"))
+    };
+
+    /// <summary>The real MVC controller, used by this signed-in user, with this scenario's database and services.</summary>
+    public T Page<T>(int userId) where T : Controller
+    {
+        var services = new ServiceCollection().AddLogging().AddMemoryCache().AddOptions().AddSingleton(new HttpClient());
+        foreach (var type in typeof(RoomService).Assembly.GetTypes().Where(type => type is { IsClass: true, IsAbstract: false, IsGenericType: false }
+            && type.Namespace?.StartsWith("MasterpieceMVC.Services") == true))
+            services.AddTransient(type);
+        services.AddSingleton(Db).AddSingleton(Rooms).AddSingleton(Voting).AddSingleton(Membership).AddSingleton(Preferences)
+            .AddSingleton(Recommendations).AddSingleton(Links).AddSingleton<IEmailSender>(Mail)
+            .AddSingleton<IOptionRanker>(new RuleRanker()).AddSingleton<IWebHostEnvironment>(new TestEnvironment());
+
+        var context = RequestOf(userId);
+        context.RequestServices = services.BuildServiceProvider();
+        var controller = ActivatorUtilities.CreateInstance<T>(context.RequestServices);
+        controller.ControllerContext = new ControllerContext { HttpContext = context };
+        controller.Url = new UrlHelper(new ActionContext(context, new RouteData(), new ActionDescriptor()));
+        controller.TempData = new TempDataDictionary(context, new NoTempData());
+        return controller;
+    }
+
+    private sealed class NoTempData : ITempDataProvider
+    {
+        public IDictionary<string, object> LoadTempData(HttpContext context) => new Dictionary<string, object>();
+        public void SaveTempData(HttpContext context, IDictionary<string, object> values) { }
     }
 
     public static PreferencesViewModel Answer(bool submit = true, int budget = 25) => new()

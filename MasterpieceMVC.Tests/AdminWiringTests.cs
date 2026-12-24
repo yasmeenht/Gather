@@ -1,6 +1,7 @@
+using Microsoft.AspNetCore.Authorization;
 using MasterpieceMVC.Middleware;
 using System.Reflection;
-using MasterpieceMVC.Controllers.Api;
+using MasterpieceMVC.Controllers;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Services.Accounts;
 using MasterpieceMVC.Services.Admin;
@@ -15,10 +16,15 @@ namespace MasterpieceMVC.Tests;
 public class AdminWiringTests
 {
     [Fact]
-    public void RoomApiRejectsAdministratorsLikeTheRoomPages()
+    public void EveryRoomPageRejectsAdministrators()
     {
-        var filters = typeof(RoomsApiController).GetCustomAttributes<TypeFilterAttribute>();
-        Assert.Contains(filters, f => f.ImplementationType == typeof(ParticipantFilter));
+        foreach (var page in new[] { typeof(RoomsController), typeof(PreferencesController), typeof(RecommendationsController),
+            typeof(VotingController), typeof(FinalPlanController), typeof(EventOffersController) })
+        {
+            var filters = page.GetCustomAttributes<TypeFilterAttribute>();
+            Assert.Contains(filters, f => f.ImplementationType == typeof(ParticipantFilter));
+            Assert.True(page.IsDefined(typeof(AuthorizeAttribute), true));
+        }
     }
 
     [Theory]
@@ -32,7 +38,7 @@ public class AdminWiringTests
         var context = new DefaultHttpContext();
         context.Request.Path = "/pages/dashboard/dashboard.html";
         context.Response.Body = new MemoryStream();
-        context.User = s.As(Member).User;
+        context.User = RequestOf(Member).User;
         if (statusPages) context.Features.Set<IStatusCodePagesFeature>(new StatusCodePagesFeature());
 
         await new MaintenanceMiddleware(_ => Task.CompletedTask).InvokeAsync(context, s.Db);

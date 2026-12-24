@@ -12,7 +12,7 @@ namespace MasterpieceMVC.Services.Ai;
 public sealed record RecapFacts(int AlbumId, string RoomName, string Place, DateOnly Date, IReadOnlyList<string> FirstNames,
     int PhotoCount, IReadOnlyList<string> Captions);
 
-/// <summary>GET /api/ai/albums/{id}/recap. Source is "ai" or "template".</summary>
+/// <summary>The recap of a gallery. Source is "ai" or "template".</summary>
 public sealed record MemoryRecapDto(string Story, string Source);
 
 /// <summary>

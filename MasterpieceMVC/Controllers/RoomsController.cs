@@ -357,6 +357,7 @@ public class RoomsController(GatherDbContext db, RoomQueryService roomQuery, Roo
     private IActionResult AfterInvite(int id, RoomResult result, string success)
     {
         if (result.Outcome == RoomOutcome.NotFound) return NotFound();
+        if (result.Outcome == RoomOutcome.Forbidden) return StatusCode(StatusCodes.Status403Forbidden);
         if (result.Outcome == RoomOutcome.Ok) return AfterInvite(id, success);
         // The limit protects people from too many emails. The room link still works.
         var message = result.Outcome == RoomOutcome.Throttled

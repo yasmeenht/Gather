@@ -39,6 +39,7 @@ public class RecommendationsController(PlanPageService plans, RecommendationsPag
     {
         var (_, fail) = await recommendations.GenerateAsync(id, User.UserId(), new GenerateRecommendationsRequest(Generate: true), token);
         if (fail is { Outcome: RoomOutcome.NotFound }) return NotFound();
+        if (fail is { Outcome: RoomOutcome.Forbidden }) return StatusCode(StatusCodes.Status403Forbidden);
         if (fail is { Outcome: RoomOutcome.Conflict })
             KeepPlanProblem(fail.Message!.Contains("in progress") ? "Matching is in progress" : PlanWaiting.MatchingFailed, fail.Message);
         else if (fail is not null)
@@ -52,6 +53,7 @@ public class RecommendationsController(PlanPageService plans, RecommendationsPag
     {
         var result = await roomService.ContinueWithoutPendingAsync(id, User.UserId(), token);
         if (result.Outcome == RoomOutcome.NotFound) return NotFound();
+        if (result.Outcome == RoomOutcome.Forbidden) return StatusCode(StatusCodes.Status403Forbidden);
         if (result.Outcome != RoomOutcome.Ok) KeepPlanProblem("Invitations weren’t changed", result.Message);
         return BackTo(from, id);
     }
