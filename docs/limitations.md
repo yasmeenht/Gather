@@ -33,7 +33,7 @@ Status of every planned task: [master-plan-status.md](master-plan-status.md).
 
 ## Code
 
-- `Views/Partners/Index.cshtml` is now a short frame; its code is in 22 files in `wwwroot/pages/partners/workspace/`. They share the global names `HubStore`,
-  `HubUI`, `HubShell` and `HubWorkspace`, so their order in the view matters.
+- The pages are drawn by Razor. JavaScript is left for movement, dialogs and for changing one part of a page without a reload
+  (`gather-forms.js`). Without JavaScript the forms still post, but dialogs and those partial updates do not work.
 - `assets/shared-pages.css` still holds some rules that only one page uses.
 - Some backend names could still be clearer: [backend-organization-proposal.md](backend-organization-proposal.md).

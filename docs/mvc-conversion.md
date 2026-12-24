@@ -105,7 +105,7 @@ The tests that called the API controllers now call the real MVC controllers (`Pl
 ## Checkpoint: pilot passed (24 Dec 2026)
 
 - Converted: Dashboard (`/Dashboard`), Voting (`/Voting/Index/{id}`), provider details dialog and guide list (`/Providers/Details`, `/Providers/Guides`).
-- Shared code: `Helpers/` (PageArt, PageLinks, PageText), `RoomPageController` (toast, notice, Finish), `PlanPageService`, `ProviderCatalog`, `DesignCatalog`, partials in `Views/Shared`, scripts `gather-forms.js`, `page-dialog.js`, `provider-dialog.js`, `plan-motion.js`, old addresses in `OldAddressesController`.
+- Shared code: `Helpers/` (PageArt, PageLinks, PageText), `RoomPageController` (toast, notice, Finish), `PlanPageService`, `ProviderCatalog`, `DesignCatalog`, partials in `Views/Shared`, scripts `gather-forms.js`, `page-dialog.js`, `provider-dialog.js`, old addresses in `OldAddressesController`.
 - Check: the original code (port 5403, `tools/run.sh twin`) and the conversion (5401) read the same database. Dashboard, room 4 and room 6 at 375, 768 and 1440 px: 0 pixels differ. Tool: `tools/twin.py`.
 - Click test (`tools/vote_flow.py`): vote, seal, last vote, restart, lock with a wrong and a right date, 403/404, antiforgery: all as expected.
 - Offline tests: 485 passed, 0 failed, 3 skipped (same as the original).

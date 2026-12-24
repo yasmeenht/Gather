@@ -18,7 +18,7 @@
         <section class="rhead">
             <div class="ph" style="@Model.Photo.Style"><partial name="_PhotoLayers" model="Model.Photo" /></div>
             <div class="wrap">
-                <div class="row g16 w rv">
+                <div class="row g16 w rv vis">
                     <a class="chip" asp-action="Index" asp-route-id="" style="background:#ffffff26;color:#fff">@Html.Icon("back")Rooms</a>
                     <span class="chip sm" style="background:@Model.Type.Color;color:#fff">@Html.Icon(Model.Type.Ic)@Model.Type.Short</span>
                     @if (!string.IsNullOrEmpty(room.Area))
@@ -26,12 +26,12 @@
                         <span class="chip sm" style="background:#ffffff26;color:#fff">@Html.Icon("pin")@room.Area</span>
                     }
                 </div>
-                <h1 class="rv mt24" style="--i:1" tabindex="@(justJoined ? "-1" : null)" autofocus="@justJoined">@room.Name</h1>
+                <h1 class="rv vis mt24" style="--i:1" tabindex="@(justJoined ? "-1" : null)" autofocus="@justJoined">@room.Name</h1>
                 @if (!string.IsNullOrEmpty(room.Note))
                 {
-                    <p class="hand rv mt16" style="--i:2;font-size:2rem;color:var(--but)">“@room.Note”</p>
+                    <p class="hand rv vis mt16" style="--i:2;font-size:2rem;color:var(--but)">“@room.Note”</p>
                 }
-                <div class="row sp w g24 mt32 rv" style="--i:3">
+                <div class="row sp w g24 mt32 rv vis" style="--i:3">
                     <div class="row g16">
                         <partial name="_AvatarStack" model="stack" view-data='new ViewDataDictionary(ViewData) { ["Shown"] = 7 }' />
                         <div>
@@ -55,7 +55,7 @@
                 }
                 @if (!Model.IsEvent)
                 {
-                    <div class="card rv">
+                    <div class="card rv vis">
                         <div class="row sp"><h3 style="font-size:1.9rem">Where we are</h3><span class="chip but">@RoomStageInfo.All[Model.StageIndex].Label</span></div>
                         <ol class="rail mt24" style="padding:0">
                             @for (var i = 0; i < RoomStageInfo.All.Length; i++)
@@ -66,7 +66,7 @@
                         </ol>
                     </div>
 
-                    <div class="card rv roomPreferenceCard">
+                    <div class="card rv vis roomPreferenceCard">
                         <div class="row sp w">
                             <div>
                                 <h3 style="font-size:1.9rem">Who’s added their preferences</h3>
@@ -74,7 +74,7 @@
                             </div>
                             <div class="ring" style="--p:@Model.Percent"><partial name="_Avatar" model="me" /></div>
                         </div>
-                        <div class="prog cob mt16" role="progressbar" aria-label="Preferences submitted" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@Model.Percent"><i data-w="@Model.Percent"></i></div>
+                        <div class="prog cob mt16" role="progressbar" aria-label="Preferences submitted" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@Model.Percent"><i style="width:@(Model.Percent)%"></i></div>
                         <div class="roomPreferenceMembers">
                             @foreach (var member in room.Members)
                             {
@@ -83,7 +83,7 @@
                         </div>
                     </div>
 
-                    <div class="constraint rv">
+                    <div class="constraint rv vis">
                         <div class="row sp"><h3 style="font-size:1.6rem">What the group has so far</h3><span class="chip sm ink">@Model.Submitted of @Model.Joined.Count counted</span></div>
                         <p class="sm mut mt8">Gather combines these into hard limits and soft wishes.</p>
                         <div class="mt16">
@@ -100,14 +100,14 @@
                 <partial name="_MeetingCard" />
                 @if (!Model.Me.Guest && (room.Stage == "final" || Model.Conversations > 0))
                 {
-                    <div class="card flat rv">
+                    <div class="card flat rv vis">
                         <div class="row sp w"><h3>Offers &amp; replies</h3><span class="chip sm mint">@Model.Conversations conversations</span></div>
                         <p class="sm mut mt16">Your brief, provider offers and replies stay with this plan.</p>
                         <a class="btn s w mt16" href="@PageLinks.Messages(room.Id)">Open conversations →</a>
                     </div>
                 }
                 <partial name="_RsvpCard" model='new RsvpViewModel(room, "room")' />
-                <div class="card cob rv" style="rotate:1.2deg">
+                <div class="card cob rv vis" style="rotate:1.2deg">
                     <span class="cap" style="opacity:.8">Next action</span>
                     <h3 style="font-size:2rem;margin:10px 0 8px">@Model.Status.Text</h3>
                     @if (Model.HasNextPage)
@@ -115,7 +115,7 @@
                         <a class="btn y blk mt16" href="@Model.Status.Link">@Model.Status.Button @Html.Icon("arrow")</a>
                     }
                 </div>
-                <div class="card rv">
+                <div class="card rv vis">
                     <div class="row sp"><h3>Invitations</h3>@if (Model.IsManager) { <a class="link sm" asp-action="Invite">@(room.EventPlan is not null ? "Invite guests" : "Invite more")</a> }</div>
                     <div class="mt16 col" style="gap:4px">
                         @foreach (var member in room.Members.Where(member => member.Id != "me").Take(4))
@@ -131,7 +131,7 @@
                 </div>
                 @if (Model.IsManager)
                 {
-                    <div class="card flat rv"><h4>Room manager</h4><div class="row g8 w mt16"><a class="btn s w" asp-action="Invite">Edit members</a></div></div>
+                    <div class="card flat rv vis"><h4>Room manager</h4><div class="row g8 w mt16"><a class="btn s w" asp-action="Invite">Edit members</a></div></div>
                 }
             </div>
         </div></div>

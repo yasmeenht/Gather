@@ -8,10 +8,10 @@
     };
 }
 <div class="page" style="background:linear-gradient(180deg,var(--cob) 0,var(--cob) 430px,var(--fog) 430px)"><div class="wide recs-wrap">
-    <div class="row sp w g24" style="color:#fff;align-items:flex-end"><div><a class="chip" href="@PageLinks.Room(Model.RoomId)" style="background:#ffffff26;color:#fff">@Html.Icon("back")@Model.RoomName</a><h1 class="rv mt24" style="font-size:clamp(3rem,7vw,6.4rem)">Your top @Model.Options.Count.</h1><p class="rv mt16" style="--i:1;font-size:1.2rem;max-width:46ch;opacity:.9">Matched against your group’s dates, available places, budget and preferences.</p></div>
-        <div class="row g8 w rv" style="--i:2">@foreach (var chip in Model.Summary) {<span class="chip sm" style="background:#ffffff26;color:#fff">@chip</span>}</div></div>
+    <div class="row sp w g24" style="color:#fff;align-items:flex-end"><div><a class="chip" href="@PageLinks.Room(Model.RoomId)" style="background:#ffffff26;color:#fff">@Html.Icon("back")@Model.RoomName</a><h1 class="rv vis mt24" style="font-size:clamp(3rem,7vw,6.4rem)">Your top @Model.Options.Count.</h1><p class="rv vis mt16" style="--i:1;font-size:1.2rem;max-width:46ch;opacity:.9">Matched against your group’s dates, available places, budget and preferences.</p></div>
+        <div class="row g8 w rv vis" style="--i:2">@foreach (var chip in Model.Summary) {<span class="chip sm" style="background:#ffffff26;color:#fff">@chip</span>}</div></div>
 
-    <article class="rec1 mt32 rv z"><span class="chip ov" style="left:26px;top:26px;z-index:6;background:var(--but);color:var(--ink)">★ Best match for your group</span><partial name="_OptionPhoto" model="best" />
+    <article class="rec1 mt32 rv vis z"><span class="chip ov" style="left:26px;top:26px;z-index:6;background:var(--but);color:var(--ink)">★ Best match for your group</span><partial name="_OptionPhoto" model="best" />
         <div class="rin"><div><span class="cap" style="opacity:.8">@best.Category</span><h2 style="font-size:clamp(2.6rem,5.6vw,5rem);margin:12px 0 16px">@best.Name</h2><partial name="_OptionNotes" model="best" />
             <div class="statrow">@foreach (var fact in facts.Where(fact => !string.IsNullOrEmpty(fact.Text))) {<span class="st">@Html.Icon(fact.Icon)@fact.Text</span>}</div>
             <div class="row g8 w mt16">@foreach (var tag in best.Tags) {<span class="chip sm" style="background:#ffffff26;color:#fff">@tag</span>}</div></div>
@@ -22,7 +22,7 @@
         @for (var i = 1; i < Model.Options.Count; i++)
         {
             var option = Model.Options[i];
-            <article class="rec2 rv @(i == 1 ? "l" : "r")" style="--i:@(i - 1);--hr:@(i == 1 ? -1 : 1)deg;margin-top:@(i == 1 ? 0 : 44)px">
+            <article class="rec2 rv vis @(i == 1 ? "l" : "r")" style="--i:@(i - 1);--hr:@(i == 1 ? -1 : 1)deg;margin-top:@(i == 1 ? 0 : 44)px">
                 <div style="position:relative;min-height:300px"><div class="ph zoom" style="@(option.Photo.Style)position:absolute;inset:0"><partial name="_PhotoLayers" model="option.Photo" /><div class="ov" style="left:14px;top:14px;z-index:5"><span class="sticker " style="background:#fff;color:var(--ink);--r:-6deg">#@(i + 1)</span></div></div></div>
                 <div class="tx"><div class="row sp"><span class="cap mut" style="font-size:10px">@option.Category</span></div><h3 style="font-size:1.8rem;margin:8px 0">@option.Name</h3><partial name="_OptionNotes" model="option" />
                     <div class="sm mut">@Html.Icon("pin") @option.Place</div>
@@ -36,8 +36,8 @@
     </div>
 
     <div class="grid mt48" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:stretch">
-        <div class="card rv l"><h2 style="font-size:1.8rem">Side by side</h2><partial name="_OptionTable" model="Model.CompareRows" view-data='new ViewDataDictionary(ViewData) { ["Names"] = Model.Options.Select(option => option.Name).ToList() }' /></div>
-        <div class="mapbox rv r" style="min-height:420px"><partial name="_OptionsMap" model="Model.Options" /><div class="hud" style="left:16px;top:16px"><span class="sticker " style="background:#fff;color:var(--ink)">@Html.Icon("pin") Where they are · not to scale</span></div></div>
+        <div class="card rv vis l"><h2 style="font-size:1.8rem">Side by side</h2><partial name="_OptionTable" model="Model.CompareRows" view-data='new ViewDataDictionary(ViewData) { ["Names"] = Model.Options.Select(option => option.Name).ToList() }' /></div>
+        <div class="mapbox rv vis r" style="min-height:420px"><partial name="_OptionsMap" model="Model.Options" /><div class="hud" style="left:16px;top:16px"><span class="sticker " style="background:#fff;color:var(--ink)">@Html.Icon("pin") Where they are · not to scale</span></div></div>
     </div>
 
     <partial name="_WhyThese" model="Model.Why" />
@@ -46,7 +46,7 @@
         <div data-load="@Url.Action("Fairness", new { id = Model.RoomId })" hidden></div>
     }
 
-    <div class="card ink mt48 rv" style="padding:36px"><div class="row sp w g24"><div><h2 style="font-size:2.4rem">@(Model.Options.Count == 3 ? "Happy with these three?" : "Happy with the shortlist?")</h2><p class="mt8" style="opacity:.8">@(Model.IsManager ? "Send them to the group. Everyone gets one vote, results stay sealed until the last one lands." : "The host will open voting once they’re happy with the shortlist.")</p></div>
+    <div class="card ink mt48 rv vis" style="padding:36px"><div class="row sp w g24"><div><h2 style="font-size:2.4rem">@(Model.Options.Count == 3 ? "Happy with these three?" : "Happy with the shortlist?")</h2><p class="mt8" style="opacity:.8">@(Model.IsManager ? "Send them to the group. Everyone gets one vote, results stay sealed until the last one lands." : "The host will open voting once they’re happy with the shortlist.")</p></div>
         <div class="row g16 w">
             @if (Model.IsManager)
             {

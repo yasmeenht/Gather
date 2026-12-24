@@ -1497,3 +1497,8 @@ textarea.in {
 /* Match the dark title and dashed name field in the supplied reference. */
 .cbody .in.big { color:var(--ink); -webkit-text-fill-color:var(--ink); }
 .cbody .pfq { color:inherit; }
+
+.stepChanging #app,
+.stepChanging #app * {
+    transition: none !important;
+}

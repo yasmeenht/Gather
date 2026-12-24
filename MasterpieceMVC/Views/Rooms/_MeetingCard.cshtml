@@ -19,7 +19,7 @@
 }
 @if (meeting.On)
 {
-    <div class="meet rv">
+    <div class="meet rv vis">
         <div class="row sp"><span class="chip mint sm"><span class="dot live"></span>Meet online</span>@if (canEdit) { <button type="button" data-dialog="@dialog" aria-label="Edit meeting">@Html.Icon("video")</button> }</div>
         <h3 style="font-size:1.9rem;margin:14px 0 4px">@meeting.Date · @meeting.Time</h3>
         <p class="sm" style="opacity:.7">@Html.Icon("link") @caption</p>
@@ -57,7 +57,7 @@
 }
 else if (canEdit && Model.Room.Stage != "done")
 {
-    <div class="meet rv">
+    <div class="meet rv vis">
         <span class="cap" style="opacity:.7">Meet online</span>
         <h3 style="font-size:1.8rem;margin:10px 0">Plan it on a call?</h3>
         <p class="sm" style="opacity:.75">Add a quick meeting for the group — date, time and one link.</p>

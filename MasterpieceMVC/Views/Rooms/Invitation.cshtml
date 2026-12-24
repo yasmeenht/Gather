@@ -13,23 +13,23 @@
         <section class="rhead invitationHero">
             <div class="ph" style="@Model.Photo.Style"><partial name="_PhotoLayers" model="Model.Photo" /></div>
             <div class="wrap">
-                <div class="row g8 w rv">
+                <div class="row g8 w rv vis">
                     <a class="chip invitationBack" asp-action="Index" asp-route-id="">@Html.Icon("back")Rooms</a>
                     <span class="chip but">@Html.Icon("mail")Room invitation</span>
                     <span class="chip invitationType">@Html.Icon(Model.Type.Ic)@Model.Type.Short</span>
                 </div>
-                <p class="hand invitationGreeting rv mt24">a good plan, with your people.</p>
-                <h1 class="rv mt16">You’re invited.</h1>
+                <p class="hand invitationGreeting rv vis mt24">a good plan, with your people.</p>
+                <h1 class="rv vis mt16">You’re invited.</h1>
                 @if (Model.Host is { } host)
                 {
-                    <p class="invitationHost rv mt24"><partial name="_Avatar" model="host" /><span><b>@host.Name</b> saved you a spot.</span></p>
+                    <p class="invitationHost rv vis mt24"><partial name="_Avatar" model="host" /><span><b>@host.Name</b> saved you a spot.</span></p>
                 }
             </div>
             <div class="invitationSpark" aria-hidden="true">✦</div>
         </section>
         <div class="wrap invitationContent">
             <div class="invitationGrid">
-                <article class="card invitationTicket rv">
+                <article class="card invitationTicket rv vis">
                     <div class="row sp w g16"><span class="cap">Your next Gather</span>@if (Model.Joined.Count > 0) { <span class="chip mint sm">@Html.Icon("users")@Model.Joined.Count already in</span> }</div>
                     <h2 class="mt24">@Model.RoomName</h2>
                     <p class="mut invitationIntro mt16">@(Model.IsEventGuest ? "The event plan is set. Join the room to see it and send your RSVP." : "A table, a few familiar faces, and a plan you get to make together.")</p>
@@ -47,7 +47,7 @@
                         <div class="row g16 mt24"><partial name="_AvatarStack" model="Model.Joined" /><span class="sm mut">Good company. One shared plan.</span></div>
                     }
                 </article>
-                <aside class="invitationActions card cob rv">
+                <aside class="invitationActions card cob rv vis">
                     <span class="chip but sm">@Html.Icon("spark")You’re on the list</span>
                     <h3 class="mt24">Better with<br> you there.</h3>
                     <p class="mt16">@(Model.IsEventGuest ? "Join the room, see the event plan, and let the manager know if you’re going." : "Join the room, add your availability and preferences, then help your friends pick the place.")</p>

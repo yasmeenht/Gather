@@ -173,6 +173,9 @@
     }
 
     function openStep() {
+        // A step has its colours at once: nothing fades from the step before.
+        document.body.classList.add('stepChanging');
+        requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('stepChanging')));
         showStep();
         saveDraft();
         window.scrollTo({ top: 0, behavior: 'instant' });

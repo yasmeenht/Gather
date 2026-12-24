@@ -1,6 +1,6 @@
 @model WhyTheseViewModel
 @* How the options were chosen, in words. The scores themselves are private. *@
-<section class="card mt48 rv whyPanel" aria-labelledby="whyHeading">
+<section class="card mt48 rv vis whyPanel" aria-labelledby="whyHeading">
     <div class="row sp w g16"><h2 id="whyHeading" style="font-size:1.8rem">@(Model.Count == 1 ? "Why this one" : $"Why these {Model.Count}")</h2>
         <span class="chip sm lil">@(Model.RankedBy switch { "groq" => "Ranked with AI help", "fake" => "Demo ranking (offline)", _ => "Ranked by Gather’s rules" })</span></div>
     <ol class="sm mt16"><li><b>Rules first.</b> Gather kept only places that suit your group’s free times, price limits, size and dietary needs.</li>

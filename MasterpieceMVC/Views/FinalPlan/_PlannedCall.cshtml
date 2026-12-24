@@ -5,7 +5,7 @@
     var link = Model.Meet.Link;
     var hasLink = link is not null && link.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && !link.Contains("meet.gather.app");
 }
-<div class="meet rv">
+<div class="meet rv vis">
     <div class="row sp"><span class="chip mint sm"><span class="dot live"></span>Meet online</span>@Html.Icon("video")</div>
     <h3 style="font-size:1.9rem;margin:14px 0 4px">@Model.Meet.Date · @Model.Meet.Time</h3>
     <p class="sm" style="opacity:.7">@Html.Icon("link") @link</p>

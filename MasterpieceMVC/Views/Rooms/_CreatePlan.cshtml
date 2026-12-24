@@ -64,7 +64,7 @@
                         <label class="field"><span><span data-city-only>Area or neighbourhood</span><span data-trip-only>Starting city</span> <small class="mut">(optional)</small></span><input class="in" name="Area" autocomplete="off" maxlength="140" value="@Model.Area" placeholder="Rainbow Street, Jabal Amman…" data-trip-placeholder="Amman, Irbid, Aqaba…"></label>
                         <div class="field"><span>Possible dates</span><div class="dateInputs"><label class="field"><span>From</span><input class="in" type="date" name="StartDate" min="@today" value="@Model.StartDate?.ToString("yyyy-MM-dd")" required></label><label class="field"><span>To</span><input class="in" type="date" name="EndDate" value="@Model.EndDate?.ToString("yyyy-MM-dd")" required></label></div></div>
                     </div>
-                    <div class="mapbox rv z" style="height:400px"><partial name="_CreateMap" /><div class="hud" style="left:16px;top:16px" title="Illustrative area preview"><span class="sticker " style="background:#fff;color:var(--ink)">@Html.Icon("pin") <span data-show="spot"></span></span></div></div>
+                    <div class="mapbox rv vis z" style="height:400px"><partial name="_CreateMap" /><div class="hud" style="left:16px;top:16px" title="Illustrative area preview"><span class="sticker " style="background:#fff;color:var(--ink)">@Html.Icon("pin") <span data-show="spot"></span></span></div></div>
                 </div>
                 <label class="field mt24" data-trip-only><span class="row g8"><input type="checkbox" name="WantsGuide" value="true" checked="@Model.WantsGuide"> Add a local guide to the plan</span><small>Choose the destination together first. Contact a guide after the vote.</small></label>
             </div>

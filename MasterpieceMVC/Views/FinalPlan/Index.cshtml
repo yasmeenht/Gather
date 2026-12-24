@@ -14,9 +14,9 @@
         <section class="fhero">
             <div class="ph" style="@Model.Photo.Style"><partial name="_PhotoLayers" model="Model.Photo" /></div>
             <div class="wrap">
-                <div class="row g16 w rv"><a class="chip" asp-controller="Rooms" asp-action="Details" asp-route-id="@room.Id" style="background:#ffffff26;color:#fff">@Html.Icon("back")@room.Name</a><span class="chip" style="background:var(--but);color:var(--ink)">@Model.Decision</span></div>
-                <div class="hand rv mt24" style="--i:1;font-size:2.6rem;color:var(--but);rotate:-2deg">we actually decided.</div>
-                <h1 class="rv" style="--i:2;margin-top:8px">It’s @Model.Name</h1>
+                <div class="row g16 w rv vis"><a class="chip" asp-controller="Rooms" asp-action="Details" asp-route-id="@room.Id" style="background:#ffffff26;color:#fff">@Html.Icon("back")@room.Name</a><span class="chip" style="background:var(--but);color:var(--ink)">@Model.Decision</span></div>
+                <div class="hand rv vis mt24" style="--i:1;font-size:2.6rem;color:var(--but);rotate:-2deg">we actually decided.</div>
+                <h1 class="rv vis" style="--i:2;margin-top:8px">It’s @Model.Name</h1>
                 <div class="row g8 w">
                     @if (Model.IsEvent && Model.IsManager && !Model.IsDone)
                     {
@@ -39,12 +39,12 @@
                         <a class="provider-open" href="@PageLinks.Messages(room.Id)">Offers &amp; replies<span>@(Model.Conversations > 0 ? $" · {Model.Conversations}" : "")</span> →</a>
                     }
                 </div>
-                <p class="rv mt16" style="--i:3;font-size:1.35rem;opacity:.9">@room.Date@(string.IsNullOrEmpty(room.Time) ? "" : ", " + room.Time) · @Model.Area</p>
-                <div class="row g16 mt24 w rv" style="--i:4"><partial name="_AvatarStack" model="people" view-data='new ViewDataDictionary(ViewData) { ["Shown"] = 7 }' /><span class="stamp" style="color:var(--but);rotate:-5deg">plan locked ✓</span></div>
+                <p class="rv vis mt16" style="--i:3;font-size:1.35rem;opacity:.9">@room.Date@(string.IsNullOrEmpty(room.Time) ? "" : ", " + room.Time) · @Model.Area</p>
+                <div class="row g16 mt24 w rv vis" style="--i:4"><partial name="_AvatarStack" model="people" view-data='new ViewDataDictionary(ViewData) { ["Shown"] = 7 }' /><span class="stamp" style="color:var(--but);rotate:-5deg">plan locked ✓</span></div>
             </div>
         </section>
         <div class="wrap" style="padding-bottom:100px">
-            <div class="bigticket rv z">
+            <div class="bigticket rv vis z">
                 <div><div class="cap mut">Date</div><div class="v">@room.Date</div></div>
                 <div><div class="cap mut">Time</div><div class="v">@(string.IsNullOrEmpty(room.Time) && Model.IsEvent ? "To be arranged" : room.Time)</div></div>
                 <div><div class="cap mut">Place</div><div class="v" style="font-size:1.45rem">@Model.Name</div></div>
@@ -64,7 +64,7 @@
             }
             <div class="grid mt32" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:26px;align-items:start">
                 <div class="col" style="gap:26px">
-                    <div class="card rv">
+                    <div class="card rv vis">
                         <div class="row sp"><h3 style="font-size:1.9rem">@(Model.IsEvent ? "What the offer includes" : "Why the group landed here")</h3></div>
                         <ul class="why mt16" style="padding:0">
                             @if (Model.IsEvent)
@@ -80,7 +80,7 @@
                     </div>
                     @if (!Model.IsEvent)
                     {
-                        <div class="card rv" style="padding:20px">
+                        <div class="card rv vis" style="padding:20px">
                             <h3 style="font-size:1.9rem;padding:6px 8px 14px">Getting there</h3>
                             <div class="mapbox" style="height:300px;box-shadow:none"><partial name="_PlaceMap" /></div>
                             <p class="xs mut mt8" style="padding:0 8px">Illustration only. Open directions for the real map and route.</p>
@@ -93,7 +93,7 @@
                     }
                 </div>
                 <div class="col" style="gap:26px">
-                    <div class="card rv">
+                    <div class="card rv vis">
                         <h3 style="font-size:1.9rem">@(Model.IsEvent ? "Room members" : "Who’s coming")</h3>
                         <div class="mt16 col" style="gap:2px">
                             @foreach (var person in people)
@@ -109,7 +109,7 @@
                     <div data-load="@Url.Action("Brief", new { id = room.Id })" hidden></div>
                     @if (!Model.IsEventGuest)
                     {
-                        <div class="card cob rv" style="rotate:1.2deg">
+                        <div class="card cob rv vis" style="rotate:1.2deg">
                             <h3 style="font-size:1.8rem">After it happens</h3>
                             <p class="sm mt8" style="opacity:.85">Mark the plan complete and it moves to your archive, ready for everyone’s photos.</p>
                             <form class="plainForm" method="post" asp-action="Complete" asp-route-id="@room.Id" data-swap="#app">

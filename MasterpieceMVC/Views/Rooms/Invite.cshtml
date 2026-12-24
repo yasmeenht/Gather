@@ -9,7 +9,6 @@
     <link rel="stylesheet" href="~/layout/dashboardNavbar/dashboardNavbar.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/pages/invite/invite.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/assets/confirm-dialog.css" asp-append-version="true" />
-    <script src="~/assets/plan-motion.js" asp-append-version="true" defer></script>
     <script src="~/assets/confirm-dialog.js" asp-append-version="true" defer></script>
     <script src="~/assets/gather-forms.js" asp-append-version="true" defer></script>
     <script src="~/pages/invite/invite.js" asp-append-version="true" defer></script>
@@ -22,17 +21,17 @@
         <div id="invitePage">
             @if (Model.IsManager)
             {
-                <span class="chip ink rv" id="inviteCreatedChip"><span class="dot live" style="color:var(--mint)"></span>Room created</span>
+                <span class="chip ink rv vis" id="inviteCreatedChip"><span class="dot live" style="color:var(--mint)"></span>Room created</span>
             }
-            <h1 class="rv mt16" style="--i:1" id="inviteHeading">@(Model.IsManager ? "Invite your group" : "Who’s coming")</h1>
-            <p class="inviteLead rv mt16" style="--i:2" id="inviteLead">@(Model.IsManager
+            <h1 class="rv vis mt16" style="--i:1" id="inviteHeading">@(Model.IsManager ? "Invite your group" : "Who’s coming")</h1>
+            <p class="inviteLead rv vis mt16" style="--i:2" id="inviteLead">@(Model.IsManager
                 ? "Share a link, or add people directly. Everyone will be asked for their own availability and preferences."
                 : "Only the room manager can invite people. Here is everyone in this room so far.")</p>
             <p class="srOnly" id="inviteRoomName">@Model.RoomName</p>
 
             @if (Model.IsManager)
             {
-                <section class="card ink mt32 rv" style="--i:3" aria-label="Invite link" id="inviteLinkSection">
+                <section class="card ink mt32 rv vis" style="--i:3" aria-label="Invite link" id="inviteLinkSection">
                     <div class="inviteLinkRow">
                         <div class="inviteLinkField">
                             @Html.Icon("link")
@@ -42,7 +41,7 @@
                     </div>
                 </section>
 
-                <section class="card mt24 rv" style="--i:4" aria-label="Invite people" id="invitePeopleSection">
+                <section class="card mt24 rv vis" style="--i:4" aria-label="Invite people" id="invitePeopleSection">
                     <form id="inviteForm" method="post" asp-action="Invite" asp-route-id="@Model.RoomId" data-swap="#app">
                         <label for="inviteSearch" class="inviteSearchLabel">Add by name or email</label>
                         <div class="inviteAddRow">
@@ -67,7 +66,7 @@
                 </section>
             }
 
-            <section class="card mt24 rv" style="--i:5" aria-labelledby="inviteMembersHeading">
+            <section class="card mt24 rv vis" style="--i:5" aria-labelledby="inviteMembersHeading">
                 <div class="row sp w">
                     <h2 id="inviteMembersHeading">In this room</h2>
                     <span class="sm mut" id="inviteMemberCount">@Model.Joined joined · @Model.Pending pending</span>

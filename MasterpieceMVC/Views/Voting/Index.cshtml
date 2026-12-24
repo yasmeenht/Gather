@@ -19,12 +19,12 @@
 
         <div class="row sp w g24 mt24" style="align-items:flex-end">
             <div style="max-width:760px">
-                <h1 class="rv" style="font-size:clamp(3rem,7vw,6.2rem)">Now your group decides.</h1>
-                <p class="rv mt16" style="--i:1;font-size:1.2rem">One vote each, and every vote is anonymous. Only the totals appear, after the last person has voted.@if (Model.IsRevote) { <text> <b>Revote: only the tied options remain.</b></text> }</p>
+                <h1 class="rv vis" style="font-size:clamp(3rem,7vw,6.2rem)">Now your group decides.</h1>
+                <p class="rv vis mt16" style="--i:1;font-size:1.2rem">One vote each, and every vote is anonymous. Only the totals appear, after the last person has voted.@if (Model.IsRevote) { <text> <b>Revote: only the tied options remain.</b></text> }</p>
             </div>
-            <div class="card rv z" style="min-width:min(420px,100%);rotate:1.5deg">
+            <div class="card rv vis z" style="min-width:min(420px,100%);rotate:1.5deg">
                 <div class="row sp"><b class="d" style="font-size:1.6rem">@Model.Voted of @Model.Total voted</b>@if (Model.Complete) { <span class="chip mint sm">all in</span> }</div>
-                <div class="prog cob mt8"><i data-w="@PageText.Number(progress)"></i></div>
+                <div class="prog cob mt8"><i style="width:@PageText.Number(progress)%"></i></div>
                 <div class="row g8 w mt16">
                     @* Who has voted is shown; what anyone chose never is (D6). *@
                     @foreach (var voter in Model.Voters)
@@ -42,7 +42,7 @@
 
         @if (Model.Lost.Count > 0)
         {
-            <div class="card but mt32 rv recoveryCard" role="status">
+            <div class="card but mt32 rv vis recoveryCard" role="status">
                 <div>
                     <h3>@string.Join(" and ", Model.Lost.Select(lost => lost.Option.Name)) can no longer be booked</h3>
                     @if (!Model.CanRestart)
@@ -67,7 +67,7 @@
         else if (Model.Tie)
         {
             @* A tie: the manager runs a revote; after a second tie the manager picks. *@
-            <div class="card but mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+            <div class="card but mt32 rv vis" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap">
                 <div class="row g16"><span style="font-size:44px">⚖️</span><div><h3>It’s a tie!</h3>
                     @if (Model.ManagerPicks && Model.IsManager)
                     {
@@ -87,7 +87,7 @@
                     <div class="row g8 w">
                         @foreach (var leader in Model.Leaders)
                         {
-                            <button class="btn k" type="button" data-act="lockplan" data-w="@leader.Index" data-dialog="@Url.Action("Lock", new { id = Model.RoomId, recommendationId = leader.Id })">@Html.Icon("check")Lock this one: @leader.Option.Name</button>
+                            <button class="btn k" type="button" data-act="lockplan" data-dialog="@Url.Action("Lock", new { id = Model.RoomId, recommendationId = leader.Id })">@Html.Icon("check")Lock this one: @leader.Option.Name</button>
                         }
                     </div>
                 }
@@ -100,7 +100,7 @@
 
         @if (Model.Compared.Count > 0)
         {
-            <details class="card mt24 rv tieCompare">
+            <details class="card mt24 rv vis tieCompare">
                 <summary><b>Compare the tied options</b></summary>
                 <p class="sm mt8">@(Model.WonByMatch ? "Same votes again, so the better match for your group wins."
                     : Model.ManagerPicks ? "Same votes, and equally good matches, so the manager picks."
@@ -111,7 +111,7 @@
 
         @if (Model.Winner is { } winner)
         {
-            <div class="card cob mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+            <div class="card cob mt32 rv vis" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap">
                 <div class="row g16"><span class="stamp" style="color:var(--but);font-size:1rem">winner</span><div>
                     <h3>@winner.Option.Name won with @winner.Votes of @Model.Total votes</h3>
                     @if (Model.WonByMatch)
@@ -121,7 +121,7 @@
                 </div></div>
                 @if (Model.IsManager && !winner.Unavailable)
                 {
-                    <button class="btn y l" type="button" data-act="lockplan" data-w="@winner.Index" data-dialog="@Url.Action("Lock", new { id = Model.RoomId, recommendationId = winner.Id })">Lock the final plan @Html.Icon("check")</button>
+                    <button class="btn y l" type="button" data-act="lockplan" data-dialog="@Url.Action("Lock", new { id = Model.RoomId, recommendationId = winner.Id })">Lock the final plan @Html.Icon("check")</button>
                 }
             </div>
         }

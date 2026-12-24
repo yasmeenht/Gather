@@ -6,7 +6,7 @@
 }
 @if (room.EventPlan is not null && room.RsvpCounts is { } counts)
 {
-    <div class="card rv mt32">
+    <div class="card rv vis mt32">
         <h3>Guest RSVPs</h3>
         <div class="row g8 w mt16"><span class="chip sm mint">@counts.Going going</span><span class="chip sm line">@counts.NotGoing can’t go</span><span class="chip sm lil">@counts.Awaiting awaiting reply</span></div>
         @if (open)
@@ -17,7 +17,7 @@
 }
 else if (room.EventPlan is not null && room.Members.Any(member => member.Id == "me" && member.Guest))
 {
-    <div class="card rv mt32">
+    <div class="card rv vis mt32">
         <h3>Your RSVP</h3>
         <form class="row g8 w mt16" method="post" asp-controller="Rooms" asp-action="Rsvp" asp-route-id="@room.Id" data-swap="#app">
             <input type="hidden" name="returnTo" value="@Model.ReturnTo">
