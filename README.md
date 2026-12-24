@@ -104,22 +104,22 @@ dotnet test MasterpieceMVC.Tests/MasterpieceMVC.Tests.csproj --filter "FullyQual
 ## Architecture
 
 ```
-Controllers/        MVC pages and Controllers/Api (JSON for the pages)
-Areas/Admin/        admin pages and admin APIs (AdminControllerBase: admins only)
+Controllers/        MVC pages: GET shows a page, POST saves a form
+Areas/Admin/        admin pages (AdminControllerBase: admins only)
 Services/           business rules, one folder per area:
   Accounts  Rooms  Matching  Ai  Partners  Requests  Memories  Admin  Email
 Middleware/         maintenance mode
 Data/               GatherDbContext, configurations, migrations, Seeding/ (first admin, demo data)
-Models/             entities and DTOs
-Views/              Razor shells; wwwroot/pages/<page>/ holds each page's JS and CSS
-wwwroot/assets/     shared scripts and styles (fonts.css, shared-pages.css, page-art.js, api.js, room-actions.js, ...)
+Models/             entities, DTOs and ViewModels
+Views/              Razor views; wwwroot/pages/<page>/ holds each page's JS and CSS
+wwwroot/assets/     shared scripts and styles (fonts.css, shared-pages.css, gather-forms.js, page-dialog.js, ...)
 ```
 
 More: [docs/architecture.md](docs/architecture.md).
 
-**Request lifecycle.** A Razor view renders the page shell. The page script calls `/api/...` with the
-antiforgery header (`assets/api.js`). Controllers check who the caller is, call one service, and return
-a DTO. Services hold the rules (stage guards, role checks, transactions) and talk to EF Core.
+**Request lifecycle.** A controller action checks who the caller is, asks a service, and gives a ViewModel to a Razor view,
+which draws the page. A change is a form post: the controller checks the form, calls a service and redirects
+(Post/Redirect/Get). Services hold the rules (stage guards, role checks, transactions) and talk to EF Core.
 
 **Planning flow.** Create room → invite → join → preferences → (manager) find the top 3 → secret vote
 → lock the final plan → album and archive. Each step is guarded by the room's stage on the server.
