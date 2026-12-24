@@ -23,9 +23,11 @@
             <label class="field"><span>Your story</span><textarea class="in" rows="4" form="profileForm" name="Description" placeholder="What makes @(restaurant ? "your place" : "you") special for a group of friends?">@p.Description</textarea></label>
             @if (!Model.ReadOnly)
             {
+                @* A form of its own: asking for a draft leaves the profile fields as they are. *@
+                <form id="draftForm" method="post" asp-action="Draft" hidden></form>
                 <div class="field listingDraft"><span>Need words? Write a few notes and get a draft</span>
-                    <textarea class="in" rows="2" maxlength="300" data-draft-notes placeholder="e.g. family grill, big terrace, vegan options, near the citadel"></textarea>
-                    <div class="h-row-between"><button class="btn ghost small" type="button" data-draft-run="@Url.Action("Draft")">Draft with AI</button><small role="status" data-draft-status></small></div></div>
+                    <textarea class="in" rows="2" maxlength="300" name="highlights" form="draftForm" placeholder="e.g. family grill, big terrace, vegan options, near the citadel"></textarea>
+                    <div class="h-row-between"><button class="btn ghost small" form="draftForm">Draft with AI</button><small role="status" data-draft-status></small></div></div>
             }
             @if (restaurant)
             {

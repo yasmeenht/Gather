@@ -1,0 +1,15 @@
+@using MasterpieceMVC.Services.Partners
+@model ListingDraftDto
+@{
+    var tags = Model.Tags.Count > 0 ? $" Suggested tags: {string.Join(", ", Model.Tags)}." : "";
+}
+@* The answer to "Draft with AI": a message, and the two texts that listing-draft.js puts in the profile fields. *@
+@(Model.Source switch
+{
+    "ai" => "Draft added. Edit it, then save your profile." + tags,
+    "demo" => "Offline demo: no AI was called." + (tags.Length > 0 ? tags : " No matching tags in your notes."),
+    "limit" => "You’ve used your drafts for this hour. Try again later or write your own text above.",
+    _ => "AI drafting is not available right now. Write your own text above."
+})
+<input type="hidden" data-draft-for="Tagline" value="@Model.Tagline">
+<input type="hidden" data-draft-for="Description" value="@Model.Description">

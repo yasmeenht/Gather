@@ -23,11 +23,10 @@ Gallery: `?archive=a-ROOM` and `?room=ROOM` → `/Memories/Gallery/ROOM`; `?arch
 
 Partners: `/pages/partners/partners.html` → `/Partners` · `login.html` → `/Partners/Login` · `subscription.html` → `/Partners/Subscription`. The query must be kept: `PartnersController.Index` sends `?workspace=true`, `?request=ID`, `?organizer=ID` and `?apply=true` on to the new pages.
 
-Admin: `/pages/admin/<page>/<page>.html` and `/pages/admin/index.html` redirect in the admin `DashboardController` (301, query kept). Nothing to do.
+Admin: `/pages/admin/<page>/<page>.html` and `/pages/admin/index.html` redirect in `Areas/Admin/Controllers/OldAddressesController.cs` (301, query kept). Nothing to do.
 
 ## Wanted in shared files (session A)
 
-- No page loads `assets/page-art.js` and `assets/providers-store.js` any more. With them, `GET api/providers` (`ProvidersApiController`) has no caller left.
 - `gather-forms.js`, `toast()`: remove every old toast (`querySelectorAll`), not only the first one.
 - `page-dialog.js` sets `overflow: hidden` on the body. That moves a sticky menu when the page is scrolled; `admin.js` undoes it for the admin pages.
 - `Program.cs` has two registration lines from session B: `MemoriesPageService` and `ProfilePageService`.
@@ -39,7 +38,7 @@ Admin: `/pages/admin/<page>/<page>.html` and `/pages/admin/index.html` redirect 
 - `api/me/*` (all) and `api/albums`: forms and dialogs of `ProfileController`. `MeApiController` and `MemoriesApiController` are gone.
 - One text differs: the "Pin a Gather" dialog said "0 photos" for every Gather; it now shows the real number.
 - `api/hub/*`, `api/partner-applications/*`, `api/partners/{id}/subscription`, `api/providers/event-organizers`: forms and dialogs of `PartnersController` and `WorkspaceController`. The controllers and 24 script files are gone.
-- `POST /Workspace/Draft` stays JSON: "Draft with AI" fills two fields and saves nothing.
+- `POST /Workspace/Draft` is a form (`draftForm`) that answers the partial view `_Draft`. `listing-draft.js` puts the two texts in the fields; unsaved typing stays, nothing is saved.
 - `admin/api/*` (users, rooms, places, reports, dashboard, settings, prices, AI health, partners, applications, subscriptions): the controllers of `Areas/Admin`. `partner-documents.js` and the ten old admin scripts are gone.
 
 ## Kept as the original does it
