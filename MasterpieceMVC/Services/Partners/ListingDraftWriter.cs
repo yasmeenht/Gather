@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 
 namespace MasterpieceMVC.Services.Partners;
 
-/// <summary>POST /api/hub/{partnerId}/listing-draft. The partner's own short notes about the place.</summary>
+/// <summary>The partner's own short notes about the place.</summary>
 public sealed record ListingDraftInput(string? Highlights);
 
 /// <summary>A draft the partner edits before saving. Source: "ai", "demo" (offline, no AI), "limit" (hourly limit reached) or "none" (empty form).</summary>

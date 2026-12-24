@@ -9,7 +9,7 @@ namespace MasterpieceMVC.Services.Ai;
 /// <summary>One compromise option shown to the manager. Adds = places it would bring back (C# count).</summary>
 public sealed record CompromiseOption(string FactId, string Title, string Text, int? Adds);
 
-/// <summary>GET /api/ai/rooms/{id}/compromise. Source is "ai", "template" or "none" (the group is not stuck).</summary>
+/// <summary>The compromise panel. Source is "ai", "template" or "none" (the group is not stuck).</summary>
 public sealed record CompromiseDto(IReadOnlyList<CompromiseOption> Options, string Source);
 
 /// <summary>

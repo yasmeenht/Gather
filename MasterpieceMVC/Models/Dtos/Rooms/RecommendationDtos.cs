@@ -46,7 +46,7 @@ public record WhyMoveDto(string Label, int From, int To, string Reason);
 
 public record RecommendationSessionDto(int Id, DateOnly Date, string Time);
 
-/// <summary>GET/POST /api/rooms/{id}/recommendations. Message explains fewer than three; Candidates omits privately filtered pool sizes.</summary>
+/// <summary>The saved shortlist. Message explains fewer than three; Candidates omits privately filtered pool sizes.</summary>
 public record RecommendationsPayloadDto(
     IReadOnlyList<RecommendationItemDto> Items,
     string? Message,

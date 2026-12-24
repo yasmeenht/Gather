@@ -6,9 +6,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Services.Partners;
 
-/// <summary>POST /api/ai/describe-search.</summary>
-public sealed record DescribeSearchInput(string? Text);
-
 public sealed record DescribeResultDto(string Id, string Name, string? Area, IReadOnlyList<string> Matched);
 
 /// <summary>Tags are always real Gather tags. Source "ai" or "keywords".</summary>
@@ -17,6 +14,7 @@ public sealed record DescribeSearchDto(IReadOnlyList<string> Tags, IReadOnlyList
 /// <summary>
 /// Q10 (A11): "Quiet rooftop for a birthday" → existing tags → the visible places that carry them.
 /// The AI only picks words from the real tag list; the search itself is done by C# over the public directory.
+/// This search is deferred from the release (product decision, checkpoint 8): no page uses it yet, its tests are kept.
 /// </summary>
 public sealed partial class DescribeSearch(GatherDbContext db, ProviderQueryService providers, AiTextClient ai, AiQuota quota)
 {

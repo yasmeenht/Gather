@@ -7,9 +7,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Services.Ai;
 
-/// <summary>POST /api/ai/plan-sentence.</summary>
-public sealed record PlanSentenceInput(string? Text);
-
 /// <summary>
 /// Fields to prefill on the Create page. Every field is optional: anything invalid is dropped, never guessed.
 /// Source: "ai" or "keywords" (the small parser used when AI is off, fails or the hourly limit is reached).

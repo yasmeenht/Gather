@@ -3,7 +3,7 @@ using MasterpieceMVC.Services.Rooms;
 
 namespace MasterpieceMVC.Services.Matching;
 
-/// <summary>C09: GET /api/ai/rooms/{id}/compromise. Read-only: it never changes anyone's answers.</summary>
+/// <summary>C09: compromise options when the group is stuck. Read-only: it never changes anyone's answers.</summary>
 public sealed class CompromiseService(RoomQueryService rooms, CandidateService candidates, CompromiseWriter writer)
 {
     public enum Access { Ok, NotFound, Forbidden }
