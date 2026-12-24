@@ -6,7 +6,7 @@
         <label class="field"><span>WhatsApp</span><input class="in" type="tel" name="Whatsapp" value="@p.Whatsapp"></label>
     </section><section class="h-panel"><h2>Location</h2>
         <div class="setup-fields"><label class="field"><span>District or neighbourhood</span><input class="in" type="text" name="Area" value="@p.Area" data-map-part></label><label class="field"><span>City</span><input class="in" type="text" name="City" value="@Model.City" required data-map-city></label></div>
-        <label class="field"><span>Street and building number</span><input class="in" type="text" name="StreetAddress" value="@p.StreetAddress" data-map-part></label><partial name="~/Views/Partners/_MapField.cshtml" model='new MapFieldViewModel("MapLocation", p.MapUrl, p.StreetAddress, p.Area, Model.City, "")' />
+        <label class="field"><span>Street and building number</span><input class="in" type="text" name="StreetAddress" value="@p.StreetAddress" data-map-part></label><partial name="~/Views/Partners/_MapField.cshtml" model='new MapFieldViewModel("MapLocation", p.MapUrl, p.StreetAddress, p.Area, Model.City)' />
     </section></div><button type="submit" class="btn">Save details</button></form>
 <form class="h-panel" style="margin:18px 0" method="post" asp-action="ServiceCities" data-swap="#hub"><h2>Cities you serve</h2>
     <p class="mut">You receive event briefs only from these cities.</p>

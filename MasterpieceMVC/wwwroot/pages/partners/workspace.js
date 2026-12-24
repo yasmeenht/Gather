@@ -9,7 +9,7 @@
     // ---------- save a changed field at once (forms with data-autosave) ----------
     async function save(form) {
         const response = await fetch(form.action, {
-            method: 'POST', body: new FormData(form), headers: { 'X-Requested-With': 'XMLHttpRequest' }, keepalive: true
+            method: 'POST', body: new FormData(form), headers: { 'X-Requested-With': 'XMLHttpRequest' }
         });
         if (response.status === 401) { location.reload(); return; }
         if (!response.ok) { hub.toast('That didn’t go through. Refresh the page and try again.'); return; }

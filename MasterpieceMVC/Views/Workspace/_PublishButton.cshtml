@@ -1,13 +1,13 @@
 @model WorkspaceViewModel
 @if (Model.Partner.IsPublished)
 {
-    <form class="plainForm" method="post" asp-action="Unpublish" data-swap="#hub"><button class="btn small">Unpublish</button></form>
+    <form class="plainForm" method="post" asp-action="Unpublish" data-swap="#hub"><button class="btn small" disabled="@Model.ReadOnly">Unpublish</button></form>
 }
 else if (Model.Subscribed && Model.Missing.Count > 0)
 {
-    <button type="button" class="btn small" data-hub-dialog="@Url.Action("PublishChecklist")">Publish listing</button>
+    <button type="button" class="btn small" disabled="@Model.ReadOnly" data-hub-dialog="@Url.Action("PublishChecklist")">Publish listing</button>
 }
 else
 {
-    <form class="plainForm" method="post" asp-action="Publish" data-swap="#hub"><button class="btn small">Publish listing</button></form>
+    <form class="plainForm" method="post" asp-action="Publish" data-swap="#hub"><button class="btn small" disabled="@Model.ReadOnly">Publish listing</button></form>
 }

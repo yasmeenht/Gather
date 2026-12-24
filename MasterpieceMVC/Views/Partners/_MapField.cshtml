@@ -2,11 +2,10 @@
 @{
     var link = MapLocation.Link(Model.Value);
     var address = string.Join(", ", new[] { Model.Street, Model.Area, Model.City, "Jordan" }.Where(text => !string.IsNullOrEmpty(text)));
-    var workspace = Model.Form is not null;
 }
 <fieldset class="partner-map"><legend>Google Maps location</legend>
     <label class="field"><span>Google Maps link or pin coordinates</span>
-        <input class="in" name="@Model.Name" form="@Model.Form" value="@Model.Value" data-map-input data-required="@(workspace ? null : "map")" maxlength="500" placeholder="Paste a Maps share link or enter latitude, longitude" aria-invalid="false" aria-describedby="partner-map-help"></label>
+        <input class="in" name="@Model.Name" form="@Model.Form" value="@Model.Value" data-map-input data-required="@(Model.Required ? "map" : null)" maxlength="500" placeholder="Paste a Maps share link or enter latitude, longitude" aria-invalid="false" aria-describedby="partner-map-help"></label>
     <div class="partner-map-actions"><a class="btn ghost small" data-partner-map href="@(link.Length > 0 ? link : MapLocation.Search(address))" target="_blank" rel="noopener">Open Google Maps ↗</a>
         <button class="btn ghost small" type="button" data-partner-locate>Use current location</button></div>
-    <p id="partner-map-help" role="status">@(workspace ? "Use a pin for the exact entrance or meeting location." : "Required. Open Maps to find your place, then paste its share link here.")</p></fieldset>
+    <p id="partner-map-help" role="status">@(Model.Required ? "Required. Open Maps to find your place, then paste its share link here." : "Use a pin for the exact entrance or meeting location.")</p></fieldset>
