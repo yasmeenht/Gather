@@ -1,20 +1,24 @@
+@model PlacesPage
 @{
-    ViewData["Title"] = "Places | Gather Admin";
-    ViewData["BodyAttributes"] = "data-admin-page=\"places\"";
+    ViewData["Heading"] = "Places";
+    ViewData["Subtitle"] = $"{Model.List.Total} places in the catalogue";
 }
 @section Head {
-    <link rel="stylesheet" href="~/assets/design-base.css" asp-append-version="true">
-    <link rel="stylesheet" href="~/pages/admin/shared/admin.css" asp-append-version="true">
     <link rel="stylesheet" href="~/pages/admin/places/places.css" asp-append-version="true">
-    <script src="~/assets/page-art.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-core.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-state.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-data.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/places/places.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-workspace.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-navigation.js" asp-append-version="true" defer></script>
-<script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
 }
-
-<div id="app"></div>
-
+@section Action {<button class="btn" type="button" data-dialog="@Url.Action("Create")">@Html.Icon("plus")Add place</button>}
+<form id="filters" class="row g16 w" style="margin-bottom:16px" method="get" asp-action="Index" data-swap="#results">
+    <input class="in" name="q" value="@Model.Q" data-search aria-label="Search places or area" placeholder="Search places or area" style="max-width:360px">
+    <partial name="_FilterSelect" model='new FilterSelect("status", "All statuses", Model.Status, "Live", "Review", "Hidden")' />
+</form>
+<div id="results" data-subtitle="@ViewData["Subtitle"]">
+    <div class="tbl"><table><thead><tr><th>Place</th><th>Category</th><th>Area</th><th>Price</th><th>Status</th><th></th></tr></thead><tbody>
+        @foreach (var place in Model.List.Rows)
+        {
+            var photo = place.Photo is { } url && (url.StartsWith("/assets/") || url.StartsWith("/uploads/") || AdminUrls.Link(url) is not null) ? url : null;
+            <tr><td><div class="row g16"><div style="width:48px;height:48px;border-radius:14px;overflow:hidden;position:relative;flex:none"><div class="ph" style="position:absolute;inset:0">@if (photo is not null) {<img class="ok" src="@photo" alt="" loading="lazy">} else {<div class="art">@Html.Drawing("hills")</div>}</div></div><b>@place.Name</b></div></td><td>@place.Category</td><td>@place.Area</td><td>@place.Price</td><td><span class="chip sm line">@place.Status</span></td><td><button class="btn s ghost" type="button" data-dialog="@Url.Action("Details", new { place.Id })">Details</button></td></tr>
+        }
+        @if (Model.List.Rows.Count == 0) {<partial name="_NoRows" model='"No matching places"' />}
+    </tbody></table></div>
+    <partial name="_Pager" model="new Pager(Model.List.Total, Model.List.Page, Model.List.Pages)" />
+</div>

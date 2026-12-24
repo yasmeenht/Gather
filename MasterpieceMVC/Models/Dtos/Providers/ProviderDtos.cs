@@ -1,7 +1,6 @@
 namespace MasterpieceMVC.Models.Dtos.Providers;
 
-// GET /api/providers: the provider shape providers-store.js, plan-context.js and the member pages read
-// (the same fields as window.GatherProviderData.providers). Public profile only: no owner email or phone,
+// A published partner or place, as every visitor may see it. Public profile only: no owner email or phone,
 // no password, no subscription, no inquiries or analytics.
 
 public record ProviderDto(

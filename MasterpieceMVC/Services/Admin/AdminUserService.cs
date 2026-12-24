@@ -52,8 +52,7 @@ public class AdminUserService(GatherDbContext db, UserManager<ApplicationUser> u
         var user = await Summaries(users).SingleOrDefaultAsync(ct);
         if (user is null) return null;
         var reason = await users.Select(item => item.StatusReason).SingleOrDefaultAsync(ct);
-        var row = user.ToRow();
-        return new(row.Id, row.N, row.E, row.C, row.J, row.G, row.S, row.Subscription, reason);
+        return new(user.ToRow(), reason);
     }
 
     public async Task<AdminDecision> ChangeStatusAsync(int id, int actorId, AdminStatusInput input, CancellationToken ct)

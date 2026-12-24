@@ -22,4 +22,4 @@
         <h3>Activities</h3>@foreach (var item in Model.ActiveActivities)
         {<div class="public-line"><div><b>@item.Name</b><p>@item.Description</p><small>@VisitModes.Text(item.Mode) · @item.Duration minutes · @item.MinGroup–@item.MaxGroup people</small></div><b>Ask for price</b></div>}
     }</div></article>
-@if (!guide) {<button type="button" class="btn ghost" data-hub-dialog="@Url.Action("ExtraTags")">Edit additional tags</button>}
+@if (!guide) {<button type="button" class="btn ghost" disabled="@Model.ReadOnly" data-hub-dialog="@Url.Action("ExtraTags")">Edit additional tags</button>}

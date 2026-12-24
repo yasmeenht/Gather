@@ -1,0 +1,4 @@
+@model AdminRoomRow
+@{ var active = Model.Status == "Active"; }
+<partial name="_DialogHead" model="Model.Name" />
+<p class="mt16">Creator: @Model.Creator<br>Created: @Model.CreatedDate<br>Participants: @Model.Members<br>Status: @Model.Status</p><p class="sm mut mt16">Only platform metadata is available. Private messages, preferences, and planning details are excluded.</p><button class="btn s ghost" type="button" data-dialog="@Url.Action("Status", new { Model.Id, status = active ? "Suspended" : "Active" })">@(active ? "Suspend room" : "Restore room")</button>

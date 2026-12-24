@@ -56,4 +56,4 @@ public sealed record PhotoTileViewModel(string? Url, string? Scene, string From,
 }
 
 /// <summary>The Google Maps field. Form is the id of the form it belongs to when it stands outside that form.</summary>
-public sealed record MapFieldViewModel(string Name, string? Value, string? Street, string? Area, string? City, string? Form = null);
+public sealed record MapFieldViewModel(string Name, string? Value, string? Street, string? Area, string? City, string? Form = null, bool Required = false);

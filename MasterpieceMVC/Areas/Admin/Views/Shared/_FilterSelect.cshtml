@@ -1,0 +1,4 @@
+@model FilterSelect
+<select class="in" name="@Model.Name" aria-label="@Model.Label" data-search style="width:auto"><option value="">@Model.Label</option>
+    @foreach (var value in Model.Values) {<option selected="@(value == Model.Chosen)">@value</option>}
+</select>

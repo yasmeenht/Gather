@@ -18,7 +18,7 @@
             <div class="h-step enter" data-step>
                 <div class="hand">hi there</div><h2>First, who are you?</h2>
                 <label class="field"><span>Your full name</span><input class="in" asp-for="Form.Owner" data-required placeholder="Layla Haddad"><em>Please check this one</em></label>
-                <label class="field"><span>Email</span><input class="in" asp-for="Form.Email" type="text" data-required="email" placeholder="you@@business.com"><em>Please check this one</em></label>
+                <label class="field"><span>Email</span><input class="in" asp-for="Form.Email" type="text" data-required="email" placeholder='@("you@business.com")'><em>Please check this one</em></label>
                 <label class="field"><span>Phone</span><input class="in" asp-for="Form.Phone" data-required placeholder="07 9000 0000"><em>Please check this one</em></label>
             </div>
 
@@ -42,7 +42,7 @@
                 {
                     <label class="field"><span>District or neighbourhood</span><input class="in" asp-for="Form.Area" data-map-part data-required placeholder="e.g. Jabal Amman"><em>Please check this one</em></label>
                     <label class="field"><span>Street and building number</span><input class="in" asp-for="Form.StreetAddress" data-map-part placeholder="e.g. Rainbow Street, building 13"><em>Please check this one</em></label>
-                    <partial name="_MapField" model='new MapFieldViewModel("Form.MapLocation", Model.Form.MapLocation, Model.Form.StreetAddress, Model.Form.Area, Model.City)' />
+                    <partial name="_MapField" model='new MapFieldViewModel("Form.MapLocation", Model.Form.MapLocation, Model.Form.StreetAddress, Model.Form.Area, Model.City, Required: true)' />
                 }
             </div>
 

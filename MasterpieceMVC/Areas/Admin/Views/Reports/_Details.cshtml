@@ -1,0 +1,14 @@
+@model AdminReportRow
+@{ var remove = Model.Kind == "Photo" ? "Remove photo" : Model.Kind == "Room" ? "Suspend room" : "Hide listing"; }
+<partial name="_DialogHead" model='$"Review {Model.Kind.ToLowerInvariant()} report"' />
+@if (Model.Photo is not null)
+{
+    <div class="admin-report-photo" style="height:280px;position:relative;overflow:hidden;border-radius:18px;margin-top:16px"><div class="ph"><img class="ok" src="@Model.Photo" alt="@Model.Caption" loading="lazy"></div></div>
+}
+<p class="mt16"><b>@Model.Subject</b><br>@Model.Why<br>@Model.Date · @Model.Status</p>
+@if (Model.Status == "Open")
+{
+    @* admin.js asks for the AI suggestion after the dialog has opened, because the AI may be slow. *@
+    <p class="sm mt8" data-suggestion="@Url.Action("Triage", new { Model.Id })" role="status" hidden></p>
+    <div class="row g8 mt24"><button class="btn s ghost" type="button" data-dialog="@Url.Action("Resolve", new { Model.Id, decision = "dismiss" })">Dismiss report</button><button class="btn s ghost" type="button" data-dialog="@Url.Action("Resolve", new { Model.Id, decision = "remove" })">@remove</button></div>
+}

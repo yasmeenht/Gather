@@ -7,8 +7,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Services.Admin;
 
-public sealed record AdminPlaceRow(int Id, string N, string C, string A, string Pr, string St, string? Ph,
-    string Kind, int? CityId, decimal? PriceFrom, string? Website, string? Reservation, string? Notes, string? TownSection, decimal MandatoryFeePerPerson = 0);
+public sealed record AdminPlaceRow(int Id, string Name, string Category, string Area, string Price, string Status, string? Photo,
+    string Kind, int? CityId, decimal? PriceFrom, string? Website, string? Reservation, string? Notes, string? TownSection, decimal MandatoryFeePerPerson);
 public sealed record AdminPlaceCity(int Id, string Name);
 
 public class AdminPlaceService(GatherDbContext db)
@@ -25,19 +25,27 @@ public class AdminPlaceService(GatherDbContext db)
         var filter = status?.Trim().ToLowerInvariant();
         if (filter is "live" or "review" or "hidden") places = places.Where(p => p.Status == filter);
         var paging = await AdminPaging.CountAsync(places, page, size, ct);
-        var rows = await places.OrderByDescending(p => p.CreatedAt).ThenBy(p => p.Id)
-            .Skip((paging.Page - 1) * paging.Size).Take(paging.Size)
-            .Select(p => new
-            {
-                p.Id, p.Name, p.Category, p.Area, p.PriceFrom, p.PriceLabel, p.Status, p.Kind, p.CityId,
-                p.WebsiteUrl, p.ReservationUrl, p.Notes, p.TownSection, p.MandatoryFeePerPerson,
-                Photo = p.GalleryPhotos.OrderByDescending(g => g.IsCover).ThenBy(g => g.SortOrder)
-                    .Select(g => g.Url).FirstOrDefault()
-            }).ToListAsync(ct);
-        return new(paging.Total, paging.Page, paging.Size, rows.Select(p => new AdminPlaceRow(
+        var rows = await ReadAsync(places.OrderByDescending(p => p.CreatedAt).ThenBy(p => p.Id)
+            .Skip((paging.Page - 1) * paging.Size).Take(paging.Size), ct);
+        return new(paging.Total, paging.Page, paging.Size, rows);
+    }
+
+    public async Task<AdminPlaceRow?> FindAsync(int id, CancellationToken ct) =>
+        (await ReadAsync(db.Places.AsNoTracking().Where(p => p.Id == id), ct)).SingleOrDefault();
+
+    private static async Task<List<AdminPlaceRow>> ReadAsync(IQueryable<Place> places, CancellationToken ct)
+    {
+        var rows = await places.Select(p => new
+        {
+            p.Id, p.Name, p.Category, p.Area, p.PriceFrom, p.PriceLabel, p.Status, p.Kind, p.CityId,
+            p.WebsiteUrl, p.ReservationUrl, p.Notes, p.TownSection, p.MandatoryFeePerPerson,
+            Photo = p.GalleryPhotos.OrderByDescending(g => g.IsCover).ThenBy(g => g.SortOrder)
+                .Select(g => g.Url).FirstOrDefault()
+        }).ToListAsync(ct);
+        return rows.Select(p => new AdminPlaceRow(
             p.Id, p.Name, p.Category, p.Area, p.PriceLabel ?? PriceLabel(p.PriceFrom) ?? "—",
             AdminPaging.Label(p.Status), p.Photo, p.Kind, p.CityId, p.PriceFrom, p.WebsiteUrl,
-            p.ReservationUrl, p.Notes, p.TownSection, p.MandatoryFeePerPerson)).ToList());
+            p.ReservationUrl, p.Notes, p.TownSection, p.MandatoryFeePerPerson)).ToList();
     }
 
     public Task<List<AdminPlaceCity>> CitiesAsync(CancellationToken ct) =>
@@ -94,6 +102,9 @@ public class AdminPlaceService(GatherDbContext db)
 internal static class AdminUrls
 {
     internal static string? Optional(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    /// <summary>The address when it is an ordinary web link, otherwise null.</summary>
+    internal static string? Link(string? value) => Optional(value) is { } link && IsHttp(link) ? link : null;
 
     internal static bool IsHttp(string? value) => string.IsNullOrWhiteSpace(value) ||
         (Uri.TryCreate(value.Trim(), UriKind.Absolute, out var uri) &&

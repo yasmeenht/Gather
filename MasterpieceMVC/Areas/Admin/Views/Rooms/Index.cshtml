@@ -1,20 +1,23 @@
+@model RoomsPage
 @{
-    ViewData["Title"] = "Rooms | Gather Admin";
-    ViewData["BodyAttributes"] = "data-admin-page=\"rooms\"";
+    ViewData["Heading"] = "Rooms";
+    ViewData["Subtitle"] = $"{Model.List.Total} rooms · metadata only";
 }
 @section Head {
-    <link rel="stylesheet" href="~/assets/design-base.css" asp-append-version="true">
-    <link rel="stylesheet" href="~/pages/admin/shared/admin.css" asp-append-version="true">
     <link rel="stylesheet" href="~/pages/admin/rooms/rooms.css" asp-append-version="true">
-    <script src="~/assets/page-art.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-core.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-state.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-data.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/rooms/rooms.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-workspace.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-navigation.js" asp-append-version="true" defer></script>
-<script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
 }
-
-<div id="app"></div>
-
+<form id="filters" class="row g16 w" style="margin-bottom:16px" method="get" asp-action="Index" data-swap="#results">
+    <input class="in" name="q" value="@Model.Q" data-search aria-label="Search room or creator" placeholder="Search room or creator" style="max-width:360px">
+    <partial name="_FilterSelect" model='new FilterSelect("status", "All statuses", Model.Status, "Active", "Suspended", "Flagged")' />
+    <label class="sm">Created on or after <input class="in" type="date" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" data-search></label>
+</form>
+<div id="results" data-subtitle="@ViewData["Subtitle"]">
+    <div class="tbl"><table><thead><tr><th>Room</th><th>Creator</th><th>Created</th><th>Members</th><th>Status</th><th></th></tr></thead><tbody>
+        @foreach (var room in Model.List.Rows)
+        {
+            <tr><td><b>@room.Name</b><div class="xs mut">@AdminText.RoomType(room.Type)</div></td><td>@room.Creator</td><td>@room.CreatedDate</td><td>@room.Members</td><td><span class="chip sm @(room.Status == "Active" ? "mint" : "coral")">@room.Status</span></td><td><button class="btn s ghost" type="button" data-dialog="@Url.Action("Details", new { room.Id })">View</button></td></tr>
+        }
+        @if (Model.List.Rows.Count == 0) {<partial name="_NoRows" model='"No matching rooms"' />}
+    </tbody></table></div>
+    <partial name="_Pager" model="new Pager(Model.List.Total, Model.List.Page, Model.List.Pages)" />
+</div>

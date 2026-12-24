@@ -1,0 +1,38 @@
+@* The frame of every admin page: the menu, the title, and the numbers of what waits.
+   A page sets ViewData["Heading"] and ViewData["Subtitle"]. A saved form replaces #app. *@
+@inject AdminDashboardService Dashboard
+@{
+    Layout = "_Layout";
+    var heading = ViewData["Heading"] as string;
+    ViewData["Title"] = heading + " | Gather Admin";
+    var current = ViewContext.RouteData.Values["controller"] as string;
+    ViewData["BodyAttributes"] = $"data-admin-page=\"{current!.ToLowerInvariant()}\"";
+    var waiting = await Dashboard.WaitingAsync(Context.RequestAborted);
+    (string Page, string Label, string Icon, int Waiting)[] menu =
+    [
+        ("Dashboard", "Dashboard", "grid", 0), ("Users", "Users", "users", 0), ("Rooms", "Rooms", "home", 0), ("Places", "Places", "pin", 0),
+        ("Reports", "Reports", "flag", waiting.Reports), ("Partners", "Partners", "market", waiting.Applications + waiting.Subscriptions),
+        ("Statistics", "Statistics", "chart", 0), ("Settings", "Settings", "gear", 0)
+    ];
+}
+@section Head {
+    <link rel="stylesheet" href="~/assets/design-base.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/pages/admin/shared/admin.css" asp-append-version="true">
+    @await RenderSectionAsync("Head", required: false)
+    <script src="~/assets/gather-forms.js" asp-append-version="true" defer></script>
+    <script src="~/assets/page-dialog.js" asp-append-version="true" defer></script>
+    <script src="~/pages/admin/shared/admin.js" asp-append-version="true" defer></script>
+}
+<div id="app"><div class="adm"><aside id="admin-sidebar" aria-label="Administration"><a class="brand admin-brand" asp-controller="Dashboard" asp-action="Index"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="admin-brand-name">Gather</span><span class="admin-label">ADMIN</span></a>
+    <p class="admin-nav-label">Workspace</p><nav aria-label="Admin navigation">
+        @foreach (var item in menu)
+        {
+            <a asp-controller="@item.Page" asp-action="Index" class="@(item.Page == current ? "on" : "")" aria-current="@(item.Page == current ? "page" : null)">@Html.Icon(item.Icon)<span>@item.Label</span>@if (item.Waiting > 0) {<i class="admin-nav-count">@item.Waiting</i>}</a>
+        }
+    </nav>
+    <div class="admin-sidebar-bottom"><span class="admin-preview-label"><i></i> Admin workspace</span><a asp-area="" asp-controller="Home" asp-action="Index">@Html.Icon("back")<span>Public site</span></a><a asp-area="" asp-controller="Account" asp-action="Login" data-logout>@Html.Icon("lock")<span>Log out</span></a></div></aside>
+    <main><header class="admin-page-header"><div><div class="admin-eyebrow">GATHER / ADMINISTRATION</div><h1>@heading</h1><p class="mut mt8" id="subtitle">@ViewData["Subtitle"]</p></div><div class="row g8"><button class="admin-menu-toggle" type="button" data-menu aria-label="Toggle admin navigation" aria-expanded="false" aria-controls="admin-sidebar">@Html.Icon("grid")</button>@await RenderSectionAsync("Action", required: false)</div></header>
+        @RenderBody()
+        <partial name="_Toast" />
+    </main></div></div>
+<form id="logout" method="post" asp-area="" asp-controller="Account" asp-action="Logout" asp-route-returnUrl="@Url.Action("Login", "Account", new { area = "" })" hidden></form>

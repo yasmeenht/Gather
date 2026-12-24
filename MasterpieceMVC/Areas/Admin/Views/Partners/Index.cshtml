@@ -1,21 +1,45 @@
+@model PartnersPage
 @{
-    ViewData["Title"] = "Partners | Gather Admin";
-    ViewData["BodyAttributes"] = "data-admin-page=\"partners\"";
+    ViewData["Heading"] = "Partners";
+    ViewData["Subtitle"] = "Applications, partners and subscriptions in one workspace.";
+    var filter = Model.Filter;
 }
-@section Head {
-    <link rel="stylesheet" href="~/assets/design-base.css" asp-append-version="true">
-    <link rel="stylesheet" href="~/pages/admin/shared/admin.css" asp-append-version="true">
-    <script src="~/assets/providers-store.js" asp-append-version="true" defer></script>
-    <script src="~/assets/page-art.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-core.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-state.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-data.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-workspace.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-navigation.js" asp-append-version="true" defer></script>
-<script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
-<script src="~/assets/partner-location.js" asp-append-version="true" defer></script>
-<script src="~/assets/partner-documents.js" asp-append-version="true" defer></script>
+<div class="grid g4 admin-metrics">
+    <partial name="_Kpi" model='new Kpi("Applications waiting", Model.ApplicationsWaiting, "to review")' />
+    <partial name="_Kpi" model='new Kpi("Approved partners", Model.Approved, "registered partners")' />
+    <partial name="_Kpi" model='new Kpi("Live on Gather", Model.Live, "published by providers")' />
+    <partial name="_Kpi" model='new Kpi("Subscriptions waiting", Model.SubscriptionsWaiting, "to activate")' />
+</div>
+<a class="admin-partner-return" asp-area="" asp-controller="Partners" asp-action="Index">← Partner application and setup</a>
+<form class="admin-tabs" aria-label="Partner sections" method="get" asp-action="Index" data-swap="#app">
+    @foreach (var tab in PartnersPage.Tabs)
+    {
+        <button name="tab" value="@tab.Key" aria-pressed="@(tab.Key == filter.Tab ? "true" : "false")">@tab.Label</button>
+    }
+    <input type="hidden" name="q" value="@filter.Q"><input type="hidden" name="type" value="@filter.Type">
+</form>
+<form id="filters" class="admin-toolbar" method="get" asp-action="Index" data-swap="#results">
+    <input type="hidden" name="tab" value="@filter.Tab">
+    <input class="in" name="q" value="@filter.Q" data-search aria-label="Search partners" placeholder="Search partners…"><select class="in" name="status" data-search aria-label="Partner status"><option value="">All statuses</option>
+        @foreach (var status in Model.Statuses) {<option selected="@(status == filter.Status)">@status</option>}
+    </select><select class="in" name="type" data-search aria-label="Partner category"><option value="">All categories</option>
+        @foreach (var type in AdminText.PartnerTypes) {<option value="@type.Key" selected="@(type.Key == filter.Type)">@type.Label</option>}
+    </select>
+</form>
+<div id="results">
+    <div class="tbl"><table><thead><tr><th>Partner</th><th>Category</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+        @foreach (var row in Model.Rows)
+        {
+            <tr><td><b>@row.Business</b><div class="xs mut">@row.Detail</div></td><td>@AdminText.PartnerType(row.Type)</td><td><partial name="_Status" model="row.Status" /></td><td><button class="btn s ghost" type="button" data-dialog="@Url.Action(Model.ReviewAction, new { row.Id })">Review</button></td></tr>
+        }
+        @if (Model.Rows.Count == 0)
+        {
+            <tr><td colspan="4"><div class="admin-empty"><h3>No matching results</h3><p>Try a different status or search.</p><a class="btn s w" href="@Url.Action("Index", new { tab = filter.Tab })">Clear filters</a></div></td></tr>
+        }
+    </tbody></table></div>
+    <partial name="_Pager" model="Model.Pager" />
+</div>
+@if (Model.Open is { } partner)
+{
+    <div class="scrim"><div class="modal" role="dialog" aria-modal="true"><partial name="_Partner" model="partner" /></div></div>
 }
-
-<div id="app"></div>
-

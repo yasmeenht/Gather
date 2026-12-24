@@ -1,0 +1,14 @@
+@model AdminUserDetails
+@{
+    var user = Model.User;
+    (string Status, string Label)[] choices = [("Active", "Activate"), ("Inactive", "Deactivate"), ("Suspended", "Suspend")];
+}
+<partial name="_DialogHead" model="user.Name" />
+<p class="mut mt16">@user.Email · joined @user.Joined</p><div class="row g8 w mt16"><span class="chip lil">@user.Subscription</span><span class="chip mint">@user.Status</span></div><p class="mt16">Activity: @user.Rooms rooms created. Private conversations and planning preferences are excluded.</p>
+@if (!string.IsNullOrEmpty(Model.StatusReason)) {<p class="mut mt16">@Model.StatusReason</p>}
+<div class="row g8 w mt24">
+    @foreach (var choice in choices.Where(choice => choice.Status != user.Status))
+    {
+        <button class="btn s ghost" type="button" data-dialog="@Url.Action("Status", new { user.Id, status = choice.Status })">@choice.Label</button>
+    }
+</div>

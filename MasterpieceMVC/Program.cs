@@ -127,12 +127,12 @@ builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/error/403";
-    // gatherPost (wwwroot/assets/api.js) gets a status code, not a redirect to an HTML page.
-    options.Events.OnRedirectToLogin = context => ApiAwareRedirect(context, StatusCodes.Status401Unauthorized);
-    options.Events.OnRedirectToAccessDenied = context => ApiAwareRedirect(context, StatusCodes.Status403Forbidden);
+    // A form sent by gather-forms.js gets a status code here, so the script can open the login page itself.
+    options.Events.OnRedirectToLogin = context => RedirectOrStatus(context, StatusCodes.Status401Unauthorized);
+    options.Events.OnRedirectToAccessDenied = context => RedirectOrStatus(context, StatusCodes.Status403Forbidden);
 });
 
-static Task ApiAwareRedirect(RedirectContext<CookieAuthenticationOptions> context, int status)
+static Task RedirectOrStatus(RedirectContext<CookieAuthenticationOptions> context, int status)
 {
     if (context.Request.Headers.XRequestedWith == "XMLHttpRequest")
         context.Response.StatusCode = status;

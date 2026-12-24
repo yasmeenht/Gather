@@ -9,6 +9,8 @@ Rules and address map: `CONVERSION-RULES.md` next to the repository. This file l
 | Pricing | converted | server HTML equal to the original |
 | Memories: Archive, Gallery (studio, large view, upload, tags, report, recap) | converted | visual comparison at 375, 768, 1440 px: equal, except the archive links (room id instead of album id, as in the address map); every action clicked in a browser |
 | Profile (photos, photos of you, settings, saved places, edit, picture, share, pin) | converted | equal at 375, 768, 1440 px for three accounts; tabs and dialogs compared too; every action clicked, also refused input |
+| Partners: landing, login, application (five steps, documents), status, subscription, organizer profiles and directory | converted | equal at 375, 768, 1440 px, also every step of the application with empty and filled fields for the four partner types |
+| Workspace: all tabs, dialogs, preview and setup of the four partner types (`WorkspaceController`, three files) | converted | equal at 375, 768, 1440 px on the same data (edge smoothing of rotated photos aside); every change clicked, also refused input, a suspended partner, items of other partners (404) and a missing form token (400) |
 
 ## Old addresses that need a 301 (shared file, session A)
 
@@ -17,6 +19,8 @@ Rules and address map: `CONVERSION-RULES.md` next to the repository. This file l
 The query must be kept (`returnUrl`, `next`, `email`, `token`).
 
 Gallery: `?archive=a-ROOM` and `?room=ROOM` → `/Memories/Gallery/ROOM`; `?archive=ALBUM` and `?id=ALBUM` → `/Memories/Gallery?album=ALBUM`. Archive → `/Memories/Archive`. Profile → `/Profile`.
+
+Partners: `/pages/partners/partners.html` → `/Partners` · `login.html` → `/Partners/Login` · `subscription.html` → `/Partners/Subscription`. The query must be kept: `PartnersController.Index` sends `?workspace=true`, `?request=ID`, `?organizer=ID` and `?apply=true` on to the new pages.
 
 ## Wanted in shared files (session A)
 
@@ -29,3 +33,16 @@ Gallery: `?archive=a-ROOM` and `?room=ROOM` → `/Memories/Gallery/ROOM`; `?arch
 - `GET api/ai/albums/{id}/recap`: `/Memories/Recap/{album}` answers a small partial view, loaded after the page because the AI may be slow.
 - `api/me/*` (all) and `api/albums`: forms and dialogs of `ProfileController`. `MeApiController` and `MemoriesApiController` are gone.
 - One text differs: the "Pin a Gather" dialog said "0 photos" for every Gather; it now shows the real number.
+- `api/hub/*`, `api/partner-applications/*`, `api/partners/{id}/subscription`, `api/providers/event-organizers`: forms and dialogs of `PartnersController` and `WorkspaceController`. The controllers and 24 script files are gone.
+- `POST /Workspace/Draft` stays JSON: "Draft with AI" fills two fields and saves nothing.
+
+## Kept as the original does it
+
+- The partner's own preview always says "Ask for price", also when the dish has a price.
+- "Start listing setup" on the status page is shown at every step.
+
+## Different on purpose
+
+- Profile fields save one after the other, and other buttons wait for the last save.
+- Setup in review mode keeps its step in the address, so a saved form comes back to the same step.
+- The admin's old `#admin` part of the partner address is not followed any more.
