@@ -73,9 +73,16 @@
         }
     }
 
+    // Only the newest request counts, so a slow older answer cannot undo a later choice.
+    let guideRequest = 0;
+
     async function filterGuides(form) {
+        const list = form.closest('[data-guide-list]').parentElement;
+        const request = ++guideRequest;
         const response = await fetch(form.action + '?' + new URLSearchParams(new FormData(form)));
-        if (response.ok) form.closest('[data-guide-list]').outerHTML = await response.text();
+        const html = response.ok ? await response.text() : null;
+        const current = list.querySelector('[data-guide-list]');
+        if (html && current && request === guideRequest) current.outerHTML = html;
     }
 
     document.addEventListener('click', event => {
