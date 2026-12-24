@@ -56,4 +56,4 @@ partner), monthly, yearly. No online payment is taken.
 | Voting | yes | yes | yes | no: the manager accepts an offer |
 | After locking | reserve a table | reserve the session | ask a guide | already confirmed |
 
-Results of the latest browser regression: [regression-9.md](regression-9.md).
+Results of the latest browser regression: [browser-regression.md](reports/browser-regression.md).

@@ -1,7 +1,17 @@
 # Demo guide (about 12 minutes)
 
-Database `GatherFinalDemo`, address `http://localhost:5300`. How it is started, reset and moved to other dates: [demo-update.md](demo-update.md).
-Passwords are in the private file `C:\Users\user\GatherDemo\DEMO-ACCOUNTS.md` (outside Git).
+This is the walkthrough of the prepared demonstration: database `GatherFinalDemo`, address `http://localhost:5300`.
+The prepared database, its photos and its passwords are private and are **not** in this repository. After a new clone, use
+`--import-demo-providers` and `--seed-demo` instead ([README](../README.md#getting-started)).
+
+| Script in `tools/demo/` | What it does |
+|---|---|
+| `start-demo.ps1` | Starts the published copy on port 5300 |
+| `restore-demo.ps1` | Puts the demo database back to its prepared state. Stop the demo first |
+| `backup-demo.ps1` | Saves the current state under a new name; an existing backup is never overwritten |
+| `move-dates.sql` | Moves the open plans forward by whole weeks, for a later presentation |
+
+The scripts refuse a database without "Demo" in its name.
 
 ## Before you start
 

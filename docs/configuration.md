@@ -19,7 +19,7 @@ variables, with `__` instead of `:` (`Smtp__Host`).
 
 ## Switching on the parts that wait for something
 
-Each one needs Yasmeen's approval first. The details are in the sections below.
+The details are in the sections below.
 
 | Part | Steps | Finished when |
 |---|---|---|
@@ -28,7 +28,7 @@ Each one needs Yasmeen's approval first. The details are in the sections below.
 | **Weekly digest** | 1. Real email first. 2. `Digest:Run=true`, if wanted `Digest:Day` and `Digest:Time`. 3. Admin settings: *Weekly email digest*. 4. Members switch it on in their profile | One approved mailbox gets one email, and none after a restart |
 | **Older photos** | 1. Back up the database and `App_Data`. 2. Run the command on a **copy** and read its list. 3. `--copy` on the copy, check. 4. Only then the live folder | The list says `alreadyCopied`, and drafts are not public |
 
-## Jitsi Meet (X06)
+## Jitsi Meet
 
 Set `Jitsi:Origin` to a dedicated, protected HTTPS Jitsi origin. Turn on `Jitsi:AccessPolicyVerified` only after validating the provider's access controls, then enable **Jitsi Meet** in Admin Settings. Public `meet.jit.si` is excluded. The sample used its public IFrame API with a fixed room name. Gather uses a fresh server-generated identifier and a cross-origin frame, with a new-tab fallback for provider sign-in or browsers that block embedding. Gather never loads the provider's JavaScript into its own origin.
 
@@ -67,15 +67,16 @@ To start counting again on a test machine: `DELETE FROM mail_quota_buckets`.
 
 **Real delivery has not been tested.** Store SMTP credentials in .NET User Secrets for local work or protected environment variables on the host. Configure the verified From mailbox, approved SMTP host, TLS port, username and password. For local real delivery, also set `Smtp:Enabled=true`. Set the trusted `App:PublicOrigin` for links. Keep `Digest:Run=false` for the initial smoke test. Use one approved mailbox and confirm delivery, sender identity and the link origin before enabling scheduled mail.
 
-### Weekly digest (X06)
+### Weekly digest
 
 Deploy the `WeeklyDigestPreferences` database migration after backing up the target. Members opt in via Profile Settings. Enable **Weekly email digest** in Admin Settings and set `Digest:Run=true` on the scheduler host. Configure `Digest:Day` (default `Sunday`) and `Digest:Time` (default `09:00`, 24-hour format). The clock is always Asia/Amman. Development uses the existing file-capture transport unless real SMTP is explicitly enabled.
 
 The digest includes upcoming plans and, if **Email me when it’s my turn** is enabled, pending invitations, votes and personal next actions. It is skipped for empty summaries, inactive or unconfirmed accounts, administrators and during maintenance. A worker checks every five minutes with a 24-hour catch-up window. The database claims each member's week before SMTP. This prevents duplicate delivery after restarts or concurrent runs. A claimed send that fails or has an ambiguous SMTP result is skipped for that week.
 
-### Legacy partner photos (Q11)
+### Legacy partner photos
 
-Photos uploaded before 20 Dec 2026 may still be in a public folder. **Done for this installation on 23 Dec 2026:** all 5 photos had exactly one owner and were copied to `App_Data/photos/hub`, compared byte by byte. The originals were then moved, unchanged, from the public folder to `App_Data/legacy-hub-originals`. The list and the way back are in `photo-manifest.json` in `C:\Users\user\Gather-before-final-2026-12-23`. Owners were checked with a query on a copy of the database, not with the command below, which has only been run on test data.
+Partner photos uploaded before 20 Dec 2026 were stored in a public folder. New photos are private from the start. An installation that still has old
+photos can copy them to private storage with the steps below. A new installation does not need this.
 
 1. Back up the database and take a versioned copy of both legacy and protected photo trees. Restore the database into a separate LocalDB database named `Gather_Tests_<32-character GUID>`. Use fresh staging directories named `legacy-hub` and `protected-hub` under one staging root. Copy the respective photo snapshots into them.
 2. Set `GATHER_LEGACY_PHOTO_COPY_DB` to that LocalDB copy only. Run `dotnet run --project MasterpieceMVC -- --prepare-legacy-hub-photos <staging-root>` and keep its JSON inventory beside the backups. Inspect every `unverifiedOwner`, `unsupported` and `conflict`; verify ownership before any exception is handled. Exit 2 means a destination content conflict. Dry-run makes no writes.
@@ -84,12 +85,12 @@ Photos uploaded before 20 Dec 2026 may still be in a public folder. **Done for t
 
 ## Demo environment
 
-The final demo has its own folder, database (`GatherFinalDemo`) and port (5300): [demo-update.md](demo-update.md), [demo-guide.md](demo-guide.md).
+The prepared demonstration has its own folder, database (`GatherFinalDemo`) and port (5300): [demo-guide.md](demo-guide.md).
 How it differs from development and testing: [testing.md](testing.md#three-environments-never-mixed).
 
 ## Deployment
 
-**Gather has not been deployed publicly.** Before that, someone must:
+**Gather has no public production deployment.** Before that, someone must:
 
 1. Provide a server with .NET 10, SQL Server and an HTTPS certificate.
 2. Set every setting marked "always" plus SMTP, and test a real mailbox.
@@ -97,6 +98,6 @@ How it differs from development and testing: [testing.md](testing.md#three-envir
 4. Keep `App_Data` (photos, application documents) on storage that is backed up and survives a new release. It is outside Git.
 5. Keep the Data Protection keys between releases, or everyone is signed out.
 6. Stay on **one** server: AI limits, AI caches and the mail cooldown are kept in that server's memory.
-7. Move older photos to private storage ([above](#legacy-partner-photos-q11)).
+7. Move older photos to private storage ([above](#legacy-partner-photos)).
 
 The demo commands (`--import-demo-providers`, `--seed-demo`) are for Development only.

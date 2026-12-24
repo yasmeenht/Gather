@@ -1,20 +1,17 @@
 # Known limitations and open work
 
-Status of every planned task: [master-plan-status.md](master-plan-status.md).
-
 ## Required, blocked from outside
 
 | | What exists | What is missing |
 |---|---|---|
-| Real email, SMTP (X05) | Code, checks and settings | An SMTP account and a test with a real mailbox. No message was ever sent |
-| Video calls with Jitsi (X06) | Complete, switched off until a protected host is set | A protected Jitsi server, checked admission rules and a real call between two people. Until then managers paste their own meeting link |
-| Weekly digest (X06) | Complete, switched off. Tested with emails written to files | Real email, then the two switches in [configuration.md](configuration.md#weekly-digest-x06) |
+| Real email, SMTP | Code, checks and settings | An SMTP account and a test with a real mailbox. No message was ever sent |
+| Video calls with Jitsi | Complete, switched off until a protected host is set | A protected Jitsi server, checked admission rules and a real call between two people. Until then managers paste their own meeting link |
+| Weekly digest | Complete, switched off. Tested with emails written to files | Real email, then the two switches in [configuration.md](configuration.md#weekly-digest) |
 
 ## Not finished
 
-- **Older partner photos (Q11):** the command that copies them to private storage is ready and tested by Codex; it has not been run on real data ([configuration.md](configuration.md#legacy-partner-photos-q11)).
-- **Open backend findings:** [final handoff to Codex](handoff-codex-final.md). None blocks the demo.
-- Describe-it search (Q10) is built but switched off. Public deployment has not started.
+- **Older partner photos:** an installation with photos from before 20 Dec 2026 must copy them to private storage once ([configuration.md](configuration.md#legacy-partner-photos)).
+- Describe-it search is built but switched off. There is no public production deployment.
 
 ## AI
 
@@ -36,4 +33,3 @@ Status of every planned task: [master-plan-status.md](master-plan-status.md).
 - The pages are drawn by Razor. JavaScript is left for movement, dialogs and for changing one part of a page without a reload
   (`gather-forms.js`). Without JavaScript the forms still post, but dialogs and those partial updates do not work.
 - `assets/shared-pages.css` still holds some rules that only one page uses.
-- Some backend names could still be clearer: [backend-organization-proposal.md](backend-organization-proposal.md).

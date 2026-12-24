@@ -1,6 +1,6 @@
 # Security and authorization
 
-The current rules in one place. Background and G-numbers: [Gather-Security-Audit.md](Gather-Security-Audit.md).
+The current rules in one place. Background and G-numbers: [reports/security-audit.md](reports/security-audit.md).
 
 ## Who may do what
 
@@ -19,7 +19,7 @@ The current rules in one place. Background and G-numbers: [Gather-Security-Audit
 
 | Situation | Answer | Why |
 |---|---|---|
-| Not signed in | page: sign-in; API: 401 | |
+| Not signed in | the sign-in page | |
 | Not a member of this room | **404** | does not reveal that the room exists |
 | Member without the right role | 403 | |
 | Someone changed it first, for example a vote for an old round | 409 | the page reloads and explains; nothing was saved |

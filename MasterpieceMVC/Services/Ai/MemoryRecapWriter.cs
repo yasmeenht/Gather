@@ -24,7 +24,7 @@ public sealed partial class MemoryRecapWriter(GatherDbContext db, AiTextClient a
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-US");
     public const int StoryLimit = 400, MaxCaptions = 3;
 
-    // Batch 10: around the placeholders the story may use only PlainWording's words, so it cannot invent
+    // Around the placeholders the story may use only PlainWording's words, so it cannot invent
     // weather, food, activities or feelings the album does not show.
     private static readonly string Instructions = $$"""
         Write a friendly two or three sentence memory of a group outing. Return only a JSON object: {"story":"..."}

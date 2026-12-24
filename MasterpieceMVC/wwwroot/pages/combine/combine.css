@@ -1,5 +1,5 @@
 /* Rules only the combine page needs. */
-/* Batch 10: the finished orb is yellow, so its number and label turn ink (white on yellow failed contrast). */
+/* The finished orb is yellow, so its number and label turn ink (white on yellow failed contrast). */
 .comb .stat {
     transition: color 0.8s var(--ease);
 }

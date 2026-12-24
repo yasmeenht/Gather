@@ -50,7 +50,7 @@ public class RecommendationService(
             (saved.SuggestedDate == date && saved.SuggestedTime == start && saved.DurationMinutes == duration);
     }
 
-    // Batch 11: "Levantine · Restaurant" + kind "Restaurant" is shown once ("Levantine · Restaurant").
+    // "Levantine · Restaurant" + kind "Restaurant" is shown once ("Levantine · Restaurant").
     internal static string CategoryLabel(string? category, string kind)
     {
         var parts = (category ?? "").Split('·', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList();

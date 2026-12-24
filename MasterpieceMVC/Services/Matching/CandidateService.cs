@@ -70,7 +70,7 @@ public class CandidateService(GatherDbContext db)
                 $"No destination {(group.Region is null ? "" : "in your region ")}has a known price within everyone’s limit."),
             _ => (new List<Candidate>(), "", RecommendationService.EventMessage)
         };
-        // Batch 11 (M1): a restaurant or activity room set in a city only gets places in that city.
+        // A restaurant or activity room set in a city only gets places in that city.
         // The city check stays in the score, but a place in another city is never offered. Trips use the region.
         if (found.Count > 0)
         {

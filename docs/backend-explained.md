@@ -86,7 +86,7 @@ Private data (names, emails, phone numbers, member notes) is not sent to the AI.
 | Partner photos are private | `HubPhotosController` checks the owner before serving |
 | Admin AI health never shows the API key or model names | `AiHealthService` (`AiSetupDto` has only yes/no and counts) |
 
-## 6. Two flows that were finished this week
+## 6. Two flows worth knowing
 
 - **Event rooms** ("other" type). The group posts a brief; event organisers send offers with a
   server-calculated total. When the manager accepts one, `EventOfferService.AcceptAsync` confirms that

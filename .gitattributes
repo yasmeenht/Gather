@@ -1,0 +1,12 @@
+# Text is stored with LF in Git and checked out with the line endings of each computer.
+* text=auto
+*.cs     text diff=csharp
+*.cshtml text diff=html
+*.sln    text eol=crlf
+
+*.png  binary
+*.jpg  binary
+*.ico  binary
+*.docx binary
+*.pptx binary
+*.pdf  binary

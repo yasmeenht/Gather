@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 26" width="96" height="96" role="img" aria-label="Gather">
+  <circle cx="7.5" cy="7.5" r="7.5" fill="#3347FF"/>
+  <circle cx="18.5" cy="9.5" r="7.5" fill="#FF6A4D" style="mix-blend-mode:multiply"/>
+  <circle cx="12.5" cy="18.5" r="7.5" fill="#FFE17A" style="mix-blend-mode:multiply"/>
+</svg>

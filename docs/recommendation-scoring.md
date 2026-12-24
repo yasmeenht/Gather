@@ -3,7 +3,7 @@
 Code: `CandidateService` (filter), `RuleScorer` (points), `RoomMaxima` (weights), `AiRanker` / `RuleRanker`
 (final maximums and order), `RecommendationService` (save). Play with the numbers in [scoring-flow.html](scoring-flow.html).
 
-> Since 22 Dec 2026 (Codex `98ffffc`) C# gives every point and decides the order. Results saved before that keep their old
+> Since 22 Dec 2026 C# gives every point and decides the order. Results saved before that keep their old
 > numbers and their old wording: see [Older saved results](#older-saved-results).
 
 ## Step 1: remove what cannot work

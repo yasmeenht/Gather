@@ -25,7 +25,7 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
 {
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-US");
     private const int ShareLimit = 600;
-    // Batch 10: the brief lines are pure facts, so they always come from the template. The AI only words the
+    // The brief lines are pure facts, so they always come from the template. The AI only words the
     // group-chat message, with placeholders for every fact and only PlainWording's words around them (a live test
     // showed it inventing "activities all day" and "we'll cover the cost"). The price stays in the lines only.
     private static readonly string[] SharePlaceholders = ["{place}", "{area}", "{date}", "{time}", "{map}"];

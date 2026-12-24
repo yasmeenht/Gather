@@ -17,7 +17,7 @@ How the numbers work: [recommendation-scoring.md](recommendation-scoring.md).
 | **Memory recap** | Gallery (shared album) of a completed Gather | A two-to-three-sentence memory of the outing | `MemoryRecapWriter` | Only whether captions and photos exist and how many people came. C# fills in names, place and date | Template recap |
 | **Listing draft** | Partner hub, listing wizard | Drafts a tagline, description and tags | `ListingDraftWriter` | The partner's own public listing fields, notes with contact details removed, and the allowed tags | Empty draft; the partner writes it |
 | **Report triage** | Admin → Reports → open report | Suggests a severity for the admin (only a suggestion) | `ReportTriage` | The kind of item and the reporter's reason, without contact details. No names or ids | No suggestion is shown; the admin decides |
-| *Describe-it search (Q10)* | *switched off for this release* | — | `DescribeSearch` | — | — |
+| *Describe-it search* | *switched off for this release* | — | `DescribeSearch` | — | — |
 
 ## Deterministic C# (no AI, always the same answer)
 

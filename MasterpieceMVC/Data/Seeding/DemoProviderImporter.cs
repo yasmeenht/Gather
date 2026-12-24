@@ -240,7 +240,7 @@ public static partial class DemoProviderImporter
                 db.MenuCategories.Add(row);
                 count("menu_categories", 1);
             }
-            // Batch 11: the demo file gives every restaurant the same template menu, so every option showed the
+            // The demo file gives every restaurant the same template menu, so every option showed the
             // same "About 5.93 JD". Scale each menu so its average matches the middle of the restaurant's own
             // stated range ("12–20 JD pp" -> 16). No stated range: the template prices stay as they are.
             var template = (menu.Items ?? []).Where(i => i.Price > 0).Select(i => i.Price).DefaultIfEmpty().Average();

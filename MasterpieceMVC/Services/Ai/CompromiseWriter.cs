@@ -14,7 +14,7 @@ public sealed record CompromiseDto(IReadOnlyList<CompromiseOption> Options, stri
 
 /// <summary>
 /// C09: the AI only orders the facts ConflictFinder found, most helpful first. Titles and texts are always C#'s
-/// own (Batch 10: free AI wording could suggest places, prices or changes no fact supports). The same facts are
+/// own (free AI wording could suggest places, prices or changes no fact supports). The same facts are
 /// answered from a 30-minute cache, so reopening the panel does not call the model again.
 /// </summary>
 public sealed class CompromiseWriter(AiTextClient ai, IMemoryCache? cache = null)

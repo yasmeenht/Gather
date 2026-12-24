@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace MasterpieceMVC.Services.Ai;
 
 /// <summary>
-/// Batch 10: free AI prose may only use friendly connecting words, so it cannot add a fact C# did not supply
+/// Free AI prose may only use friendly connecting words, so it cannot add a fact C# did not supply
 /// (no food, activities, weather, time of day, money or who pays). Every fact is a placeholder that C# fills in.
 /// A reply with any other word is rejected and the feature falls back to its template.
 /// </summary>
