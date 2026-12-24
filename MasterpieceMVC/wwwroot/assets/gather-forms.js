@@ -18,7 +18,7 @@
     };
 
     function toast(message, confetti = 0) {
-        document.querySelector('.toast')?.remove();
+        document.querySelectorAll('.toast').forEach(old => old.remove());
         const note = document.createElement('div');
         note.className = 'toast';
         note.role = 'status';
