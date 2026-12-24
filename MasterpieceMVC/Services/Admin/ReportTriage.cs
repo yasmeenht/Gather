@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Services.Admin;
 
-/// <summary>GET /admin/api/reports/{id}/triage. Severity is low, medium, high, or null (no suggestion). Source "ai" or "none".</summary>
+/// <summary>How urgent a report looks. Severity is low, medium, high, or null (no suggestion). Source "ai" or "none".</summary>
 public sealed record ReportTriageDto(string? Severity, string? Summary, string Source);
 
 /// <summary>

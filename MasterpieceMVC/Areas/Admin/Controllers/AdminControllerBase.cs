@@ -39,6 +39,10 @@ public abstract class AdminControllerBase : Controller
         var page = Uri.TryCreate(Request.Headers.Referer, UriKind.Absolute, out var from) &&
             from.AbsolutePath.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase) && Url.IsLocalUrl(from.PathAndQuery)
             ? from.PathAndQuery : Url.Action("Index")!;
-        return LocalRedirect(open is { } id ? QueryHelpers.AddQueryString(page, "open", id.ToString()) : page);
+        if (open is null) return LocalRedirect(page);
+        // Only one record can stand open, so an older "open" in the address is replaced.
+        var query = QueryHelpers.ParseQuery(page.Contains('?') ? page[page.IndexOf('?')..] : "");
+        query["open"] = open.ToString();
+        return LocalRedirect(QueryHelpers.AddQueryString(page.Split('?')[0], query));
     }
 }

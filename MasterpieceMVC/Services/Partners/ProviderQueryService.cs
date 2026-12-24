@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MasterpieceMVC.Services.Partners;
 
 /// <summary>
-/// Builds GET /api/providers: visible partners (PartnerVisibility) and live curated places,
+/// Reads the public directory: visible partners (PartnerVisibility) and live curated places,
 /// in the shape the member pages already read. Read-only; public fields only.
 /// </summary>
 public class ProviderQueryService(GatherDbContext db)

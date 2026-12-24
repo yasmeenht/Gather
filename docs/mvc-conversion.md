@@ -84,13 +84,13 @@ Session B asks the lead for a change in a shared file and never edits one. Each 
 | Account, Home, Pricing | B | done | 0 pixels at 3 widths (homepage compared screen by screen while scrolling); cards: `home_flow.py` |
 | Profile, Archive, Gallery | B | done | 0 pixels at 3 widths, every action clicked |
 | Partner area | B | done, reviewed by A | see `mvc-conversion-b-pages.md` |
-| Admin area | B | in progress | |
+| Admin area | B | done, reviewed by A | 0 pixels at 3 widths on all eight pages |
 
 ## Internal APIs
 
 Removed: `RoomsApiController`, `AiApiController`, `ConversationsApiController`, `EventOffersApiController`, `NotificationsApiController`,
 `HubApiController`, `MeApiController`, `MemoriesApiController`, `PartnerApplicationsController`, `SubscriptionsController`.
-Left until the admin area is converted: `/api/providers` and `/admin/api/...`.
+Also removed: `ProvidersApiController` and all `/admin/api/...` addresses. `Controllers/Api/` no longer exists.
 
 Some service rules had an API address but no button in the original either: remove a joined member, replace the invite code, edit a room.
 Their addresses are gone; the rules and their tests stay in `RoomService`. The "describe-it" search is still switched off, as decided; its service and tests stay.
@@ -136,3 +136,9 @@ Intentional differences: going back one step also saves the draft (the original 
 - Every old address answers 301. The navbar, footer and error pages use real links.
 - Offline tests: 488 passed, 0 failed, 3 skipped (three new address cases).
 - Documents: `api.md` became `addresses.md`; `architecture.md` and `backend-explained.md` describe the MVC flow.
+
+## Checkpoint: admin area merged, no API controller left (24 Dec 2026)
+
+- Deleted without a caller: `providers-store.js`, `page-art.js`, `page-helpers.js`, `Controllers/Api/`.
+- Offline tests: 488 passed, 0 failed, 3 skipped.
+- Next: the last JSON action (`/Workspace/Draft`), the 15 business cycles against the original, roles, animations, the converted demo.
