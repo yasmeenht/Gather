@@ -1,3 +1,4 @@
+using MasterpieceMVC.Controllers;
 using MasterpieceMVC.Services.Requests;
 using System.Security.Claims;
 using MasterpieceMVC.Models;
@@ -101,11 +102,11 @@ public class RoleSeparationTests
         var saved = (await s.Recommendations.GenerateAsync(id, Manager, new(Generate: true))).Payload!;
         s.Db.ChangeTracker.Clear();
         Assert.Equal(RoomOutcome.Ok, (await s.Voting.OpenAsync(id, Manager, "Manager")).Outcome);
-        var oldSession = s.As(Member);
+        var oldSession = s.Page<VotingController>(Member);
         await MakeAdminAsync(s, Member);
         Assert.Null(await s.Voting.GetAsync(id, Member));
-        var attempt = await oldSession.CastVote(id, new(saved.Items.First().Id), default);
-        Assert.Equal(404, Assert.IsAssignableFrom<ObjectResult>(attempt).StatusCode);
+        var attempt = await oldSession.Cast(id, new(saved.Items.First().Id), default);
+        Assert.IsType<NotFoundResult>(attempt);
         Assert.False(await s.Db.Votes.AnyAsync());
         Assert.Equal(RoomOutcome.Ok, (await s.Voting.CastAsync(id, Third, saved.Items.First().Id)).Outcome);
     }
@@ -141,7 +142,7 @@ public class RoleSeparationTests
     {
         using var s = new PlanningScenario();
         await MakeAdminAsync(s, Third);
-        var http = s.As(actor).HttpContext;
+        var http = RequestOf(actor);
         if (claim) ((ClaimsIdentity)http.User.Identity!).AddClaim(new Claim(ClaimTypes.Role, AppRoles.Admin));
         var action = new ActionContext(http, new RouteData(), new ActionDescriptor());
         var admin = new AuthorizationFilterContext(action, []);

@@ -1,5 +1,5 @@
 using System.Text.Json;
-using MasterpieceMVC.Controllers.Api;
+using MasterpieceMVC.Controllers;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Dtos.Rooms;
 using MasterpieceMVC.Models.Entities;
@@ -146,10 +146,10 @@ public class InvitationPrivacyTests
     [Fact]
     public void AnonymousRequestsStillRequireSignInBeforeCodeLookup()
     {
-        var controller = typeof(RoomsApiController);
+        var controller = typeof(RoomsController);
         Assert.True(controller.IsDefined(typeof(AuthorizeAttribute), true));
         Assert.False(controller.IsDefined(typeof(AllowAnonymousAttribute), true));
-        Assert.False(controller.GetMethod(nameof(RoomsApiController.Invitation))!
+        Assert.False(controller.GetMethod(nameof(RoomsController.Join))!
             .IsDefined(typeof(AllowAnonymousAttribute), true));
     }
 

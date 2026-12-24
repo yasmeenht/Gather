@@ -1,3 +1,4 @@
+using MasterpieceMVC.Controllers;
 using Microsoft.AspNetCore.Mvc;
 using static MasterpieceMVC.Tests.PlanningScenario;
 
@@ -10,13 +11,12 @@ public class InvitationLinkTests
     public async Task InvitationEmailUsesThePublicOriginNotTheRequestHost()
     {
         using var s = new PlanningScenario();
-        var api = s.As(Manager);
-        api.HttpContext.Request.Scheme = "http";
-        api.HttpContext.Request.Host = new Microsoft.AspNetCore.Http.HostString("attacker.example");
+        var page = s.Page<RoomsController>(Manager);
+        page.HttpContext.Request.Scheme = "http";
+        page.HttpContext.Request.Host = new Microsoft.AspNetCore.Http.HostString("attacker.example");
 
-        var response = await api.InviteEmail(s.Room.Id, new("friend@example.test"));
+        await page.Invite(s.Room.Id, "friend@example.test", null, default);
 
-        Assert.IsNotType<ObjectResult>(response);
         var mail = Assert.Single(s.Mail.Sent);
         Assert.Contains($"https://gather.example.test/pages/room/room.html?room={s.Room.Id}", mail.Body);
         Assert.DoesNotContain("attacker.example", mail.Body);

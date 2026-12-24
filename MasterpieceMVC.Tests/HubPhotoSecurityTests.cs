@@ -40,7 +40,7 @@ public sealed class HubPhotoSecurityTests : IDisposable
     private async Task<IActionResult> Read(string key, int? viewer = null, bool admin = false)
     {
         var http = new DefaultHttpContext();
-        if (viewer != null) http.User = s.As(viewer.Value).User;
+        if (viewer != null) http.User = RequestOf(viewer.Value).User;
         if (admin) ((ClaimsIdentity)http.User.Identity!).AddClaim(new Claim(ClaimTypes.Role, AppRoles.Admin));
         controller.ControllerContext = new ControllerContext { HttpContext = http };
         var result = await controller.Photo(key, default);
@@ -111,7 +111,7 @@ public sealed class HubPhotoSecurityTests : IDisposable
         var media = new MediaController(s.Db, photos, env);
         async Task<IActionResult> Avatar(int viewer, bool admin = false)
         {
-            var context = new DefaultHttpContext { User = s.As(viewer).User };
+            var context = new DefaultHttpContext { User = RequestOf(viewer).User };
             if (admin) ((ClaimsIdentity)context.User.Identity!).AddClaim(new Claim(ClaimTypes.Role, AppRoles.Admin));
             media.ControllerContext = new ControllerContext { HttpContext = context };
             var result = await media.Avatar(Manager, default);

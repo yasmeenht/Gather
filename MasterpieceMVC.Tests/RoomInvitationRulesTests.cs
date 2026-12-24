@@ -85,16 +85,15 @@ public class RoomInvitationRulesTests
     {
         using var s = new PlanningScenario(pending: invited);
         var member = await s.Db.RoomMembers.Where(m => m.UserId == Third).Select(m => m.Id).SingleAsync();
-        var manager = s.As(Manager);
-        Assert.IsType<NoContentResult>(await manager.Remind(s.Room.Id, member, default));
-        var duplicate = await manager.Remind(s.Room.Id, member, default);
-        Assert.Equal(409, Assert.IsAssignableFrom<ObjectResult>(duplicate).StatusCode);
+        Assert.Equal(RoomOutcome.Ok, (await s.Membership.RemindAsync(s.Room.Id, member, Manager, default)).Outcome);
+        var duplicate = await s.Membership.RemindAsync(s.Room.Id, member, Manager, default);
+        Assert.Equal(RoomOutcome.Conflict, duplicate.Outcome);
         var notification = await s.Db.Notifications.SingleAsync();
         Assert.Equal(Third, notification.UserId);
         Assert.Equal("nudge", notification.Kind);
         notification.ReadAt = DateTime.UtcNow;
         await s.Db.SaveChangesAsync();
-        Assert.IsType<NoContentResult>(await manager.Remind(s.Room.Id, member, default));
+        Assert.Equal(RoomOutcome.Ok, (await s.Membership.RemindAsync(s.Room.Id, member, Manager, default)).Outcome);
     }
 
     [Fact]

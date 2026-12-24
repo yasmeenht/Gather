@@ -108,7 +108,7 @@ public class PlanBriefTests
     {
         using var s = new PlanningScenario(pending: true);
         await s.SubmitAsync(Manager, Member);
-        await s.As(Manager).ContinueWithoutPending(s.Room.Id, default);
+        await s.Membership.ContinueWithoutPendingAsync(s.Room.Id, Manager, default);
         await s.Recommendations.GenerateAsync(s.Room.Id, Manager, new GenerateRecommendationsRequest(Generate: true));
         var service = Service(s);
         Assert.Null(await service.FactsAsync(s.Room.Id, Manager));            // not locked yet
