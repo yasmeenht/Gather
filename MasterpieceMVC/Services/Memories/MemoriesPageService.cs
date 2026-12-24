@@ -61,10 +61,10 @@ public class MemoriesPageService(AlbumService albums, RoomQueryService rooms, Pr
     public async Task<List<TagChoice>> TagChoicesAsync(int userId, string name, GalleryAlbumRow album, int[] tagged, CancellationToken token)
     {
         var people = await PeopleAsync(userId, name, token);
-        return album.Members.Where(id => id != "me").Select(id =>
+        return people.Where(person => person.Key != "me" && album.Members.Contains(person.Key)).Select(person =>
         {
-            var memberId = int.Parse(id[1..]); // "u12"
-            return new TagChoice(memberId, people.GetValueOrDefault(id)?.Name ?? id, tagged.Contains(memberId));
+            var memberId = int.Parse(person.Key[1..]); // "u12"
+            return new TagChoice(memberId, person.Value.Name, tagged.Contains(memberId));
         }).ToList();
     }
 

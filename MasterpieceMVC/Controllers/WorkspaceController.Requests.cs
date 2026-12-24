@@ -73,6 +73,8 @@ public partial class WorkspaceController
     public async Task<IActionResult> EventOffer(int id, EventOfferInput input, CancellationToken token)
     {
         if (!ModelState.IsValid) return Refuse("The offer could not be saved. Check the quantities and try again.");
+        // A form sends an empty note as null; an offer keeps it as an empty text.
+        input = input with { Lines = input.Lines.Select(line => line with { Note = line.Note ?? "" }).ToArray() };
         return await hub.MineAsync(User.UserId(), token) is { } partner
             ? Finish(await offers.SaveOfferAsync(partner.Id, id, User.UserId(), input, token), "Offer sent.") : NotFound();
     }

@@ -84,7 +84,7 @@ public class FinalPlanController(PlanPageService plans, FinalPlanPageService pag
         if (!ModelState.IsValid) return PartialView("_Reserve", model);
 
         var result = await requests.CreateAsync(id, User.UserId(), new ReservationInput(model.PartnerId, model.Date, model.Time,
-            model.GroupSize, model.Note, model.SessionId, model.GuidePlaceId, model.LanguageId), token);
+            model.GroupSize, model.Note ?? "", model.SessionId, model.GuidePlaceId, model.LanguageId), token);
         if (result.Outcome == RoomOutcome.Ok) return PartialView("_Reserved", model);
 
         ModelState.AddModelError("", result.Message ?? "This provider can’t take requests right now.");
