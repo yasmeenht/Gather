@@ -10,6 +10,12 @@ public class OldAddressesController : Controller
     [HttpGet("/pages/dashboard/dashboard.html")]
     public IActionResult Dashboard() => To("/Dashboard");
 
+    [HttpGet("/pages/combine/combine.html")]
+    public IActionResult Combine() => ToRoom("/Preferences/Combine");
+
+    [HttpGet("/pages/recommendations/recommendations.html")]
+    public IActionResult Recommendations() => ToRoom("/Recommendations/Index");
+
     [HttpGet("/pages/vote/vote.html")]
     public IActionResult Voting() => ToRoom("/Voting/Index");
 

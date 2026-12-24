@@ -56,11 +56,3 @@ public class VotingOptionViewModel
     public int? Votes { get; set; }
     public decimal Percent { get; set; }
 }
-
-/// <summary>The page when a room has no saved option.</summary>
-public class NoOptionsViewModel
-{
-    public string RoomId { get; set; } = "";
-    public string RoomName { get; set; } = "";
-    public string? Message { get; set; }
-}

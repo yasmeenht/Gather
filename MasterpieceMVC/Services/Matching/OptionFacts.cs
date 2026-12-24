@@ -71,14 +71,21 @@ public static class OptionFacts
         return $"{minutes / 60} h" + (rest == 0 ? "" : $" {rest} min");
     }
 
-    /// <summary>The area, and the city unless the area already names it.</summary>
-    private static string Where(RecommendationItemDto item)
+    /// <summary>The city, unless the area already names it.</summary>
+    public static string CityOutsideArea(RecommendationItemDto item)
     {
-        var area = item.Area.Trim();
         var city = (item.City ?? "").Trim();
-        if (city == "" || area.Contains(city, StringComparison.OrdinalIgnoreCase)) return area;
-        return area == "" ? city : $"{area} · {city}";
+        return item.Area.Contains(city, StringComparison.OrdinalIgnoreCase) ? "" : city;
     }
+
+    /// <summary>"Rainbow Street · Amman"</summary>
+    public static string Where(RecommendationItemDto item) =>
+        string.Join(" · ", new[] { item.Area.Trim(), CityOutsideArea(item) }.Where(text => text != ""));
+
+    /// <summary>"Levantine · Restaurant · restaurant" becomes "Levantine · Restaurant".</summary>
+    public static string Category(RecommendationItemDto item) =>
+        string.Join(" · ", item.Cat.Split('·', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Distinct(StringComparer.OrdinalIgnoreCase));
 }
 
 public record OptionFactRow(string Label, List<string> Values);

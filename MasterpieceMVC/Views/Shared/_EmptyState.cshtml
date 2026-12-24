@@ -42,5 +42,18 @@
         {
             <a class="btn emptyStateAction" href="@Model.ButtonLink">@Model.ButtonText</a>
         }
+        @if (Model.Buttons.Count == 1)
+        {
+            <partial name="_StateButton" model="Model.Buttons[0]" view-data='new ViewDataDictionary(ViewData) { ["Class"] = "btn emptyStateAction" }' />
+        }
+        else if (Model.Buttons.Count > 1)
+        {
+            <div class="emptyStateActions">
+                @for (var i = 0; i < Model.Buttons.Count; i++)
+                {
+                    <partial name="_StateButton" model="Model.Buttons[i]" view-data='new ViewDataDictionary(ViewData) { ["Class"] = i == 0 ? "btn emptyStateAction" : "btn emptyStateAction w" }' />
+                }
+            </div>
+        }
     </div>
 </div>

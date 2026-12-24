@@ -1,0 +1,23 @@
+@model MasterpieceMVC.Services.Ai.CompromiseDto
+@{
+    var roomId = (string)ViewData["RoomId"]!;
+}
+<section class="card compromise mt24" aria-labelledby="compromiseTitle">
+    <div class="row sp w g8"><h2 id="compromiseTitle" style="font-size:1.8rem">Ways to get unstuck</h2><span class="chip sm">@(Model.Source == "ai" ? "Worded by AI · checked by Gather" : "Found by Gather")</span></div>
+    <p class="sm mut mt8">Only you see this. Nothing changes until people update their own answers.</p>
+    <ol class="compromiseList mt16">
+        @foreach (var option in Model.Options)
+        {
+            <li><b>@option.Title</b><p class="sm mt4">@option.Text@if (option.Adds is > 0) {<text> <span class="chip sm">+@option.Adds @(option.Adds == 1 ? "place" : "places")</span></text>}</p>
+                @if (option.FactId == "time")
+                {
+                    <a class="btn s w" href="@PageLinks.Room(roomId)">Remind members to add days</a>
+                }
+                else if (option.FactId is "budget" or "requirements" || option.FactId.StartsWith("diet-"))
+                {
+                    <a class="btn s w" href="@PageLinks.Combine(roomId)">Review my answers</a>
+                }
+            </li>
+        }
+    </ol>
+</section>

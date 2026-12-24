@@ -9,6 +9,16 @@ namespace MasterpieceMVC.Services.Rooms;
 /// <summary>What the planning pages (top 3, voting, final plan) share: the room and its saved options.</summary>
 public class PlanPageService(RoomQueryService rooms, RecommendationService recommendations, ProviderCatalog providers, DesignCatalog design)
 {
+    /// <summary>The room for a joined member. Null (a 404) for outsiders, open invitations and event guests.</summary>
+    public async Task<RoomDto?> JoinedRoomAsync(int roomId, int userId, string name, CancellationToken token)
+    {
+        var access = await rooms.FindForMemberAsync(roomId, userId, token);
+        if (access is null || access.MyStatus != "joined" || access.IsGuest) return null;
+        return await RoomAsync(roomId, userId, name, token);
+    }
+
+    public static bool IsManager(RoomDto room) => room.Members.Any(member => member.Host && member.Id == "me");
+
     /// <summary>One room as this member may see it; null for everybody else.</summary>
     public async Task<RoomDto?> RoomAsync(int roomId, int userId, string name, CancellationToken token)
     {
@@ -38,6 +48,11 @@ public class PlanPageService(RoomQueryService rooms, RecommendationService recom
             RoomId = int.Parse(room.Id),
             Name = item.Name,
             Area = item.Area,
+            City = OptionFacts.CityOutsideArea(item),
+            Place = OptionFacts.Where(item),
+            Category = OptionFacts.Category(item),
+            Tags = item.Tags.ToList(),
+            Reviews = item.Reviews,
             Price = item.Price,
             Rating = item.Rating is null ? null : PageText.Number(item.Rating.Value),
             Hours = item.Hours,

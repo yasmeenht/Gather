@@ -4,7 +4,7 @@
     var option = Model.Option;
 }
 <article class="vcard rv z @(Model.IsMine ? "mine" : "") @(Model.InThisRound ? "" : "out") @(Model.IsWinner ? "win" : "")" style="--i:@Model.Index">
-    <partial name="_OptionPhoto" model="option" view-data='new ViewDataDictionary(ViewData) { ["Label"] = MasterpieceMVC.Services.Matching.OptionFacts.Place(Model.Index), ["Winner"] = Model.IsWinner }' />
+    <partial name="_OptionPhoto" model="option" view-data='new ViewDataDictionary(ViewData) { ["Label"] = MasterpieceMVC.Services.Matching.OptionFacts.Place(Model.Index), ["Winner"] = Model.IsWinner, ["Class"] = "zoom" }' />
     <div class="slots">@if (Model.IsMine) {<span class="vslot f" style="background:var(--ink);color:#fff;width:42px;height:42px;margin-right:-10px;border:3px solid #fff">@Html.Icon("check")</span>}</div>
     <div class="bd" style="padding-top:34px">
         <h3 style="font-size:1.7rem">@option.Name</h3>

@@ -23,4 +23,30 @@ public class EmptyStateViewModel
         [("cob", "restaurant"), ("mint", "activity"), ("but", "tourism"), ("coral", "other")];
     public string? ButtonText { get; set; }
     public string? ButtonLink { get; set; }
+    /// <summary>Used instead of ButtonText when there is more than one button, or a button that saves something.</summary>
+    public List<StateButton> Buttons { get; set; } = [];
 }
+
+/// <summary>A button of a state card: a link, or a small form when Post is true.</summary>
+public record StateButton(string Text, string Link, bool Post = false)
+{
+    /// <summary>Set when the person has to confirm first.</summary>
+    public ConfirmText? Confirm { get; init; }
+}
+
+/// <summary>The words of an "are you sure?" box.</summary>
+public record ConfirmText(string Title, string Text, string Yes, string Keep);
+
+/// <summary>Fewer than three saved options, or none. Used by _FewOptions.</summary>
+public class FewOptionsViewModel
+{
+    public string RoomId { get; set; } = "";
+    public string RoomName { get; set; } = "";
+    public string? Message { get; set; }
+    public List<OptionViewModel> Options { get; set; } = [];
+    public bool CanStartVoting { get; set; }
+    public bool ManagerStartsVoting { get; set; }
+}
+
+/// <summary>Why there is no shortlist yet, with the one action that helps. Used by _PlanWaiting.</summary>
+public record PlanWaitingViewModel(string RoomId, string RoomName, EmptyStateViewModel State);

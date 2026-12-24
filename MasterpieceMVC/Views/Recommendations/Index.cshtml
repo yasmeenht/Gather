@@ -1,30 +1,27 @@
+@model RecommendationsViewModel
 @{
     ViewData["Title"] = "Recommendations | Gather";
 }
 @section Head {
-        <link rel="stylesheet" href="~/assets/colours.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/assets/empty-state.css" asp-append-version="true" />
-        <script src="~/assets/empty-state.js" asp-append-version="true" defer></script>
-        <link rel="stylesheet" href="~/assets/shared-pages.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/assets/planning-pages.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/pages/recommendations/recommendations.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/assets/providers.css" asp-append-version="true">
-        <script src="~/assets/providers-store.js" asp-append-version="true" defer></script>
-        <script src="~/assets/plan-context.js" asp-append-version="true" defer></script>
-<script src="~/assets/hub-art.js" asp-append-version="true" defer></script>
-<script src="~/assets/providers-ui.js" asp-append-version="true" defer></script>
-<link rel="stylesheet" href="~/assets/confirm-dialog.css" asp-append-version="true" />
-<script src="~/assets/confirm-dialog.js" asp-append-version="true" defer></script>
-<script src="~/assets/plan-waiting.js" asp-append-version="true" defer></script>
-<script src="~/assets/compromise-panel.js" asp-append-version="true" defer></script>
-<script src="~/assets/page-art.js" asp-append-version="true" defer></script>
-<script src="~/pages/recommendations/recommendations.js" asp-append-version="true" defer></script>
-<script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
+    <partial name="_TopThreeHead" />
 }
-
-        <div id="dashboardNavbar"></div>
-        <main id="app">
-            <div class="page wrap"><p role="status">Loading your plan…</p></div>
-        </main>
-        <noscript>Enable JavaScript to plan with your group.</noscript>
-    
+<div id="dashboardNavbar"><partial name="_PlanNavbar" model='"rooms"' /></div>
+@if (Model.Waiting is not null)
+{
+    <main id="app"><partial name="_Toast" /><partial name="_PlanWaiting" model="Model.Waiting" /></main>
+}
+else if (Model.Few is not null)
+{
+    <main id="app"><partial name="_Toast" />
+        <partial name="_FewOptions" model="Model.Few" view-data='new ViewDataDictionary(ViewData) { ["Why"] = Model.Why }' />
+        @* Advice for a stuck group makes no sense once the group is voting or finished. *@
+        @if (Model.IsManager && !Model.VotingHasStarted)
+        {
+            <div data-load="@Url.Action("Compromise", new { id = Model.RoomId })" hidden></div>
+        }
+    </main>
+}
+else
+{
+    <main id="app" class="planContent"><partial name="_Toast" /><partial name="_TopThree" /></main>
+}

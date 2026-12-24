@@ -1,0 +1,27 @@
+@model FewOptionsViewModel
+@* Fewer than three saved options. Submitted answers are locked, so there is no edit link. *@
+<div class="page wrap"><a class="chip" href="@PageLinks.Room(Model.RoomId)">← @Model.RoomName</a>
+    <h1 class="mt24" style="font-size:clamp(3rem,7vw,6rem)">@(Model.Options.Count > 0 ? "Options that fit." : "Nothing fits right now.")</h1>
+    <p class="mut mt16">@(!string.IsNullOrEmpty(Model.Message) ? Model.Message
+        : Model.Options.Count > 0 ? "Available options, ranked by how closely they match your group." : "No saved option fits the group right now.")</p>
+    <div class="grid g2 mt32">
+        @foreach (var option in Model.Options)
+        {
+            <article class="vcard"><div class="bd"><h3>@option.Name</h3><p class="sm mut mt16">@option.Area · @option.Price</p><p class="chip sm mint mt16">@(option.Session ?? option.Hours)</p><partial name="_OptionNotes" model="option" /></div></article>
+        }
+    </div>
+    <div class="row g16 w mt32"><a class="btn w" href="@PageLinks.Room(Model.RoomId)">Back to room</a>
+        @if (Model.CanStartVoting)
+        {
+            <form class="plainForm" method="post" asp-controller="Recommendations" asp-action="StartVoting" asp-route-id="@Model.RoomId" data-swap="#app"><button class="btn">Start voting →</button></form>
+        }
+        else if (Model.ManagerStartsVoting)
+        {
+            <p class="sm mut">The room manager will open voting.</p>
+        }
+    </div>
+    @if (ViewData["Why"] is WhyTheseViewModel why)
+    {
+        <partial name="~/Views/Recommendations/_WhyThese.cshtml" model="why" />
+    }
+</div>

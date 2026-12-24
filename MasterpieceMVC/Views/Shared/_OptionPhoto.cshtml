@@ -4,10 +4,13 @@
     var details = Model.ProviderId is null ? null : Url.Action("Details", "Providers", new { id = Model.ProviderId, room = Model.RoomId });
     var isButton = details is not null;
 }
-<div class="ph zoom " style="@Model.Photo.Style" role="@(isButton ? "button" : null)" tabindex="@(isButton ? "0" : null)" data-provider-open="@details"
+<div class="ph @ViewData["Class"]" style="@Model.Photo.Style" role="@(isButton ? "button" : null)" tabindex="@(isButton ? "0" : null)" data-provider-open="@details"
      data-provider-label="@(isButton ? label : null)" aria-label="@(isButton ? $"{label}: {Model.ProviderName}" : null)">
     <partial name="_PhotoLayers" model="Model.Photo" />
-    <span class="chip sm ov" style="left:16px;top:16px;background:#0e1630;color:#fff">@ViewData["Label"]</span>
+    @if (ViewData["Label"] is string place)
+    {
+        <span class="chip sm ov" style="left:16px;top:16px;background:#0e1630;color:#fff">@place</span>
+    }
     @if (ViewData["Winner"] is true)
     {
         <span class="ov" style="right:16px;top:16px"><span class="sticker " style="background:var(--but);color:var(--ink)">👑 winner</span></span>
