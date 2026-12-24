@@ -23,7 +23,7 @@
 
             @* ===== Left side: illustration ===== *@
             <div class="vis pxc has-crew">
-                <a class="brand" href="#/" style="position:absolute;left:36px;top:30px;color:#fff;font-size:26px"><span class="mark"><i></i><i></i><i></i></span>Gather</a>
+                <a class="brand" asp-controller="Home" asp-action="Index" style="position:absolute;left:36px;top:30px;color:#fff;font-size:26px"><span class="mark"><i></i><i></i><i></i></span>Gather</a>
 
                 <div class="vis-copy" style="position:relative;z-index:5;margin-top:0px">
                     <div class="hand" style="font-size:2rem;color:var(--but)">Good people. Brighter plans.</div>
@@ -37,7 +37,7 @@
             @* ===== Right side: the form ===== *@
             <div class="form">
                 <div class="box">
-                    <a class="brand" href="#/"><span class="mark"><i></i><i></i><i></i></span>Gather</a>
+                    <a class="brand" asp-controller="Home" asp-action="Index"><span class="mark"><i></i><i></i><i></i></span>Gather</a>
 
                     <nav class="provider-signin-tabs" aria-label="Account type">
                         <a asp-controller="Account" asp-action="Login" aria-current="page">Personal</a>
@@ -70,7 +70,7 @@
                         @* Remember me + forgot link *@
                         <div class="row sp" style="margin-bottom:22px">
                             <label class="row g8 sm"><input type="checkbox" asp-for="RememberMe"> Keep me logged in</label>
-                            <a class="link sm" href="#/forgot">Forgot password?</a>
+                            <a class="link sm" asp-controller="Account" asp-action="Forgot">Forgot password?</a>
                         </div>
 
                         @* Submit + error message *@
@@ -78,7 +78,7 @@
                         <partial name="_AuthFormError" />
                     </form>
 
-                    <p class="center mt24 sm">New here? <a class="link" href="#/register" data-account-register="true">Create an account</a></p>
+                    <p class="center mt24 sm">New here? <a class="link" asp-controller="Account" asp-action="Register" asp-route-next="@ViewData["Next"]">Create an account</a></p>
                 </div>
             </div>
 

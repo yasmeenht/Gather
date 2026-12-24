@@ -9,11 +9,17 @@ namespace MasterpieceMVC.Middleware;
 /// <summary>Runs after authentication. Static assets and account recovery remain available.</summary>
 public sealed class MaintenanceMiddleware(RequestDelegate next)
 {
+    /// <summary>Signing in and recovering an account stay possible. The old addresses only redirect to the new ones.</summary>
+    private static readonly string[] OpenPages =
+    [
+        "/Account/Login", "/Account/Logout", "/Account/Forgot", "/Account/Reset",
+        "/pages/login/login.html", "/pages/forgot/forgot.html", "/pages/reset/reset.html"
+    ];
+
     public async Task InvokeAsync(HttpContext context, GatherDbContext db)
     {
         var path = context.Request.Path;
-        if (path.Equals(new PathString("/pages/login/login.html")) || path.Equals(new PathString("/account/logout")) ||
-            path.Equals(new PathString("/pages/forgot/forgot.html")) || path.Equals(new PathString("/pages/reset/reset.html")) ||
+        if (OpenPages.Any(page => path.Equals(new PathString(page))) ||
             path.StartsWithSegments("/error") ||
             !await SiteSettingsService.MaintenanceAsync(db, context.RequestAborted))
         {

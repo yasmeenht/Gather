@@ -18,7 +18,8 @@ public class HomeNavigationTests
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = user } }
         };
-        return Assert.IsType<LocalRedirectResult>(controller.Start()).Url;
+        var target = Assert.IsType<RedirectToActionResult>(controller.Start());
+        return string.Join("/", new[] { target.RouteValues?["area"], target.ControllerName, target.ActionName }.Where(part => part is not null));
     }
 
     private static ClaimsPrincipal SignedIn(params string[] roles)
@@ -30,15 +31,15 @@ public class HomeNavigationTests
 
     [Fact]
     public void Signed_out_goes_to_the_homepage() =>
-        Assert.Equal("/pages/home/home.html", Target(new ClaimsPrincipal(new ClaimsIdentity())));
+        Assert.Equal("Index", Target(new ClaimsPrincipal(new ClaimsIdentity())));
 
     [Fact]
     public void Member_goes_to_the_dashboard() =>
-        Assert.Equal("/pages/dashboard/dashboard.html", Target(SignedIn()));
+        Assert.Equal("Dashboard/Index", Target(SignedIn()));
 
     [Fact]
     public void Admin_goes_to_the_admin_dashboard() =>
-        Assert.Equal("/pages/admin/dashboard/dashboard.html", Target(SignedIn(AppRoles.Admin)));
+        Assert.Equal("Admin/Dashboard/Index", Target(SignedIn(AppRoles.Admin)));
 
     private sealed class FakeEnvironment(string name) : IWebHostEnvironment
     {

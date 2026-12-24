@@ -13,15 +13,12 @@ namespace MasterpieceMVC.Controllers;
 /// <summary>Sign-in: register, verify, log in and reset a password.</summary>
 public class AccountController(AccountService accounts, SignInManager<ApplicationUser> signIn, MailQuota? quota = null) : Controller
 {
-    private const string DashboardUrl = "/pages/dashboard/dashboard.html";
-    private const string AdminDashboardUrl = "/pages/admin/dashboard/dashboard.html";
-    private const string CreateUrl = "/pages/create/create.html";
     private const string NoticeKey = "AuthNotice";
 
-    [HttpGet("/pages/login/login.html")]
+    [HttpGet]
     public IActionResult Login(string? next, string? returnUrl)
     {
-        ViewData["ReturnUrl"] = LocalReturnUrl(next, returnUrl);
+        KeepReturnUrl(LocalReturnUrl(next, returnUrl));
         return View(new LoginViewModel());
     }
 
@@ -29,13 +26,13 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
 
 
 
-    [HttpPost("/pages/login/login.html")]
+    [HttpPost]
     public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl)
     {
         const string genericError = "Email or password is incorrect.";
 
         returnUrl = LocalReturnUrl(null, returnUrl);
-        ViewData["ReturnUrl"] = returnUrl;
+        KeepReturnUrl(returnUrl);
 
         if (!ModelState.IsValid)
         {
@@ -59,11 +56,12 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
             // Admins always land in the admin area (or the admin page they asked for).
             if (await signIn.UserManager.IsInRoleAsync(user, AppRoles.Admin))
             {
-                var adminTarget = returnUrl is not null && returnUrl.StartsWith("/pages/admin/") ? returnUrl : AdminDashboardUrl;
-                return LocalRedirect(adminTarget);
+                return returnUrl is not null && IsAdminPage(returnUrl)
+                    ? LocalRedirect(returnUrl)
+                    : RedirectToAction("Index", "Dashboard", new { area = "Admin" });
             }
 
-            return LocalRedirect(returnUrl ?? DashboardUrl);
+            return AfterSignIn(returnUrl);
         }
         else if (result.IsLockedOut)
         {
@@ -86,14 +84,14 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
 
 
 
-    [HttpGet("/pages/register/register.html")]
+    [HttpGet]
     public IActionResult Register(string? next, string? returnUrl)
     {
-        ViewData["ReturnUrl"] = LocalReturnUrl(next, returnUrl);
+        KeepReturnUrl(LocalReturnUrl(next, returnUrl));
         return View(new RegisterViewModel());
     }
 
-    [HttpPost("/pages/register/register.html")]
+    [HttpPost]
     public async Task<IActionResult> Register(RegisterViewModel model, string? returnUrl)
     {
         returnUrl = LocalReturnUrl(null, returnUrl);
@@ -112,37 +110,37 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
             }
         }
 
-        ViewData["ReturnUrl"] = returnUrl;
+        KeepReturnUrl(returnUrl);
         model.Password = model.ConfirmPassword = "";
         return View(model);
     }
 
-    [HttpGet("/pages/verify/verify.html")]
+    [HttpGet]
     public IActionResult Verify(string? email, string? next, string? returnUrl)
     {
         if (string.IsNullOrWhiteSpace(email)) return RedirectToAction(nameof(Register), new { next, returnUrl });
-        ViewData["ReturnUrl"] = LocalReturnUrl(next, returnUrl);
+        KeepReturnUrl(LocalReturnUrl(next, returnUrl));
         return View(new VerifyViewModel { Email = email.Trim() });
     }
 
-    [HttpPost("/pages/verify/verify.html")]
+    [HttpPost]
     public async Task<IActionResult> Verify(VerifyViewModel model, string? returnUrl)
     {
         returnUrl = LocalReturnUrl(null, returnUrl);
         if (ModelState.IsValid)
         {
             var result = await accounts.VerifyEmailAsync(model.Email, model.Code, model.Password, model.FullName);
-            if (result.Succeeded) return LocalRedirect(returnUrl ?? DashboardUrl);
+            if (result.Succeeded) return AfterSignIn(returnUrl);
             AddErrors(result);
         }
 
-        ViewData["ReturnUrl"] = returnUrl;
+        KeepReturnUrl(returnUrl);
         model.Digits = [];
         model.Password = "";
         return View(model);
     }
 
-    [HttpPost("/account/resend-code")]
+    [HttpPost]
     public async Task<IActionResult> ResendCode(string? email, string? returnUrl)
     {
         returnUrl = LocalReturnUrl(null, returnUrl);
@@ -152,10 +150,10 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
         return Redirect(VerifyUrl(email?.Trim() ?? "", returnUrl));
     }
 
-    [HttpGet("/pages/forgot/forgot.html")]
+    [HttpGet]
     public IActionResult Forgot(string? email) => View(new ForgotViewModel { Email = email?.Trim() ?? "" });
 
-    [HttpPost("/pages/forgot/forgot.html")]
+    [HttpPost]
     public async Task<IActionResult> Forgot(ForgotViewModel model)
     {
         if (!ModelState.IsValid) return View(model);
@@ -169,7 +167,7 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
     }
 
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    [HttpGet("/pages/reset/reset.html")]
+    [HttpGet]
     public IActionResult Reset(string? email, string? token)
     {
         Response.Headers["Referrer-Policy"] = "no-referrer";
@@ -180,7 +178,7 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
     }
 
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    [HttpPost("/pages/reset/reset.html")]
+    [HttpPost]
     public async Task<IActionResult> Reset(ResetViewModel model)
     {
         Response.Headers["Referrer-Policy"] = "no-referrer";
@@ -195,7 +193,7 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
         return View(model);
     }
 
-    [HttpPost("/account/logout")]
+    [HttpPost]
     public async Task<IActionResult> Logout()
     {
         await signIn.SignOutAsync();
@@ -206,15 +204,27 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
     private string? LocalReturnUrl(string? next, string? returnUrl)
     {
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)) return returnUrl;
-        return next == "create" ? CreateUrl : null;
+        return next == "create" ? CreateRoomUrl : null;
     }
 
-    private string VerifyUrl(string email, string? returnUrl) => returnUrl switch
+    private string CreateRoomUrl => Url.Action("Create", "Rooms")!;
+
+    /// <summary>The form posts ReturnUrl again; the links between Log in and Create account carry Next.</summary>
+    private void KeepReturnUrl(string? returnUrl)
     {
-        null => Url.Action(nameof(Verify), new { email })!,
-        CreateUrl => Url.Action(nameof(Verify), new { email, next = "create" })!,
-        _ => Url.Action(nameof(Verify), new { email, returnUrl })!
-    };
+        ViewData["ReturnUrl"] = returnUrl;
+        ViewData["Next"] = returnUrl == CreateRoomUrl ? "create" : null;
+    }
+
+    private IActionResult AfterSignIn(string? returnUrl) =>
+        returnUrl is null ? RedirectToAction("Index", "Dashboard") : LocalRedirect(returnUrl);
+
+    private static bool IsAdminPage(string url) =>
+        url.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase) || url.StartsWith("/pages/admin/");
+
+    private string VerifyUrl(string email, string? returnUrl) => returnUrl == CreateRoomUrl
+        ? Url.Action(nameof(Verify), new { email, next = "create" })!
+        : Url.Action(nameof(Verify), new { email, returnUrl })!;
 
     private void AddErrors(AccountResult result)
     {

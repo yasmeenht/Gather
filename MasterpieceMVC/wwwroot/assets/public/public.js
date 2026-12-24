@@ -2,38 +2,22 @@
 (function initializeGatherPublicPage() {
     'use strict';
 
-    const projectRoot = new URL('../../', document.currentScript.src);
     let revealObserver;
 
-    // Public pages use ordinary links; only the two homepage sections need scroll handling.
+    // The views write their own links. These addresses serve buttons with data-go and the shared "#/page" links.
+    const pages = {
+        home: '/', how: '/Home/How', features: '/Home/Features', town: '/Home/Town', pricing: '/Pricing',
+        login: '/Account/Login', register: '/Rooms/Create', create: '/Rooms/Create'
+    };
+
     function getPageUrl(pageName) {
-        const routes = {
-            home: 'pages/home/home.html', how: 'pages/how/how.html', features: 'pages/features/features.html', town: 'pages/town/town.html',
-            pricing: 'pages/subscription/subscription.html?public=1',
-            subscription: 'pages/subscription/subscription.html',
-            dashboard: 'pages/dashboard/dashboard.html', create: 'pages/create/create.html',
-            register: 'pages/register/register.html', login: 'pages/login/login.html',
-            verify: 'pages/verify/verify.html', forgot: 'pages/forgot/forgot.html', reset: 'pages/reset/reset.html',
-            admin: 'pages/admin/dashboard/dashboard.html', partners: 'pages/partners/login.html', '404': 'pages/404/404.html'
-        };
-        if (pageName === 'create') {
-            const createUrl = new URL(routes.create, projectRoot);
-            return createUrl.href;
-            const loginUrl = new URL(routes.login, projectRoot);
-            loginUrl.searchParams.set('next', 'create');
-            return loginUrl.href;
-        }
-        return new URL(routes[pageName] || routes['404'], projectRoot).href;
+        return pages[pageName] || pages.home;
     }
 
     function connectPageLinks(root = document) {
         for (const link of root.querySelectorAll('a[href^="#/"]')) {
             const route = link.getAttribute('href').replace(/^#\/?/, '').split('/')[0] || 'home';
-            if (route === 'create' || (route === 'register' && !link.hasAttribute('data-account-register'))) link.dataset.startGather = 'true';
-            link.href = getPageUrl(link.dataset.startGather ? 'create' : route);
-            if (link.dataset.scroll) {
-                link.href = getPageUrl('home') + '#' + link.dataset.scroll;
-            }
+            link.href = getPageUrl(route) + (link.dataset.scroll ? '#' + link.dataset.scroll : '');
         }
     }
 
@@ -45,8 +29,6 @@
     }
 
     function handlePublicNavigation(event) {
-        const startLink = event.target.closest('a[data-start-gather]');
-        if (startLink) startLink.href = getPageUrl('create');
         const sectionLink = event.target.closest('[data-scroll]');
         if (sectionLink && document.getElementById(sectionLink.dataset.scroll)) {
             event.preventDefault();
@@ -195,10 +177,5 @@
     // A back/forward cache restore reuses this document and needs its observers reconnected.
     window.addEventListener('pageshow', function () {
         observeReveals();
-        for (const link of document.querySelectorAll('a[data-start-gather]')) link.href = getPageUrl('create');
     });
-    if (location.hash.startsWith('#/')) {
-        const routeName = location.hash.slice(2).split('/')[0];
-        if (routeName) location.replace(getPageUrl(routeName));
-    }
 })();

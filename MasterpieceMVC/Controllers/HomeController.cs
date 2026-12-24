@@ -18,9 +18,7 @@ public class HomeController : Controller
         _env = env;
     }
 
-    [HttpGet("/", Order = 0)]
-    [HttpGet("/index.html", Order = 1)]
-    [HttpGet("/pages/home/home.html", Order = 2)]
+    [HttpGet]
     public IActionResult Index() => View();
 
     /// <summary>
@@ -30,22 +28,22 @@ public class HomeController : Controller
     [HttpGet("/start")]
     public IActionResult Start()
     {
-        if (User.Identity?.IsAuthenticated != true) return LocalRedirect("/pages/home/home.html");
-        if (User.IsInRole(AppRoles.Admin)) return LocalRedirect("/pages/admin/dashboard/dashboard.html");
-        return LocalRedirect("/pages/dashboard/dashboard.html");
+        if (User.Identity?.IsAuthenticated != true) return RedirectToAction(nameof(Index));
+        if (User.IsInRole(AppRoles.Admin)) return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+        return RedirectToAction("Index", "Dashboard");
     }
 
     /// <summary>The original homepage, kept for comparison in Development only.</summary>
-    [HttpGet("/pages/home/classic.html")]
+    [HttpGet]
     public IActionResult Classic() => _env.IsDevelopment() ? View() : NotFound();
 
-    [HttpGet("/pages/how/how.html")]
+    [HttpGet]
     public IActionResult How() => View();
 
-    [HttpGet("/pages/features/features.html")]
+    [HttpGet]
     public IActionResult Features() => View();
 
-    [HttpGet("/pages/town/town.html")]
+    [HttpGet]
     public IActionResult Town() => View();
 
 

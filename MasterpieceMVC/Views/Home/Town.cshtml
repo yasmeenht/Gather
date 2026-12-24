@@ -14,22 +14,22 @@
 
     <main id="app">
     <div class="nav">
-    <div class="bar"><a class="brand" href="#/"><span class="mark"><i></i><i></i><i></i></span>Gather</a>
-   <div class="nav-links"><a href="#/" data-scroll="how">How it works</a><a href="#/" data-scroll="features">Features</a><a href="#/" data-scroll="discover">Discover</a><a href="#/town" class="on">New to town</a><a href="#/pricing" class="">Pricing</a></div>
+    <div class="bar"><a class="brand" asp-controller="Home" asp-action="Index"><span class="mark"><i></i><i></i><i></i></span>Gather</a>
+   <div class="nav-links"><a asp-controller="Home" asp-action="Index" asp-fragment="how" data-scroll="how">How it works</a><a asp-controller="Home" asp-action="Index" asp-fragment="features" data-scroll="features">Features</a><a asp-controller="Home" asp-action="Index" asp-fragment="discover" data-scroll="discover">Discover</a><a asp-controller="Home" asp-action="Town" class="on">New to town</a><a asp-controller="Pricing" asp-action="Index" class="">Pricing</a></div>
    <span style="width:12px"></span>@if (User.Identity?.IsAuthenticated == true)
    {
        <a class="btn s" href="/start">Open dashboard</a>
    }
    else
    {
-       <a href="#/login" class="lnk">Log in</a><a class="btn s" href="#/register">Start a Gather</a>
+       <a asp-controller="Account" asp-action="Login" class="lnk">Log in</a><a class="btn s" asp-controller="Rooms" asp-action="Create">Start a Gather</a>
    }</div></div>
     <div class="page flush">
  <section style="background:var(--but);padding:150px 0 70px;position:relative;overflow:hidden" class="pxc">
     <div class="wide">
     <div class="cap">Small guide · Amman</div>
     <h1 class="rv" style="margin-top:18px;max-width:10ch">New to town?</h1>
-    <p class="rv" style="--i:1;font-size:1.3rem;max-width:38ch;margin:22px 0 28px">Discover places and activities that make settling into a new city a little easier. Found something good? Turn it into a Gather in one tap.</p><a class="btn k l" href="#/create/1">Plan something with new friends</a></div>
+    <p class="rv" style="--i:1;font-size:1.3rem;max-width:38ch;margin:22px 0 28px">Discover places and activities that make settling into a new city a little easier. Found something good? Turn it into a Gather in one tap.</p><a class="btn k l" asp-controller="Rooms" asp-action="Create">Plan something with new friends</a></div>
   <div class="deco px fl hide-s" data-d="20" style="position:absolute;right:6vw;top:140px;width:210px;rotate:6deg">
     <div class="polaroid " style="">
     <div class="ph  " style="--g1:#ffe090;--g2:#d0801a;">
@@ -155,7 +155,7 @@
  <section class="sec cob center">
     <div class="wrap">
     <h2 class="rv">Local picks, ready to share.</h2>
-    <p class="mt16" style="font-size:1.2rem;opacity:.9">Everything here uses the same place discovery as your Gathers.</p><a class="btn y l mt24" href="#/register">Explore local picks</a></div></section>
+    <p class="mt16" style="font-size:1.2rem;opacity:.9">Everything here uses the same place discovery as your Gathers.</p><a class="btn y l mt24" asp-controller="Rooms" asp-action="Create">Explore local picks</a></div></section>
  @await Html.PartialAsync("_PublicFooter")</div>
     </main>
     

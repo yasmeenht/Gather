@@ -22,7 +22,7 @@ public sealed class PublicLinks
     }
 
     public string Reset(string email, string token) =>
-        QueryHelpers.AddQueryString(new Uri(Origin, "/pages/reset/reset.html").AbsoluteUri,
+        QueryHelpers.AddQueryString(new Uri(Origin, "/Account/Reset").AbsoluteUri,
             new Dictionary<string, string?> { ["email"] = email, ["token"] = token });
 
     public string Invitation(int roomId) =>

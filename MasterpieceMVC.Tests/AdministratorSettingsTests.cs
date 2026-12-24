@@ -90,6 +90,9 @@ public class AdministratorSettingsTests
     [InlineData("/pages/login/login.html", true, false, 204)]
     [InlineData("/account/logout", true, false, 204)]
     [InlineData("/pages/reset/reset.html", true, false, 204)]
+    [InlineData("/Account/Login", true, false, 204)]
+    [InlineData("/Account/Reset", true, false, 204)]
+    [InlineData("/Account/Register", true, false, 503)]
     [InlineData("/admin/api/settings", true, true, 204)]
     [InlineData("/api/rooms", false, false, 204)]
     public async Task MaintenanceProtectsPagesAndApisWhilePreservingAdminAccess(
