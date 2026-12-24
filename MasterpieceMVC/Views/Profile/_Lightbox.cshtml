@@ -1,0 +1,20 @@
+@model List<LargePhotoViewModel>
+@* The large photo view. photo-lightbox.js puts it on the page when a photo is opened and moves between the photos. *@
+<template id="lightbox">
+    <div class="lb" id="lb"><div class="lbbg"></div><button class="chip lbx" type="button" data-act="lbclose" aria-label="Close">@Html.Icon("x")</button><button class="lbnav prev" type="button" data-act="lbnav" data-step="-1" aria-label="Previous">@Html.Icon("back")</button><button class="lbnav next" type="button" data-act="lbnav" data-step="1" aria-label="Next">@Html.Icon("arrow")</button><div class="lbst"></div><div class="lbth">@foreach (var photo in Model)
+        {<button type="button" data-act="lbgo" data-photo="@photo.Id"><div class="ph "><img class="ok" src="@photo.Url" alt="@(photo.Caption ?? "")" loading="lazy"></div></button>}</div></div>
+</template>
+@foreach (var photo in Model)
+{
+    <template data-large-photo="@photo.Id">
+        <figure class="lbf " style="--ar:@PageText.Number(photo.Ratio ?? 1)"><div class="lbimg"><div class="ph "><img class="ok" src="@photo.Url" alt="@(photo.Caption ?? "")" loading="lazy"></div></div><input class="lbcap" form="lbcapForm" name="Caption" readonly="@(!photo.IsPost)" value="@photo.Caption" placeholder="Add a caption…" maxlength="60" aria-label="Caption"></figure>
+        <div class="lbmeta">@if (!string.IsNullOrEmpty(photo.Location))
+            {<span class="chip sm lil">@Html.Icon("pin")@photo.Location</span>}<span class="chip sm">@Html.Icon("cal")@photo.Date</span>@foreach (var person in photo.People)
+            {<span class="chip sm but">@person</span>}<form class="plainForm" method="post" asp-action="LikePhoto" asp-route-id="@photo.Id" data-swap="#app"><input type="hidden" name="liked" value="@(photo.Liked ? "false" : "true")"><button class="lbheart @(photo.Liked ? "on" : "")" aria-label="Like" disabled="@(!photo.IsPost)">@Html.Icon("heart")</button></form>@if (photo.IsPost)
+            {<button class="chip sm" type="button" data-act="share" data-dialog="@Url.Action("Share", new { id = photo.Id })">@Html.Icon("ticket")Share to a Gather</button><form class="plainForm" method="post" asp-action="DeletePhoto" asp-route-id="@photo.Id" data-swap="#app"><button class="chip sm coral" aria-label="Delete post">@Html.Icon("trash")</button></form>}<span class="chip sm ink" data-position></span></div>
+        @if (photo.IsPost)
+        {
+            <form id="lbcapForm" class="plainForm" method="post" asp-action="EditCaption" asp-route-id="@photo.Id" data-swap="#app"></form>
+        }
+    </template>
+}

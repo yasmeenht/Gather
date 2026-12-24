@@ -1,0 +1,9 @@
+@model List<PinChoice>
+<div class="row sp"><h3>Pin a Gather to your profile</h3><button class="chip" type="button" data-close aria-label="Close">@Html.Icon("x")</button></div>
+<p class="mut mt16">Choose a Shared Gallery archive.</p>
+<div class="col mt16" style="gap:12px">
+    @foreach (var gather in Model)
+    {
+        <button class="contact" type="button" data-act="pin" data-room="@gather.RoomId" data-close><b>@gather.Name</b><span class="sm mut">@PageText.LongDate(gather.Date) · @gather.Photos photos</span></button>
+    }
+</div>

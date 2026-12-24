@@ -1,0 +1,14 @@
+@model EditProfileViewModel
+<form method="post" asp-action="Edit" data-swap="#app">
+    <div class="row sp"><h3 style="font-size:2rem">Edit profile</h3><button class="chip" type="button" data-close aria-label="Close">@Html.Icon("x")</button></div>
+    <div class="row g16 mt16"><partial name="_Avatar" model="Model.Avatar!" /><button class="btn s w" type="button" data-act="picture">@Html.Icon("camera")Change photo</button>@if (Model.Avatar!.Picture is not null)
+        {<button class="btn s ghost" form="removePictureForm">Remove photo</button>}</div>
+    <label class="field mt16"><span>Name</span><input class="in" asp-for="FullName"></label>
+    <div class="grid g2" style="gap:12px">
+        <label class="field"><span>Username</span><input class="in" asp-for="Handle"></label>
+        <label class="field"><span>City</span><select class="in" asp-for="CityId" asp-items='new SelectList(Model.Cities, "Id", "Name")'><option value="">No city</option></select></label>
+    </div>
+    <label class="field"><span>Bio</span><textarea class="in" asp-for="Bio" maxlength="160"></textarea></label>
+    <label class="field"><span>Interests <small class="mut">(comma separated)</small></span><input class="in" asp-for="Interests"></label>
+    <button class="btn blk l">@Html.Icon("check")Save changes</button>
+</form>

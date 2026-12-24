@@ -80,14 +80,14 @@
         find('#gwall').classList.remove('anim');
         if (state.photo && !find(`.gi[data-id="${state.photo}"]`)) { state.photo = null; state.panel = null; }
         const added = find('#gpage').dataset.justAdded;
-        if (added) finishUpload(Number(added)); else closeDialog();
+        if (added) finishUpload(Number(added)); else gatherPhotos.close();
         show();
         filter();
         const panel = find('[data-panel-of]:not([hidden]) .gpanel');
         if (panel) panel.scrollTop = scrolled;
         if (before) glide();
         before = null;
-        refreshLightbox();
+        gatherLightbox.refresh();
         loadRecap();
     });
 
@@ -113,170 +113,20 @@
         if (event.target.form?.matches('[data-autosave]') && !event.target.readOnly) event.target.form.requestSubmit();
     });
 
-    /* ---------- the large view ---------- */
-    let large = null; // { ids, index }
-
+    /* ---------- the large view (photo-lightbox.js) and adding photos (photo-upload.js) ---------- */
     function openLightbox(id) {
-        const box = find('#lightbox').content.cloneNode(true);
-        large = { ids: photosShown().map(photo => photo.dataset.id), index: 0 };
-        large.index = Math.max(0, large.ids.indexOf(id));
-        for (const button of findAll('[data-act="lbgo"]', box)) {
-            const index = large.ids.indexOf(button.dataset.photo);
-            if (index < 0) button.remove(); else button.setAttribute('aria-label', 'Photo ' + (index + 1));
-        }
-        document.body.append(box);
-        document.body.style.overflow = 'hidden';
-        const view = find('#lb');
-        let startX = 0;
-        view.addEventListener('touchstart', event => { startX = event.touches[0].clientX; }, { passive: true });
-        view.addEventListener('touchend', event => {
-            const moved = event.changedTouches[0].clientX - startX;
-            if (Math.abs(moved) > 60) stepLightbox(moved < 0 ? 1 : -1);
-        });
-        drawLightbox(0);
+        gatherLightbox.open(photosShown().map(photo => photo.dataset.id), id);
     }
 
-    function largePhoto() {
-        return find(`template[data-large-photo="${large.ids[large.index]}"]`)?.content.cloneNode(true);
-    }
-
-    function drawLightbox(direction) {
-        const view = find('#lb'), content = largePhoto();
-        find('.lbbg', view).style.backgroundImage = `url(${JSON.stringify(find('img', content).getAttribute('src'))})`;
-        const figure = find('.lbf', content);
-        figure.style.setProperty('--r', [-1.5, 1.2, -.8][large.index % 3] + 'deg');
-        if (direction) figure.classList.add(direction < 0 ? 'l' : 'r');
-        find('[data-position]', content).textContent = large.index + 1 + ' / ' + large.ids.length;
-        find('.lbst', view).replaceChildren(content);
-        for (const button of findAll('[data-act="lbgo"]', view)) {
-            const on = button.dataset.photo === large.ids[large.index];
-            button.classList.toggle('on', on);
-            if (on) button.scrollIntoView({ inline: 'center', block: 'nearest' });
-        }
-    }
-
-    function stepLightbox(step) {
-        large.index = (large.index + step + large.ids.length) % large.ids.length;
-        drawLightbox(step);
-    }
-
-    function closeLightbox() {
-        find('#lb')?.remove();
-        document.body.style.overflow = '';
-        large = null;
-    }
-
-    // A like or a new caption was saved: take the heart, the count and the caption form from the fresh page.
-    function refreshLightbox() {
-        if (!large) return;
-        const fresh = largePhoto();
-        if (!fresh) { closeLightbox(); return; }
-        const old = find('#lb .lbheart'), heart = find('.lbheart', fresh);
-        const liked = heart.classList.contains('on') && !old.classList.contains('on');
-        old.closest('form').replaceWith(heart.closest('form'));
-        find('#lb [data-like-count]').textContent = find('[data-like-count]', fresh).textContent;
-        if (liked) hearts(find('#lb .lbheart').getBoundingClientRect());
-    }
-
-    function hearts(from) {
-        for (let index = 0; index < 7; index++) {
-            const heart = document.createElement('span');
-            heart.className = 'fh';
-            heart.textContent = ['❤️', '💛', '💙', '✨'][index % 4];
-            heart.style.left = from.left + from.width / 2 - 10 + 'px';
-            heart.style.top = from.top + 'px';
-            heart.style.setProperty('--dx', Math.random() * 120 - 60 + 'px');
-            heart.style.animationDelay = index * 70 + 'ms';
-            document.body.append(heart);
-            setTimeout(() => heart.remove(), 1700);
-        }
-    }
-
-    /* ---------- adding photos: the server's dialog, with one row for every chosen picture ---------- */
-    let nextKey = 0;
-
-    function chooseFiles(use) {
+    function addFiles(files) {
         if (find('#gpage').dataset.readOnly === 'true') { gatherToast(readOnlyMessage); return; }
-        const input = document.createElement('input');
-        input.type = 'file';
-        input.accept = 'image/*';
-        input.multiple = true;
-        input.hidden = true;
-        document.body.append(input);
-        input.onchange = () => { if (input.files.length) use(input.files); input.remove(); };
-        input.addEventListener('cancel', () => input.remove(), { once: true });
-        input.click();
+        gatherPhotos.open(find('#addPhotosAddress').dataset.dialogAddress, files);
     }
 
-    async function addFiles(files) {
-        if (find('#gpage').dataset.readOnly === 'true') { gatherToast(readOnlyMessage); return; }
-        const response = await fetch(find('#addPhotosAddress').dataset.dialogAddress, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-        if (!response.ok) { gatherToast('That didn’t open. Reload the page and try again.'); return; }
-        closeDialog();
-        const scrim = document.createElement('div');
-        scrim.className = 'scrim';
-        scrim.innerHTML = '<div class="modal" role="dialog" aria-modal="true">' + await response.text() + '</div>';
-        document.body.append(scrim);
-        document.body.style.overflow = 'hidden';
-        scrim.addEventListener('click', event => {
-            if (event.target === scrim || event.target.closest('[data-close]')) closeDialog();
-            else if (event.target.closest('[data-more]')) chooseFiles(addRows);
-            else if (event.target.closest('[data-remove]')) removeRow(event.target.closest('.cmpi'));
-        });
-        addRows(files);
-        find('.cmp input.in', scrim)?.focus();
-    }
-
-    function addRows(files) {
-        const form = find('#addPhotosForm');
-        for (const file of [...files].slice(0, 24)) {
-            const key = nextKey++;
-            const copy = template => {
-                const holder = document.createElement('div');
-                holder.innerHTML = find(template, form).innerHTML.replaceAll('KEY', key);
-                return holder.firstElementChild;
-            };
-            const row = copy('[data-photo-row]');
-            const one = new DataTransfer();
-            one.items.add(file);
-            find('input[type=file]', row).files = one.files;
-            row.dataset.picture = URL.createObjectURL(file);
-            find('img', row).src = row.dataset.picture;
-            find('input.in', row).value = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').slice(0, 40);
-            find('.cmp', form).append(row);
-            find('[data-tag-lists]', form).append(copy('[data-tag-row]'));
-        }
-        numberRows();
-    }
-
-    function removeRow(row) {
-        URL.revokeObjectURL(row.dataset.picture);
-        find(`#addPhotosForm fieldset[data-key="${row.dataset.key}"]`).remove();
-        row.remove();
-        if (find('#addPhotosForm .cmpi')) numberRows(); else closeDialog();
-    }
-
-    function numberRows() {
-        const rows = findAll('#addPhotosForm .cmpi');
-        rows.forEach((row, index) => {
-            row.style.setProperty('--i', index);
-            find('.tb', row).style.setProperty('--r', [-3, 2, -1, 3][index % 4] + 'deg');
-        });
-        findAll('#addPhotosForm legend span').forEach((number, index) => { number.textContent = index + 1; });
-        find('[data-photo-count]').textContent = rows.length + (rows.length > 1 ? ' photos' : ' photo');
-    }
-
-    // Saved pictures leave the dialog. Pictures after a problem stay, so they can be sent again.
     function finishUpload(added) {
-        findAll('#addPhotosForm .cmpi').slice(0, added).forEach(removeRow);
+        gatherPhotos.finish(added);
         state.person = '';
         if (added) enterPhotos();
-    }
-
-    function closeDialog() {
-        findAll('#addPhotosForm .cmpi').forEach(row => URL.revokeObjectURL(row.dataset.picture));
-        find('.scrim')?.remove();
-        document.body.style.overflow = large ? 'hidden' : '';
     }
 
     /* ---------- dragging: reorder photos and drop files ---------- */
@@ -342,38 +192,25 @@
         },
         open(button) { openLightbox(button.closest('.gi')?.dataset.id || state.photo); },
         filter(button) { state.person = button.dataset.person; filter(); enterPhotos(); },
-        add() { chooseFiles(addFiles); },
+        add() {
+            if (find('#gpage').dataset.readOnly === 'true') gatherToast(readOnlyMessage); else gatherPhotos.choose(addFiles);
+        },
         async share() {
             try {
                 await navigator.clipboard.writeText(location.href);
                 gatherToast('Gallery link copied');
             } catch { gatherToast('Copy this page’s address to share the gallery'); }
-        },
-        lbclose: closeLightbox,
-        lbnav(button) { stepLightbox(Number(button.dataset.step)); },
-        lbgo(button) {
-            const index = large.ids.indexOf(button.dataset.photo), direction = index > large.index ? 1 : -1;
-            if (index === large.index) return;
-            large.index = index;
-            drawLightbox(direction);
         }
     };
     document.addEventListener('click', event => {
         const button = event.target.closest('[data-act]');
         if (button && !button.disabled) actions[button.dataset.act]?.(button);
-        else if (event.target.id === 'lb' || event.target.classList.contains('lbst')) closeLightbox();
     });
     document.addEventListener('keydown', event => {
         // Photos are figures, so Enter and Space must open them the way a click does.
         if (event.target.matches?.('.gi[role=button]') && (event.key === 'Enter' || event.key === ' ')) {
             event.preventDefault();
             event.target.click();
-        }
-        if (!large) return;
-        if (event.key === 'Escape') closeLightbox();
-        else if (!/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
-            if (event.key === 'ArrowRight') stepLightbox(1);
-            if (event.key === 'ArrowLeft') stepLightbox(-1);
         }
     });
 

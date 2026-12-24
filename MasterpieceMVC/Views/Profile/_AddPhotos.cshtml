@@ -1,0 +1,9 @@
+@* photo-upload.js copies the row once for every chosen picture; MVC binds the rows to List<NewPhotoInput> photos. *@
+<form id="addPhotosForm" method="post" enctype="multipart/form-data" asp-action="AddPhotos" data-swap="#app">
+    <div class="row sp"><h3 style="font-size:2rem" data-title-many="New posts">New post</h3><button class="chip" type="button" data-close aria-label="Close">@Html.Icon("x")</button></div>
+    <p class="sm mut mt8"><span data-photo-count></span> ready. Give each a caption — you can change everything later.</p>
+    <div class="cmp mt16"></div>
+    <div class="row mt16"><button class="chip" type="button" data-more>@Html.Icon("plus")Add more</button></div>
+    <button class="btn blk l mt16">@Html.Icon("check")Post to my profile</button>
+    <partial name="~/Views/Memories/_PhotoRow.cshtml" />
+</form>

@@ -7,6 +7,8 @@
 }
 @section Head {
     <partial name="_MemoryPageHead" />
+    <script src="~/assets/photo-lightbox.js" asp-append-version="true" defer></script>
+    <script src="~/assets/photo-upload.js" asp-append-version="true" defer></script>
     <script src="~/pages/gallery/gallery.js" asp-append-version="true" defer></script>
     @* A dialog opened from the large photo view lies above it. *@
     <style>#lb ~ .scrim { z-index: 270; }</style>

@@ -1,0 +1,12 @@
+@model SharePostViewModel
+<div class="row sp"><h3>Share to a Gather</h3><button class="chip" type="button" data-close aria-label="Close">@Html.Icon("x")</button></div>
+<form class="col mt16" style="gap:12px" method="post" asp-action="Share" asp-route-id="@Model.PostId" data-swap="#app">
+    @foreach (var gallery in Model.Galleries)
+    {
+        <button class="contact" name="album" value="@gallery.AlbumId"><b>@gallery.Name</b><span class="sm mut">@gallery.Date</span></button>
+    }
+    @if (Model.Galleries.Count == 0)
+    {
+        <p class="mut">No galleries available.</p>
+    }
+</form>

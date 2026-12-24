@@ -1,5 +1,5 @@
 @model AddPhotosViewModel
-@* gallery.js copies the two templates once for every chosen picture. KEY becomes the number of that picture,
+@* photo-upload.js copies the two templates once for every chosen picture. KEY becomes the number of that picture,
    so MVC binds them all to List<NewPhotoInput> photos. *@
 <form id="addPhotosForm" method="post" enctype="multipart/form-data" asp-action="AddPhotos" asp-route-id="@Model.AlbumId" asp-route-room="@Model.RoomId" data-swap="#app">
     <div class="row sp"><h3 style="font-size:2rem">Add to the scrapbook</h3><button class="chip" type="button" data-close aria-label="Close">@Html.Icon("x")</button></div>
@@ -9,14 +9,7 @@
     <div class="row mt16"><button class="chip" type="button" data-more>@Html.Icon("plus")Add more</button></div>
     <button class="btn blk l mt16">@Html.Icon("check")Add photos</button>
 
-    <template data-photo-row>
-        <div class="cmpi" data-key="KEY">
-            <div class="tb"><div class="ph"><img class="ok" alt=""></div><button type="button" data-remove aria-label="Remove">@Html.Icon("x")</button></div>
-            <input class="in" name="photos[KEY].Caption" maxlength="60" placeholder="Caption (optional)">
-            <input type="hidden" name="photos.Index" value="KEY">
-            <input type="file" name="photos[KEY].File" hidden>
-        </div>
-    </template>
+    <partial name="_PhotoRow" />
     <template data-tag-row>
         <fieldset class="field mt16" data-key="KEY"><legend>Tag people · photo <span></span></legend><div class="row g8 w">
             @foreach (var person in Model.People)

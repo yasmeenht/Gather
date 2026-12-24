@@ -1,0 +1,9 @@
+@* One chosen picture in an "add photos" dialog. photo-upload.js copies it and replaces KEY by a number. *@
+<template data-photo-row>
+    <div class="cmpi" data-key="KEY">
+        <div class="tb"><div class="ph"><img class="ok" alt=""></div><button type="button" data-remove aria-label="Remove">@Html.Icon("x")</button></div>
+        <input class="in" name="photos[KEY].Caption" maxlength="60" placeholder="Caption (optional)">
+        <input type="hidden" name="photos.Index" value="KEY">
+        <input type="file" name="photos[KEY].File" hidden>
+    </div>
+</template>
