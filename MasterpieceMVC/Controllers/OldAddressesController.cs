@@ -28,6 +28,9 @@ public class OldAddressesController : Controller
     [HttpGet("/pages/messages/messages.html")]
     public IActionResult Messages() => Request.Query.ContainsKey("room") ? ToRoom("/Messages/Index") : To("/Messages");
 
+    [HttpGet("/pages/preferences/preferences.html")]
+    public IActionResult Preferences() => ToRoom("/Preferences/Index");
+
     [HttpGet("/pages/combine/combine.html")]
     public IActionResult Combine() => ToRoom("/Preferences/Combine");
 

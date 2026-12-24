@@ -4,7 +4,8 @@
    A form with method="get" (a filter, "check again") works the same and also updates the address.
    A form inside a dialog also has data-swap-page: when it is done, the dialog closes and that part of the page is replaced.
    A button can do the same for a form that is otherwise an ordinary one: data-swap and formaction on the button.
-   A form with data-confirm="title" first asks "are you sure?".
+   A form with data-swap-address also shows the new address in the browser, so Back works (a form in steps).
+   A form or button with data-confirm="title" first asks "are you sure?".
    An element with data-load="address" is replaced by the partial view from that address after the page has opened.
    Without JavaScript the same forms are ordinary forms. */
 (() => {
@@ -83,6 +84,7 @@
             window.GatherMotion.navigate(response.url);
             return;
         }
+        if ('swapAddress' in form.dataset && response.url !== location.href) history.pushState(null, '', response.url);
         const answer = new DOMParser().parseFromString(await response.text(), 'text/html');
         if (form.dataset.swapPage && !answer.querySelector(target)) {
             target = form.dataset.swapPage;
@@ -104,8 +106,9 @@
         if (!(form.dataset.swap || event.submitter?.dataset.swap) || event.defaultPrevented) return;
         event.preventDefault();
         if (form.dataset.sending) return;
-        if (form.dataset.confirm && !await window.gatherConfirm({
-            title: form.dataset.confirm, text: form.dataset.confirmText, confirm: form.dataset.confirmYes, keep: form.dataset.confirmKeep
+        const ask = event.submitter?.dataset.confirm ? event.submitter.dataset : form.dataset;
+        if (ask.confirm && !await window.gatherConfirm({
+            title: ask.confirm, text: ask.confirmText, confirm: ask.confirmYes, keep: ask.confirmKeep
         })) return;
         form.dataset.sending = 'true';
         const buttons = [...form.querySelectorAll('button')].filter(button => !button.disabled);

@@ -72,13 +72,13 @@ Session B asks the lead for a change in a shared file and never edits one. Each 
 
 | Page | Session | State | Evidence |
 |---|---|---|---|
-| Shared architecture | A | in progress | |
+| Shared architecture | A | done | |
 | Dashboard | A | done | 0 pixels differ at 3 widths |
 | Voting | A | done | 0 pixels, `vote_flow.py` |
 | Rooms list, Details, Join, Invite | A | done | `rooms_flow.py` (47 checks), 0-1 px shifts in the 1440 px room page |
-| Create | A | in progress | |
+| Create | A | done | 0 pixels at every step and width, `create_pair.py`, `create_flow.py` |
 | Combine, Recommendations, event offers | A | done | 0 pixels, `recs_flow.py` |
-| Preferences form | A | to do | |
+| Preferences form | A | done | 0 pixels at every step and width, `prefs_pair.py`; same rows in the database, `prefs_flow.py` |
 | Final plan, reservations, messages, bell | A | done | 0 pixels (animation strips aside), `final_flow.py` |
 | Original baseline and comparison tests | B | in progress | |
 | Account, Home, Pricing | B | to do | |
@@ -113,3 +113,13 @@ Kept, with reason: none yet.
 - Deleted scripts without a caller: `compromise-panel.js`, `event-rsvp.js`, `group-text.js`, `room-actions.js`, `recommendations.js`.
 
 Intentional differences: the invite link is `/Rooms/Join?code=…` (old links still work); a message address shows `?request=`; the few "couldn't load" boxes are the normal error page; copying a link without clipboard permission shows a prompt.
+
+## Checkpoint: Create and Preferences (24 Dec 2026)
+
+- `/Rooms/Create`: two ordinary forms (plan, event). `create.js` only shows one step at a time, updates the ticket and keeps a draft in the browser tab.
+- `/Preferences/Index/{id}?step=1..6`: one form. Every step change is a POST that saves the draft and redirects to the next step (Post-Redirect-Get). `preferences.js` only moves the calendar, sliders, choices and map.
+- Compared the original and the conversion side by side: the same clicks save the same row, days and choices.
+- Offline tests: 485 passed, 0 failed, 3 skipped.
+- Deleted scripts without a caller: `describe-search.js`, `plan-waiting.js`.
+
+Intentional differences: going back one step also saves the draft (the original kept it in the tab until the next step forward); after "Back" in the browser the step is read from the server again.

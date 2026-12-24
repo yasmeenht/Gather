@@ -1,5 +1,6 @@
 /* Small dialogs. A button with data-dialog="address" opens the partial view from that address in a box.
    data-dialog-class adds a class to that box.
+   A dialog that is already in the page (.scrim inside main) opens with the page.
    Escape, the backdrop and [data-close] close it; focus stays inside and returns to the button afterwards. */
 (() => {
     'use strict';
@@ -26,6 +27,10 @@
         scrim.className = 'scrim';
         const box = 'modal ' + (button.dataset.dialogClass || '');
         scrim.innerHTML = '<div class="' + box + '" role="dialog" aria-modal="true">' + await response.text() + '</div>';
+        show(scrim);
+    }
+
+    function show(scrim) {
         document.body.append(scrim);
         document.body.style.overflow = 'hidden';
         scrim.addEventListener('click', event => {
@@ -33,6 +38,13 @@
         });
         scrim.querySelector('input:not([type=hidden]),a,button')?.focus();
     }
+
+    function showPageDialog() {
+        const scrim = document.querySelector('main .scrim');
+        if (scrim) show(scrim);
+    }
+    showPageDialog();
+    document.addEventListener('gather:updated', showPageDialog);
 
     document.addEventListener('click', event => {
         const button = event.target.closest('[data-dialog]');

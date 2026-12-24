@@ -1,0 +1,50 @@
+@model PreferencesPageViewModel
+@{
+    var firstMonth = new DateOnly(Model.StartDate.Year, Model.StartDate.Month, 1);
+    var english = System.Globalization.CultureInfo.InvariantCulture;
+}
+<div class="cap" style="opacity:.7">Step 1 of 6</div>
+<h1 class="pfq" style="--i:0" tabindex="-1">When are you free?</h1>
+<p class="pfsub" style="--i:1">Tap every day that could work, then set your hours. Gather looks for the overlap with everyone else.</p>
+<div class="grid mt32" style="grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start;--i:2">
+    @for (var month = firstMonth; month <= Model.EndDate; month = month.AddMonths(1))
+    {
+        var label = month.ToString("MMMM yyyy", english);
+        var isFirst = month == firstMonth;
+        var isLast = month.AddMonths(1) > Model.EndDate;
+        <div class="cal" data-month hidden="@(!isFirst)">
+            <div class="head">
+                <div><b class="d" style="font-size:2rem">@label</b><div class="sm mut">Lilac days are when the group is looking</div></div>
+                <div class="row g8 w">
+                    @if (!isFirst || !isLast)
+                    {
+                        <div class="row g8"><button type="button" class="chip sm" data-other-month="-1" aria-label="Previous month" disabled="@isFirst">@Html.Icon("back")</button><button type="button" class="chip sm" data-other-month="1" aria-label="Next month" disabled="@isLast">@Html.Icon("arrow")</button></div>
+                    }
+                    <span class="chip but" data-selected-days></span>
+                </div>
+            </div>
+            <div class="dow">@foreach (var day in new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }) {<span>@day</span>}</div>
+            <div class="days mt8">
+                @for (var blank = 0; blank < ((int)month.DayOfWeek + 6) % 7; blank++)
+                {
+                    <button type="button" class="off" disabled aria-hidden="true"></button>
+                }
+                @for (var day = month; day.Month == month.Month; day = day.AddDays(1))
+                {
+                    var allowed = day >= Model.StartDate && day <= Model.EndDate;
+                    <button type="button" class="@(allowed ? "win" : "off")" aria-pressed="false" aria-label="@label @day.Day" data-day="@day.ToString("yyyy-MM-dd")" data-name="@PageText.FullDay(day)" disabled="@(!allowed)">@day.Day</button>
+                }
+            </div>
+        </div>
+    }
+    <div class="col" style="gap:14px" id="hours">
+        <label class="row g8 sm b" style="background:#ffffffcc;border-radius:99px;padding:10px 16px;width:max-content;color:var(--ink)" data-apply-all hidden><button type="button" class="sw" aria-label="Apply to all"></button>Apply these hours to all selected days</label>
+        @foreach (var day in Model.Days)
+        {
+            <partial name="_FreeDay" model="day" />
+        }
+        <div class="hours center" style="padding:44px 20px;color:var(--ink)" data-no-days hidden><div style="font-size:42px">📅</div><h3 class="mt8">Pick a day to start</h3><p class="mut sm mt8">Choose one or more dates on the calendar, then drag the handles to set your hours.</p></div>
+    </div>
+</div>
+@* preferences.js copies this card for a newly chosen day. *@
+<template id="newDay"><partial name="_FreeDay" model="new FreeDay(DateOnly.MinValue, 18, 22)" /></template>

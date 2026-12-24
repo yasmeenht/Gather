@@ -45,6 +45,12 @@ public static class PageText
     // British English shortens September to four letters.
     private static string Month(int month) => month == 9 ? "Sept" : En.DateTimeFormat.GetAbbreviatedMonthName(month);
 
+    /// <summary>"Saturday 26 Dec"</summary>
+    public static string FullDay(DateOnly day) => $"{day.ToString("dddd d", En)} {Month(day.Month)}";
+
+    /// <summary>An hour from 0 to 24: "7 PM", "12 AM".</summary>
+    public static string Hour(int hour) => $"{(hour % 12 == 0 ? 12 : hour % 12)} {(hour is >= 12 and < 24 ? "PM" : "AM")}";
+
     /// <summary>Only web addresses and files of this site may be used as a picture; anything else becomes null.</summary>
     public static string? ImageUrl(string? url)
     {

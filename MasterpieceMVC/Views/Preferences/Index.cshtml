@@ -1,22 +1,62 @@
+@model PreferencesPageViewModel
 @{
     ViewData["Title"] = "Preferences | Gather";
+    var steps = new[] { "Availability", "Budget", "Preferences", "Location", "Priority", "Review" };
+    var partials = new[] { "_Availability", "_Budget", "_Interests", "_Location", "_Priority" };
+    // Background and text colour of each step.
+    var (colour, ink, fill) = new[]
+    {
+        ("var(--lil)", "var(--ink)", "#C9C2FF"), ("var(--but)", "var(--ink)", "#FFE17A"), ("var(--mint)", "var(--ink)", "#8CE7C0"),
+        ("var(--cob)", "#fff", "#3347FF"), ("var(--coral)", "var(--ink)", "#FF6A4D"), ("var(--but)", "var(--ink)", "#FFE17A")
+    }[Model.Step - 1];
 }
 @section Head {
-        <link rel="stylesheet" href="~/assets/colours.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/pages/preferences/preferences.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/assets/providers.css" asp-append-version="true">
-        <script src="~/assets/providers-store.js" asp-append-version="true" defer></script>
-        <script src="~/assets/plan-context.js" asp-append-version="true" defer></script>
-<script src="~/assets/providers-ui.js" asp-append-version="true" defer></script>
-<link rel="stylesheet" href="~/assets/confirm-dialog.css" asp-append-version="true" />
-<script src="~/assets/confirm-dialog.js" asp-append-version="true" defer></script>
-<script src="~/assets/page-art.js" asp-append-version="true" defer></script>
-<script src="~/pages/preferences/preferences.js" asp-append-version="true" defer></script>
-<script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
+    <partial name="_PreferencesHead" />
 }
-
-        <main id="app">
-            <div class="page wrap"><p role="status">Loading preferences…</p></div>
-        </main>
-        <noscript>Enable JavaScript to add your preferences.</noscript>
-    
+<main id="app" data-room="@Model.RoomId">
+    <partial name="_Toast" />
+    @* One form holds all my answers. Every step change sends it, so the server always has my latest draft. *@
+    <form id="prefForm" class="pf anim-in @(Model.GoingBack ? "back" : "") pxc" style="background:@colour;color:@ink;--bgf:@fill" data-step="@Model.Step"
+          method="post" asp-action="Save" asp-route-id="@Model.RoomId" data-swap="#app" data-swap-address novalidate>
+        <input type="hidden" name="from" value="@Model.Step">
+        <div class="pftop">
+            <a class="chip" href="@PageLinks.Room(Model.RoomId.ToString())" style="background:#ffffffcc;color:var(--ink)">@Html.Icon("x")Exit</a>
+            <div class="pfpath">@for (var i = 1; i <= steps.Length; i++)
+                {
+                    if (i > 1) {<span class="ln @(i <= Model.Step ? "done" : "")"><i></i></span>}
+                    <span class="nd @(i < Model.Step ? "done" : i == Model.Step ? "now" : "")" aria-current="@(i == Model.Step ? "step" : "false")"><b>@if (i < Model.Step) {@Html.Icon("check")} else {@i}</b><span>@steps[i - 1]</span></span>
+                }</div>
+            <span class="chip sm" style="background:#ffffffcc;color:var(--ink)">@Model.RoomName</span>
+        </div>
+        <div class="pfbody">
+            @if (Model.Step == 6)
+            {
+                <partial name="_Review" />
+            }
+            else
+            {
+                <partial name="@partials[Model.Step - 1]" />
+            }
+            <p class="pfError" id="prefError" role="alert"></p>
+            @* The answers of the other steps travel with the form. *@
+            <div hidden>@foreach (var name in partials.Where((_, index) => index != Model.Step - 1)) {<partial name="@name" />}</div>
+        </div>
+        <div class="pffoot">
+            <button class="btn w" name="step" value="@(Model.Step - 1)">@Html.Icon("back")@(Model.Step == 1 ? "Back to room" : "Back")</button>
+            @if (Model.Step == 6)
+            {
+                <button class="btn k l" name="Submit" value="true" data-forward data-confirm="Submit your preferences?" data-confirm-text="After you submit, your answers are locked and can’t be changed. The group’s top 3 is built from them." data-confirm-yes="Submit preferences" data-confirm-keep="Keep editing">Submit my preferences @Html.Icon("check")</button>
+            }
+            else
+            {
+                <button class="btn k l" name="step" value="@(Model.Step + 1)" data-forward>Continue @Html.Icon("arrow")</button>
+            }
+        </div>
+    </form>
+    @if (Model.Guides is not null)
+    {
+        @* The list of guides has its own filter form, and a form cannot stand inside another form: preferences.js moves it to the tab. *@
+        <div id="prefGuides" hidden><partial name="_GuideList" model="Model.Guides" /></div>
+    }
+</main>
+<noscript>Enable JavaScript to add your preferences.</noscript>

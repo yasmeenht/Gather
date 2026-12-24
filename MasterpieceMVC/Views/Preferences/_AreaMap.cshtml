@@ -1,0 +1,24 @@
+@model PreferencesPageViewModel
+@* A drawing, not a map. preferences.js moves the circle and shows the pin of the chosen area. *@
+@{
+    static string N(double value) => value.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
+}
+<svg viewBox="0 0 700 480" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <rect width="700" height="480" fill="#E9EFFA"/>
+    <path d="M-20 374.4C140 297.6 245 432 420 384S630 288 720 336V500H-20z" fill="#CFE0F7"/>
+    <g fill="#CDEEDD"><rect x="56" y="57.6" width="126" height="96" rx="26"/><rect x="504" y="240" width="140" height="76.8" rx="26"/><circle cx="315" cy="96" r="38.4"/></g>
+    <g stroke="#fff" stroke-width="16" stroke-linecap="round" fill="none"><path d="M0 168H700"/><path d="M0 297.6C210 264 420 336 700 278.4"/><path d="M210 0V480"/><path d="M476 0C490 192 434 288 462 480"/></g>
+    <g stroke="#FFE9A0" stroke-width="9" stroke-linecap="round" fill="none"><path d="M84 24C210 144 420 192 630 144"/></g>
+    <g stroke="#fff" stroke-width="5" fill="none"><path d="M350 0V480"/><path d="M0 96H700"/><path d="M0 240H700"/><path d="M105 0V480"/><path d="M595 0V480"/></g>
+    @foreach (var area in Model.Areas)
+    {
+        @:<text x="@N(area.X * 7 - 30)" y="@N(area.Y * 4.8 + 34)" font-family="Instrument Sans,sans-serif" font-weight="700" font-size="11" letter-spacing="1.5" fill="#6a7596" opacity=".8">@area.Name.ToUpperInvariant()</text>
+    }
+    <circle class="mapr" cx="@N(Model.ChosenArea.X * 7)" cy="@N(Model.ChosenArea.Y * 4.8)" r="0.01" fill="#3347FF" fill-opacity=".14" stroke="#3347FF" stroke-width="3" stroke-dasharray="9 8" style="transition:r .5s var(--ease)"/>
+    @foreach (var area in Model.Areas)
+    {
+        var x = N(area.X * 7);
+        var y = N(area.Y * 4.8 + 4);
+        <g class="marker" data-pin="@area.Name" data-x="@x" data-y="@N(area.Y * 4.8)" style="animation-delay:0.3s;transform-origin:@(x)px @(y)px" hidden="@(area != Model.ChosenArea)"><circle cx="@x" cy="@N(area.Y * 4.8 + 6)" r="17" fill="#0e1630" opacity=".15"/><path d="M@(x) @(y)c-14-16-22-26-22-38a22 22 0 0 1 44 0c0 12-8 22-22 38z" fill="#FF6A4D" stroke="#fff" stroke-width="3"/><circle cx="@x" cy="@N(area.Y * 4.8 - 34)" r="8" fill="#fff"/></g>
+    }
+</svg>

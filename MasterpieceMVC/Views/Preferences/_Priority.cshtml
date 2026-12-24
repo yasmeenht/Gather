@@ -1,0 +1,9 @@
+@model PreferencesPageViewModel
+<div class="cap">Step 5 of 6</div>
+<h1 class="pfq" tabindex="-1">What matters most this time?</h1>
+<p class="pfsub">Gather gives this more weight when it picks the top 3.</p>
+<div class="aibox mt24" style="color:var(--ink)">
+    <label class="chip sm lil" for="wishtext">@Html.Icon("spark")Your priority <span class="xs mut">· Optional</span></label>
+    <textarea id="wishtext" name="Wishes" maxlength="300" aria-describedby="wishcount" placeholder="For example: I just want to be outdoors, food doesn't matter much.">@Model.Wish</textarea>
+    <div class="row" style="justify-content:flex-end"><span class="xs mut" id="wishcount">@Model.Wish.Length/300</span></div>
+</div>

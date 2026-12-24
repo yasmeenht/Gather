@@ -10,7 +10,7 @@ public static class PageLinks
     public static string Room(string id) => "/Rooms/Details/" + id;
     public static string Join(string code) => "/Rooms/Join?code=" + Uri.EscapeDataString(code);
     public static string Invite(string id) => "/Rooms/Invite/" + id;
-    public static string Preferences(string id) => "/pages/preferences/preferences.html?room=" + id;
+    public static string Preferences(string id) => "/Preferences/Index/" + id;
     public static string Combine(string id) => "/Preferences/Combine/" + id;
     public static string Recommendations(string id) => "/Recommendations/Index/" + id;
     public static string Voting(string id) => "/Voting/Index/" + id;
