@@ -81,15 +81,21 @@ Session B asks the lead for a change in a shared file and never edits one. Each 
 | Preferences form | A | done | 0 pixels at every step and width, `prefs_pair.py`; same rows in the database, `prefs_flow.py` |
 | Final plan, reservations, messages, bell | A | done | 0 pixels (animation strips aside), `final_flow.py` |
 | Original baseline and comparison tests | B | in progress | |
-| Account, Home, Pricing | B | to do | |
-| Profile, Archive, Gallery | B | to do | |
-| Partner area | B | to do | |
-| Admin area | B | to do | |
+| Account, Home, Pricing | B | done | 0 pixels at 3 widths (homepage compared screen by screen while scrolling); cards: `home_flow.py` |
+| Profile, Archive, Gallery | B | done | 0 pixels at 3 widths, every action clicked |
+| Partner area | B | done, reviewed by A | see `mvc-conversion-b-pages.md` |
+| Admin area | B | in progress | |
 
 ## Internal APIs
 
-Removed so far: none.
-Kept, with reason: none yet.
+Removed: `RoomsApiController`, `AiApiController`, `ConversationsApiController`, `EventOffersApiController`, `NotificationsApiController`,
+`HubApiController`, `MeApiController`, `MemoriesApiController`, `PartnerApplicationsController`, `SubscriptionsController`.
+Left until the admin area is converted: `/api/providers` and `/admin/api/...`.
+
+Some service rules had an API address but no button in the original either: remove a joined member, replace the invite code, edit a room.
+Their addresses are gone; the rules and their tests stay in `RoomService`. The "describe-it" search is still switched off, as decided; its service and tests stay.
+
+The tests that called the API controllers now call the real MVC controllers (`PlanningScenario.Page<T>`), or the service when no page has the action.
 
 ## Checkpoints
 
@@ -123,3 +129,10 @@ Intentional differences: the invite link is `/Rooms/Join?code=…` (old links st
 - Deleted scripts without a caller: `describe-search.js`, `plan-waiting.js`.
 
 Intentional differences: going back one step also saves the draft (the original kept it in the tab until the next step forward); after "Back" in the browser the step is read from the server again.
+
+## Checkpoint: first integration (24 Dec 2026)
+
+- Session B's pages are merged. The place cards of the homepage and "New to town" are drawn by Razor (`DiscoveryService`, `_PlaceCards`): the same 42 cards in the same order, same filters.
+- Every old address answers 301. The navbar, footer and error pages use real links.
+- Offline tests: 488 passed, 0 failed, 3 skipped (three new address cases).
+- Documents: `api.md` became `addresses.md`; `architecture.md` and `backend-explained.md` describe the MVC flow.

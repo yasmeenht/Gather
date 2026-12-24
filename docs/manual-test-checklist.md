@@ -25,7 +25,7 @@ Updated 23 Dec 2026 for the final version. Automated runs have covered most of i
 
 | ☐ | # | Who, where | Do | Expected |
 |---|---|---|---|---|
-| ☐ | A1 | Dana, Omar and Sami, `/pages/rooms/rooms.html` and Dashboard | Look at Room 21 | Both pages say the vote is complete, never "waiting for votes" (SYNC-08) |
+| ☐ | A1 | Dana, Omar and Sami, `/Rooms` and Dashboard | Look at Room 21 | Both pages say the vote is complete, never "waiting for votes" (SYNC-08) |
 | ☐ | A2 | Any signed-in member, any page | Click the logo | The original animated homepage opens and you stay signed in (SYNC-05) |
 
 ## B. Earlier findings: check each fix once
@@ -35,7 +35,7 @@ Updated 23 Dec 2026 for the final version. Automated runs have covered most of i
 | ☐ | SYNC-01 | Invited person, old link to a finished room | A friendly "no longer available" page |
 | ☐ | SYNC-03 | Manager, room page with one pending person | Counts show joined people only |
 | ☐ | SYNC-04 | – | Identity packages: settled by an audit, nothing to click |
-| ☐ | SYNC-06 | Manager, `/pages/invite/invite.html?room=…`, cancel an invitation | A styled dialog with clear buttons |
+| ☐ | SYNC-06 | Manager, `/Rooms/Invite/…`, cancel an invitation | A styled dialog with clear buttons |
 | ☐ | SYNC-07 | Omar (member), Room 20, look only | No invite, cancel or remind buttons |
 | ☐ | SYNC-09 | Admin, click through every menu item | Real data on every page. No button that only pretends to work |
 | ☐ | BUG-01 | Manager, room where nobody marked the last day | The plan never falls on a day nobody chose |

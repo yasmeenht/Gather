@@ -5,8 +5,8 @@ Each cycle is one thing a person can do from start to finish. "Main code" is whe
 | # | Cycle | What happens | Main code | Who is notified |
 |---|---|---|---|---|
 | BC01 | Accounts | Register → code by email, entered together with the password → signed in. Five wrong tries lock the account for ten minutes. Reset by a one-time link | `AccountController`, `AccountService` | email only; the owner, when somebody signs up with their address |
-| BC02 | Profile and dashboard | Every room appears in exactly one section, with one next action | `ProfileService`, `dashboard.js`, `room-actions.js` | |
-| BC03 | Create a room | Name, type, city, dates. Optional: describe it in one sentence | `RoomService.CreateAsync`, `create.js` | |
+| BC02 | Profile and dashboard | Every room appears in exactly one section, with one next action | `ProfileService`, `DashboardController`, `RoomStageInfo` | |
+| BC03 | Create a room | Name, type, city, dates. Optional: describe it in one sentence | `RoomService.CreateAsync`, `RoomsController` | |
 | BC04 | Invitations | By link, email or user. Accept, decline, remind once, or continue without pending people | `RoomService` | invited person; reminded person |
 | BC05 | Preferences | Days, hours, budget, choices, a wish. Locked after submitting | `PreferenceService` | |
 | BC06 | Top 3 | The manager finds matches once everyone has answered. Saved once. The group sees the order and facts, never points or budgets | `RecommendationService`, `CandidateService` | the other members |

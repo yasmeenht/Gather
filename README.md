@@ -199,7 +199,7 @@ The full index, including what is current and what is history: **[docs/README.md
 | [docs/fresh-install.md](docs/fresh-install.md) | Proving the setup on an empty, separate database (C16) |
 | [docs/Gather-Security-Audit.md](docs/Gather-Security-Audit.md) | Security review and open items |
 | [docs/business-cycles.md](docs/business-cycles.md) | The 15 things users can do, from start to finish |
-| [docs/api.md](docs/api.md) | All API addresses and who may use them |
+| [docs/addresses.md](docs/addresses.md) | All pages and form actions and who may use them |
 | [docs/database.md](docs/database.md) | Tables, relationships and database rules |
 | [docs/configuration.md](docs/configuration.md) | Settings, email and deployment checklist |
 | [docs/testing.md](docs/testing.md) | Running and adding tests |
