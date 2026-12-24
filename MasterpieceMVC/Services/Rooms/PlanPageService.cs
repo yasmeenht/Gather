@@ -71,11 +71,10 @@ public class PlanPageService(RoomQueryService rooms, RecommendationService recom
 
     private PhotoViewModel Photo(ProviderDto? provider, string photoKey)
     {
-        var look = design.Look(photoKey);
+        var stock = design.LocalPhoto(photoKey);
         var picture = provider?.Photos.FirstOrDefault(photo => photo.Cover)?.Url ?? "";
         if (picture == "") picture = provider?.Photos.FirstOrDefault()?.Url ?? "";
-        if (picture == "") picture = photoKey == "sunset" ? "/assets/img/sunset.jpg" : $"/assets/img/providers/{photoKey}.jpg";
-        return new PhotoViewModel(picture, look.Scene, look.From, look.To);
+        return picture == "" ? stock : stock with { Url = picture };
     }
 
     public static AvatarViewModel Avatar(MemberDto member, string cssClass = "") =>

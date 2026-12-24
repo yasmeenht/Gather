@@ -4,7 +4,7 @@
     let typed = '';
 
     // The room exists now, so the draft of the create form is no longer needed.
-    window.GatherPreviewState?.removeItem('gather.create.draft.v1');
+    window.GatherPreviewState?.removeItem('gather.create.draft.v2');
 
     function announce(text) {
         const message = document.querySelector('#inviteMessage');

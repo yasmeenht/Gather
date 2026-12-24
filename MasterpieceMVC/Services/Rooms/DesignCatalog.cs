@@ -27,6 +27,17 @@ public class DesignCatalog
         return new PhotoLook(photo[0], photo[1], photo[2], photo[3]);
     }
 
+    /// <summary>The room types in the order of design-data.json.</summary>
+    public IReadOnlyDictionary<string, GatherTypeInfo> Types => _types;
+
+    /// <summary>The photo of a key from this site's own files.</summary>
+    public PhotoViewModel LocalPhoto(string key)
+    {
+        var look = Look(key);
+        var url = key == "sunset" ? "/assets/img/sunset.jpg" : $"/assets/img/providers/{key}.jpg";
+        return new PhotoViewModel(url, look.Scene, look.From, look.To);
+    }
+
     /// <summary>A stock photo in the wanted width, with the drawing that shows while it loads.</summary>
     public PhotoViewModel Photo(string key, int width)
     {

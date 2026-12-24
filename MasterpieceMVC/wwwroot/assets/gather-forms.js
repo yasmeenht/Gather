@@ -3,6 +3,7 @@
    This file then takes the element named in data-swap from the answer and puts it in the place of the old one.
    A form with method="get" (a filter, "check again") works the same and also updates the address.
    A form inside a dialog also has data-swap-page: when it is done, the dialog closes and that part of the page is replaced.
+   A button can do the same for a form that is otherwise an ordinary one: data-swap and formaction on the button.
    A form with data-confirm="title" first asks "are you sure?".
    An element with data-load="address" is replaced by the partial view from that address after the page has opened.
    Without JavaScript the same forms are ordinary forms. */
@@ -50,7 +51,8 @@
     function request(form, submitter) {
         const headers = { 'X-Requested-With': 'XMLHttpRequest' };
         const data = new FormData(form, submitter);
-        if (form.method === 'post') return fetch(form.action, { method: 'POST', body: data, headers });
+        const action = submitter?.hasAttribute('formaction') ? submitter.formAction : form.action;
+        if (form.method === 'post') return fetch(action, { method: 'POST', body: data, headers });
         const address = new URL(form.action);
         for (const [name, value] of data) if (value) address.searchParams.set(name, value);
         history.replaceState(null, '', address);
@@ -58,7 +60,7 @@
     }
 
     async function send(form, submitter) {
-        let target = form.dataset.swap;
+        let target = submitter?.dataset.swap || form.dataset.swap;
         // Read now: a disabled button loses the focus.
         const focused = document.activeElement.id;
         const response = await request(form, submitter);
@@ -99,7 +101,7 @@
 
     document.addEventListener('submit', async event => {
         const form = event.target;
-        if (!form.matches('form[data-swap]') || event.defaultPrevented) return;
+        if (!(form.dataset.swap || event.submitter?.dataset.swap) || event.defaultPrevented) return;
         event.preventDefault();
         if (form.dataset.sending) return;
         if (form.dataset.confirm && !await window.gatherConfirm({

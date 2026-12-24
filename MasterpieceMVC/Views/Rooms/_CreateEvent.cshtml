@@ -1,0 +1,63 @@
+@model CreateRoomViewModel
+@{
+    var today = MasterpieceMVC.Services.Partners.PartnerVisibility.AmmanToday().ToString("yyyy-MM-dd");
+    var steps = new[] { "The occasion", "Date & budget", "Review" };
+    var problem = (bool)ViewData["Hidden"]! ? null : ViewData.ModelState.Values.SelectMany(value => value.Errors).FirstOrDefault()?.ErrorMessage;
+}
+<form id="eventForm" class="event-request-page event-preferences" style="background:var(--but);--bgf:var(--but)" method="post" asp-controller="Rooms" asp-action="Create" asp-route-id="" novalidate hidden="@ViewData["Hidden"]">
+    <input type="hidden" name="GatherType" value="other">
+    <input type="hidden" name="CoverColor" value="@Model.CoverColor">
+    <input type="hidden" name="Occasion" value="@(Model.Occasion ?? "Birthday")">
+    <input type="hidden" name="PlanningStage" value="scratch">
+    <input type="hidden" name="Support" value="full">
+    <input type="hidden" name="EndDate" value="@Model.StartDate?.ToString("yyyy-MM-dd")">
+    <div class="pftop">
+        <a class="chip" href="@Url.Action("Create", "Rooms", new { type = "restaurant", id = "" })#step-2" data-leave-event>@Html.Icon("x")Exit</a>
+        <nav class="pfpath" aria-label="Event request progress">@for (var i = 0; i < steps.Length; i++)
+            {
+                if (i > 0) {<span class="ln "><i></i></span>}
+                <span class="nd @(i == 0 ? "now" : "")" aria-current="@(i == 0 ? "step" : null)"><b>@(i + 1)</b><span>@steps[i]</span></span>
+            }</nav>
+        <span class="chip sm event-progress-name">New event</span>
+    </div>
+    <div class="pfbody">
+        <div class="formStep" data-step="1">
+            <div class="cap">Step 1 of 3</div><h1 class="pfq" tabindex="-1">What are we celebrating?</h1><p class="pfsub">Give your event a name, then pick the occasion.</p>
+            <label class="field event-name-field"><span>Event name</span><input class="in" name="Name" autocomplete="off" required maxlength="100" value="@Model.Name" placeholder="Something worth celebrating"></label>
+            <div class="event-type-grid" role="group" aria-label="Event type">
+                @foreach (var occasion in CreateRoomOptions.Occasions)
+                {
+                    <button type="button" class="event-type-card" data-occasion="@occasion.Name"><img src="~/assets/img/providers/@(occasion.Photo).jpg" alt=""><span class="event-type-check" aria-hidden="true">@Html.Icon("check")</span><span>@occasion.Name</span></button>
+                }
+            </div>
+        </div>
+        <div class="formStep" data-step="2" hidden>
+            <div class="cap">Step 2 of 3</div><h1 class="pfq" tabindex="-1">When, and how much?</h1><p class="pfsub">A date to save and a total budget for the event managers to work with.</p>
+            <div class="event-practical-grid">
+                <section>
+                    <label class="field"><span>City</span><select class="in" name="City" required><option value="" disabled selected="@(string.IsNullOrEmpty(Model.City))">Choose a city</option>@foreach (var city in CreateRoomOptions.Cities) {<option selected="@(city == Model.City)">@city</option>}</select></label>
+                    <label class="field event-date-field mt16"><span>Event date</span><input class="in" name="StartDate" type="date" min="@today" required value="@Model.StartDate?.ToString("yyyy-MM-dd")"></label>
+                    <label class="event-budget-field"><span class="cap">Your total budget</span><span class="event-budget-number"><input name="EventBudget" type="number" min="1" step="1" required value="@Model.EventBudget?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" placeholder="0" aria-label="Total event budget in JD"><small>JD<br>total</small></span></label>
+                    <label class="field mt16"><span>How many guests?</span><input class="in" name="GuestCount" type="number" min="1" max="100" step="1" required value="@Model.GuestCount" placeholder="e.g. 12"></label>
+                </section>
+                <aside class="card event-budget-note"><span class="chip lil">Made for your group</span><h2>A few good possibilities.</h2><p>Every published event manager gets the same brief. They send their prices and what's included.</p><div class="row g8">@Html.Icon("wallet")<span>Offers within your budget come first.</span></div></aside>
+            </div>
+        </div>
+        <div class="formStep" data-step="3" hidden>
+            <div class="cap">Step 3 of 3</div><h1 class="pfq" tabindex="-1">Looks right?</h1><p class="pfsub">One last look. Then let the event managers bring you a few good offers.</p>
+            <section class="card event-review-card">
+                <div class="row sp w"><span class="chip but" data-show="occasion"></span><span class="cap">Your event brief</span></div>
+                <h2 data-show="name"></h2>
+                <div class="event-review-details"><div><span>Where</span><b data-show="city"></b></div><div><span>When</span><b data-show="day"></b></div><div><span>Total budget</span><b data-show="budget"></b></div><div><span>Guests</span><b data-show="guests"></b></div></div>
+                <p>One request goes to every published event manager. Compare the offers they send; as the organiser, you accept one.</p>
+                <button type="button" class="provider-open" data-edit-event>Edit details</button>
+            </section>
+        </div>
+        <p class="createError" role="alert">@problem</p>
+    </div>
+    <div class="pffoot">
+        <button type="button" class="btn w" data-back>@Html.Icon("back")<span data-back-text>Other plans</span></button>
+        <button type="button" class="btn k l" data-next>Continue @Html.Icon("arrow")</button>
+        <button class="btn k l" data-create hidden>Send event request @Html.Icon("check")</button>
+    </div>
+</form>

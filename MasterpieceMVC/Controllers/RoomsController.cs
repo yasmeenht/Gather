@@ -5,7 +5,9 @@ using MasterpieceMVC.Models.Dtos.Rooms;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Models.ViewModels.Rooms;
 using MasterpieceMVC.Services.Accounts;
+using MasterpieceMVC.Services.Ai;
 using MasterpieceMVC.Services.Email;
+using MasterpieceMVC.Services.Partners;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -28,14 +30,43 @@ public class RoomsController(GatherDbContext db, RoomQueryService roomQuery, Roo
 
     // ---------- create ----------
 
-    [HttpGet("/pages/create/create.html")]
-    public IActionResult Create() => View();
+    /// <summary>type is set when someone comes from a card, for example "Plan a trip".</summary>
+    [HttpGet]
+    public IActionResult Create(string? type)
+    {
+        var today = PartnerVisibility.AmmanToday();
+        return View(new CreateRoomViewModel
+        {
+            GatherType = CreateRoomOptions.IsType(type) ? type! : "restaurant",
+            StartDate = today,
+            EndDate = today.AddDays(7)
+        });
+    }
 
-    [HttpPost("/pages/create/create.html")]
+    /// <summary>"Describe your plan": reads one sentence and shows the form again with what it found. Nothing is saved.</summary>
+    [HttpPost]
+    public async Task<IActionResult> Describe(CreateRoomViewModel model, string? sentence, [FromServices] PlanSentenceReader reader, CancellationToken token)
+    {
+        // Half a form is fine here. Without this line the page would show the posted values instead of the new ones.
+        ModelState.Clear();
+        if (string.IsNullOrWhiteSpace(sentence))
+        {
+            ViewData["DescribeMessage"] = "Write a sentence first.";
+        }
+        else
+        {
+            var read = await reader.ReadAsync(sentence, User.UserId(), token);
+            ViewData["DescribeMessage"] = CreateRoomOptions.Fill(model, read);
+        }
+        return View(nameof(Create), model);
+    }
+
+    [HttpPost]
     public async Task<IActionResult> Create(CreateRoomViewModel model)
     {
         var userId = User.UserId();
         int? cityId = null;
+        int? occasionId = null;
 
         // Trips keep Region (null = anywhere) and need no city. Every other type needs a real city.
         if (model.GatherType == "tourism")
@@ -45,28 +76,15 @@ public class RoomsController(GatherDbContext db, RoomQueryService roomQuery, Roo
         else
         {
             model.Region = null;
-
-            cityId = await db.Cities
-            .Where(c => c.Name == model.City)
-            .Select(c => (int?)c.Id)
-            .FirstOrDefaultAsync();
-
-            if (cityId is null)
-                ModelState.AddModelError(nameof(model.City), "Choose a city from the list.");
+            cityId = await db.Cities.Where(city => city.Name == model.City).Select(city => (int?)city.Id).FirstOrDefaultAsync();
+            if (cityId is null) ModelState.AddModelError(nameof(model.City), "Choose a city from the list.");
         }
-
-
-        int? occasionId = null;
 
         if (model.GatherType == "other")
         {
-            occasionId = await db.Tags
-                .Where(t => t.Kind == "occasion" && t.Name == model.Occasion)
-                .Select(t => (int?)t.Id)
-                .FirstOrDefaultAsync();
-
-            if (occasionId is null)
-                ModelState.AddModelError(nameof(model.Occasion), "Choose an occasion from the list.");
+            occasionId = await db.Tags.Where(tag => tag.Kind == "occasion" && tag.Name == model.Occasion)
+                .Select(tag => (int?)tag.Id).FirstOrDefaultAsync();
+            if (occasionId is null) ModelState.AddModelError(nameof(model.Occasion), "Choose an occasion from the list.");
         }
         else
         {
@@ -78,17 +96,8 @@ public class RoomsController(GatherDbContext db, RoomQueryService roomQuery, Roo
             model.Support = null;
         }
 
-
-
-        if (!ModelState.IsValid)
-        {
-            TempData["CreateError"] = ModelState.Values
-            .SelectMany(v => v.Errors)
-            .Select(e => e.ErrorMessage)
-            .FirstOrDefault();
-
-            return RedirectToAction(nameof(Create));
-        }
+        // The page opens again on its first step with everything the person typed.
+        if (!ModelState.IsValid) return View(model);
 
         var room = new Room
         {

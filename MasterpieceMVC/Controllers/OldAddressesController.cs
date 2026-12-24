@@ -13,6 +13,9 @@ public class OldAddressesController : Controller
     [HttpGet("/pages/rooms/rooms.html")]
     public IActionResult Rooms() => To("/Rooms");
 
+    [HttpGet("/pages/create/create.html")]
+    public IActionResult Create() => To("/Rooms/Create");
+
     /// <summary>The room, or its join link: "?join=CODE".</summary>
     [HttpGet("/pages/room/room.html")]
     public IActionResult Room(string? join) =>

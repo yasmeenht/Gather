@@ -5,7 +5,7 @@ public static class PageLinks
 {
     public const string Rooms = "/Rooms";
     public const string Archive = "/pages/archive/archive.html";
-    public const string CreateRoom = "/pages/create/create.html";
+    public const string CreateRoom = "/Rooms/Create";
 
     public static string Room(string id) => "/Rooms/Details/" + id;
     public static string Join(string code) => "/Rooms/Join?code=" + Uri.EscapeDataString(code);
