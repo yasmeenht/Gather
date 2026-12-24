@@ -5,8 +5,15 @@ public class OptionViewModel
 {
     public string Name { get; set; } = "";
     public string Area { get; set; } = "";
+    /// <summary>The city, unless the area already names it.</summary>
+    public string City { get; set; } = "";
+    /// <summary>Area and city together.</summary>
+    public string Place { get; set; } = "";
+    public string Category { get; set; } = "";
+    public List<string> Tags { get; set; } = [];
     public string Price { get; set; } = "";
     public string? Rating { get; set; }
+    public int? Reviews { get; set; }
     public string Hours { get; set; } = "";
     public PhotoViewModel Photo { get; set; } = null!;
     public List<string> Reasons { get; set; } = [];

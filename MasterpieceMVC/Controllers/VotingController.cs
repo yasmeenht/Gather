@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using MasterpieceMVC.Helpers;
 using MasterpieceMVC.Models.Dtos.Rooms;
+using MasterpieceMVC.Models.ViewModels.Shared;
 using MasterpieceMVC.Models.ViewModels.Voting;
 using MasterpieceMVC.Services.Accounts;
 using MasterpieceMVC.Services.Rooms;
@@ -13,7 +14,7 @@ namespace MasterpieceMVC.Controllers;
 [Authorize]
 [TypeFilter<ParticipantFilter>]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class VotingController(RoomQueryService rooms, PlanPageService plans, VotingPageService page,
+public class VotingController(PlanPageService plans, VotingPageService page,
     VotingService voting, FinalPlanService finalPlans) : RoomPageController
 {
     [HttpGet]
@@ -26,7 +27,7 @@ public class VotingController(RoomQueryService rooms, PlanPageService plans, Vot
 
         var (items, message) = await plans.OptionsAsync(room, User.UserId(), token);
         if (items.Count == 0)
-            return View("NoOptions", new NoOptionsViewModel { RoomId = room.Id, RoomName = room.Name, Message = message });
+            return View("NoOptions", new FewOptionsViewModel { RoomId = room.Id, RoomName = room.Name, Message = message });
 
         return View(await page.BuildAsync(room, items, User.UserId(), token));
     }
@@ -102,9 +103,7 @@ public class VotingController(RoomQueryService rooms, PlanPageService plans, Vot
     /// <summary>The room for a joined member. Guests and event rooms have no voting.</summary>
     private async Task<RoomDto?> FindRoomAsync(int id, CancellationToken token)
     {
-        var access = await rooms.FindForMemberAsync(id, User.UserId(), token);
-        if (access is null || access.MyStatus != "joined" || access.IsGuest) return null;
-        var room = await plans.RoomAsync(id, User.UserId(), User.FullName(), token);
+        var room = await plans.JoinedRoomAsync(id, User.UserId(), User.FullName(), token);
         return room is null || room.Type == "other" ? null : room;
     }
 

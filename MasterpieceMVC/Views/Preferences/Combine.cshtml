@@ -1,30 +1,61 @@
+@model CombineViewModel
+@inject MasterpieceMVC.Services.Rooms.DesignCatalog Design
 @{
     ViewData["Title"] = "Combining Preferences | Gather";
+    // Where each person's card flies in from: x, y and tilt.
+    (int X, int Y, int Tilt)[] starts = [(-260, -200, -12), (240, -210, 9), (-300, 20, 7), (300, 10, -8), (-200, 230, -6), (210, 240, 10)];
+    var time = Model.HasSharedTime ? "✓" : "—";
+    (string Value, string Text)[] rows =
+    [
+        (Model.People.ToString(), "people in the room"), (time, "a time everyone shares"), ("✓", "everyone’s price limit kept"),
+        ("✓", "everyone’s choices counted"), ("✓", "real places checked"), (Model.Options.ToString(), "best matches")
+    ];
+    string[] photos = ["terrace", "platter", "cafe", "mezze", "falafel", "dips", "mideast", "coffee2", "market1", "lanterns", "icedcoffee", "picnic"];
 }
 @section Head {
-        <link rel="stylesheet" href="~/assets/colours.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/assets/empty-state.css" asp-append-version="true" />
-        <script src="~/assets/empty-state.js" asp-append-version="true" defer></script>
-        <link rel="stylesheet" href="~/assets/shared-pages.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/assets/planning-pages.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/pages/combine/combine.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/assets/providers.css" asp-append-version="true">
-        <script src="~/assets/providers-store.js" asp-append-version="true" defer></script>
-        <script src="~/assets/group-text.js" asp-append-version="true" defer></script>
-<script src="~/assets/plan-context.js" asp-append-version="true" defer></script>
-        <script src="~/assets/providers-ui.js" asp-append-version="true" defer></script>
-<link rel="stylesheet" href="~/assets/confirm-dialog.css" asp-append-version="true" />
-<script src="~/assets/confirm-dialog.js" asp-append-version="true" defer></script>
-<script src="~/assets/plan-waiting.js" asp-append-version="true" defer></script>
-<script src="~/assets/compromise-panel.js" asp-append-version="true" defer></script>
-        <script src="~/assets/page-art.js" asp-append-version="true" defer></script>
-        <script src="~/pages/combine/combine.js" asp-append-version="true" defer></script>
-<script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
+    <link rel="stylesheet" href="~/assets/empty-state.css" asp-append-version="true" />
+    <partial name="_PlanPageHead" />
+    <link rel="stylesheet" href="~/pages/combine/combine.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/assets/providers.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/assets/confirm-dialog.css" asp-append-version="true" />
+    <partial name="_PlanPageScripts" />
+    <script src="~/pages/combine/combine.js" asp-append-version="true" defer></script>
 }
-
-        <div id="dashboardNavbar"></div>
-        <main id="app">
-            <div class="page wrap"><p role="status">Loading your plan…</p></div>
-        </main>
-        <noscript>Enable JavaScript to plan with your group.</noscript>
-    
+<div id="dashboardNavbar"><partial name="_PlanNavbar" model='"rooms"' /></div>
+@if (Model.Waiting is not null)
+{
+    <main id="app"><partial name="_PlanWaiting" model="Model.Waiting" /></main>
+}
+else if (Model.Few is not null)
+{
+    <main id="app"><partial name="_FewOptions" model="Model.Few" />
+        @if (Model.IsManager)
+        {
+            <div data-load="@Url.Action("Compromise", "Recommendations", new { id = Model.RoomId })" hidden></div>
+        }
+    </main>
+}
+else
+{
+    <main id="app" class="planContent">
+        <div class="comb" data-people="@Model.People" data-time="@time" data-options="@Model.Options" data-ready="@Model.ReadyText"><a class="chip" href="@PageLinks.Room(Model.RoomId)" style="position:absolute;left:24px;top:22px;background:#ffffff1f;color:#fff;z-index:9">@Html.Icon("back")Room</a>
+            <div class="core">@for (var i = 0; i < Model.Members.Count; i++)
+                {
+                    var member = Model.Members[i];
+                    <div class="pc" style="--sx:@(starts[i].X)px;--sy:@(starts[i].Y)px;--sr:@(starts[i].Tilt)deg" data-pc><partial name="_Avatar" model="member.Avatar" /><div><b>@member.FirstName</b><small>@(member.Submitted ? "Submitted ✓" : "Waiting")</small></div></div>
+                }
+                <div class="orb" id="orb"></div><div class="stat"><div class="cap" style="opacity:.7" id="clab">Combining @Model.Members.Count people</div><div class="n" id="cnum">@Model.People</div></div></div>
+            <div style="position:relative;z-index:3;text-align:center;margin-top:-30px"><h2 style="font-size:clamp(2rem,4vw,3.4rem)" id="chead" aria-level="1">Gather is combining your group…</h2></div>
+            <div class="funnel" id="funnel">@foreach (var row in rows) {<div class="fr"><i>@Html.Icon("check")</i><b>@row.Value</b><span>@row.Text</span></div>}</div>
+            <div class="placepile" id="pile">
+                @foreach (var key in photos)
+                {
+                    var look = Design.Look(key);
+                    var photo = new PhotoViewModel($"https://images.unsplash.com/photo-{look.UnsplashId}?auto=format&fit=crop&w=100&q=70", look.Scene, look.From, look.To);
+                    <div class="pp ph" style="--g1:#8aa0ff;--g2:#3347FF;position:relative" data-pp><div class="ph" style="@(photo.Style)position:absolute;inset:0"><partial name="_PhotoLayers" model="photo" /></div></div>
+                }
+            </div>
+            <div style="position:relative;z-index:4;margin-top:34px;min-height:70px"><a class="btn y l" id="cgo" href="@PageLinks.Recommendations(Model.RoomId)" style="opacity:0;pointer-events:none;transition:.6s var(--spring);translate:0 20px">See the options @Html.Icon("arrow")</a></div>
+        </div>
+    </main>
+}

@@ -1,0 +1,55 @@
+@model EventOffersViewModel
+@{
+    ViewData["Title"] = "Recommendations | Gather";
+    var plan = Model.Event;
+    var offers = plan.Offers;
+    string Plural(int count, string word) => $"{count} {word}{(count == 1 ? "" : "s")}";
+}
+@section Head {
+    <partial name="_TopThreeHead" />
+    <script src="~/pages/offers/offers.js" asp-append-version="true" defer></script>
+}
+<div id="dashboardNavbar"><partial name="_PlanNavbar" model='"rooms"' /></div>
+<main id="app">
+    <div class="page wrap event-offers-page"><a class="chip" href="@PageLinks.Room(Model.RoomId)">← @Model.RoomName</a>
+        <h1 class="mt24" style="font-size:clamp(2rem,4vw,3.4rem)">@(offers.Count > 0 ? "Your event offers" : plan.Sent > 0 ? "Your request is out." : "Share your event brief")</h1>
+        <p class="mut mt16">@plan.Occasion · @PageText.LongDay(plan.Date) · @Plural(plan.Guests, "guest") · @PageText.Number(plan.Budget) JD total budget</p>
+        <div class="event-offer-progress mt24"><span>@Plural(offers.Count, "offer") received · sent to @Plural(plan.Sent, "event manager")</span><form class="plainForm" method="get" asp-action="Index" asp-route-id="@Model.RoomId" data-swap="#app"><button class="provider-open">Check for offers ↻</button></form></div>
+        <p class="sm mut mt16" role="alert">@(Model.OpenOffer is null ? Model.Message : null)</p>
+        @if (plan.CanSend)
+        {
+            <form class="plainForm" method="post" asp-action="SendBrief" asp-route-id="@Model.RoomId" data-swap="#app"><button class="btn mt16">Send event brief →</button></form>
+        }
+        @if (offers.Count > 0)
+        {
+            <div class="event-offer-grid mt32">
+                @foreach (var offer in offers)
+                {
+                    <article class="card event-offer-card">
+                        <span class="chip sm lil">@(offer.Total <= plan.Budget ? "Within budget" : "Above budget")</span>
+                        <h2>@offer.PartnerName</h2><p class="event-offer-price">@PageText.Number(offer.Total) <span>JD total</span></p>
+                        <p>Available for @PageText.LongDay(offer.Date)</p>
+                        @if (!offer.CanRequestChanges && plan.CanRequestChanges)
+                        {
+                            <p class="sm mut">This offer can no longer be changed or accepted.</p>
+                        }
+                        <a class="provider-open" href="#offer-@offer.RequestId">Photos & details ↗</a>
+                    </article>
+                }
+            </div>
+        }
+        else if (plan.Sent > 0)
+        {
+            <div class="card mt32"><h2>Waiting for event managers</h2><p class="mut mt16">Each manager can review your event and send an offer.</p></div>
+        }
+        @foreach (var offer in offers)
+        {
+            <partial name="_Offer" model="offer" view-data='new ViewDataDictionary(ViewData) { ["Page"] = Model }' />
+        }
+        @if (Model.PlanIsLocked)
+        {
+            <a class="btn mt24" href="@PageLinks.FinalPlan(Model.RoomId)">Open final plan →</a>
+        }
+        <a class="provider-open mt24" href="@PageLinks.Messages(Model.RoomId)">Offers & replies →</a>
+    </div>
+</main>

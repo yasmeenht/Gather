@@ -87,7 +87,7 @@
                     <div class="row g8 w">
                         @foreach (var leader in Model.Leaders)
                         {
-                            <button class="btn k" type="button" data-dialog="@Url.Action("Lock", new { id = Model.RoomId, recommendationId = leader.Id })">@Html.Icon("check")Lock this one: @leader.Option.Name</button>
+                            <button class="btn k" type="button" data-act="lockplan" data-w="@leader.Index" data-dialog="@Url.Action("Lock", new { id = Model.RoomId, recommendationId = leader.Id })">@Html.Icon("check")Lock this one: @leader.Option.Name</button>
                         }
                     </div>
                 }
@@ -121,7 +121,7 @@
                 </div></div>
                 @if (Model.IsManager && !winner.Unavailable)
                 {
-                    <button class="btn y l" type="button" data-w="@winner.Index" data-dialog="@Url.Action("Lock", new { id = Model.RoomId, recommendationId = winner.Id })">Lock the final plan @Html.Icon("check")</button>
+                    <button class="btn y l" type="button" data-act="lockplan" data-w="@winner.Index" data-dialog="@Url.Action("Lock", new { id = Model.RoomId, recommendationId = winner.Id })">Lock the final plan @Html.Icon("check")</button>
                 }
             </div>
         }

@@ -1,4 +1,4 @@
-@model NoOptionsViewModel
+@model FewOptionsViewModel
 @{
     ViewData["Title"] = "Voting | Gather";
 }
@@ -9,12 +9,4 @@
     <partial name="_PlanPageScripts" />
 }
 <div id="dashboardNavbar"><partial name="_PlanNavbar" model='"rooms"' /></div>
-<main id="app">
-    <div class="page wrap">
-        <a class="chip" href="@PageLinks.Room(Model.RoomId)">← @Model.RoomName</a>
-        <h1 class="mt24" style="font-size:clamp(3rem,7vw,6rem)">Nothing fits right now.</h1>
-        <p class="mut mt16">@(string.IsNullOrEmpty(Model.Message) ? "No saved option fits the group right now." : Model.Message)</p>
-        <div class="grid g2 mt32"></div>
-        <div class="row g16 w mt32"><a class="btn w" href="@PageLinks.Room(Model.RoomId)">Back to room</a></div>
-    </div>
-</main>
+<main id="app"><partial name="_FewOptions" /></main>

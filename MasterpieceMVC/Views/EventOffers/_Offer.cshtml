@@ -1,0 +1,55 @@
+@model MasterpieceMVC.Models.Dtos.Requests.EventOfferDto
+@{
+    var offers = (EventOffersViewModel)ViewData["Page"]!;
+    var isOpen = offers.OpenOffer == Model.RequestId;
+}
+<details class="card mt32" id="offer-@Model.RequestId" open="@isOpen">
+    <summary>@Model.PartnerName · Version @Model.Version</summary>
+    <div class="provider-gallery mt16">
+        @foreach (var photo in Model.Photos)
+        {
+            var caption = string.IsNullOrEmpty(photo.Caption) ? Model.PartnerName : photo.Caption;
+            if (!string.IsNullOrEmpty(photo.Url))
+            {
+                <partial name="_ProviderPhoto" model="(photo.Url, caption)" />
+            }
+            else
+            {
+                var (from, to) = PageArt.Palette(photo.Palette);
+                <figure class="provider-photo"><div class="ph" style="--g1:@from;--g2:@to;min-height:170px"><div class="art">@Html.Drawing(PageArt.HasDrawing(photo.Kind) ? photo.Kind : "friends")</div></div><figcaption>@caption</figcaption></figure>
+            }
+        }
+    </div>
+    <ul class="mt16">
+        @foreach (var line in Model.Lines)
+        {
+            <li>@line.Label × @line.Quantity · @PageText.Money(line.LineTotal)@(string.IsNullOrEmpty(line.Note) ? "" : $" · {line.Note}")
+                @if (Model.CanRequestChanges && line.Kind == "feature")
+                {
+                    <form class="plainForm" method="post" asp-action="Change" asp-route-id="@offers.RoomId" data-swap="#app">
+                        <input type="hidden" name="requestId" value="@Model.RequestId">
+                        <button class="provider-open" name="RemoveItemId" value="@line.Id">Ask to remove</button>
+                    </form>
+                }
+            </li>
+        }
+    </ul>
+    @if (Model.CanAccept)
+    {
+        <form class="plainForm" method="post" asp-action="Accept" asp-route-id="@offers.RoomId" data-swap="#app">
+            <input type="hidden" name="requestId" value="@Model.RequestId">
+            <input type="hidden" name="version" value="@Model.Version">
+            <button class="btn s mt16">Accept version @Model.Version · @PageText.Number(Model.Total) JD →</button>
+        </form>
+    }
+    @if (Model.CanRequestChanges && Model.Features.Count > 0)
+    {
+        <form class="plainForm" method="post" asp-action="Change" asp-route-id="@offers.RoomId" data-swap="#app">
+            <input type="hidden" name="requestId" value="@Model.RequestId">
+            <label class="field mt16"><span>Optional extra</span>
+                <select class="in" name="AddFeatureId">@foreach (var feature in Model.Features) {<option value="@feature.Id">@feature.Name · @PageText.Money(feature.Price)</option>}</select></label>
+            <button class="btn s mt16">Ask to add</button>
+        </form>
+    }
+    <p class="sm mt16" role="@(isOpen && offers.MustReview ? "alert" : "status")" data-scroll-here="@(isOpen && offers.MustReview ? "start" : null)">@(isOpen ? offers.Message : null)</p>
+</details>

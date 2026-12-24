@@ -111,6 +111,7 @@ builder.Services.AddScoped<ProviderDetailsService>();
 builder.Services.AddScoped<DashboardService>();
 builder.Services.AddScoped<PlanPageService>();
 builder.Services.AddScoped<VotingPageService>();
+builder.Services.AddScoped<RecommendationsPageService>();
 // Email and transport security (X05): Development captures mail in App_Data/mail; every other environment
 // needs App:PublicOrigin and SMTP settings, or the app refuses to start.
 builder.Services.AddGatherSecurity(builder.Configuration, builder.Environment);

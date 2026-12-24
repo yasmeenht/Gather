@@ -14,6 +14,19 @@ public static class PageArt
         "<svg viewBox=\"0 0 400 300\" preserveAspectRatio=\"xMidYMid slice\" aria-hidden=\"true\">" +
         (Drawings.GetValueOrDefault(scene ?? "") ?? Drawings["hills"]) + "</svg>");
 
+    /// <summary>The two colours of a provider's drawn photo.</summary>
+    public static (string From, string To) Palette(string? name) => name switch
+    {
+        "sunset" => ("#FF6A4D", "#FFB199"),
+        "mint" => ("#3FAE84", "#9BE3C4"),
+        "butter" => ("#FFB800", "#FFE08A"),
+        "lilac" => ("#8E82F0", "#C9C2FF"),
+        "ink" => ("#1B2550", "#5A6BC0"),
+        _ => ("#3347FF", "#8E9BFF")
+    };
+
+    public static bool HasDrawing(string? scene) => Drawings.ContainsKey(scene ?? "");
+
     private static readonly Dictionary<string, string> Icons = new()
     {
         ["market"] = """<path d="M0 50h400" stroke="#fff" stroke-width="3" opacity=".6"/><g fill="#fff" opacity=".85"><ellipse cx="60" cy="100" rx="22" ry="28"/><ellipse cx="150" cy="120" rx="26" ry="32"/><ellipse cx="250" cy="96" rx="22" ry="28"/><ellipse cx="340" cy="124" rx="24" ry="30"/></g><g stroke="#fff" stroke-width="2" opacity=".6"><path d="M60 50v22M150 50v38M250 50v22M340 50v44"/></g><rect x="0" y="230" width="400" height="70" fill="#000" opacity=".22"/>""",

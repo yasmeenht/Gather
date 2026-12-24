@@ -1,0 +1,13 @@
+@model StateButton
+@if (Model.Post)
+{
+    <form class="plainForm" method="post" action="@Model.Link" data-swap="#app"
+          data-confirm="@Model.Confirm?.Title" data-confirm-text="@Model.Confirm?.Text" data-confirm-yes="@Model.Confirm?.Yes" data-confirm-keep="@Model.Confirm?.Keep">
+        @Html.AntiForgeryToken()
+        <button class="@ViewData["Class"]">@Model.Text</button>
+    </form>
+}
+else
+{
+    <a class="@ViewData["Class"]" href="@Model.Link">@Model.Text</a>
+}

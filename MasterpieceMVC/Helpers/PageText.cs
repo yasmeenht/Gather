@@ -23,6 +23,9 @@ public static class PageText
     /// <summary>"Sat 12 Dec"</summary>
     public static string ShortDay(DateOnly day) => $"{day.ToString("ddd d", En)} {Month(day.Month)}";
 
+    /// <summary>"Sat, 12 Dec 2026"</summary>
+    public static string LongDay(DateOnly day) => $"{day.ToString("ddd, d", En)} {Month(day.Month)} {day.Year}";
+
     /// <summary>"12 Dec 2026"</summary>
     public static string LongDate(DateTime day) => $"{day.Day} {Month(day.Month)} {day.Year}";
 

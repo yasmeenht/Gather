@@ -1,7 +1,10 @@
 /* Sends <form data-swap="#app"> without a full page load.
    The server handles it like every other MVC form: it validates, saves and redirects, or shows the form again.
    This file then takes the element named in data-swap from the answer and puts it in the place of the old one.
-   Without JavaScript the same form is an ordinary post. */
+   A form with method="get" (a filter, "check again") works the same and also updates the address.
+   A form with data-confirm="title" first asks "are you sure?".
+   An element with data-load="address" is replaced by the partial view from that address after the page has opened.
+   Without JavaScript the same forms are ordinary forms. */
 (() => {
     'use strict';
     const problems = {
@@ -26,14 +29,35 @@
     function showPageMessage() {
         const message = document.querySelector('main .toast');
         if (message) toast(message.textContent, Number(message.dataset.confetti));
-        document.querySelector('[data-scroll-here]')?.scrollIntoView({ block: 'center' });
+        const place = document.querySelector('[data-scroll-here]');
+        (place?.closest('details') || place)?.scrollIntoView({ block: place.dataset.scrollHere || 'center' });
+    }
+
+    // Slow or optional parts (for example an AI note) come after the page. Without an answer nothing is shown.
+    function loadParts() {
+        document.querySelectorAll('[data-load]').forEach(async part => {
+            const address = part.dataset.load;
+            part.removeAttribute('data-load');
+            try {
+                const response = await fetch(address, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                if (response.status === 200) part.outerHTML = await response.text(); else part.remove();
+            } catch { part.remove(); }
+        });
+    }
+
+    function request(form, submitter) {
+        const headers = { 'X-Requested-With': 'XMLHttpRequest' };
+        const data = new FormData(form, submitter);
+        if (form.method === 'post') return fetch(form.action, { method: 'POST', body: data, headers });
+        const address = new URL(form.action);
+        for (const [name, value] of data) if (value) address.searchParams.set(name, value);
+        history.replaceState(null, '', address);
+        return fetch(address, { headers });
     }
 
     async function send(form, submitter) {
         const target = form.dataset.swap;
-        const response = await fetch(form.action, {
-            method: 'POST', body: new FormData(form, submitter), headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        });
+        const response = await request(form, submitter);
         if (response.status === 401) {
             location.assign('/pages/login/login.html?returnUrl=' + encodeURIComponent(location.pathname + location.search));
             return;
@@ -51,9 +75,12 @@
         const fresh = answer.querySelector(target);
         const old = document.querySelector(target);
         if (!fresh || !old) { location.reload(); return; }
+        const focused = document.activeElement.id;
         old.replaceWith(fresh);
+        if (focused) document.getElementById(focused)?.focus();
         document.dispatchEvent(new CustomEvent('gather:updated', { detail: { element: fresh } }));
         showPageMessage();
+        loadParts();
     }
 
     document.addEventListener('submit', async event => {
@@ -61,6 +88,9 @@
         if (!form.matches('form[data-swap]') || event.defaultPrevented) return;
         event.preventDefault();
         if (form.dataset.sending) return;
+        if (form.dataset.confirm && !await window.gatherConfirm({
+            title: form.dataset.confirm, text: form.dataset.confirmText, confirm: form.dataset.confirmYes, keep: form.dataset.confirmKeep
+        })) return;
         form.dataset.sending = 'true';
         const buttons = [...form.querySelectorAll('button')].filter(button => !button.disabled);
         const sending = send(form, event.submitter);
@@ -77,4 +107,5 @@
 
     window.gatherToast = toast;
     showPageMessage();
+    loadParts();
 })();
