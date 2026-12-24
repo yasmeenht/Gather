@@ -1,21 +1,91 @@
+@model ArchiveViewModel
 @{
     ViewData["Title"] = "Archive | Gather";
+    string[] tilts = ["-1.5", "1.2", "-0.8", "1.6", "-1.2"];
+    string[] stripTilts = ["-6", "4", "-3", "6"];
+    (string Key, string Name)[] filters = [("all", "All"), ("restaurant", "Food"), ("activity", "Activities"), ("tourism", "Trips")];
+    var emptyFilter = new EmptyStateViewModel
+    {
+        Compact = true,
+        Stickers = [("but", "camera")],
+        Title = "Nothing in this filter yet",
+        Text = "Pick another type above to see your other Gathers."
+    };
+    var emptyArchive = new EmptyStateViewModel
+    {
+        Note = "nothing here yet",
+        Title = "Your first Gather will land here",
+        Text = "When a plan is done, its photos and notes are kept here for everyone who went.",
+        ButtonText = "Start a Gather →",
+        ButtonLink = Url.Action("Create", "Rooms")
+    };
 }
 @section Head {
-        <link rel="stylesheet" href="~/assets/colours.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/assets/empty-state.css" asp-append-version="true" />
-        <script src="~/assets/empty-state.js" asp-append-version="true" defer></script>
-        <link rel="stylesheet" href="~/assets/shared-pages.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/assets/memory-pages.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/pages/archive/archive.css" asp-append-version="true" />
-        <script src="~/assets/page-art.js" asp-append-version="true" defer></script>
-        <script src="~/pages/archive/archive.js" asp-append-version="true" defer></script>
-<script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
+    <link rel="stylesheet" href="~/assets/empty-state.css" asp-append-version="true" />
+    <partial name="_MemoryPageHead" />
+    <link rel="stylesheet" href="~/pages/archive/archive.css" asp-append-version="true" />
 }
 
-        <div id="dashboardNavbar"></div>
-        <main id="app">
-            <div class="page wrap"><p role="status">Loading your memories…</p></div>
-        </main>
-        <noscript>Enable JavaScript to use Gather.</noscript>
-    
+<div id="dashboardNavbar"><partial name="_PlanNavbar" model='"archive"' /></div>
+<main id="app" class="memoryContent">
+    <div class="page archive-page">
+        <section class="archive-hero"><div class="wide archive-hero-inner">
+            <div class="deco px fl hide-s archive-photo archive-photo-front" data-d="16"><div class="polaroid "><div class="ph  " style="@Model.FrontPhoto.Style"><partial name="_PhotoLayers" model="Model.FrontPhoto" /></div><span class="cp">golden hour</span></div></div>
+            <div class="deco px fl hide-s archive-photo archive-photo-back" data-d="-12"><div class="polaroid "><div class="ph  " style="@Model.BackPhoto.Style"><partial name="_PhotoLayers" model="Model.BackPhoto" /></div><span class="cp">top tower</span></div></div>
+            <div class="cap rv vis" style="color:var(--ink);opacity:.7">Archive</div>
+            <h1 class="rv vis archive-title" style="--i:1">Every plan, kept.</h1>
+            <p class="rv vis mt16" style="--i:2;font-size:1.2rem;max-width:40ch">All the Gathers that actually happened — with the photos to prove it.</p>
+            <div class="row g16 w mt24 rv vis" style="--i:3"><span class="chip ink">@Model.Gathers @(Model.Gathers == 1 ? "Gather" : "Gathers")</span><span class="chip">@Model.Memories @(Model.Memories == 1 ? "memory" : "memories")</span><span class="chip">@Model.Friends @(Model.Friends == 1 ? "friend" : "friends")</span></div>
+        </div></section>
+        <div class="wide archive-content">
+            <form class="filters mt48" method="get" asp-action="Archive" data-swap="#app">
+                @foreach (var (key, name) in filters)
+                {
+                    <button class="chip @(Model.Filter == key ? "on" : "")" name="type" value="@key">@name</button>
+                }
+            </form>
+            @if (Model.Items.Count == 0)
+            {
+                <div class="mt24"><partial name="_EmptyState" model="Model.Gathers > 0 ? emptyFilter : emptyArchive" /></div>
+            }
+            else
+            {
+                <div class="tline mt24">
+                    @for (var i = 0; i < Model.Items.Count; i++)
+                    {
+                        var item = Model.Items[i];
+                        var album = item.Album;
+                        var right = i % 2 == 1;
+                        if (item.NewMonth is not null)
+                        {
+                            <div class="tmon rv vis z"><span>@item.NewMonth</span></div>
+                        }
+                        <div class="tit @(right ? "alt" : "")"><span class="node"></span>
+                            <div class="side rv vis @(right ? "r" : "l")"><div class="bigdate">@item.Day<span style="color:var(--cob)"> @item.Month</span></div><div class="cap mut mt8">@item.Year · @item.TypeLabel</div><div class="row g8 mt16"><partial name="_AvatarStack" model="item.People" view-data='new ViewDataDictionary(ViewData) { ["Class"] = "sm" }' /><span class="sm mut">@album.Members.Length people</span></div></div>
+                            <a class="cardx rv vis @(right ? "l" : "r")" style="--r:@(tilts[i % 5])deg" asp-action="Gallery" asp-route-id="@album.RoomId">
+                                @if (album.Photos.Length > 0)
+                                {
+                                    <div class="ph zoom"><img class="ok" src="@album.Photos[0].Url" alt="@(album.Photos[0].Cap ?? "")" loading="lazy"><span class="chip sm ov" style="left:14px;top:14px;background:var(--but)">@Html.Icon("pin")@album.Location</span></div>
+                                }
+                                else
+                                {
+                                    <div class="ph zoom " style="@item.DrawnCover.Style"><partial name="_PhotoLayers" model="item.DrawnCover" /><span class="chip sm ov" style="left:14px;top:14px;background:var(--but)">@Html.Icon("pin")@album.Location</span></div>
+                                }
+                                <div class="bd">
+                                    <h3 style="font-size:1.8rem">@album.Name</h3>
+                                    <p class="sm mut mt8">@album.Place</p>
+                                    @if (!string.IsNullOrEmpty(album.Note))
+                                    {
+                                        <p class="hand mt8" style="font-size:1.5rem;color:var(--cob-d)">“@album.Note”</p>
+                                    }
+                                    <div class="row sp mt16"><div class="memstrip">@for (var p = 0; p < Math.Min(album.Photos.Length, 4); p++)
+                                        {<div class="m" style="--r:@(stripTilts[p])deg"><div class="ph "><img class="ok" src="@album.Photos[p].Url" alt="@(album.Photos[p].Cap ?? "")" loading="lazy"></div></div>}</div><span class="btn s">@Html.Icon("camera")@album.Photos.Length @(album.Photos.Length == 1 ? "memory" : "memories") @Html.Icon("arrow")</span></div>
+                                </div>
+                            </a>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</main>

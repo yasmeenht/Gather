@@ -1,0 +1,17 @@
+@model GalleryViewModel
+@* The current look, after the buttons of a style form. A pressed button sends the same field first, and MVC uses the first value. *@
+@{
+    var style = Model.Style;
+}
+<input type="hidden" name="Title" value="@Model.Album.Name">
+<input type="hidden" name="StickyNote" value="@Model.Album.Note">
+<input type="hidden" name="Theme" value="@style.Theme">
+<input type="hidden" name="Layout" value="@style.Layout">
+<input type="hidden" name="Background" value="@style.Bg">
+<input type="hidden" name="Accent" value="@style.Acc">
+<input type="hidden" name="Texture" value="@style.Tex">
+<input type="hidden" name="Frame" value="@style.Frame">
+<input type="hidden" name="ShowTape" value="@(style.Deco.Tape ? "true" : "false")">
+<input type="hidden" name="ShowPins" value="@(style.Deco.Pins ? "true" : "false")">
+<input type="hidden" name="ShowDoodles" value="@(style.Deco.Doodles ? "true" : "false")">
+<input type="hidden" name="ShowExtras" value="@(style.Deco.Extras ? "true" : "false")">

@@ -1,0 +1,11 @@
+@{
+    ViewData["Title"] = "Gallery | Gather";
+}
+@section Head {
+    <partial name="_MemoryPageHead" />
+}
+
+<div id="dashboardNavbar"><partial name="_PlanNavbar" model='"archive"' /></div>
+<main id="app">
+    <div class="page wrap"><h2>No memories yet</h2><a class="btn mt24" asp-controller="Rooms" asp-action="Index">Open rooms</a></div>
+</main>

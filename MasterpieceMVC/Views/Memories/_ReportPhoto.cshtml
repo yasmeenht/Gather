@@ -1,0 +1,7 @@
+@model ReportPhotoViewModel
+<div class="row sp"><h3>Report photo</h3><button class="chip" type="button" data-close aria-label="Close">@Html.Icon("x")</button></div>
+<form method="post" asp-action="ReportPhoto" asp-route-id="@Model.PhotoId" asp-route-room="@Model.RoomId" data-swap="#app">
+    <label class="field mt16"><span>Reason</span><select class="in" id="galleryReportReason" name="Reason" required><option value="">Choose a reason</option><option value="no_permission">Shared without permission</option><option value="inappropriate">Inappropriate content</option><option value="harassment">Harassment or hate</option><option value="spam">Spam</option><option value="other">Other</option></select></label>
+    <label class="field"><span>Additional context (optional)</span><textarea class="in" id="galleryReportContext" name="Context" maxlength="300"></textarea></label>
+    <button class="btn blk mt16">Submit report</button>
+</form>

@@ -1,0 +1,26 @@
+@model GalleryPhotoViewModel
+@* The "Photo" panel of one photo. gallery.js shows the one of the selected photo. *@
+@{
+    var photo = Model.Photo;
+    var album = Model.Gallery.Album;
+    var moveForm = "movePhoto" + photo.Id;
+    var deleteForm = "deletePhoto" + photo.Id;
+    var locked = Model.CanEdit ? "" : "opacity:.4;pointer-events:none";
+}
+<div data-panel-of="photo" data-photo="@photo.Id" hidden><div class="gpanel">
+    <form class="plainForm" method="post" asp-action="EditPhoto" asp-route-id="@photo.Id" asp-route-room="@album.RoomId" data-swap="#app" data-motion="flip" data-autosave>
+        <div class="gins"><div><div class="ph "><img class="ok" src="@photo.Url" alt="@(photo.Cap ?? "")" loading="lazy"></div><div class="row g8 mt8"><button class="chip sm" form="@moveForm" name="position" value="@(Model.Index - 1)" aria-label="Move earlier">@Html.Icon("back")</button><button class="chip sm" form="@moveForm" name="position" value="@(Model.Index + 1)" aria-label="Move later">@Html.Icon("arrow")</button></div></div>
+        <div><label class="field" style="margin-bottom:10px"><span>Caption</span><input class="in" name="Caption" data-live="caption" readonly="@(!Model.CanEdit)" value="@photo.Cap" maxlength="60"></label><label class="field" style="margin-bottom:0"><span>Where</span><input class="in" name="Location" maxlength="140" readonly="@(!Model.CanEdit)" value="@photo.Loc"></label></div></div>
+        <h5>Tilt · @(photo.Rotation)°</h5><input type="range" class="rg" min="-14" max="14" name="Rotation" value="@photo.Rotation" data-live="tilt" disabled="@(!Model.CanEdit)" aria-label="Tilt">
+        <h5>Size</h5><div class="row g8 w" style="@locked">@foreach (var (key, name) in GalleryChoices.Sizes)
+            {<button class="chip pk @(photo.Size == key ? "on" : "")" name="Size" value="@key">@name</button>}</div>
+        <h5>Look</h5><div class="row g8 w" style="@locked">@foreach (var (key, name) in GalleryChoices.Looks)
+            {<button class="chip pk @(photo.Look == key ? "on" : "")" name="Look" value="@key">@name</button>}</div>
+        <div class="row g8 mt24"><button class="btn s w" type="button" data-act="open">@Html.Icon("eye")Open</button><button class="btn s ghost" form="@deleteForm" disabled="@(!Model.CanEdit)">@Html.Icon("trash")Remove</button>@if (!album.ReadOnly)
+            {<button class="btn s w" type="button" data-dialog="@Url.Action("TagPeople", new { id = photo.Id, room = album.RoomId })">Tag people</button>}</div>
+        @* The current values; a pressed Size or Look button sends its own value first. *@
+        <input type="hidden" name="Size" value="@photo.Size"><input type="hidden" name="Look" value="@photo.Look">
+    </form>
+    <form id="@moveForm" class="plainForm" method="post" asp-action="MovePhoto" asp-route-id="@album.Id" asp-route-room="@album.RoomId" data-swap="#app" data-motion="flip"><input type="hidden" name="photoId" value="@photo.Id"></form>
+    <form id="@deleteForm" class="plainForm" method="post" asp-action="DeletePhoto" asp-route-id="@photo.Id" asp-route-room="@album.RoomId" data-swap="#app" data-motion="flip"></form>
+</div></div>

@@ -1,0 +1,19 @@
+@model TagPeopleViewModel
+<div class="row sp"><h3>Tag people</h3><button class="chip" type="button" data-close aria-label="Close">@Html.Icon("x")</button></div>
+<form method="post" asp-action="TagPeople" asp-route-id="@Model.PhotoId" asp-route-room="@Model.RoomId" data-swap="#app">
+    <div class="row g8 w mt16">
+        @foreach (var person in Model.People)
+        {
+            <label class="chip line"><input type="checkbox" name="userIds" value="@person.UserId" checked="@person.Tagged"> @person.Name</label>
+        }
+        @if (Model.People.Count == 0)
+        {
+            <p class="mut">There are no other joined members.</p>
+        }
+    </div>
+    @foreach (var userId in Model.OtherTags)
+    {
+        <input type="hidden" name="userIds" value="@userId">
+    }
+    <button class="btn blk mt16">Save tags</button>
+</form>

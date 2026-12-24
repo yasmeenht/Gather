@@ -1,0 +1,11 @@
+@model List<AvatarViewModel>
+@* Overlapping round pictures; ViewData["Class"] is "sm" for the small size. At most six, then "+3". *@
+<span class="stack @ViewData["Class"]">@for (var i = 0; i < Math.Min(Model.Count, 6); i++)
+{
+    var person = Model[i];
+    <span class="av c@(person.Color) " title="@person.Name" style="--i:@i">@if (person.Picture is not null)
+    {<img src="@person.Picture" alt="" data-initials="@PageText.Initials(person.Name)">}
+    else
+    {@PageText.Initials(person.Name)}</span>
+}@if (Model.Count > 6)
+{<span class="av sm c2" style="margin-left:-9px">+@(Model.Count - 6)</span>}</span>
