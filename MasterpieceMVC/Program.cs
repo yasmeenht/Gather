@@ -104,6 +104,13 @@ builder.Services.AddHttpClient<AiChatClient>(client => client.Timeout = Timeout.
 builder.Services.AddScoped<VotingService>();
 builder.Services.AddScoped<FinalPlanService>();
 builder.Services.AddScoped<ProviderQueryService>();
+// What the Razor pages need: room types and photos, the visible partners, and one service per page.
+builder.Services.AddSingleton<DesignCatalog>();
+builder.Services.AddScoped<ProviderCatalog>();
+builder.Services.AddScoped<ProviderDetailsService>();
+builder.Services.AddScoped<DashboardService>();
+builder.Services.AddScoped<PlanPageService>();
+builder.Services.AddScoped<VotingPageService>();
 // Email and transport security (X05): Development captures mail in App_Data/mail; every other environment
 // needs App:PublicOrigin and SMTP settings, or the app refuses to start.
 builder.Services.AddGatherSecurity(builder.Configuration, builder.Environment);

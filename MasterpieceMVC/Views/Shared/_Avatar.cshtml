@@ -1,0 +1,5 @@
+@model AvatarViewModel
+<span class="av c@(Model.Color) @Model.CssClass" title="@Model.Name">@if (Model.Picture is not null)
+{<img src="@Model.Picture" alt="" data-initials="@PageText.Initials(Model.Name)">}
+else
+{@PageText.Initials(Model.Name)}</span>

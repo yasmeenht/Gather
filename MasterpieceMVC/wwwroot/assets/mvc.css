@@ -1,0 +1,2 @@
+/* A form around a button must not change the layout of the row it stands in. */
+.plainForm { display: contents; }

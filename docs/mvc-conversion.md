@@ -1,0 +1,104 @@
+# Traditional MVC conversion: rules and tracker
+
+Start: `f3ccc2e` (`finish/day-v2`, tag `gather-v2-working`). Nothing here is pushed or merged into the original branch.
+
+## Environments
+
+| Copy | Folder | Branch | Database | Port |
+|---|---|---|---|---|
+| Original, for comparison | `C:\Users\user\GatherMvc\original\src` | none (exported files) | `GatherMvcOriginal` | 5400 |
+| Session A (lead) | `C:\Users\user\GatherMvc\a` | `feature/traditional-mvc` | `GatherMvcA` | 5401 |
+| Session B | `C:\Users\user\GatherMvc\b` | `mvc/session-b` | `GatherMvcB` | 5402 |
+
+Scripts in `C:\Users\user\GatherMvc\tools` (`original`, `a` or `b` as the argument): `run.sh`, `stop.sh`, `reset-db.sh`.
+`check-original.sh` proves that the user's original is unchanged (read-only). AI is off in every copy.
+The three databases start as the same copy of the prepared demo. All test accounts use the password in `tools/test-password.txt`.
+
+## How a converted page works
+
+1. **GET action** on a conventional address (`/Voting/Index/4`) asks the existing service and fills a **typed ViewModel**.
+2. **Razor** draws everything: `@model`, `@foreach`, `@if`, partial views, Tag Helpers. No data arrives as JSON.
+3. **Every change is a `<form method="post" asp-action="…">`**. The action validates `ModelState`, calls the service, then
+   redirects (Post/Redirect/Get). Invalid input shows the same view again with `asp-validation-for` messages.
+4. **Messages** travel in `TempData`: `TempData["Toast"]` (short) and `TempData["Notice"]` (stays on the page).
+5. **JavaScript** only animates and helps (dialogs, steps, reveal). It never builds business content and never decides rules.
+6. **No page flash:** a form with `data-swap="#app"` is sent by `assets/gather-forms.js`, which replaces that part of the page with
+   the page the server returned. The same form works as an ordinary post without JavaScript.
+   For a small piece of a page an action may return `PartialView`.
+
+### Rules
+
+- Keep the original HTML classes, text, order and animation hooks exactly. CSS files are not edited.
+- Services keep the rules. A ViewModel holds what the page shows; controllers stay short. No new patterns, no generic frameworks, simple syntax.
+- Every privacy filter of a DTO stays: never put into a ViewModel (or hidden field) anything the old answer did not send to that person.
+- Same checks and status codes: outsider 404, member on a manager action 403, antiforgery on every post, `NoStore` where the API had it.
+- Row versions, vote rounds and offer versions are posted as hidden fields, and conflicts are explained as before.
+- An API action is removed only when a search finds no caller left. Any JSON address that stays is listed below with its reason.
+
+## Addresses
+
+Old addresses answer **301** to the new ones and keep the other query values.
+
+| Old | New |
+|---|---|
+| `/pages/dashboard/dashboard.html` | `/Dashboard` |
+| `/pages/rooms/rooms.html` · `/pages/create/create.html` | `/Rooms` · `/Rooms/Create` |
+| `/pages/room/room.html?room=5` · `?join=CODE` | `/Rooms/Details/5` · `/Rooms/Join?code=CODE` |
+| `/pages/invite/invite.html?room=5` | `/Rooms/Invite/5` |
+| `/pages/preferences/preferences.html?room=5` · `/pages/combine/combine.html?room=5` | `/Preferences/Index/5` · `/Preferences/Combine/5` |
+| `/pages/recommendations/recommendations.html?room=5` | `/Recommendations/Index/5` |
+| `/pages/vote/vote.html?room=5` · `/pages/final/final.html?room=5` | `/Voting/Index/5` · `/FinalPlan/Index/5` |
+| `/pages/messages/messages.html` | `/Messages` |
+| `/pages/archive/archive.html` · `/pages/gallery/gallery.html?archive=a-5` | `/Memories/Archive` · `/Memories/Gallery/5` |
+| `/pages/profile/profile.html` | `/Profile` |
+| `/pages/login…`, `register`, `verify`, `forgot`, `reset` | `/Account/Login`, `Register`, `Verify`, `Forgot`, `Reset` |
+| `/pages/partners/partners.html`, `login`, `subscription` | `/Partners`, `/Partners/Login`, `/Partners/Subscription` |
+| `/pages/subscription/subscription.html` | `/Pricing` |
+| `/pages/features`, `how`, `town`, `home/classic` | `/Home/Features`, `How`, `Town`, `Classic` |
+| `/pages/admin/<page>/<page>.html` | `/Admin/<Page>` (`/Admin` = dashboard) |
+
+## Who owns which files
+
+| Session A | Session B |
+|---|---|
+| **All shared files**: `Program.cs`, `_Layout`, navbars, tab bar, `_ViewImports`, `Views/Shared`, old-address redirects, `assets/api.js`, `page-*.js`, `room-actions.js`, `empty-state.js`, `confirm-dialog.js`, `gather-forms.js`, notifications bell (`plan-messages.js`) | Comparison tests in `C:\Users\user\GatherMvc\compare` |
+| Dashboard, Rooms (list, create, details, join, invite), Preferences, Combine, Recommendations, Voting, FinalPlan, Messages | Account, Home, Pricing, Profile, Memories (archive, gallery) |
+| Reservations, event offers and the brief as the **group** sees them (`providers-ui.js`, `providers-store.js`, `plan-context.js`, `event-rsvp.js`), AI helpers of those pages | Partner area (hub workspace, applications, subscription), the whole Admin area, public organiser profiles (`event-profile.js`) |
+| `docs/` | `docs/mvc-conversion-b.md` only |
+
+Session B asks the lead for a change in a shared file and never edits one. Each session commits to its own branch only.
+
+## Tracker
+
+| Page | Session | State | Evidence |
+|---|---|---|---|
+| Shared architecture | A | in progress | |
+| Dashboard | A | in progress | |
+| Voting | A | in progress | |
+| Rooms list, Create, Details, Join, Invite | A | to do | |
+| Preferences, Combine, Recommendations | A | to do | |
+| Final plan, reservations, offers, messages, bell | A | to do | |
+| Original baseline and comparison tests | B | in progress | |
+| Account, Home, Pricing | B | to do | |
+| Profile, Archive, Gallery | B | to do | |
+| Partner area | B | to do | |
+| Admin area | B | to do | |
+
+## Internal APIs
+
+Removed so far: none.
+Kept, with reason: none yet.
+
+## Checkpoints
+
+- 24 Dec 2026: original verified unchanged (13 of 13 checks); worktrees, databases and ports ready.
+
+
+## Checkpoint: pilot passed (24 Dec 2026)
+
+- Converted: Dashboard (`/Dashboard`), Voting (`/Voting/Index/{id}`), provider details dialog and guide list (`/Providers/Details`, `/Providers/Guides`).
+- Shared code: `Helpers/` (PageArt, PageLinks, PageText), `RoomPageController` (toast, notice, Finish), `PlanPageService`, `ProviderCatalog`, `DesignCatalog`, partials in `Views/Shared`, scripts `gather-forms.js`, `page-dialog.js`, `provider-dialog.js`, `plan-motion.js`, old addresses in `OldAddressesController`.
+- Check: the original code (port 5403, `tools/run.sh twin`) and the conversion (5401) read the same database. Dashboard, room 4 and room 6 at 375, 768 and 1440 px: 0 pixels differ. Tool: `tools/twin.py`.
+- Click test (`tools/vote_flow.py`): vote, seal, last vote, restart, lock with a wrong and a right date, 403/404, antiforgery: all as expected.
+- Offline tests: 485 passed, 0 failed, 3 skipped (same as the original).
+- Intentional tiny difference: the session tab said "Room for all undefined people" in the original; it now shows the real number.

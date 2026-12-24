@@ -1,0 +1,108 @@
+@model ProviderDetailsViewModel
+@{
+    var provider = Model.Provider;
+    var service = provider.Workspace.Service;
+    var isGuide = provider.Type == "guide";
+
+    // The tabs this provider has. The first one is open.
+    var tabs = new List<(string Key, string Label)> { ("photos", "Photos") };
+    if (Model.ShowMenu) tabs.Add(("menu", "Menu"));
+    if (Model.ShowSessions) tabs.Add(("sessions", "Suggested session"));
+    if (Model.Guides is not null) tabs.Add(("guides", "Local guides"));
+    tabs.Add(("about", service is null ? "About" : "Services"));
+}
+<header class="provider-dialog-heading">
+    <div><span class="provider-eyebrow">@Model.Category</span><h2 id="providerTitle">@provider.Name</h2><p>@Model.Location</p></div>
+    <button class="provider-close" type="button" data-provider-close aria-label="Close provider details">×</button>
+</header>
+<div class="provider-detail-tabs" role="tablist" aria-label="Provider details">@for (var i = 0; i < tabs.Count; i++)
+    {<button type="button" role="tab" id="providerTab-@tabs[i].Key" aria-controls="providerPanel-@tabs[i].Key" aria-selected="@(i == 0 ? "true" : "false")" tabindex="@(i == 0 ? 0 : -1)">@tabs[i].Label</button>}</div>
+
+<section role="tabpanel" id="providerPanel-photos" aria-labelledby="providerTab-photos" class="provider-gallery">
+    @foreach (var photo in provider.Photos)
+    {
+        <partial name="_ProviderPhoto" model="(photo.Url, photo.Caption ?? provider.Name)" />
+    }
+</section>
+
+@if (Model.ShowMenu)
+{
+    <section role="tabpanel" id="providerPanel-menu" aria-labelledby="providerTab-menu" hidden>
+        @if (provider.Workspace.Menu is { } menu)
+        {
+            <div class="provider-menu-tools">
+                <label>Search the menu<input type="search" data-provider-menu-search placeholder="Dish name or ingredient"></label>
+                <label>Category<select data-provider-menu-category><option value="">All categories</option>@foreach (var category in menu.Categories) {<option value="@category.Id">@category.Name</option>}</select></label>
+            </div>
+            <p role="status" aria-live="polite" data-provider-menu-count>@menu.Items.Count @(menu.Items.Count == 1 ? "menu item" : "menu items")</p>
+            <div class="provider-menu-grid" data-provider-menu-results>
+                @foreach (var dish in menu.Items)
+                {
+                    <article class="provider-dish" data-category="@dish.Cat">
+                        <partial name="_ProviderPhoto" model="(dish.Url, dish.Name)" />
+                        <div>
+                            <h3>@dish.Name</h3><p>@dish.Desc</p>
+                            <div class="provider-dish-price"><b>@PageText.Money(dish.Price)</b>@if (dish.SoldOut) {<span>Currently sold out</span>}</div>
+                        </div>
+                    </article>
+                }
+                <p data-provider-menu-empty hidden="@(menu.Items.Count > 0)">No dishes match. Try another category or search.</p>
+            </div>
+        }
+    </section>
+}
+
+@if (Model.ShowSessions)
+{
+    <section role="tabpanel" id="providerPanel-sessions" aria-labelledby="providerTab-sessions" hidden>
+        <div class="provider-session-intro">
+            <span class="provider-eyebrow">Matched to your group</span>
+            <h3>@(Model.Session is null ? "Your group comes first." : "A session that fits the plan.")</h3>
+            <p>@(Model.Session is null ? "Gather checks the group’s dates, hours, budget and available places before suggesting an activity."
+                : "This session is included in the option your group votes on. No separate selection is needed.")</p>
+        </div>
+        @if (Model.Session is not null)
+        {
+            <article class="provider-session"><div><b>@provider.Name</b><p>@Model.Session</p><span>Room for all @Model.GroupSize people</span></div></article>
+        }
+        <p class="provider-request-note">@(Model.PlanIsLocked ? "Your selected plan can now be sent to the provider." : "Vote and lock your group’s choice before reserving places.")</p>
+    </section>
+}
+
+@if (Model.Guides is not null)
+{
+    <section role="tabpanel" id="providerPanel-guides" aria-labelledby="providerTab-guides" hidden>
+        <h3>See @provider.Name through local eyes</h3>
+        <partial name="_GuideList" model="Model.Guides" />
+    </section>
+}
+
+<section role="tabpanel" id="providerPanel-about" aria-labelledby="providerTab-about" hidden>
+    @if (!isGuide)
+    {
+        <div class="provider-facts">@foreach (var fact in Model.Facts) {<div><span>@fact.Label</span><b>@fact.Value</b></div>}</div>
+    }
+    <p class="provider-story">@Model.Story</p>
+    @if (service is not null)
+    {
+        <div class="provider-facts">
+            <div><span>Group pricing</span><b>@(isGuide ? "See prices for each listed place" : service.Pricing)</b></div>
+            <div><span>Explore with us</span><b>@(isGuide ? string.Join(" · ", service.Places.Select(place => place.Name)) : service.Area)</b></div>
+            @if (isGuide)
+            {
+                <div><span>Languages</span><b>@string.Join(" · ", provider.Workspace.Profile.Languages)</b></div>
+            }
+        </div>
+    }
+    else
+    {
+        <p>@provider.Workspace.Profile.Price</p>
+    }
+    @if (isGuide && service is not null)
+    {
+        <div class="guide-place-list">@foreach (var place in service.Places) {<partial name="_GuidePlace" model="place" />}</div>
+    }
+    <p>Contact:  · </p>
+</section>
+
+<footer class="provider-dialog-footer"><span>Browse the details now. Your group votes and locks a choice before contacting a provider.</span><button class="provider-open" type="button" data-provider-close>Close</button></footer>

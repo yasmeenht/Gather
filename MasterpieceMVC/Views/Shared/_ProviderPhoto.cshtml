@@ -1,0 +1,8 @@
+@model (string? Url, string Caption)
+@{
+    var url = PageText.ImageUrl(Model.Url);
+}
+@if (url is not null)
+{
+    <figure class="provider-photo"><img src="@url" alt="@Model.Caption" loading="lazy"><figcaption>@Model.Caption</figcaption></figure>
+}

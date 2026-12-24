@@ -1,0 +1,15 @@
+@model List<MasterpieceMVC.Services.Matching.OptionFactRow>
+@{
+    var names = (List<string>)ViewData["Names"]!;
+}
+<div class="optionTableWrap" tabindex="0" role="region" aria-label="Compare the options">
+    <table class="optionTable">
+        <thead><tr><td></td>@foreach (var name in names) {<th scope="col">@name</th>}</tr></thead>
+        <tbody>
+            @foreach (var row in Model)
+            {
+                <tr><th scope="row">@row.Label</th>@foreach (var value in row.Values) {<td>@(string.IsNullOrEmpty(value) ? "–" : value)</td>}</tr>
+            }
+        </tbody>
+    </table>
+</div>
