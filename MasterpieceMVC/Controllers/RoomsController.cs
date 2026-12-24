@@ -242,8 +242,11 @@ public class RoomsController(GatherDbContext db, RoomQueryService roomQuery, Roo
     }
 
     [HttpPost]
-    public async Task<IActionResult> Meeting(int id, MeetingViewModel model)
+    public async Task<IActionResult> Meeting(int id, MeetingViewModel model, CancellationToken token)
     {
+        if (await FindAsync(id, token) is not RoomDto room) return NotFound();
+        if (!PlanPageService.IsManager(room)) return StatusCode(StatusCodes.Status403Forbidden);
+
         model.RoomId = id;
         if (!ModelState.IsValid) return PartialView("_Meeting", model);
 

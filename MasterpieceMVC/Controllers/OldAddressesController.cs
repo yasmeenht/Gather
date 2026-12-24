@@ -92,6 +92,9 @@ public class OldAddressesController : Controller
         return int.TryParse(archive ?? id, out var album) ? RedirectPermanent("/Memories/Gallery?album=" + album) : RedirectPermanent("/Memories/Archive");
     }
 
+    [HttpGet("/final-plan/{id:int}/calendar.ics")]
+    public IActionResult Calendar(int id) => RedirectPermanent("/FinalPlan/Calendar/" + id);
+
     [HttpGet("/pages/partners/partners.html")]
     public IActionResult Partners() => To("/Partners");
 
