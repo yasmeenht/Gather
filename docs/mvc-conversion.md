@@ -80,7 +80,7 @@ Session B asks the lead for a change in a shared file and never edits one. Each 
 | Combine, Recommendations, event offers | A | done | 0 pixels, `recs_flow.py` |
 | Preferences form | A | done | 0 pixels at every step and width, `prefs_pair.py`; same rows in the database, `prefs_flow.py` |
 | Final plan, reservations, messages, bell | A | done | 0 pixels (animation strips aside), `final_flow.py` |
-| Original baseline and comparison tests | B | in progress | |
+| Original baseline and comparison tests | B, A | done | see "Comparison with the original" |
 | Account, Home, Pricing | B | done | 0 pixels at 3 widths (homepage compared screen by screen while scrolling); cards: `home_flow.py` |
 | Profile, Archive, Gallery | B | done | 0 pixels at 3 widths, every action clicked |
 | Partner area | B | done, reviewed by A | see `mvc-conversion-b-pages.md` |
@@ -148,3 +148,50 @@ Intentional differences: going back one step also saves the draft (the original 
 - `/Workspace/Draft` is a form that answers the partial view `_Draft`. `api.js` is gone; `nav-avatar.js` keeps the picture in the top bar.
 - There is no exception to list: no action of Gather reads or answers JSON any more. Outside services (Groq, SMTP, Jitsi) are unchanged.
 - Offline tests: 488 passed, 0 failed, 3 skipped.
+
+## Comparison with the original (25 Dec 2026)
+
+Two copies started from identical databases. The AI was off; saved recommendations were used.
+The tests are outside the repository, in `C:\Users\user\GatherMvc\compare` and `...\tools`.
+
+| What | Result |
+|---|---|
+| 15 business cycles, 184 steps (`outcome.py`) | Same saved rows, same letters, same messages. Left: addresses and the differences below |
+| Who may open what (`access.py pages`), 1,090 checks | Same page and status; partner and workspace pages have a more exact address |
+| Forms sent by people who may not use them (`access.py actions`, `dialogs.py`), 416 requests and 55 dialog forms | None changed a row it should not |
+| Votes, budgets, wishes and hidden scores of others (`access.py private`) | Never sent to another person |
+| Pictures at 375, 768 and 1440 px (`twin.py`, `scroll_pair.py`) | 0 pixels on most pages; on the others only address text, up to 8 pixels, or shifts of 0-1 px |
+| Movements (`motion.py`), 68 scenes | Same, except the ones listed below |
+| Offline tests | 488 passed, 0 failed, 3 skipped (they need special set-up) |
+
+Found by this comparison and fixed: an empty note was saved as NULL instead of an empty text; the people to tag stood in another order;
+the meeting form showed its error to outsiders before the manager check; the old calendar address was missing;
+cards slid in on pages where the original shows them at once; colours faded when a step of Create opened.
+
+### Differences that stay
+
+Addresses and pages:
+- Searches of the admin area, the message (`?request=`) and the invite code (`/Rooms/Join?code=`) are in the address. After sending preferences the address has no `?step=6`.
+- "Couldn't load" boxes are the normal error page. Some refusals are a short general message. The session tab shows the real number of people.
+- The homepage link "Features" scrolls to the section. The original scrolled and then also loaded the page again.
+- The admin count "Live on Gather" is right immediately after a suspension; the original showed the old number until a reload.
+- "Open directions" is a link. Copying without clipboard permission opens a prompt. Profile fields save one after the other.
+- Preferences: "Back" also saves the draft.
+
+Movements:
+- In the original the cards of Invite (about 1 visit in 3), Voting and Final plan (now and then) slid in when the browser was a little late. They are now always in place at once.
+- Dashboard: the original drew the "Coming up" card visible, hid it and revealed it again. It is now only revealed.
+- The partner workspace no longer shows the landing page for a moment while it loads.
+- Create: the chosen type colours for a quarter of a second behind the opening strips. Gallery: the frame around an opened photo fades in.
+
+### Not covered
+
+- No live AI call was made. The AI code itself was not changed; its answers were tested with made-up ones.
+- No real email was sent and no real Jitsi call was joined.
+- The LocalDB tests were not run, because LocalDB belongs to Visual Studio.
+- Only Chromium was used, not a real phone, Firefox or Safari.
+
+### Converted demo
+
+`C:\Users\user\GatherMvc\demo`, database `GatherMvcDemo`, address `http://localhost:5410`. `restore-demo.ps1` prepares it, `start-demo.ps1` starts it.
+It has its own database and files; the presentation demo on port 5300 is not touched.

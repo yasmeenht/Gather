@@ -13,6 +13,7 @@ a description of today's code.
 | Understand the tables | [database.md](database.md), interactive viewer in [claudeDatabase/database.html](claudeDatabase/database.html) |
 | See what a user can do from start to finish | [business-cycles.md](business-cycles.md) |
 | Find an address or an action | [addresses.md](addresses.md) |
+| See how the pages became traditional MVC, and what differs | [mvc-conversion.md](mvc-conversion.md) |
 | Know what the AI does, and does not do | [ai-features.md](ai-features.md), measured results in [ai-benchmark.md](ai-benchmark.md) |
 | Understand how the top 3 is chosen | [recommendation-scoring.md](recommendation-scoring.md), interactive version in [scoring-flow.html](scoring-flow.html) |
 | Know who may do what | [security.md](security.md) |
