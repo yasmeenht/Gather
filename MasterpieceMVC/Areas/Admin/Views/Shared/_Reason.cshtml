@@ -1,0 +1,8 @@
+@model ReasonDialog
+@* A decision with a reason. The form posts to the address this dialog came from. *@
+<partial name="_DialogHead" model="Model.Title" />
+<p class="sm mut mt16">@Model.Text</p>
+<form id="decision" class="mt24" method="post" action="@(Context.Request.Path + Context.Request.QueryString)" asp-antiforgery="true" data-swap="#decision" data-swap-page="#app">
+    <label class="field"><span>Reason / message</span><textarea class="in" name="reason" rows="3" minlength="3" maxlength="300" required></textarea></label>
+    <div class="row g8 mt24"><button class="btn blk">Save decision</button><button class="btn w" type="button" data-close>Cancel</button></div>
+</form>

@@ -20,13 +20,13 @@ public class AdminPartnerModerationTests
         var service = new AdminPartnerModeration(scenario.Db);
         var suspend = new AdminStatusInput("suspended", "Rules violation");
 
-        Assert.Null(await service.ListAsync(Member, null, 1, 25, default));
+        Assert.Null(await service.ListAsync(Member, default));
         Assert.Equal(403, (await service.SetStatusAsync(Member, partner.Id, suspend, default)).StatusCode);
         Assert.Equal(400, (await service.SetStatusAsync(Manager, partner.Id, suspend with { Reason = " " }, default)).StatusCode);
         Assert.Equal(204, (await service.SetStatusAsync(Manager, partner.Id, suspend, default)).StatusCode);
         Assert.Equal(204, (await service.SetStatusAsync(Manager, partner.Id, suspend, default)).StatusCode);
 
-        var row = Assert.Single((await service.ListAsync(Manager, "Workshop", 1, 25, default))!.Rows);
+        var row = Assert.Single((await service.ListAsync(Manager, default))!);
         Assert.Equal("suspended", row.Status);
         Assert.Equal(suspend.Reason, row.Reason);
         Assert.False(row.Published);
@@ -51,14 +51,14 @@ public class AdminPartnerModerationTests
         await scenario.Db.SaveChangesAsync();
         var service = new AdminPartnerModeration(scenario.Db);
 
-        Assert.Null(await service.ListingsAsync(Member, partner.Id, 1, 25, default));
+        Assert.Null(await service.ListingsAsync(Member, partner.Id, default));
         Assert.Equal(403, (await service.HideListingAsync(Member, partner.Id, listing.Id, "Misleading information", default)).StatusCode);
         Assert.Equal(404, (await service.HideListingAsync(Manager, partner.Id + 1, listing.Id, "Misleading information", default)).StatusCode);
         Assert.Equal(204, (await service.HideListingAsync(Manager, partner.Id, listing.Id, "Misleading information", default)).StatusCode);
         Assert.Equal(204, (await service.HideListingAsync(Manager, partner.Id, listing.Id, "Another reason", default)).StatusCode);
         listing.ReviewRequestedAt = DateTime.UtcNow;
         await scenario.Db.SaveChangesAsync();
-        var row = Assert.Single((await service.ListingsAsync(Manager, partner.Id, 1, 25, default))!.Rows);
+        var row = Assert.Single((await service.ListingsAsync(Manager, partner.Id, default))!);
         Assert.Equal("hidden", row.Moderation);
         Assert.Equal("Misleading information", row.Reason);
         Assert.Equal(Manager, listing.ModeratedBy);

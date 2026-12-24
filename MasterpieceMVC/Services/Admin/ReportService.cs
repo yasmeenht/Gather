@@ -1,12 +1,13 @@
 using MasterpieceMVC.Services.Accounts;
 using System.Globalization;
 using MasterpieceMVC.Data;
+using MasterpieceMVC.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Services.Admin;
 
-public sealed record AdminReportPhoto(string Src, string Cap);
-public sealed record AdminReportRow(int Id, string T, string W, string Why, string Date, string St, AdminReportPhoto? Photo);
+/// <summary>Kind is "Photo", "Room" or "Listing"; Subject names the reported album, room or partner.</summary>
+public sealed record AdminReportRow(int Id, string Kind, string Subject, string Why, string Date, string Status, string? Photo, string Caption);
 
 public class ReportService(GatherDbContext db)
 {
@@ -16,23 +17,30 @@ public class ReportService(GatherDbContext db)
         var filter = status?.Trim().ToLowerInvariant();
         if (filter is "open" or "dismissed" or "removed") reports = reports.Where(r => r.Status == filter);
         var paging = await AdminPaging.CountAsync(reports, page, size, ct);
-        var records = await reports.OrderByDescending(r => r.Status == "open").ThenByDescending(r => r.CreatedAt).ThenBy(r => r.Id)
-            .Skip((paging.Page - 1) * paging.Size).Take(paging.Size)
-            .Select(r => new
-            {
-                r.Id, r.PhotoId, r.RoomId, r.ListingId, r.Reason, r.Context, r.CreatedAt, r.Status,
-                Room = r.Room == null ? null : r.Room.Name,
-                Album = r.Photo == null || r.Photo.Album == null ? null : r.Photo.Album.Title,
-                Caption = r.Photo == null ? null : r.Photo.Caption,
-                Partner = r.Listing == null ? null : r.Listing.Partner.Name
-            }).ToListAsync(ct);
-        var rows = records.Select(r => new AdminReportRow(
+        var rows = await ReadAsync(reports.OrderByDescending(r => r.Status == "open").ThenByDescending(r => r.CreatedAt).ThenBy(r => r.Id)
+            .Skip((paging.Page - 1) * paging.Size).Take(paging.Size), ct);
+        return new(paging.Total, paging.Page, paging.Size, rows);
+    }
+
+    public async Task<AdminReportRow?> FindAsync(int id, CancellationToken ct) =>
+        (await ReadAsync(db.Reports.AsNoTracking().Where(r => r.Id == id), ct)).SingleOrDefault();
+
+    private static async Task<List<AdminReportRow>> ReadAsync(IQueryable<Report> reports, CancellationToken ct)
+    {
+        var records = await reports.Select(r => new
+        {
+            r.Id, r.PhotoId, r.RoomId, r.ListingId, r.Reason, r.Context, r.CreatedAt, r.Status,
+            Room = r.Room == null ? null : r.Room.Name,
+            Album = r.Photo == null || r.Photo.Album == null ? null : r.Photo.Album.Title,
+            Caption = r.Photo == null ? null : r.Photo.Caption,
+            Partner = r.Listing == null ? null : r.Listing.Partner.Name
+        }).ToListAsync(ct);
+        return records.Select(r => new AdminReportRow(
             r.Id, r.PhotoId != null ? "Photo" : r.RoomId != null ? "Room" : "Listing",
             r.PhotoId != null ? r.Album ?? r.Caption ?? $"Photo #{r.PhotoId}" : r.Room ?? r.Partner ?? $"Listing #{r.ListingId}",
             ReasonLabel(r.Reason) + (string.IsNullOrEmpty(r.Context) ? "" : " · " + r.Context),
             r.CreatedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), AdminPaging.Label(r.Status),
-            r.PhotoId is { } photo ? new($"/media/photos/{photo}", r.Caption ?? "") : null)).ToList();
-        return new(paging.Total, paging.Page, paging.Size, rows);
+            r.PhotoId is { } photo ? $"/media/photos/{photo}" : null, r.Caption ?? "")).ToList();
     }
 
     public async Task<AdminDecision> ResolveAsync(int id, string? action, int reviewer, CancellationToken ct)

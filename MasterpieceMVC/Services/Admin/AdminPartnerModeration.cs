@@ -10,35 +10,20 @@ public sealed record AdminListingRow(int Id, string Kind, string Moderation, str
 
 public sealed class AdminPartnerModeration(GatherDbContext db)
 {
-    public async Task<AdminPage<AdminPartnerRow>?> ListAsync(int actor, string? q, int page, int size, CancellationToken token)
-    {
-        if (!await AccountRoles.IsActiveAdministratorAsync(db, actor, token)) return null;
-        var query = db.Partners.AsNoTracking();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var term = q.Trim();
-            query = query.Where(row => row.Name.Contains(term));
-        }
-        var paging = await AdminPaging.CountAsync(query, page, size, token);
-        var rows = await query.OrderBy(row => row.Name).ThenBy(row => row.Id)
-            .Skip((paging.Page - 1) * paging.Size).Take(paging.Size)
-            .Select(row => new AdminPartnerRow(row.Id, row.Name, row.PartnerType, row.Status, row.IsPublished, row.SuspensionReason))
-            .ToListAsync(token);
-        return new(paging.Total, paging.Page, paging.Size, rows);
-    }
+    /// <summary>Every partner, with or without an application. Null when the actor is not an administrator any more.</summary>
+    public async Task<List<AdminPartnerRow>?> ListAsync(int actor, CancellationToken token) =>
+        !await AccountRoles.IsActiveAdministratorAsync(db, actor, token) ? null
+            : await db.Partners.AsNoTracking().OrderBy(row => row.Name).ThenBy(row => row.Id)
+                .Select(row => new AdminPartnerRow(row.Id, row.Name, row.PartnerType, row.Status, row.IsPublished, row.SuspensionReason))
+                .ToListAsync(token);
 
-    public async Task<AdminPage<AdminListingRow>?> ListingsAsync(int actor, int partnerId, int page, int size, CancellationToken token)
-    {
-        if (!await AccountRoles.IsActiveAdministratorAsync(db, actor, token)) return null;
-        var query = db.Listings.AsNoTracking().Where(row => row.PartnerId == partnerId);
-        var paging = await AdminPaging.CountAsync(query, page, size, token);
-        var rows = await query.OrderBy(row => row.Id).Skip((paging.Page - 1) * paging.Size).Take(paging.Size)
-            .Select(row => new AdminListingRow(row.Id, row.Kind, row.Moderation, row.HiddenReason, row.Moderation == "hidden" && row.ModeratedBy != null,
-                row.ReviewRequestedAt, row.MenuItem != null ? row.MenuItem.Name
-                    : row.Activity != null ? row.Activity.Name : row.GroupOffer != null ? row.GroupOffer.Title
-                    : row.GuidePlace != null ? row.GuidePlace.Place.Name : null)).ToListAsync(token);
-        return new(paging.Total, paging.Page, paging.Size, rows);
-    }
+    public async Task<List<AdminListingRow>?> ListingsAsync(int actor, int partnerId, CancellationToken token) =>
+        !await AccountRoles.IsActiveAdministratorAsync(db, actor, token) ? null
+            : await db.Listings.AsNoTracking().Where(row => row.PartnerId == partnerId).OrderBy(row => row.Id)
+                .Select(row => new AdminListingRow(row.Id, row.Kind, row.Moderation, row.HiddenReason, row.Moderation == "hidden" && row.ModeratedBy != null,
+                    row.ReviewRequestedAt, row.MenuItem != null ? row.MenuItem.Name
+                        : row.Activity != null ? row.Activity.Name : row.GroupOffer != null ? row.GroupOffer.Title
+                        : row.GuidePlace != null ? row.GuidePlace.Place.Name : null)).ToListAsync(token);
 
     public async Task<AdminDecision> SetStatusAsync(int actor, int id, AdminStatusInput input, CancellationToken token)
     {

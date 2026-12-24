@@ -1,0 +1,11 @@
+@model ConfirmDialog
+@* "Are you sure?" The form posts to the address this dialog came from. *@
+<partial name="_DialogHead" model="Model.Title" />
+<form id="decision" class="plainForm" method="post" action="@(Context.Request.Path + Context.Request.QueryString)" asp-antiforgery="true" data-swap="#decision" data-swap-page="#app">
+    <p class="mt16">@Model.Text</p>
+    @if (Model.ReasonMinimum > 0)
+    {
+        <label class="field mt16"><span>Reason</span><textarea class="in" name="reason" rows="3" maxlength="300" minlength="@Model.ReasonMinimum" required></textarea></label>
+    }
+    <div class="row g8 mt24"><button class="btn w" type="button" data-close>Cancel</button><button class="btn blk">Confirm</button></div>
+</form>

@@ -1,20 +1,25 @@
+@model StatisticsPage
 @{
-    ViewData["Title"] = "Statistics | Gather Admin";
-    ViewData["BodyAttributes"] = "data-admin-page=\"statistics\"";
+    ViewData["Heading"] = "Statistics";
+    ViewData["Subtitle"] = "Counts from Gather.";
+    var counts = Model.Counts;
+    (string Key, string Label)[] stages =
+        [("setup", "Setup"), ("prefs", "Preferences"), ("recs", "Recommendations"), ("vote", "Voting"), ("final", "Final"), ("done", "Done")];
+    (string Key, string Label, string Color)[] statuses =
+        [("active", "Active", "mint"), ("inactive", "Inactive", "lil"), ("suspended", "Suspended", "coral"), ("unverified", "Unverified", "lil")];
 }
 @section Head {
-    <link rel="stylesheet" href="~/assets/design-base.css" asp-append-version="true">
-    <link rel="stylesheet" href="~/pages/admin/shared/admin.css" asp-append-version="true">
     <link rel="stylesheet" href="~/pages/admin/statistics/statistics.css" asp-append-version="true">
-    <script src="~/assets/page-art.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-core.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-state.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-data.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/statistics/statistics.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-workspace.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-navigation.js" asp-append-version="true" defer></script>
-<script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
 }
-
-<div id="app"></div>
-
+<div class="grid g4 admin-metrics">
+    <partial name="_Kpi" model='new Kpi("Users", counts.UsersByStatus.Values.Sum(), "registered accounts")' />
+    <partial name="_Kpi" model='new Kpi("Rooms", counts.RoomsByStage.Values.Sum(), "total rooms")' />
+    <partial name="_Kpi" model='new Kpi("Plans locked", counts.RoomsByStage.GetValueOrDefault("final") + counts.RoomsByStage.GetValueOrDefault("done"), "final or completed")' />
+    <partial name="_Kpi" model='new Kpi("Open reports", counts.OpenReports, "awaiting review")' />
+</div>
+<div class="admin-overview-grid mt24">
+    <section class="card"><h2>Rooms by stage</h2><div class="admin-recent-list">@foreach (var stage in stages) {<div><span>@stage.Label</span><b>@counts.RoomsByStage.GetValueOrDefault(stage.Key)</b></div>}</div></section>
+    <section class="card"><h2>Account status</h2><div class="admin-recent-list">@foreach (var status in statuses) {<div><span class="chip sm @status.Color">@status.Label</span><b>@counts.UsersByStatus.GetValueOrDefault(status.Key)</b></div>}</div></section>
+</div>
+<section class="card mt24"><h2>Active subscriptions by plan</h2><div class="admin-recent-list">@foreach (var plan in counts.ActivePerPlan) {<div><span>@SubscriptionDetails.PlanName(plan.Key)</span><b>@plan.Value</b></div>}</div></section>
+<partial name="_AiHealth" />

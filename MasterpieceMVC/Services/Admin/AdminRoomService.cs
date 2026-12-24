@@ -1,6 +1,7 @@
 using MasterpieceMVC.Services.Accounts;
 using System.Globalization;
 using MasterpieceMVC.Data;
+using MasterpieceMVC.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Services.Admin;
@@ -31,23 +32,26 @@ public class AdminRoomService(GatherDbContext db)
         }
 
         var paging = await AdminPaging.CountAsync(rooms, page, size, ct);
-        var records = await rooms.OrderByDescending(room => room.CreatedAt).ThenBy(room => room.Id)
-            .Skip((paging.Page - 1) * paging.Size).Take(paging.Size)
-            .Select(room => new
-            {
-                room.Id, room.Name, room.GatherType, room.CreatedAt, room.Moderation,
-                Creator = room.CreatedByUser.FullName,
-                Members = room.RoomMembers.Count(member => member.Status == "joined")
-            }).ToListAsync(ct);
-        var rows = records.Select(room =>
-        {
-            var members = new AdminRoomMember[Math.Max(1, room.Members)];
-            members[0] = new(room.Creator, Host: true);
-            Array.Fill(members, new AdminRoomMember(), 1, members.Length - 1);
-            return new AdminRoomRow(room.Id, room.Name, room.GatherType,
-                room.CreatedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), AdminPaging.Label(room.Moderation), members);
-        }).ToList();
+        var rows = await ReadAsync(rooms.OrderByDescending(room => room.CreatedAt).ThenBy(room => room.Id)
+            .Skip((paging.Page - 1) * paging.Size).Take(paging.Size), ct);
         return new(paging.Total, paging.Page, paging.Size, rows);
+    }
+
+    public async Task<AdminRoomRow?> FindAsync(int id, CancellationToken ct) =>
+        (await ReadAsync(db.Rooms.AsNoTracking().Where(room => room.Id == id), ct)).SingleOrDefault();
+
+    // Only facts about the room. Messages, preferences and plans are never read here.
+    private static async Task<List<AdminRoomRow>> ReadAsync(IQueryable<Room> rooms, CancellationToken ct)
+    {
+        var records = await rooms.Select(room => new
+        {
+            room.Id, room.Name, room.GatherType, room.CreatedAt, room.Moderation,
+            Creator = room.CreatedByUser.FullName,
+            Members = room.RoomMembers.Count(member => member.Status == "joined")
+        }).ToListAsync(ct);
+        return records.Select(room => new AdminRoomRow(room.Id, room.Name, room.GatherType,
+            room.CreatedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), AdminPaging.Label(room.Moderation),
+            room.Creator, Math.Max(1, room.Members))).ToList();
     }
 
     public async Task<AdminDecision> ModerateAsync(int id, AdminStatusInput input, int actor, CancellationToken ct)

@@ -1,20 +1,22 @@
+@model AdminDashboardData
 @{
-    ViewData["Title"] = "Dashboard | Gather Admin";
-    ViewData["BodyAttributes"] = "data-admin-page=\"dashboard\"";
+    ViewData["Heading"] = "Dashboard";
+    ViewData["Subtitle"] = "Current activity and items that need attention.";
 }
 @section Head {
-    <link rel="stylesheet" href="~/assets/design-base.css" asp-append-version="true">
-    <link rel="stylesheet" href="~/pages/admin/shared/admin.css" asp-append-version="true">
     <link rel="stylesheet" href="~/pages/admin/dashboard/dashboard.css" asp-append-version="true">
-    <script src="~/assets/page-art.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-core.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-state.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-data.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/dashboard/dashboard.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-workspace.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-navigation.js" asp-append-version="true" defer></script>
-<script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
 }
-
-<div id="app"></div>
-
+<div class="grid g4 admin-metrics">
+    <partial name="_Kpi" model='new Kpi("Registered users", Model.UsersByStatus.Values.Sum(), "accounts")' />
+    <partial name="_Kpi" model='new Kpi("Planning rooms", Model.RoomsByStage.Where(stage => stage.Key != "done").Sum(stage => stage.Value), "in progress")' />
+    <partial name="_Kpi" model='new Kpi("Pending subscriptions", Model.PendingSubscriptions, "awaiting activation")' />
+    <partial name="_Kpi" model='new Kpi("Open reports", Model.OpenReports, "awaiting review")' />
+</div>
+<div class="admin-overview-grid mt24">
+    <section class="card"><div class="row sp"><h2>Needs attention</h2><span class="chip but">Review queue</span></div><a class="admin-queue-link" asp-controller="Partners" asp-action="Index"><span>@Html.Icon("users")Partner applications</span><b>@Model.PendingApplications</b>@Html.Icon("arrow")</a><a class="admin-queue-link" asp-controller="Reports" asp-action="Index"><span>@Html.Icon("flag")Open reports</span><b>@Model.OpenReports</b>@Html.Icon("arrow")</a><a class="admin-queue-link" asp-controller="Partners" asp-action="Index" asp-route-tab="subscriptions"><span>@Html.Icon("wallet")Subscriptions to activate</span><b>@Model.PendingSubscriptions</b>@Html.Icon("arrow")</a></section>
+    <section class="card admin-overview-note"><span class="admin-eyebrow">ONE CONNECTED WORKSPACE</span><h2>A clearer view of Gather.</h2><p>Review partner approvals, subscriptions and reports from the admin workspace.</p><a class="btn s" asp-controller="Statistics" asp-action="Index">View statistics @Html.Icon("arrow")</a></section>
+</div>
+<section class="card mt24"><div class="row sp"><h2>Recent rooms</h2><a class="link sm" asp-controller="Rooms" asp-action="Index">Manage rooms →</a></div><div class="admin-recent-list">
+    @foreach (var room in Model.RecentRooms) {<div><span>@room.Name</span><span class="chip sm @(room.Status == "Active" ? "mint" : "coral")">@room.Status</span></div>}
+    @if (Model.RecentRooms.Count == 0) {<p class="mut">No rooms yet.</p>}
+</div></section>

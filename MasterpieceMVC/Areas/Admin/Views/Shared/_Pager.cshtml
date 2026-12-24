@@ -1,0 +1,3 @@
+@model Pager
+@* The buttons send the filter form above the list, so the search stays. *@
+<div class="row sp w g16 mt16"><span class="sm mut">@Model.Total results · page @Model.Page of @Model.Pages</span><div class="row g8"><button class="btn s w" form="filters" name="page" value="@(Model.Page - 1)" disabled="@(Model.Page == 1)">Previous</button><button class="btn s w" form="filters" name="page" value="@(Model.Page + 1)" disabled="@(Model.Page == Model.Pages)">Next</button></div></div>

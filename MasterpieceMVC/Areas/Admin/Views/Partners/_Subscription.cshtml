@@ -1,0 +1,15 @@
+@using MasterpieceMVC.Services.Partners
+@model AdminSubscriptionDto
+<partial name="_DialogHead" model="Model.Business" />
+<div class="row g8 mt16"><partial name="_Status" model="Model.Status" /></div>
+<dl class="admin-detail-list"><div><dt>Plan</dt><dd>@SubscriptionDetails.PlanName(Model.Plan)</dd></div><div><dt>Price</dt><dd>@SubscriptionDetails.Price(Model.Price, "Free")</dd></div><div><dt>Payment reference</dt><dd>@(string.IsNullOrEmpty(Model.Reference) ? "Not needed" : Model.Reference)</dd></div><div><dt>Requested</dt><dd>@Model.RequestedOn.ToString("yyyy-MM-dd")</dd></div>
+    @if (Model.StartsOn is { } start) {<div><dt>Period</dt><dd>@start.ToString("yyyy-MM-dd") to @Model.EndsOn?.ToString("yyyy-MM-dd")</dd></div>}
+</dl>
+@if (!string.IsNullOrEmpty(Model.Reason)) {<p class="admin-reason">@Model.Reason</p>}
+<div class="row g8 w mt24">
+    @if (Model.Status == "pending")
+    {
+        <button class="btn s ghost" type="button" data-dialog="@Url.Action("Activate", new { Model.Id })">Activate</button>
+        <button class="btn s ghost" type="button" data-dialog="@Url.Action("RejectSubscription", new { Model.Id })">Reject</button>
+    }
+</div>

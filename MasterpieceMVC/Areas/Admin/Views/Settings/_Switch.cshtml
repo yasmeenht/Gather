@@ -1,0 +1,2 @@
+@model SettingSwitch
+<div class="setrow"><div><b id="set-@Model.Name">@Model.Label</b><div class="sm mut">@Model.Text</div></div><input type="checkbox" class="sw" name="@Model.Name" value="true" checked="@Model.On" aria-labelledby="set-@Model.Name" style="appearance:none;cursor:pointer"></div>

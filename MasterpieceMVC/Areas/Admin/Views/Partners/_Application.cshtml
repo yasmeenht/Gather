@@ -1,0 +1,28 @@
+@using MasterpieceMVC.Models.ViewModels.Partners
+@using MasterpieceMVC.Services.Partners
+@model PartnerApplicationDto
+@{
+    var address = string.Join(", ", new[] { Model.StreetAddress, Model.Area, Model.City }.Where(part => !string.IsNullOrEmpty(part)));
+    var map = MapLocation.Link(Model.MapLocation);
+}
+<div class="admin-partner-review"><div class="row sp g16"><div><span class="admin-eyebrow">@AdminText.PartnerType(Model.TypeId)</span><h2>@Model.Business</h2></div><button class="chip" type="button" data-close aria-label="Close partner review">@Html.Icon("x")</button></div><div class="row g8 mt16"><partial name="_Status" model="Model.Status" />@if (Model.Published) {<partial name="_Status" model='"Published"' />}</div>
+    <dl class="admin-detail-list"><div><dt>Owner</dt><dd>@Model.Owner</dd></div><div><dt>Email</dt><dd>@Model.Email</dd></div><div><dt>Phone</dt><dd>@Model.Phone</dd></div><div><dt>Location</dt><dd>@address@if (map.Length > 0) {<text> · <a href="@map" target="_blank" rel="noopener">Open Google Maps</a></text>}</dd></div>
+        @foreach (var (question, answers) in ApplicationAnswers.Read(Model.Details)) {<div><dt>@AdminText.AnswerLabel(question)</dt><dd>@string.Join(", ", answers)</dd></div>}
+    </dl>
+    @if (Model.Proof.Count > 0)
+    {
+        <details class="admin-proof"><summary>Verification details</summary><dl class="admin-detail-list">
+            @foreach (var (kind, proof) in Model.Proof)
+            {
+                <div><dt>@kind</dt><dd>@if (proof.DownloadUrl is not null) {<a class="link" href="@proof.DownloadUrl" download="@proof.Name">@proof.Name</a>} else {@proof.Text}</dd></div>
+            }
+        </dl></details>
+    }
+    @if (!string.IsNullOrEmpty(Model.Reason)) {<p class="admin-reason">@Model.Reason</p>}
+    <div class="row g8 w mt24">
+        @if (Model.Status == "pending")
+        {
+            <button class="btn s ghost" type="button" data-dialog="@Url.Action("Approve", new { Model.Id })">Approve</button>
+            <button class="btn s ghost" type="button" data-dialog="@Url.Action("Reject", new { Model.Id })">Reject</button>
+        }
+    </div></div>

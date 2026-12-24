@@ -1,0 +1,35 @@
+@model PlaceForm
+@{
+    var place = Model.Input;
+    string Number(decimal? value) => value is { } number ? PageText.Number(number) : "";
+    (string Name, string Label, string? Value, int Max)[] texts =
+        [("Name", "Name", place?.Name, 120), ("Category", "Category", place?.Category, 80), ("Area", "Location", place?.Area, 140)];
+    (string Name, string Label, string Value)[] prices =
+        [("PriceFrom", "Price from (JD), empty when unknown", Number(place?.PriceFrom)), ("MandatoryFeePerPerson", "Required fee per person (JD)", Number(place?.MandatoryFeePerPerson))];
+    (string Value, string Label)[] sections =
+        [("", "None"), ("local_favorites", "Local favorites"), ("things_to_do", "Things to do"), ("cultural_spots", "Cultural spots"), ("meeting_places", "Meeting places")];
+}
+<partial name="_DialogHead" model='Model.Id is null ? "Add a place" : "Edit place"' />
+<form id="placeForm" class="mt16" method="post" asp-action="@(Model.Id is null ? "Create" : "Edit")" asp-route-id="@Model.Id" data-swap="#placeForm" data-swap-page="#app">
+    @foreach (var field in texts)
+    {
+        <label class="field mt16"><span>@field.Label</span><input class="in" name="@field.Name" value="@field.Value" maxlength="@field.Max" required></label>
+    }
+    @foreach (var field in prices)
+    {
+        <label class="field mt16"><span>@field.Label</span><input class="in" name="@field.Name" value="@field.Value" type="number" min="0" max="99999999.99" step="0.01"></label>
+    }
+    <label class="field mt16"><span>Website URL</span><input class="in" name="Website" value="@place?.Website" maxlength="500" type="url"></label>
+    <label class="field mt16"><span>Reservation link</span><input class="in" name="Reservation" value="@place?.Reservation" maxlength="500" type="url"></label>
+    <label class="field mt16"><span>Curated notes</span><input class="in" name="Notes" value="@place?.Notes" maxlength="1000"></label>
+    <label class="row g8 mt16"><input type="checkbox" name="ConfirmFreeEntry" value="true" checked="@(place?.ConfirmFreeEntry == true)"> <span>Entry is free (use with a price of 0)</span></label>
+    <label class="field mt16"><span>Kind</span><select class="in" name="Kind"><option value="venue" selected="@(place?.Kind == "venue")">Venue</option><option value="destination" selected="@(place?.Kind == "destination")">Destination</option></select></label>
+    <label class="field mt16"><span>City</span><select class="in" name="CityId"><option value="">No city</option>
+        @foreach (var city in Model.Cities) {<option value="@city.Id" selected="@(city.Id == place?.CityId)">@city.Name</option>}
+    </select></label>
+    <label class="field mt16"><span>Town section</span><select class="in" name="TownSection">
+        @foreach (var town in sections) {<option value="@town.Value" selected="@(town.Value == (place?.TownSection ?? ""))">@town.Label</option>}
+    </select></label>
+    <button class="btn blk">Save place</button>
+    <partial name="_Toast" />
+</form>

@@ -1,0 +1,57 @@
+@model StatisticsPage
+@{
+    var ai = Model.Ai;
+    var answers = Model.Answers;
+    string Source(string source) => source switch { "groq" => "AI", "rules" => "Rules", "fake" => "Offline demo", _ => source };
+}
+<section class="card mt24"><h2>AI health</h2>
+    @if (ai.Setup is { } setup)
+    {
+        <p class="sm mt16"><b>Setup now:</b> @(setup.OfflineDemo ? "offline demo (no AI calls)" : setup.Enabled ? "AI on" : "AI off") · key @(setup.KeyConfigured ? "configured" : "missing") · @setup.Models model@(setup.Models == 1 ? "" : "s") (main@(setup.Models > 1 ? " + backup" : "")) · @(setup.AttemptSeconds)s per try, @(setup.TotalSeconds)s in total</p>
+    }
+    <p class="sm mut">Accuracy is not measured on this page. It comes from a separate benchmark with labelled test wishes (docs/ai-benchmark.md).</p>
+
+    <h3 class="mt24">AI answers since the app last started</h3>
+    @if (answers.Requests == 0)
+    {
+        <p class="mut sm">No AI calls since the app started. These counters start again from zero at every restart.</p>
+    }
+    else
+    {
+        <p class="sm mut">Coverage only says how often the AI gave a usable answer. It does not say whether the answer was right.</p>
+        <div class="grid g4 admin-metrics mt16">
+            <partial name="_Kpi" model='new Kpi("Requests", answers.Requests, "needed the AI")' />
+            <partial name="_Kpi" model='new Kpi("Response coverage", answers.Coverage, "got a usable answer")' />
+            <partial name="_Kpi" model='new Kpi("Main model", $"{answers.MainAnswered} of {answers.Requests}", "tries answered")' />
+            <partial name="_Kpi" model='new Kpi("Backup model", answers.BackupTries > 0 ? $"{answers.BackupAnswered} of {answers.BackupTries}" : "Not used", "tries answered")' />
+        </div>
+        <div class="admin-overview-grid mt24">
+            <div><h3>By feature</h3><div class="admin-recent-list">
+                @foreach (var row in answers.Features) {<div><span>@row.Name@if (row.Empty > 0) {<text> · <small class="mut">@row.Empty answered with nothing found</small></text>}</span><b>@row.Answered of @row.Requests</b></div>}
+            </div></div>
+            <div><h3>Failed tries</h3>
+                @if (answers.Failures.Count == 0) {<p class="mut sm">No failed tries.</p>}
+                else {<div class="admin-recent-list">@foreach (var row in answers.Failures) {<div><span>@row.Name</span><b>@row.Count</b></div>}</div>}
+            </div>
+        </div>
+    }
+
+    <h3 class="mt24">Saved Top 3 rankings, last 7 days</h3><p class="sm mut">History from the database, one ranking per room. Gather calculates the scores and the order. "AI" means a model adjusted or confirmed how much each part counts; in older results it also gave the points and the order. "Rules" means no AI answer was used: nobody wrote a wish, or the AI was off, unavailable or failed the checks.</p>
+    <div class="grid g4 admin-metrics mt16">
+        <partial name="_Kpi" model='new Kpi("Rankings", ai.Rankings, "rooms ranked")' />
+        <partial name="_Kpi" model='new Kpi("AI used", ai.AiPercent + "%", "checked AI answer")' />
+        <partial name="_Kpi" model='new Kpi("Rules only", ai.RulePercent + "%", "AI not needed or not available")' />
+        <partial name="_Kpi" model='new Kpi("Offline demo", ai.DemoPercent + "%", "no AI called")' />
+    </div>
+    <p class="sm mut">The backup model made @ai.BackupRankings of these AI answers. @if (ai.RuleReasonRankings > 0) {<text>In @ai.RuleReasonRankings, a reason written by the AI failed the checks. </text>}Members always see Gather's own reasons.</p>
+    <div class="admin-overview-grid mt24">
+        <div><h3>Top fallback reasons</h3>
+            @if (ai.TopFallbackReasons.Count == 0) {<p class="mut sm">No fallbacks with a reason.</p>}
+            else {<div class="admin-recent-list">@foreach (var row in ai.TopFallbackReasons) {<div><span>@row.Reason</span><b>@row.Count</b></div>}</div>}
+        </div>
+        <div><h3>Latest rankings</h3>
+            @if (ai.Latest.Count == 0) {<p class="mut sm">No rankings in the last 7 days.</p>}
+            else {<div class="admin-recent-list">@foreach (var row in ai.Latest) {<div><span>Room @row.RoomId · @Source(row.Source)@if (!string.IsNullOrEmpty(row.Note)) {<text> · <small class="mut">@row.Note</small></text>}</span><b>@AdminText.When(row.CreatedAt)</b></div>}</div>}
+        </div>
+    </div>
+</section>

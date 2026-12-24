@@ -1,0 +1,8 @@
+@model AdminPlaceRow
+@{ var live = Model.Status == "Live"; }
+<partial name="_DialogHead" model="Model.Name" />
+<p class="mut mt16">@Model.Area</p><div class="row g8 w mt16"><a class="btn s w" href="@MapLocation.Search(Model.Name + " " + Model.Area)" target="_blank" rel="noopener">Google Maps</a>
+    @if (AdminUrls.Link(Model.Reservation) is { } reservation) {<a class="btn s w" href="@reservation" target="_blank" rel="noopener">Reservation link</a>}
+    @if (AdminUrls.Link(Model.Website) is { } website) {<a class="btn s w" href="@website" target="_blank" rel="noopener">Website</a>}
+</div><p class="sm mt16">@(string.IsNullOrEmpty(Model.Notes) ? "No curated notes yet." : Model.Notes)</p>
+<div class="row g8 w mt24"><button class="btn s ghost" type="button" data-dialog="@Url.Action("Edit", new { Model.Id })">Edit place</button><button class="btn s ghost" type="button" data-dialog="@Url.Action("Status", new { Model.Id, status = live ? "hidden" : "live" })">@(live ? "Hide" : "Publish")</button></div>

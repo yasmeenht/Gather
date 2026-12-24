@@ -1,0 +1,31 @@
+@model PartnerDetails
+@{
+    var partner = Model.Partner;
+}
+<div class="admin-partner-review"><div class="row sp g16"><div><span class="admin-eyebrow">@AdminText.PartnerType(partner.Type)</span><h2>@partner.Name</h2></div><button class="chip" type="button" data-close aria-label="Close">@Html.Icon("x")</button></div>
+    <div class="row g8 mt16"><partial name="_Status" model="Model.State" /></div>
+    @if (!string.IsNullOrEmpty(partner.Reason)) {<p class="admin-reason mt16">@partner.Reason</p>}
+    <div class="row g8 w mt16">
+        @if (Model.ApplicationId is { } application) {<button class="btn s ghost" type="button" data-dialog="@Url.Action("Application", new { id = application })">Read the application</button>}
+        <button class="btn s ghost" type="button" data-dialog="@Url.Action("Status", new { partner.Id, status = Model.Suspended ? "active" : "suspended" })">@(Model.Suspended ? "Restore partner" : "Suspend partner")</button>
+    </div>
+    <h3 class="mt24">Listings</h3>
+    @if (Model.Listings.Count == 0)
+    {
+        <p class="sm mut mt8">No listings yet.</p>
+    }
+    else
+    {
+        <div class="tbl"><table><thead><tr><th>Listing</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+            @foreach (var listing in Model.Listings)
+            {
+                var kind = PartnerDetails.KindName(listing.Kind);
+                var hidden = listing.Moderation == "hidden";
+                <tr><td><b>@(listing.Title ?? (kind.Length > 0 ? kind : "Listing"))</b><div class="xs mut">@(listing.Title is null ? "" : kind + " · ")number @listing.Id@(string.IsNullOrEmpty(listing.Reason) ? "" : " · " + listing.Reason)</div></td>
+                    <td><partial name="_Status" model='hidden ? "Hidden" : "Visible"' />@if (listing.ReviewRequestedAt is not null) {<div class="xs mut">Review requested</div>}</td>
+                    <td>@if (listing.CanRestore) {<button class="btn s ghost" type="button" data-dialog="@Url.Action("RestoreListing", new { partner.Id, listing = listing.Id })">Restore</button>}
+                        else if (!hidden) {<button class="btn s ghost" type="button" data-dialog="@Url.Action("HideListing", new { partner.Id, listing = listing.Id })">Hide</button>}</td></tr>
+            }
+        </tbody></table></div>
+    }
+</div>

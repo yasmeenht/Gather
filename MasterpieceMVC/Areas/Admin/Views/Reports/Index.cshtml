@@ -1,20 +1,24 @@
+@model ReportsPage
 @{
-    ViewData["Title"] = "Reports | Gather Admin";
-    ViewData["BodyAttributes"] = "data-admin-page=\"reports\"";
+    ViewData["Heading"] = "Reports";
+    ViewData["Subtitle"] = $"{Model.Open} open reports across Gather and partner listings.";
 }
 @section Head {
-    <link rel="stylesheet" href="~/assets/design-base.css" asp-append-version="true">
-    <link rel="stylesheet" href="~/pages/admin/shared/admin.css" asp-append-version="true">
     <link rel="stylesheet" href="~/pages/admin/reports/reports.css" asp-append-version="true">
-    <script src="~/assets/page-art.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-core.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-state.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-data.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/reports/reports.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-workspace.js" asp-append-version="true" defer></script>
-    <script src="~/pages/admin/shared/admin-navigation.js" asp-append-version="true" defer></script>
-<script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
 }
-
-<div id="app"></div>
-
+<form id="filters" class="admin-toolbar" method="get" asp-action="Index" data-swap="#results"><partial name="_FilterSelect" model='new FilterSelect("status", "All statuses", Model.Status, "Open", "Dismissed", "Removed")' /></form>
+<div id="results">
+    <div class="admin-report-list">
+        @foreach (var report in Model.List.Rows)
+        {
+            var color = report.Status == "Open" ? "but" : report.Status == "Removed" ? "coral" : "lil";
+            <article class="card admin-report-row">
+                @if (report.Photo is null) {<div class="admin-report-symbol">@Html.Icon(report.Kind == "Listing" ? "pin" : "flag")</div>}
+                else {<div class="admin-report-symbol" style="position:relative;overflow:hidden"><div class="ph" style="position:absolute;inset:0"><img class="ok" src="@report.Photo" alt="@report.Caption" loading="lazy"></div></div>}
+                <div class="admin-report-copy"><div class="row g8 w"><span class="chip sm @color">@report.Status</span><span class="admin-source">@report.Kind</span></div><h3>@report.Subject</h3><p class="sm mut">@report.Why</p><p class="xs mut mt8">@report.Date</p></div><button class="btn s ghost" type="button" data-dialog="@Url.Action("Details", new { report.Id })">Review</button>
+            </article>
+        }
+        @if (Model.List.Rows.Count == 0) {<div class="card admin-empty"><h3>All clear</h3><p>No reports match this status.</p></div>}
+    </div>
+    <partial name="_Pager" model="new Pager(Model.List.Total, Model.List.Page, Model.List.Pages)" />
+</div>

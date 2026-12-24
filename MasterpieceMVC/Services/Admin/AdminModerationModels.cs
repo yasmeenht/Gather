@@ -2,14 +2,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Services.Admin;
 
-public record AdminPage<T>(int Total, int Page, int Size, IReadOnlyList<T> Rows);
+/// <summary>One page of a list. Total counts every row that matches the search.</summary>
+public record AdminPage<T>(int Total, int Page, int Size, IReadOnlyList<T> Rows)
+{
+    public int Pages => Math.Max(1, (int)Math.Ceiling(Total / (double)Size));
+}
+
 public record AdminStatusInput(string? Status, string? Reason);
-public record AdminUserRow(int Id, string N, string E, int C, string J, int G, string S, string Subscription);
-public record AdminUserDetails(int Id, string N, string E, int C, string J, int G, string S, string Subscription,
-    [property: System.Text.Json.Serialization.JsonPropertyName("status_reason")] string? StatusReason);
-public record AdminRoomMember(string? Name = null, bool Host = false);
-public record AdminRoomRow(int Id, string Name, string Type, string CreatedDate, string AdminStatus,
-    IReadOnlyList<AdminRoomMember> Members);
+public record AdminUserRow(int Id, string Name, string Email, int Color, string Joined, int Rooms, string Status, string Subscription);
+public record AdminUserDetails(AdminUserRow User, string? StatusReason);
+public record AdminRoomRow(int Id, string Name, string Type, string CreatedDate, string Status, string Creator, int Members);
 
 internal static class AdminPaging
 {

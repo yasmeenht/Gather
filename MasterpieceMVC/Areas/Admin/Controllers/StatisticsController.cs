@@ -1,16 +1,13 @@
+using MasterpieceMVC.Models.ViewModels.Admin;
 using MasterpieceMVC.Services.Admin;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MasterpieceMVC.Areas.Admin.Controllers;
 
-/// <summary>Site statistics.</summary>
-public class StatisticsController(AiHealthService aiHealth) : AdminControllerBase
+/// <summary>Site statistics, and how the AI did in the last 7 days.</summary>
+public class StatisticsController(AdminDashboardService dashboard, AiHealthService aiHealth) : AdminControllerBase
 {
-    [HttpGet("/pages/admin/statistics/statistics.html")]
-    public IActionResult Index() => View();
-
-    /// <summary>X15: AI ranking health for the last 7 days. Admins only (AdminControllerBase).</summary>
-    [HttpGet("/admin/api/ai-health")]
-    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> AiHealth(CancellationToken token) => Ok(await aiHealth.SummaryAsync(DateTime.UtcNow, token));
+    [HttpGet]
+    public async Task<IActionResult> Index(CancellationToken token) =>
+        View(new StatisticsPage(await dashboard.GetAsync(token), await aiHealth.SummaryAsync(DateTime.UtcNow, token)));
 }
