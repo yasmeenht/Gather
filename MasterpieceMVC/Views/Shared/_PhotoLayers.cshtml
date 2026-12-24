@@ -1,0 +1,4 @@
+@model PhotoViewModel
+@* The drawing stays visible until the picture has loaded, or when it is missing. *@
+<div class="art">@Html.Drawing(Model.Scene)</div>
+<img src="@Model.Url" alt="@Model.Alt" loading="lazy" onload="this.classList.add('ok')" onerror="this.remove()">

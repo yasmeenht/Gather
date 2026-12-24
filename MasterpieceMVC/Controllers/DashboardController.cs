@@ -1,4 +1,6 @@
 using MasterpieceMVC.Models;
+using MasterpieceMVC.Services.Accounts;
+using MasterpieceMVC.Services.Rooms;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -6,11 +8,17 @@ namespace MasterpieceMVC.Controllers;
 
 /// <summary>The member dashboard.</summary>
 [Authorize]
-public class DashboardController : Controller
+public class DashboardController(DashboardService dashboard, ProfileService profiles) : Controller
 {
-    [HttpGet("/pages/dashboard/dashboard.html")]
-    // Admins don't take part in rooms (D5): their home is the admin dashboard.
-    public IActionResult Index() => User.IsInRole(AppRoles.Admin)
-        ? Redirect("/pages/admin/dashboard/dashboard.html")
-        : View();
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Index(CancellationToken token)
+    {
+        // Admins don't take part in rooms (D5): their home is the admin dashboard.
+        if (User.IsInRole(AppRoles.Admin)) return Redirect("/pages/admin/dashboard/dashboard.html");
+
+        // The name comes from the database, so a changed name shows without signing in again.
+        var profile = await profiles.NavbarAsync(User.UserId(), token);
+        return View(await dashboard.GetAsync(User.UserId(), profile?.Name ?? User.FullName(), token));
+    }
 }

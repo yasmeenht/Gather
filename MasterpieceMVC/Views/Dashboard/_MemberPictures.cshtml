@@ -1,0 +1,5 @@
+@model List<MemberPictureViewModel>
+@foreach (var member in Model.Take(6))
+{<span class="dashboardMemberAvatar" style="background:@member.Color" title="@member.Name">@member.Initials</span>}
+@if (Model.Count > 6)
+{<span class="dashboardMemberAvatar">+@(Model.Count - 6)</span>}

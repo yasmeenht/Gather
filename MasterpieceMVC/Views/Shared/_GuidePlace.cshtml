@@ -1,0 +1,6 @@
+@model MasterpieceMVC.Models.Dtos.Providers.ProviderGuidePlaceDto
+<div><strong>@Model.Name</strong>
+    <span>@MasterpieceMVC.Services.Partners.ProviderDetailsService.Rate(Model)@(Model.Duration is > 0 ? $" · {PageText.Number(Model.Duration.Value)} hours" : "")</span>
+    @if (!string.IsNullOrEmpty(Model.Notes)) {<small>@Model.Notes</small>}
+    @if (!string.IsNullOrEmpty(Model.Offer)) {<small class="guide-offer-note">@Model.Offer</small>}
+</div>

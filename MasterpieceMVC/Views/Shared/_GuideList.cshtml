@@ -1,0 +1,38 @@
+@model GuideListViewModel
+<div data-guide-list>
+    <form class="guide-filters" method="get" action="@Url.Action("Guides", "Providers", new { id = "" })" data-guide-filters>
+        <input type="hidden" name="room" value="@Model.RoomId">
+        <input type="hidden" name="place" value="@Model.Place">
+        @if (Model.Place != "")
+        {
+            <span class="chip sm lil">Guides for @Model.Place</span>
+        }
+        else
+        {
+            <label>Place<select name="chosenPlace"><option value="">All listed places</option>@foreach (var place in Model.Places) {<option selected="@(place == Model.ChosenPlace)">@place</option>}</select></label>
+        }
+        <label>Language<select name="language"><option value="">Any language</option>@foreach (var language in Model.Languages) {<option selected="@(language == Model.Language)">@language</option>}</select></label>
+    </form>
+    <p class="provider-service-intro">Compare guides by destination, language, and rate. Send your plan for a personal quote.</p>
+    <div class="provider-service-grid">
+        @foreach (var guide in Model.Guides)
+        {
+            <article class="provider-service-card">
+                <div class="provider-service-cover"><partial name="_ProviderPhoto" model="(guide.Photo?.Url, guide.Photo?.Caption ?? guide.Name)" /><span class="provider-service-badge">Local guide</span></div>
+                <div>
+                    <span class="provider-eyebrow">@guide.Years years exploring together</span>
+                    <h3>@guide.Name</h3><p>@guide.Scope</p>
+                    <div class="guide-place-list">@foreach (var place in guide.Places) {<partial name="_GuidePlace" model="place" />}</div>
+                    <p class="guide-languages">@guide.Languages</p>
+                    <span class="provider-availability"><i></i>Accepting group requests</span>
+                    <button class="provider-open" type="button" data-provider-open="@Url.Action("Details", "Providers", new { id = guide.Id, room = Model.RoomId })">Meet your guide ↗</button>
+                    <div class="provider-request-status" role="status"></div>
+                </div>
+            </article>
+        }
+        @if (Model.Guides.Count == 0)
+        {
+            <p>No guides list this place and language yet. Try another language or continue without a guide.</p>
+        }
+    </div>
+</div>

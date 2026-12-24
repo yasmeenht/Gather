@@ -1,23 +1,141 @@
+@model VotingViewModel
 @{
     ViewData["Title"] = "Voting | Gather";
+    var leaderNames = string.Join(" and ", Model.Leaders.Select(leader => leader.Option.Name));
+    var progress = Model.Total == 0 ? 0 : Model.Voted * 100m / Model.Total;
 }
 @section Head {
-        <link rel="stylesheet" href="~/assets/colours.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/assets/shared-pages.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/assets/planning-pages.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/pages/vote/vote.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/assets/providers.css" asp-append-version="true">
-        <script src="~/assets/providers-store.js" asp-append-version="true" defer></script>
-        <script src="~/assets/plan-context.js" asp-append-version="true" defer></script>
-<script src="~/assets/providers-ui.js" asp-append-version="true" defer></script>
-<script src="~/assets/page-art.js" asp-append-version="true" defer></script>
-<script src="~/pages/vote/vote.js" asp-append-version="true" defer></script>
-<script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
+    <partial name="_PlanPageHead" />
+    <link rel="stylesheet" href="~/pages/vote/vote.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/assets/providers.css" asp-append-version="true">
+    <partial name="_PlanPageScripts" />
 }
 
-        <div id="dashboardNavbar"></div>
-        <main id="app">
-            <div class="page wrap"><p role="status">Loading your plan…</p></div>
-        </main>
-        <noscript>Enable JavaScript to plan with your group.</noscript>
-    
+<div id="dashboardNavbar"><partial name="_PlanNavbar" model='"rooms"' /></div>
+<main id="app" class="planContent">
+    <partial name="_Toast" />
+    <div class="page" style="background:linear-gradient(180deg,var(--lil) 0,var(--fog) 560px)"><div class="wide">
+        <a class="chip" href="@PageLinks.Room(Model.RoomId)" style="background:#fff">@Html.Icon("back")@Model.RoomName</a>
+
+        <div class="row sp w g24 mt24" style="align-items:flex-end">
+            <div style="max-width:760px">
+                <h1 class="rv" style="font-size:clamp(3rem,7vw,6.2rem)">Now your group decides.</h1>
+                <p class="rv mt16" style="--i:1;font-size:1.2rem">One vote each, and every vote is anonymous. Only the totals appear, after the last person has voted.@if (Model.IsRevote) { <text> <b>Revote: only the tied options remain.</b></text> }</p>
+            </div>
+            <div class="card rv z" style="min-width:min(420px,100%);rotate:1.5deg">
+                <div class="row sp"><b class="d" style="font-size:1.6rem">@Model.Voted of @Model.Total voted</b>@if (Model.Complete) { <span class="chip mint sm">all in</span> }</div>
+                <div class="prog cob mt8"><i data-w="@PageText.Number(progress)"></i></div>
+                <div class="row g8 w mt16">
+                    @* Who has voted is shown; what anyone chose never is (D6). *@
+                    @foreach (var voter in Model.Voters)
+                    {
+                        <span class="chip sm vchip @(voter.HasVoted ? "mint" : "line")" style="@(voter.HasVoted ? "" : "opacity:.6")"><partial name="_Avatar" model="voter.Avatar" />@voter.Avatar.Name<span class="sr-only">@(voter.HasVoted ? " has voted" : " has not voted yet")</span>@if (voter.HasVoted) { @Html.Icon("check") }</span>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @if (TempData["Notice"] is string notice)
+        {
+            <div class="card but mt32 recoveryCard voteChanged" role="alert" data-scroll-here><div><h3>The vote changed</h3><p class="sm">@notice</p></div></div>
+        }
+
+        @if (Model.Lost.Count > 0)
+        {
+            <div class="card but mt32 rv recoveryCard" role="status">
+                <div>
+                    <h3>@string.Join(" and ", Model.Lost.Select(lost => lost.Option.Name)) can no longer be booked</h3>
+                    @if (!Model.CanRestart)
+                    {
+                        <p class="sm">None of the saved options is available any more. If everyone agrees to change the plan, start a new Gather.</p>
+                    }
+                    else if (Model.IsManager)
+                    {
+                        <p class="sm">Restart the vote with the options that are still available. Everyone votes again.</p>
+                    }
+                    else
+                    {
+                        <p class="sm">The manager can restart the vote with the options that are still available.</p>
+                    }
+                </div>
+                @if (Model.CanRestart && Model.IsManager)
+                {
+                    <form class="plainForm" method="post" asp-action="Restart" asp-route-id="@Model.RoomId" data-swap="#app"><button class="btn k">Restart the vote</button></form>
+                }
+            </div>
+        }
+        else if (Model.Tie)
+        {
+            @* A tie: the manager runs a revote; after a second tie the manager picks. *@
+            <div class="card but mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+                <div class="row g16"><span style="font-size:44px">⚖️</span><div><h3>It’s a tie!</h3>
+                    @if (Model.ManagerPicks && Model.IsManager)
+                    {
+                        <p class="sm">@leaderNames each have @Model.Leaders[0].Votes votes, and both match your group equally well. You choose.</p>
+                    }
+                    else if (Model.ManagerPicks)
+                    {
+                        <p class="sm">Still tied, and equally good matches: the manager is choosing between @leaderNames.</p>
+                    }
+                    else
+                    {
+                        <p class="sm">@leaderNames each have @Model.Leaders[0].Votes votes. @(Model.IsManager ? "Run a quick revote between them." : "The manager will start a quick revote between them.")</p>
+                    }
+                </div></div>
+                @if (Model.ManagerPicks && Model.IsManager)
+                {
+                    <div class="row g8 w">
+                        @foreach (var leader in Model.Leaders)
+                        {
+                            <button class="btn k" type="button" data-dialog="@Url.Action("Lock", new { id = Model.RoomId, recommendationId = leader.Id })">@Html.Icon("check")Lock this one: @leader.Option.Name</button>
+                        }
+                    </div>
+                }
+                else if (Model.IsManager)
+                {
+                    <form class="plainForm" method="post" asp-action="Revote" asp-route-id="@Model.RoomId" data-swap="#app"><button class="btn k">@Html.Icon("shuffle")Revote between tied options</button></form>
+                }
+            </div>
+        }
+
+        @if (Model.Compared.Count > 0)
+        {
+            <details class="card mt24 rv tieCompare">
+                <summary><b>Compare the tied options</b></summary>
+                <p class="sm mt8">@(Model.WonByMatch ? "Same votes again, so the better match for your group wins."
+                    : Model.ManagerPicks ? "Same votes, and equally good matches, so the manager picks."
+                    : "Same votes. If the revote ties too, the better match for your group wins. If they match equally well, the manager picks.")</p>
+                <partial name="_OptionTable" model="Model.CompareRows" view-data='new ViewDataDictionary(ViewData) { ["Names"] = Model.Compared.Select(option => option.Option.Name).ToList() }' />
+            </details>
+        }
+
+        @if (Model.Winner is { } winner)
+        {
+            <div class="card cob mt32 rv" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+                <div class="row g16"><span class="stamp" style="color:var(--but);font-size:1rem">winner</span><div>
+                    <h3>@winner.Option.Name won with @winner.Votes of @Model.Total votes</h3>
+                    @if (Model.WonByMatch)
+                    {
+                        <p class="sm">The votes were tied twice. @winner.Option.Name matches your group better than @string.Join(" and ", Model.Leaders.Where(leader => leader != winner).Select(leader => leader.Option.Name)).</p>
+                    }
+                </div></div>
+                @if (Model.IsManager && !winner.Unavailable)
+                {
+                    <button class="btn y l" type="button" data-w="@winner.Index" data-dialog="@Url.Action("Lock", new { id = Model.RoomId, recommendationId = winner.Id })">Lock the final plan @Html.Icon("check")</button>
+                }
+            </div>
+        }
+
+        <div class="vote-grid mt32@(Model.Options.Count == 2 ? " two" : "")">
+            @foreach (var option in Model.Options)
+            {
+                <partial name="_VoteCard" model="option" view-data='new ViewDataDictionary(ViewData) { ["Page"] = Model }' />
+            }
+        </div>
+
+        @if (!Model.Complete)
+        {
+            <div class="card but row g16" style="box-shadow:none;margin-top:30px;border-radius:22px">@Html.Icon("lock")<b>Votes are secret and sealed until everyone has voted. Then the group sees the totals, never who chose what.</b></div>
+        }
+    </div></div>
+</main>

@@ -1,0 +1,5 @@
+@* A short message from the last action. gather-forms.js removes it after three seconds. *@
+@if (TempData["Toast"] is string toast)
+{
+    <div class="toast" role="status" data-confetti="@TempData["Confetti"]">@toast</div>
+}

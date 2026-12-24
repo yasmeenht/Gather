@@ -1,0 +1,11 @@
+@{
+    ViewData["Title"] = "Voting | Gather";
+}
+@section Head {
+    <partial name="_PlanPageHead" />
+    <link rel="stylesheet" href="~/pages/vote/vote.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/assets/providers.css" asp-append-version="true">
+    <partial name="_PlanPageScripts" />
+}
+<div id="dashboardNavbar"><partial name="_PlanNavbar" model='"rooms"' /></div>
+<main id="app"><div class="page wrap"><h1>This room is suspended</h1><p class="mut mt16">The room is unavailable while it is under admin review.</p><a class="btn mt24" href="@PageLinks.Rooms">Back to rooms</a></div></main>

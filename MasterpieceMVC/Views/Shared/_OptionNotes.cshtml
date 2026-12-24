@@ -1,0 +1,15 @@
+@model OptionViewModel
+@* Under an option's name: no longer available, a changed price, the details button and the fixed session. *@
+@if (Model.Unavailable)
+{
+    <p class="optionUnavailable"><b>No longer available.</b> @Model.UnavailableReason</p>
+}
+@if (Model.NewPrice is not null)
+{
+    <p class="optionPriceNote"><b>The price has changed.</b> It is now @Model.NewPrice per person.</p>
+}
+@if (Model.ProviderId is not null)
+{
+    <button type="button" class="provider-open" data-provider-open="@Url.Action("Details", "Providers", new { id = Model.ProviderId, room = Model.RoomId })">@(Model.IsRestaurant ? "Photos & menu" : "Photos & details") <span aria-hidden="true">↗</span></button>@if (Model.Session is not null)
+    {<span class="chip sm mint" style="margin:8px 0;color:var(--ink)">Session: @Model.Session</span>}
+}

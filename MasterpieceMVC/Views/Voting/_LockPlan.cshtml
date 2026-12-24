@@ -1,0 +1,18 @@
+@model LockPlanViewModel
+@* The content of the "Lock the final plan" dialog. Errors come back inside the same dialog. *@
+<div class="row sp"><h3>Lock the final plan</h3><button class="chip" type="button" data-close aria-label="Close">@Html.Icon("x")</button></div>
+<form id="lockForm" class="mt24" method="post" asp-action="Lock" asp-route-id="@Model.RoomId" data-swap="#lockForm">
+    @if (Model.FixedTime && Model.Date is { } day && Model.Time is { } time)
+    {
+        <p class="sm mut">This activity runs at a fixed time: @PageText.ShortDay(day) at @time.ToString("HH\\:mm"). The plan is locked for that session.</p>
+    }
+    <input type="hidden" asp-for="RecommendationId">
+    <input type="hidden" asp-for="FixedTime">
+    <input type="hidden" name="FirstDay" value="@Model.FirstDay?.ToString("yyyy-MM-dd")">
+    <input type="hidden" name="LastDay" value="@Model.LastDay?.ToString("yyyy-MM-dd")">
+    <label class="field"><span>Date</span><input class="in" id="planDate" type="date" name="Date" value="@Model.Date?.ToString("yyyy-MM-dd")" readonly="@Model.FixedTime"
+        min="@(Model.FixedTime ? null : Model.FirstDay?.ToString("yyyy-MM-dd"))" max="@(Model.FixedTime ? null : Model.LastDay?.ToString("yyyy-MM-dd"))" required></label>
+    <label class="field"><span>Time</span><input class="in" id="planTime" type="time" name="Time" value="@Model.Time?.ToString("HH\\:mm")" readonly="@Model.FixedTime" required></label>
+    <p class="planError" id="lockError" role="alert">@ViewData.ModelState.Values.SelectMany(value => value.Errors).FirstOrDefault()?.ErrorMessage</p>
+    <button class="btn y blk" type="submit">Lock the final plan @Html.Icon("check")</button>
+</form>

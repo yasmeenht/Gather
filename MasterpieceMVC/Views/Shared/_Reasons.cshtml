@@ -1,0 +1,3 @@
+@model List<string>
+@foreach (var reason in Model)
+{<li class="@(MasterpieceMVC.Services.Matching.OptionFacts.IsAgainst(reason) ? "no" : "")">@reason</li>}

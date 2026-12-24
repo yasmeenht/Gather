@@ -1,0 +1,33 @@
+@model VotingOptionViewModel
+@{
+    var voting = (VotingViewModel)ViewData["Page"]!;
+    var option = Model.Option;
+}
+<article class="vcard rv z @(Model.IsMine ? "mine" : "") @(Model.InThisRound ? "" : "out") @(Model.IsWinner ? "win" : "")" style="--i:@Model.Index">
+    <partial name="_OptionPhoto" model="option" view-data='new ViewDataDictionary(ViewData) { ["Label"] = MasterpieceMVC.Services.Matching.OptionFacts.Place(Model.Index), ["Winner"] = Model.IsWinner }' />
+    <div class="slots">@if (Model.IsMine) {<span class="vslot f" style="background:var(--ink);color:#fff;width:42px;height:42px;margin-right:-10px;border:3px solid #fff">@Html.Icon("check")</span>}</div>
+    <div class="bd" style="padding-top:34px">
+        <h3 style="font-size:1.7rem">@option.Name</h3>
+        <partial name="_OptionNotes" model="option" />
+        <div class="sm mut mt8">@Html.Icon("pin") @option.Area@(option.Rating is null ? "" : $" · ★ {option.Rating}") · @option.Price</div>
+        <ul class="why mt16" style="padding:0;font-size:14px"><partial name="_Reasons" model="option.Reasons" /></ul>
+        <div class="mt16">
+            <div class="row sp sm b"><span>@(voting.Complete ? "Final result" : "Votes")</span>
+                @if (voting.Complete)
+                {
+                    <span>@Model.Votes · @(Math.Floor(Model.Percent + 0.5m))%</span>
+                }
+                else
+                {
+                    <span class="mut">Hidden until everyone votes</span>
+                }
+            </div>
+            <div class="vb mt8 @(voting.Complete ? "" : "sealed")">@if (voting.Complete) {<i data-w="@PageText.Number(Model.Percent)" data-delay="@(300 + Model.Index * 200)"></i>} else {<i></i>}</div>
+        </div>
+        <form method="post" asp-action="Cast" asp-route-id="@voting.RoomId" data-swap="#app">
+            <input type="hidden" name="RecommendationId" value="@Model.Id">
+            <input type="hidden" name="Round" value="@voting.Round">
+            <button class="btn blk mt16 @(Model.IsMine ? "m" : "k")" disabled="@(!Model.CanVote)">@if (Model.IsMine) {@Html.Icon("check")<text> Your vote</text>} else {<text>Vote for this</text>}</button>
+        </form>
+    </div>
+</article>

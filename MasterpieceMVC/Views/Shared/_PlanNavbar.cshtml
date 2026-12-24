@@ -1,0 +1,25 @@
+@model string
+@* The top bar of the planning pages. The model is the active link: "dashboard", "rooms", "archive" or "profile". *@
+@inject MasterpieceMVC.Services.Accounts.ProfileService Profiles
+@{
+    var profile = await Profiles.NavbarAsync(User.UserId(), Context.RequestAborted);
+    var picture = PageText.ImageUrl(profile?.Avatar);
+    string? Active(string link) => Model == link ? "on" : null;
+    string? Current(string link) => Model == link ? "page" : null;
+}
+<div class="nav"><div class="bar">
+    <a class="brand" href="/"><span class="mark"><i></i><i></i><i></i></span>Gather</a>
+    <div class="nav-links">
+        <a class="@Active("dashboard")" aria-current="@Current("dashboard")" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+        <a class="@Active("rooms")" aria-current="@Current("rooms")" asp-controller="Rooms" asp-action="Index" asp-route-id="">Rooms</a>
+        <a class="@Active("archive")" aria-current="@Current("archive")" asp-controller="Memories" asp-action="Archive" asp-route-id="">Archive</a>
+        <a class="@Active("profile")" aria-current="@Current("profile")" asp-controller="Profile" asp-action="Index" asp-route-id="">Profile</a>
+    </div>
+    <span style="width:8px"></span>
+    <button class="bell" type="button" aria-label="Notifications">@Html.Icon("bell")<s></s></button>
+    <a class="btn s" asp-controller="Rooms" asp-action="Create" asp-route-id="">@Html.Icon("plus")New Gather</a>
+    <a asp-controller="Profile" asp-action="Index" asp-route-id="" aria-label="Your profile" style="padding:0"><span class="av c0">@if (picture is not null)
+    {<img src="@picture" alt="" data-initials="@profile!.Initials" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">}
+    else
+    {@(profile?.Initials)}</span></a>
+</div></div>

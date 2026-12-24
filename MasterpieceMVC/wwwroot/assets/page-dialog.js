@@ -1,0 +1,44 @@
+/* Small dialogs. A button with data-dialog="address" opens the partial view from that address in a box.
+   Escape, the backdrop and [data-close] close it; focus stays inside and returns to the button afterwards. */
+(() => {
+    'use strict';
+    let opener;
+
+    function close() {
+        document.querySelector('.scrim')?.remove();
+        document.body.style.overflow = '';
+        opener?.focus();
+    }
+
+    async function open(button) {
+        const response = await fetch(button.dataset.dialog, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        if (response.status === 401) { location.reload(); return; }
+        if (!response.ok) { window.gatherToast('That didn’t open. Reload the page and try again.'); return; }
+        close();
+        opener = button;
+        const scrim = document.createElement('div');
+        scrim.className = 'scrim';
+        scrim.innerHTML = '<div class="modal" role="dialog" aria-modal="true">' + await response.text() + '</div>';
+        document.body.append(scrim);
+        document.body.style.overflow = 'hidden';
+        scrim.addEventListener('click', event => {
+            if (event.target === scrim || event.target.closest('[data-close]')) close();
+        });
+        scrim.querySelector('input:not([type=hidden]),a,button')?.focus();
+    }
+
+    document.addEventListener('click', event => {
+        const button = event.target.closest('[data-dialog]');
+        if (button) open(button);
+    });
+    document.addEventListener('keydown', event => {
+        const dialog = document.querySelector('.scrim .modal');
+        if (!dialog) return;
+        if (event.key === 'Escape') close();
+        if (event.key !== 'Tab') return;
+        const items = [...dialog.querySelectorAll('a[href],button,input:not([type=hidden]),select,textarea')];
+        const first = items[0], last = items.at(-1);
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    });
+})();
