@@ -31,6 +31,8 @@ test accounts and change the database directly in places, so they are kept outsi
 
 When a page text changes on purpose, change the script's expectation too. Look at the page first: a failed step can also be a real fault.
 
+The list used for manual testing: [manual test checklist](history/reports/manual-test-checklist.md).
+
 ## Three environments, never mixed
 
 | | Development | Testing | Demonstration |

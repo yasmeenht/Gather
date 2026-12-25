@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gather · Day 7 guide: Requests, offers, messages and notifications</title>
+<style>
+/* VOICE: the Day 2 companion, same layout, lavender this time.
+   IDEA: a workbook page per step. PICTURE: flows and two schema diagrams.
+   COLOUR: deep violet sidebar, lavender ground, violet accent, teal for the database, gold for learning.
+   TYPE: system sans + mono. LAYOUT: sticky table of contents, cards per step. */
+:root{
+  --bg:#fdf6f0; --paper:#fff; --ink:#231a36; --mut:#6b6185; --line:#f3dcc8;
+  --sun:#e0631a; --sun-soft:#fde8d8; --plum:#b4490c; --plum-soft:#fcebdc;
+  --teal:#1f7a6d; --teal-soft:#e3f3ef; --gold:#a87a08; --gold-soft:#fbf3dc;
+  --red:#b23a3a; --red-soft:#fbe9e9; --code:#2a1a10; --codeink:#fbe9dc;
+  --tint:#fffaf6; --tint2:#fbefe4;
+  --r:14px; --mono:ui-monospace,SFMono-Regular,Consolas,"Cascadia Code",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--plum)}
+code{font-family:var(--mono);font-size:.88em;background:#fbe6d6;padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:100vh}
+aside{position:sticky;top:0;height:100vh;overflow:auto;background:#3a1d0c;color:#fbe6d6;padding:22px 16px}
+aside .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;margin-bottom:4px}
+aside .brand i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sun);margin-right:2px}
+aside .brand i:nth-child(2){background:#f59a5a} aside .brand i:nth-child(3){background:#fcd6b8}
+aside .sub{color:#e2b493;font-size:13px;margin-bottom:16px}
+.meter{height:8px;background:#5a3018;border-radius:99px;overflow:hidden}
+.meter b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sun),#ffb27a);transition:width .3s}
+.meter-label{font-size:12px;color:#f2cdb2;margin:6px 0 16px}
+aside nav a{display:flex;gap:8px;align-items:center;color:#f7dcc8;text-decoration:none;padding:6px 10px;border-radius:9px;font-size:14px}
+aside nav a:hover,aside nav a.on{background:#5e3218;color:#fff}
+aside nav .grp{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#c99a78;margin:14px 10px 4px}
+aside nav .dot{width:8px;height:8px;border-radius:50%;background:#7a4a2a;flex:none}
+aside nav a.done .dot{background:#5fd1a8}
+.menu-btn{display:none}
+main{padding:36px clamp(16px,4vw,56px) 80px;max-width:1060px;min-width:0}
+.hero{background:linear-gradient(135deg,#3a1608,#e0631a 55%,#ffc38f);color:#fff;border-radius:22px;padding:30px 32px;margin-bottom:28px}
+.hero .eyebrow{font-size:13px;letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+.hero h1{margin:6px 0 8px;font-size:clamp(26px,4vw,38px);line-height:1.15}
+.hero p{margin:0;max-width:62ch;opacity:.95}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:4px 12px;font-size:13px}
+section.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:24px 26px;margin:0 0 22px;box-shadow:0 1px 0 rgba(200,90,20,.05)}
+section.card > h2{margin:0 0 4px;font-size:24px;overflow-wrap:anywhere;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--sun);color:#fff;font-size:15px;flex:none}
+.who{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:99px;padding:3px 10px}
+.who.you{background:var(--sun-soft);color:#9a420c}
+.who.ai{background:#e4e8fb;color:#33489c}
+.who.test{background:var(--teal-soft);color:var(--teal)}
+.who.learn{background:var(--gold-soft);color:#7d5c06}
+.time{font-size:13px;color:var(--mut);font-weight:400}
+.lead{color:var(--mut);margin:2px 0 14px}
+h3{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:22px 0 8px;display:flex;align-items:center;gap:8px}
+h3::before{content:"";width:14px;height:3px;border-radius:2px;background:var(--sun)}
+h3.db::before{background:var(--teal)} h3.ai::before{background:#4b62c4} h3.know::before{background:var(--gold)} h3.chk::before{background:var(--teal)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.box{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--tint)}
+.box h4{margin:0 0 6px;font-size:15px}
+.box.before{border-left:4px solid var(--red)} .box.after{border-left:4px solid var(--teal)}
+.note{border-radius:12px;padding:12px 16px;margin:12px 0;font-size:15px}
+.note.warn{background:var(--red-soft);border:1px solid #efc9c9}
+.note.tip{background:var(--teal-soft);border:1px solid #c5e6dd}
+.note.gold{background:var(--gold-soft);border:1px solid #efdfae}
+.note.pink{background:var(--sun-soft);border:1px solid #f5ccac}
+.note b:first-child{display:block;margin-bottom:2px}
+ul.clean,ol.clean{padding-left:22px;margin:6px 0} ul.clean li,ol.clean li{margin:4px 0}
+ol.req{counter-reset:r;list-style:none;padding:0;margin:8px 0}
+ol.req li{counter-increment:r;position:relative;padding:8px 12px 8px 46px;margin:6px 0;background:var(--tint);border:1px solid var(--line);border-radius:10px}
+ol.req li::before{content:counter(r);position:absolute;left:10px;top:8px;width:26px;height:26px;border-radius:8px;background:var(--sun-soft);color:#9a420c;font-weight:700;display:grid;place-items:center;font-size:13px}
+table.t{width:100%;border-collapse:collapse;font-size:14.5px;margin:6px 0}
+table.t th,table.t td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);background:var(--tint2)}
+table.t td code{white-space:nowrap}
+.codewrap{position:relative;margin:10px 0;border-radius:12px;overflow:hidden;background:var(--code)}
+.codehead{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:7px 12px;background:#4a2814;color:#f2cdb2;font-size:12px;font-family:var(--mono)}
+.codewrap pre{margin:0;padding:14px 16px;overflow:auto;color:var(--codeink);font:13.5px/1.55 var(--mono);tab-size:4}
+.codewrap pre .c{color:#c8a088;font-style:italic}
+.codewrap pre .k{color:#ffbf8a}
+.codewrap pre .s{color:#a6e3a1}
+.codehead span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.copy{flex:none;background:#6b3a1c;color:#fff;border:0;border-radius:7px;padding:3px 10px;font-size:12px;cursor:pointer}
+.copy:hover{background:var(--sun)}
+.prompt .codehead{background:#a5480f;color:#fff0e4}
+.prompt pre{background:#2e1a0e;white-space:pre-wrap}
+details{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0;background:var(--tint)}
+details summary{cursor:pointer;font-weight:600}
+details[open] summary{margin-bottom:8px}
+details.try{border-color:#f4c39c;background:#fff4ec}
+details.try summary{color:#9a420c}
+.checks{list-style:none;padding:0;margin:8px 0}
+.checks li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px}
+.checks li:hover{background:var(--tint2)}
+.checks input,table.t input{width:18px;height:18px;margin-top:3px;accent-color:var(--sun);flex:none}
+.checks li.done span{color:var(--mut);text-decoration:line-through}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:10px 0}
+.flow .st{flex:1 1 140px;background:var(--tint);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px}
+.flow .st b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--plum);margin-bottom:3px}
+.flow .st.db{border-color:#bfe2d9;background:var(--teal-soft)} .flow .st.db b{color:var(--teal)}
+.flow .ar{align-self:center;color:var(--sun);font-weight:700}
+.erd{width:100%;max-width:100%;height:auto;background:var(--tint);border:1px solid var(--line);border-radius:12px;margin:8px 0}
+.erd .tb rect.h{fill:#2a1d48} .erd .tb rect.b{fill:#fff;stroke:#d9ccf4}
+.erd .tb text{font:12px var(--mono);fill:#2c2240} .erd .tb text.t{fill:#fff;font-weight:700;font-size:13px}
+.erd .tb text.pk{fill:#6a3fd6;font-weight:700} .erd .tb text.fk{fill:var(--teal);font-weight:700} .erd .tb text.hl{fill:#a03a8c;font-weight:700}
+.erd .tb.ref rect.h{fill:#857aa3}
+.erd line,.erd path{stroke:#a993dc;stroke-width:1.6;fill:none}
+.erd .lbl{font:11px system-ui;fill:#6b6185}
+.erd .card{font:12px system-ui;font-weight:700;fill:var(--sun)}
+.term{display:grid;grid-template-columns:200px 1fr;gap:4px 16px;font-size:15px}
+.term dt{font-weight:700} .term dd{margin:0 0 10px;color:#3a2f50}
+.tag{font-size:11px;font-weight:700;border-radius:6px;padding:1px 7px;background:#fbeadc;color:#7a4a2a;text-transform:uppercase;letter-spacing:.04em}
+.tag.new{background:var(--teal-soft);color:var(--teal)} .tag.mod{background:var(--gold-soft);color:#7d5c06} .tag.del{background:var(--red-soft);color:var(--red)} .tag.keep{background:var(--sun-soft);color:#9a420c}
+.weights{display:grid;gap:6px;margin:10px 0}
+.weights .w{display:grid;grid-template-columns:130px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:14px}
+.weights .bar{height:14px;border-radius:99px;background:var(--tint2);overflow:hidden}
+.weights .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--sun),#f7a66b);border-radius:99px}
+.weights .w span:last-child{text-align:right;font-family:var(--mono);font-size:13px}
+.foot{color:var(--mut);font-size:13px;text-align:center;margin-top:30px}
+@media (max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  table.t{display:block;overflow-x:auto}
+  table.t td code{white-space:normal;overflow-wrap:anywhere}
+  section.card{padding:20px 16px}
+  aside{position:fixed;inset:0 auto 0 0;width:280px;z-index:20;transform:translateX(-100%);transition:transform .25s}
+  aside.open{transform:none}
+  .menu-btn{display:block;position:fixed;right:14px;bottom:14px;z-index:30;background:var(--sun);color:#fff;border:0;border-radius:99px;padding:10px 16px;font-weight:600}
+  .grid2{grid-template-columns:1fr}
+  .term{grid-template-columns:1fr}
+  .weights .w{grid-template-columns:96px minmax(0,1fr) 40px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media print{aside,.menu-btn,.copy{display:none}.layout{display:block}section.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside id="side">
+  <div class="brand"><span><i></i><i></i><i></i></span>Gather · Day 7</div>
+  <div class="sub">Requests, offers, messages and notifications</div>
+  <div class="meter"><b id="meterBar"></b></div>
+  <div class="meter-label" id="meterLabel">0 of 0 checked</div>
+  <nav id="toc">
+    <div class="grp">Understand</div>
+    <a href="#overview"><span class="dot"></span>Today in one picture</a>
+    <a href="#before"><span class="dot"></span>Before you start</a>
+    <a href="#learn"><span class="dot"></span>Learn: 8 ideas (20 min)</a>
+    <a href="#database"><span class="dot"></span>Today's database</a>
+    <div class="grp">Build</div>
+    <a href="#s1"><span class="dot"></span>1 · Safety net</a>
+    <a href="#s2"><span class="dot"></span>2 · AI: reservations</a>
+    <a href="#s3"><span class="dot"></span>3 · AI: book seats safely</a>
+    <a href="#s4"><span class="dot"></span>4 · You: draw the statuses</a>
+    <a href="#s5"><span class="dot"></span>5 · AI: messages, bell, Town</a>
+    <a href="#s6"><span class="dot"></span>6 · AI: event offer board</a>
+    <a href="#s7"><span class="dot"></span>7 · AI: accept + guests</a>
+    <div class="grp">Finish</div>
+    <a href="#test"><span class="dot"></span>Test: done when</a>
+    <a href="#wrap"><span class="dot"></span>Wrap: review, merge, tag</a>
+    <a href="#stuck"><span class="dot"></span>If you get stuck</a>
+    <a href="#files"><span class="dot"></span>File map</a>
+    <a href="#glossary"><span class="dot"></span>Glossary</a>
+  </nav>
+</aside>
+<button class="menu-btn" id="menuBtn" aria-controls="side" aria-expanded="false">Steps</button>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">Two sides · Day 7 of 10</div>
+  <h1>Requests, offers, messages and notifications</h1>
+  <p>By tonight, the two sides of Gather finally talk. A group sends a reservation, the partner confirms it, and seats are booked without overbooking. An event manager builds an offer the group can adjust and accept. Every message and bell count comes from SQL Server.</p>
+  <div class="chips"><span class="chip">Learn 20 min</span><span class="chip">Build 150 min</span><span class="chip">Test 55 min</span><span class="chip">Wrap 15 min</span><span class="chip">No exercise: you read and draw</span><span class="chip">One migration (offers, guests)</span></div>
+</header>
+
+<!-- ============ OVERVIEW ============ -->
+<section class="card" id="overview">
+  <h2>Today in one picture</h2>
+  <p class="lead">Day 6 made partners real. Everything between a group and a partner still happens inside one browser.</p>
+  <div class="grid2">
+    <div class="box before"><h4>Right now (checked in your code)</h4>
+      <ul class="clean">
+        <li><code>providers-ui.js</code> (≈ line 420): the request form calls <code>providers.sendRequest(...)</code> in <code>providers-store.js</code>. The request goes into <code>GatherPreviewState</code>, not SQL.</li>
+        <li><code>sendEventBrief</code> sends a brief to every event manager "once per plan"; <code>eventOffers</code> "ranks submitted quotes by budget fit". Both in the browser. <code>eventOffersView</code> draws them on combine, recommendations, vote and final.</li>
+        <li><code>plan-messages.js</code> (9 KB) begins "State is temporary". It reads <code>gather.partners.v1</code> → <code>workspaces[…].inquiries</code>, and <code>updateBell()</code> counts those threads.</li>
+        <li><code>MessagesController</code> only returns the view.</li>
+        <li>The hub reads <code>inquiries</code>, <code>replies</code> and <code>timeline</code> from the workspace (inline in <code>Index.cshtml</code>).</li>
+        <li><code>RoomStageGuard</code> allows <code>vote → final</code> but nothing from <code>setup</code> to <code>final</code>. Event rooms have no vote, so they can't reach <code>final</code> yet.</li>
+        <li><code>room_members.role</code> is only <code>manager</code> or <code>member</code> (<code>CK_room_members_role</code>). There's no guest and no RSVP.</li>
+      </ul></div>
+    <div class="box after"><h4>Tonight</h4>
+      <ul class="clean">
+        <li><code>RequestService</code>: send, move to in progress, confirm, decline, undo. One live request per room and partner.</li>
+        <li>Confirming a session books seats <b>in one transaction</b> with <code>RowVersion</code>. Two clicks for the last seats: one wins.</li>
+        <li>Messages between joined members and the partner owner, from <code>request_messages</code>, encoded on output.</li>
+        <li>The bell reads <code>notifications</code>: list, count, mark read.</li>
+        <li>Event rooms: an offer board (package + features), versions in the chat, accept one, the room goes to <code>final</code>.</li>
+        <li>Guests: invited after accepting, they answer Going or Can't go.</li>
+        <li>Town and the home cards read <code>/api/providers</code>.</li>
+      </ul></div>
+  </div>
+
+  <h3>A reservation (restaurant, activity, guide)</h3>
+  <div class="flow">
+    <div class="st"><b>Final page</b>The manager sends the request form (same design)</div><span class="ar">→</span>
+    <div class="st db"><b>partner_requests</b>intent <code>reservation</code>, status <code>new</code></div><span class="ar">→</span>
+    <div class="st"><b>Hub</b>Partner: in progress, reply, confirm or decline</div><span class="ar">→</span>
+    <div class="st db"><b>Confirm</b>Activities: <code>session_bookings</code> + <code>seats_booked</code>, one transaction</div><span class="ar">→</span>
+    <div class="st"><b>Bell</b><code>request_status</code> notification for the group</div>
+  </div>
+  <h3>An event room (type <code>other</code>: no preferences, no vote)</h3>
+  <div class="flow">
+    <div class="st"><b>Brief</b>Goes to every visible event manager</div><span class="ar">→</span>
+    <div class="st"><b>Offer board</b>Package + features, quantity, note. Server adds the total</div><span class="ar">→</span>
+    <div class="st"><b>Change asks</b>Add or remove an extra. Partner accepts → version 2</div><span class="ar">→</span>
+    <div class="st db"><b>Accept one</b>That request confirmed, the others declined, room → <code>final</code></div><span class="ar">→</span>
+    <div class="st"><b>Guests</b>Invited now; Going or Can't go</div>
+  </div>
+</section>
+
+<!-- ============ BEFORE ============ -->
+<section class="card" id="before">
+  <h2>Before you start <span class="who learn">15 min</span></h2>
+  <p class="lead">Today needs both sides set up. Prepare the people first; it saves an hour of switching later.</p>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="pre-day6"><span>Day 6 is merged into <code>main</code> and tagged <code>day6</code>. <code>git switch main</code>, <code>git pull</code>, <code>git switch -c day7</code>.</span></li>
+    <li><input type="checkbox" data-k="pre-build"><span>Builds with <b>0 errors</b>, <code>dotnet test</code> green, AI still off (<code>Ai:UseFake</code> true).</span></li>
+    <li><input type="checkbox" data-k="pre-q"><span><b>Q</b>: an <b>activity</b> partner you control (apply, approve, free month, activate, publish). In its hub: one activity with a session in the next week, <b>capacity 4</b>.</span></li>
+    <li><input type="checkbox" data-k="pre-p"><span><b>P</b>: your Day 6 restaurant partner, public.</span></li>
+    <li><input type="checkbox" data-k="pre-e"><span><b>E</b> and <b>E2</b>: two <b>event managers</b>, public, each with at least one package and two features (Day 6 step 7).</span></li>
+    <li><input type="checkbox" data-k="pre-group"><span>Group: <b>A</b> (manager) and <b>B</b> (member). An activity room where Q's session is in the top 3 and the plan is locked (stage <code>final</code>). C is an outsider.</span></li>
+    <li><input type="checkbox" data-k="pre-browsers"><span>Logins: <b>A</b> normal Edge, <b>Q</b> (or P, E) InPrivate, <b>B</b> Chrome. Each partner logs in with the normal login.</span></li>
+  </ul>
+  <div class="note warn"><b>Two event managers are required</b>The roadmap's test is "an event room gets <b>two</b> real offers". With one, you can't test "the others are declined".</div>
+</section>
+
+<!-- ============ LEARN ============ -->
+<section class="card" id="learn">
+  <h2>Learn: 8 ideas you'll use today <span class="who learn">20 min</span></h2>
+  <dl class="term">
+    <dt>1 · Two sides, two checks</dt><dd>A request has two audiences. The <b>group</b> side is "joined member of this room" (Day 2's check). The <b>partner</b> side is "owner of this partner" (Day 6's check). Every endpoint does exactly one of them, and an outsider gets 404 from both.</dd>
+    <dt>2 · A status machine</dt><dd><code>new → in_progress → confirmed | declined</code>, and <code>confirmed → declined</code> only through "undo" (which releases seats). The service refuses any other move, like <code>RoomStageGuard</code> does for rooms.</dd>
+    <dt>3 · Optimistic concurrency</dt><dd><code>activity_sessions.row_version</code> changes on every update. EF adds <code>WHERE row_version = @old</code> to the <code>UPDATE</code>. If someone booked in between, 0 rows change and EF throws <code>DbUpdateConcurrencyException</code>. You reload, check seats again, and either retry or say "only 1 seat left".</dd>
+    <dt>4 · Belt and braces</dt><dd><code>CK_activity_sessions_seats</code> (<code>seats_booked BETWEEN 0 AND capacity</code>) is the last guard. Even a bug in C# can't save 5 seats in a 4-seat session.</dd>
+    <dt>5 · Snapshots</dt><dd>An offer copies each line's label and price into <code>offer_items</code>. If the event manager raises a feature's price tomorrow, the offer the group accepted doesn't change. Same idea as <code>recommendations.title</code> on Day 3.</dd>
+    <dt>6 · The server adds the total</dt><dd>The board shows a live total, but the POST sends only items and quantities. The server reads each price from <code>event_packages</code> / <code>event_features</code>, multiplies, and writes <code>offer_total</code>. A browser total of 1 JD is ignored.</dd>
+    <dt>7 · Encode on output</dt><dd>A message <code>&lt;script&gt;alert(1)&lt;/script&gt;</code> is stored as typed. It becomes harmless when it's shown: Razor encodes automatically, and scripts must use <code>textContent</code> or the page's <code>escape()</code>, never <code>innerHTML</code> with raw text.</dd>
+    <dt>8 · Polling is fine</dt><dd>No SignalR today (the roadmap's "What does not fit"). The messages page loads on open, and optionally every 15 seconds. The bell count loads with each page.</dd>
+  </dl>
+</section>
+
+<!-- ============ DATABASE ============ -->
+<section class="card" id="database">
+  <h2>Today's database <span class="who test">1 migration</span></h2>
+  <p class="lead">Requests, messages, bookings and notifications exist since <code>InitialCreate</code>. Today you write them for the first time. Offers and guests need new columns and one table.</p>
+  <h3 class="db">The rules already protecting you</h3>
+  <table class="t">
+    <tr><th>Rule</th><th>Meaning</th></tr>
+    <tr><td><code>CK_partner_requests_intent</code></td><td><code>reservation</code> or <code>brief</code></td></tr>
+    <tr><td><code>CK_partner_requests_status</code></td><td><code>new</code>, <code>in_progress</code>, <code>confirmed</code>, <code>declined</code></td></tr>
+    <tr><td><code>CK_partner_requests_values</code></td><td><code>group_size ≥ 1</code> and <code>total_budget &gt; 0</code></td></tr>
+    <tr><td><code>CK_partner_requests_offer</code></td><td>The four offer columns are all empty or all filled (<code>offer_total &gt; 0</code>)</td></tr>
+    <tr><td><code>CK_partner_requests_brief_first</code></td><td>A <b>brief</b> can't be confirmed. Accepting turns it into a <code>reservation</code> first</td></tr>
+    <tr><td><code>UX_partner_requests_one_live</code></td><td>One request per room and partner, unless declined</td></tr>
+    <tr><td><code>CK_request_messages_side</code></td><td><code>group</code> or <code>partner</code></td></tr>
+    <tr><td><code>CK_session_bookings_seats</code>, <code>…_who</code></td><td>At least 1 seat; a request or a guest name</td></tr>
+    <tr><td><code>CK_activity_sessions_seats</code></td><td><code>seats_booked</code> between 0 and <code>capacity</code></td></tr>
+    <tr><td><code>CK_notifications_kind</code></td><td>Today you use <code>offer</code>, <code>reply</code>, <code>request_status</code>, <code>plan_locked</code></td></tr>
+  </table>
+  <h3 class="db">New in step 6 (one migration: <code>EventOffersAndGuests</code>)</h3>
+  <table class="t">
+    <tr><th>Change</th><th>Columns (suggested)</th></tr>
+    <tr><td><code>offer_items</code> <span class="tag new">new</span></td><td>id, request_id, version, kind (<code>package</code> | <code>feature</code>), source_id, label, unit_price, unit (<code>per_event</code> | <code>per_guest</code>), quantity, note, line_total</td></tr>
+    <tr><td><code>partner_requests</code> <span class="tag mod">+ column</span></td><td><code>offer_version</code> (int, null until the first offer)</td></tr>
+    <tr><td><code>request_messages</code> <span class="tag mod">+ column</span></td><td><code>offer_version</code> (null for text; set when the message is an offer card)</td></tr>
+    <tr><td><code>room_members</code> <span class="tag mod">+ column, changed check</span></td><td><code>rsvp</code> (<code>going</code> | <code>not_going</code> | null); <code>CK_room_members_role</code> now allows <code>guest</code></td></tr>
+  </table>
+  <details><summary>Useful SQL for today</summary>
+<script type="text/plain" class="code" data-lang="SQL">USE Gather;
+DECLARE @room int = 12;      -- your activity room
+DECLARE @session int = 34;   -- Q's session
+
+-- Requests of a room
+SELECT r.id, p.name AS partner, r.intent, r.status, r.requested_date, r.requested_time, r.group_size,
+       r.session_id, r.offer_total, r.offer_version, r.updated_at
+FROM partner_requests r JOIN partners p ON p.id = r.partner_id
+WHERE r.room_id = @room ORDER BY r.created_at;
+
+-- Seats: the session and its bookings must agree
+SELECT s.capacity, s.seats_booked,
+       (SELECT ISNULL(SUM(b.seats), 0) FROM session_bookings b
+         WHERE b.session_id = s.id AND b.released_at IS NULL) AS held
+FROM activity_sessions s WHERE s.id = @session;
+
+-- The conversation
+SELECT m.created_at, m.side, u.full_name, m.offer_version, m.body, m.read_at
+FROM request_messages m JOIN users u ON u.id = m.sender_id
+WHERE m.request_id IN (SELECT id FROM partner_requests WHERE room_id = @room)
+ORDER BY m.created_at;
+
+-- Someone's bell
+SELECT TOP 10 kind, title, detail, room_id, request_id, read_at, created_at
+FROM notifications WHERE user_id = (SELECT id FROM users WHERE email = 'a@example.com')
+ORDER BY created_at DESC;
+
+-- Offer lines of a request, newest version
+SELECT version, kind, label, unit_price, unit, quantity, line_total, note
+FROM offer_items WHERE request_id = 56 ORDER BY version DESC, id;</script>
+  </details>
+</section>
+
+<!-- ============ STEP 1 ============ -->
+<section class="card" id="s1">
+  <h2><span class="num">1</span>Safety net: screenshots <span class="who you">You</span> <span class="time">≈ 10 min</span></h2>
+  <p>Save <b>375 px</b> and <b>1440 px</b> screenshots to <code>docs/screenshots/day7-before/</code>:</p>
+  <ul class="clean">
+    <li>As A: the Final page with the request form open, <code>/pages/messages/messages.html?room=&lt;id&gt;</code>, the bell open.</li>
+    <li>As Q: the hub's requests (inquiries) tab and one opened request.</li>
+    <li>As A in an event room: the event offers view (combine or final).</li>
+    <li>Logged out: Town, and the Home cards.</li>
+  </ul>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s1-shots"><span>Screenshots saved. Committed: <code>"Day 7: before screenshots"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 2 ============ -->
+<section class="card" id="s2">
+  <h2><span class="num">2</span>Reservations between a room and a partner <span class="who ai">AI drafts</span> <span class="time">≈ 35 min incl. reading</span></h2>
+  <p class="lead">Restaurants, activities and guides first. Events come in step 6.</p>
+  <h3>Current code</h3>
+<script type="text/plain" class="code" data-lang="JavaScript · wwwroot/assets/providers-ui.js (≈ line 418, shortened)">document.addEventListener('submit', event => {
+    const form = event.target.closest('[data-provider-request-form]');
+    if (!form) return;
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(form));
+    const plan = values.time ? {...requestPlan, date: values.date, time: values.time} : requestPlan;
+    const request = providers.sendRequest(form.dataset.providerRequestForm, values, currentRoomId, plan);   // browser store
+    refreshRequestStatuses();
+    form.innerHTML = `…<h3>Reservation sent</h3>…`;
+});</script>
+  <p>In <code>providers-store.js</code>, <code>sendRequest(id, values, roomId, plan)</code> already has the right ideas: a guide must cover the place, an activity needs a session, one live request per partner. They move to C#.</p>
+  <h3>What the AI should add</h3>
+  <table class="t">
+    <tr><th>Endpoint</th><th>Who</th><th>What</th></tr>
+    <tr><td><code>POST /api/rooms/{roomId}/requests</code></td><td>Manager</td><td>Send a reservation to a visible partner</td></tr>
+    <tr><td><code>GET /api/rooms/{roomId}/requests</code></td><td>Joined member</td><td>Status of each request, for the Final page</td></tr>
+    <tr><td><code>GET /api/hub/{partnerId}/requests</code></td><td>Owner</td><td>The hub's inquiries list</td></tr>
+    <tr><td><code>POST /api/hub/{partnerId}/requests/{id}/{action}</code></td><td>Owner</td><td><code>start</code>, <code>confirm</code>, <code>decline</code>, <code>undo</code></td></tr>
+  </table>
+  <h3 class="ai">Ask AI (Claude Code)</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Claude Code · step 2">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK (Day 7, step 2: reservations, no events yet)
+Read first: sendRequest, refreshRequestStatuses and the request form in wwwroot/assets/providers-ui.js; sendRequest in wwwroot/assets/providers-store.js; the hub's inquiries / replies / timeline code in Views/Partners/Index.cshtml (search by name, do not read the whole 662 KB file). List the fields each side reads.
+Create Services/Requests/RequestService.cs (AddScoped) and endpoints:
+- POST /api/rooms/{roomId}/requests (manager of the room, room not suspended, stage final; a ViewModel with partnerId, date, time, groupSize, note, sessionId?, guidePlaceId?, languageId?). Only PartnerVisibility partners. Activities need a session of that partner that is open and in the future; guides need a guide place they cover. total_budget = the room's lowest submitted budget × group size (never from the browser). One live request per room and partner: check first, and also turn SqlException 2601 on UX_partner_requests_one_live into "You already sent this partner a request." Status new. Notify the partner owner (kind request_status, partner_id set).
+- GET /api/rooms/{roomId}/requests (joined members): each request's partner, status and last update, in the shape refreshRequestStatuses uses.
+- GET /api/hub/{partnerId}/requests and POST /api/hub/{partnerId}/requests/{id}/start | confirm | decline | undo (owner of the partner; 404 otherwise). Allowed moves only: new -> in_progress, new|in_progress -> confirmed, new|in_progress -> declined, confirmed -> declined (undo). Anything else: 400 "This request can't change that way." Each move updates updated_at and notifies every joined member of the room (kind request_status).
+- For CONFIRM of a request with a session_id, call a method BookSeatsAsync(request, token) that you leave EMPTY (throw NotImplementedException): step 3 builds it. UNDO calls ReleaseSeatsAsync, also empty.
+- providers-ui.js submit handler calls the POST with gatherPost and shows the server's message in data-provider-request-error. The hub's inquiries list and buttons call the hub endpoints. Keep both designs.
+Do not touch messages, the bell or event rooms yet.</script>
+  <h3 class="db">Database</h3>
+  <p>Inserts and updates <code>partner_requests</code>; inserts <code>notifications</code>. No migration.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>Why only the manager sends?</b> A request speaks for the whole group. Members see its status and can join the conversation.</li>
+    <li><b>Why the budget from SQL?</b> It's the group's lowest submitted budget. A browser could otherwise promise the partner more than the group can pay.</li>
+    <li><b>Declined frees the pair:</b> <code>UX_partner_requests_one_live</code> ignores declined rows, so after a decline the group can ask the same partner again.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s2-list"><span>The AI listed both sides' fields before coding.</span></li>
+    <li><input type="checkbox" data-k="s2-send"><span>As A: send P a reservation. SQL: one <code>new</code> row. P's hub lists it; P's bell has one.</span></li>
+    <li><input type="checkbox" data-k="s2-twice"><span>As A: send P again → friendly message, no second row.</span></li>
+    <li><input type="checkbox" data-k="s2-b"><span>As B (member, not manager): the POST gives 403 or 400; B can still see the status.</span></li>
+    <li><input type="checkbox" data-k="s2-moves"><span>As P: start → decline works; confirm a declined one → 400.</span></li>
+    <li><input type="checkbox" data-k="s2-commit"><span>Committed: <code>"Day 7: reservations"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 3 ============ -->
+<section class="card" id="s3">
+  <h2><span class="num">3</span>Book seats without overbooking <span class="who ai">AI drafts</span> <span class="time">≈ 25 min</span></h2>
+  <p class="lead">The heart of today, and the explain-back question. Read every line the AI writes here.</p>
+  <h3>What must happen, all or nothing</h3>
+  <ol class="req">
+    <li>Load the session (tracked, so EF remembers its <code>RowVersion</code>). It's open, not in the past, and belongs to this partner.</li>
+    <li>Free seats = <code>capacity − seats_booked</code>. If fewer than the group size → 400 "Only N seats left."</li>
+    <li>Insert a <code>session_bookings</code> row (request_id, seats = group size).</li>
+    <li>Add the seats to <code>seats_booked</code>, set the request to <code>confirmed</code>.</li>
+    <li>One <code>SaveChangesAsync</code> inside a transaction. On <code>DbUpdateConcurrencyException</code>: someone booked first. Reload and check again once; still not enough → 409.</li>
+    <li>Undo: set the booking's <code>released_at</code>, subtract its seats, request → <code>declined</code>. Same transaction rules.</li>
+  </ol>
+  <h3 class="ai">Ask AI (Claude Code)</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Claude Code · step 3">TASK (Day 7, step 3: BookSeatsAsync and ReleaseSeatsAsync) — same PROJECT RULES as before.
+Implement the two empty methods in RequestService.
+BookSeatsAsync: in one transaction, load the ActivitySession tracked (RowVersion is a concurrency token), check it is open, in the future and belongs to the request's partner; free = capacity - seats_booked; if free < group_size return 400 "Only {free} seats left."; insert session_bookings (request_id, seats = group_size), add to seats_booked, set the request status confirmed; one SaveChangesAsync. Catch DbUpdateConcurrencyException: reload the session (entry.ReloadAsync) and try ONCE more; if it fails again return 409 "Someone booked at the same time. Please check the seats again." Never let CK_activity_sessions_seats be the message the user sees.
+ReleaseSeatsAsync: the request's booking with released_at null gets released_at = now; seats_booked -= its seats; request status declined; same concurrency handling.
+Tests (LocalDB, like my voting tests): two DbContexts confirm two requests for the last 3 seats of a 4-seat session at the same time: exactly one succeeds and seats_booked never exceeds capacity. Undo returns the seats.</script>
+  <details class="try"><summary>Reveal the shape of a good answer (read it with the AI's version)</summary>
+<script type="text/plain" class="code" data-lang="C# · RequestService.BookSeatsAsync (shape)">private async Task<RoomResult> BookSeatsAsync(PartnerRequest request, CancellationToken token)
+{
+    for (var attempt = 0; attempt < 2; attempt++)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(token);
+        var session = await db.ActivitySessions
+            .FirstOrDefaultAsync(s => s.Id == request.SessionId && s.Activity.Listing.PartnerId == request.PartnerId, token);
+        if (session is null || session.Status != "open" || session.SessionDate < PartnerVisibility.AmmanToday())
+            return RoomResult.Invalid("This session is no longer available.");
+
+        var free = session.Capacity - session.SeatsBooked;
+        if (free < request.GroupSize) return RoomResult.Invalid($"Only {free} seats left.");
+
+        db.SessionBookings.Add(new SessionBooking { SessionId = session.Id, RequestId = request.Id, Seats = request.GroupSize });
+        session.SeatsBooked += request.GroupSize;      // EF: UPDATE … WHERE id = @id AND row_version = @old
+        request.Status = "confirmed";
+        request.UpdatedAt = DateTime.UtcNow;
+        try
+        {
+            await db.SaveChangesAsync(token);
+            await transaction.CommitAsync(token);
+            return RoomResult.Ok;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            db.ChangeTracker.Clear();                  // forget the stale values, then look again
+            request = await db.PartnerRequests.FirstAsync(r => r.Id == request.Id, token);
+        }
+    }
+    return RoomResult.Conflict("Someone booked at the same time. Please check the seats again.");
+}</script>
+  </details>
+  <h3 class="db">Database</h3>
+  <p>One transaction: <code>session_bookings</code> insert + <code>activity_sessions</code> update (guarded by <code>row_version</code>) + <code>partner_requests</code> update.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>Why not just check, then save?</b> Between your check and your save, another request can take the seats. <code>row_version</code> makes the save itself fail if anything changed after you read.</li>
+    <li><b>Why <code>seats_booked</code> and bookings?</b> The count is fast to read; the bookings say <i>who</i>. Updating both in one transaction keeps them equal (see the "Seats" SQL).</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s3-book"><span>A sends Q a request for 2; Q confirms. SQL: <code>seats_booked</code> +2, one booking, held = seats_booked.</span></li>
+    <li><input type="checkbox" data-k="s3-race"><span>The LocalDB race test passes: one of two last-seat confirmations wins.</span></li>
+    <li><input type="checkbox" data-k="s3-undo"><span>Q undoes: <code>released_at</code> set, seats back, request declined.</span></li>
+    <li><input type="checkbox" data-k="s3-commit"><span>Committed: <code>"Day 7: book seats in one transaction"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 4 ============ -->
+<section class="card" id="s4">
+  <h2><span class="num">4</span>Read RequestService and draw it <span class="who you">You</span> <span class="time">≈ 15 min</span></h2>
+  <p class="lead">Day 7 has no typing exercise. Instead you prove you understand the code the AI wrote.</p>
+  <ol class="req">
+    <li>Open <code>RequestService.cs</code>. Use the "Explain before code" prompt from the roadmap's Prompt library on any method you don't understand.</li>
+    <li>On paper, draw the four statuses as boxes and every allowed move as an arrow. Label each arrow with: who may do it, and what else changes (seats, notification).</li>
+    <li>Add the event path (step 6): <code>brief</code> → offer (still <code>in_progress</code>) → accepted (<code>reservation</code> + <code>confirmed</code>) or declined.</li>
+    <li>Photograph it into <code>docs/request-statuses.jpg</code>. It's a ready slide for the viva.</li>
+  </ol>
+  <details><summary>Check your drawing</summary>
+    <ul class="clean">
+      <li><code>new → in_progress</code>: partner owner. Notifies the group.</li>
+      <li><code>new | in_progress → confirmed</code>: partner owner. Activities: books seats. Notifies the group.</li>
+      <li><code>new | in_progress → declined</code>: partner owner (or, for event offers, the manager accepting another one). Notifies.</li>
+      <li><code>confirmed → declined</code> (undo): partner owner. Releases seats.</li>
+      <li>A <b>brief</b> never goes straight to <code>confirmed</code> (<code>CK_partner_requests_brief_first</code>): the manager's accept changes intent to <code>reservation</code> and confirms in one transaction.</li>
+    </ul>
+  </details>
+  <ul class="checks"><li><input type="checkbox" data-k="s4-draw"><span>Drawn, checked, saved in <code>docs/</code>.</span></li></ul>
+</section>
+
+<!-- ============ STEP 5 ============ -->
+<section class="card" id="s5">
+  <h2><span class="num">5</span>Messages, the bell and Town <span class="who ai">AI drafts</span> <span class="time">≈ 25 min</span></h2>
+  <h3>Current code</h3>
+<script type="text/plain" class="code" data-lang="JavaScript · wwwroot/assets/plan-messages.js (shortened)">/* Offers and replies use the existing Gather cards and buttons. State is temporary. */
+const memory = window.GatherPreviewState;
+const key = 'gather.partners.v1';
+function threads(id = roomId) {
+    const saved = state(), result = new Map();
+    for (const provider of saved.requests) {
+        for (const inquiry of saved.workspaces[provider.id]?.inquiries || []) { … }   // browser only
+    }
+}
+function updateBell() { for (const bell of document.querySelectorAll('.bell,.dashboardNotifications')) { … } }</script>
+  <h3 class="ai">Ask AI (Claude Code)</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Claude Code · step 5">TASK (Day 7, step 5: messages, bell, Town) — same PROJECT RULES as before.
+Read wwwroot/assets/plan-messages.js (threads, messageList, render, updateBell, GatherMessages) and Views/Messages/Index.cshtml first, and list what they read.
+- Messages: GET /api/rooms/{roomId}/threads (joined members: one thread per partner request of the room) and GET/POST /api/requests/{requestId}/messages. Allowed: joined members of that room (side group) and the owner of that partner (side partner); everyone else 404. Body 1–1000 characters. Opening a thread sets read_at on the other side's messages. Each new message notifies the other side (kind reply). The hub's replies use the same endpoints.
+- Output: never innerHTML with message text. Use the page's escape() or textContent. Check that <script>alert(1)</script> shows as text.
+- Bell: GET /api/notifications (the signed-in user's latest 20, unread first, with a link built from room_id / request_id / partner_id), GET /api/notifications/count, POST /api/notifications/read (all, or one id; only my own rows). updateBell uses them in _DashboardNavbar and the navbar plan-messages.js builds. The rooms JSON can stop sending notifications if nothing else needs them; tell me.
+- Town and the home cards: providers-ui.js connectPublicCards and Views/Home/Town read GET /api/providers (only PartnerVisibility partners). Make /api/providers allow anonymous for the public pages, returning only public fields.
+- Optional: refresh the open thread every 15 seconds while the tab is visible.
+Remove the GatherPreviewState reads from plan-messages.js.</script>
+  <h3 class="db">Database</h3>
+  <p><code>request_messages</code> insert and <code>read_at</code> update; <code>notifications</code> read and <code>read_at</code> update.</p>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s5-chat"><span>A writes to P, P answers in the hub, B sees both. Restart: still there.</span></li>
+    <li><input type="checkbox" data-k="s5-outsider"><span>As C: <code>/api/requests/&lt;id&gt;/messages</code> → 404.</span></li>
+    <li><input type="checkbox" data-k="s5-xss"><span>Send <code>&lt;script&gt;alert(1)&lt;/script&gt;</code>: shown as text on both sides, no alert.</span></li>
+    <li><input type="checkbox" data-k="s5-bell"><span>A's bell shows 2; open the thread: the count falls.</span></li>
+    <li><input type="checkbox" data-k="s5-town"><span>Logged out, Town shows only public partners; P hidden after its end date.</span></li>
+    <li><input type="checkbox" data-k="s5-commit"><span>Committed: <code>"Day 7: messages, bell and Town"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 6 ============ -->
+<section class="card" id="s6">
+  <h2><span class="num">6</span>The event offer board <span class="who ai">AI drafts</span> <span class="time">≈ 40 min incl. migration</span></h2>
+  <p class="lead">The richest part of today. If time is short, use the roadmap's fallback: one package at a fixed price, no drag and drop, no extras.</p>
+  <h3>Current code</h3>
+  <p><code>providers-store.js</code>: <code>sendEventBrief</code> ("Every published event manager receives the same short brief, once per plan") and <code>eventOffers</code> ("ranks submitted quotes by budget fit, then price. It never invents offers"). <code>providers-ui.js</code> <code>eventOffersView(room, items)</code> draws them on combine, recommendations, vote and final.</p>
+  <h3 class="ai">Ask AI (Claude Code) · migration first</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Claude Code · step 6a">TASK (Day 7, step 6a: migration EventOffersAndGuests) — same PROJECT RULES as before.
+Add, with entities, configurations and one migration named EventOffersAndGuests:
+- offer_items: id, request_id (FK partner_requests, NoAction), version (int >= 1), kind (package|feature), source_id (int), label nvarchar(120), unit_price decimal(10,2) > 0, unit (per_event|per_guest), quantity smallint >= 1, note nvarchar(200) null, line_total decimal(10,2). Index (request_id, version).
+- partner_requests.offer_version int null; request_messages.offer_version int null (a message with a value is an offer card).
+- room_members.rsvp nvarchar(10) null, CHECK rsvp IN ('going','not_going'); change CK_room_members_role to allow 'guest'.
+- RoomStageGuard: add ("setup","final") and ("prefs","final"), and comment that only event rooms use them (the service checks gather_type = 'other').
+Show me the migration's SQL BEFORE dotnet ef database update. Update docs/claudeDatabase/database-data.js and run node docs/validate-claudeDatabase.js.</script>
+  <h3 class="ai">Ask AI (Claude Code) · the board</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Claude Code · step 6b">TASK (Day 7, step 6b: event briefs and offers) — same PROJECT RULES as before.
+Event rooms (gather_type 'other') have no preferences and no vote.
+- POST /api/rooms/{roomId}/brief (manager): sends one partner_requests row (intent brief, status new) to every PartnerVisibility partner of type 'events', once (UX_partner_requests_one_live). total_budget = rooms.event_budget, group_size = rooms.guest_count. Notify each owner.
+- Offer board in the hub (Views/Partners/Index.cshtml, search by name; reuse existing card and modal styles): the event manager picks one of their event_packages, drags event_features onto it (or taps Add on small screens), sets quantity and a note per line. The live total is display only.
+- POST /api/hub/{partnerId}/requests/{id}/offer with lines [{kind, sourceId, quantity, note}]: owner only, request intent brief and not declined; every sourceId must be that partner's visible package or feature; exactly one package. The SERVER reads each price, computes line_total (per_guest x guest_count x quantity, per_event x quantity) and offer_total, and saves offer_items as version n+1 with label and unit_price SNAPSHOTS. Set offer_total, offer_includes (a short text of the labels), offer_date (the room's date), offered_at, offer_version, status in_progress (CK_partner_requests_offer: all four together). Post a request_messages card (offer_version = n+1). Notify the room's joined members (kind offer).
+- Customer side: GET /api/rooms/{roomId}/offers (joined members) returns every offer's latest version with photos, lines and total; eventOffersView draws it from this, and each offer opens as its own page section with the package photos.
+- POST /api/rooms/{roomId}/offers/{requestId}/change (manager): ask to add a feature from that partner's list or remove an optional extra; it becomes a message to the partner. The partner applies it by sending a new version (same offer endpoint).
+- Remove sendEventBrief and eventOffers from providers-store.js once nothing calls them.</script>
+  <h3 class="db">Database</h3>
+  <p><b>New:</b> <code>offer_items</code>. <b>Changed:</b> <code>partner_requests</code>, <code>request_messages</code>, <code>room_members</code>. Writes: briefs, offers (lines + totals), cards in the chat, notifications.</p>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s6-sql"><span>You read the migration SQL before applying it. Validator passes.</span></li>
+    <li><input type="checkbox" data-k="s6-brief"><span>A creates an event room and sends the brief: E and E2 each have one <code>brief</code> row.</span></li>
+    <li><input type="checkbox" data-k="s6-offer"><span>E and E2 each send an offer. A sees both, with photos, lines and totals.</span></li>
+    <li><input type="checkbox" data-k="s6-total"><span>Change the total in dev tools before E sends: SQL keeps the server's total.</span></li>
+    <li><input type="checkbox" data-k="s6-change"><span>A asks E to add a feature; E sends version 2. Both versions are cards in the chat; <code>offer_items</code> has both.</span></li>
+    <li><input type="checkbox" data-k="s6-commit"><span>Committed: <code>"Day 7: event offers"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 7 ============ -->
+<section class="card" id="s7">
+  <h2><span class="num">7</span>Accept one offer, invite guests <span class="who ai">AI drafts</span> <span class="time">≈ 20 min</span></h2>
+  <h3 class="ai">Ask AI (Claude Code)</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Claude Code · step 7">TASK (Day 7, step 7: accept and guests) — same PROJECT RULES as before.
+- POST /api/rooms/{roomId}/offers/{requestId}/accept (manager, event room, offer present, room not yet final). ONE transaction: that request intent = reservation and status = confirmed (CK_partner_requests_brief_first means intent changes first or together); every other live request of the room = declined with a notification to its owner; the room moves to final only if RoomStageGuard.CanMove(stage, "final"); notify joined members (kind plan_locked). A second accept returns 409 and changes nothing.
+- Guests: after accepting, the manager invites guests by link or email (reuse the Day 2 invite code) with role 'guest'. Guests get 404 on preferences, combine, recommendations and vote. On the room and final pages they see the plan and a Going / Can't go control that saves room_members.rsvp (only their own row). The manager sees the counts.</script>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s7-accept"><span>A accepts E's offer: E <code>reservation</code> + <code>confirmed</code>, E2 <code>declined</code> with a notification, room <code>final</code>.</span></li>
+    <li><input type="checkbox" data-k="s7-twice"><span>Accept again (console) → 409, nothing changed.</span></li>
+    <li><input type="checkbox" data-k="s7-guest"><span>Guest G opens the preferences page → 404; on the final page answers Going. SQL: <code>rsvp = 'going'</code>.</span></li>
+    <li><input type="checkbox" data-k="s7-commit"><span>Committed: <code>"Day 7: accept an offer, guests"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ TEST ============ -->
+<section class="card" id="test">
+  <h2>Test: "Done when" <span class="who test">Test</span> <span class="time">≈ 55 min</span></h2>
+  <table class="t">
+    <tr><th></th><th>Done when…</th><th>How to prove it</th></tr>
+    <tr><td><input type="checkbox" data-k="t1"></td><td><b>Request → offer → reply → confirm works in two browsers.</b></td><td>A sends Q a reservation; Q starts it and replies; A answers; Q confirms. Both browsers show each step after a refresh; SQL shows status, messages and the booking.</td></tr>
+    <tr><td><input type="checkbox" data-k="t2"></td><td><b>An outsider cannot read a conversation.</b></td><td>As C and as E2: the thread URL, <code>/api/requests/&lt;id&gt;/messages</code> and the hub request endpoints all give 404.</td></tr>
+    <tr><td><input type="checkbox" data-k="t3"></td><td><b>An event room gets two real offers; the manager changes an extra, accepts one, and a guest answers Going.</b></td><td>Steps 6 and 7 end to end, with E and E2. SQL: two offers, version 2 for the changed one, one confirmed, one declined, room final, guest rsvp going.</td></tr>
+    <tr><td><input type="checkbox" data-k="t4"></td><td><b>The bell count falls after reading.</b></td><td>Note A's count, open the bell and the thread; the count drops and SQL shows <code>read_at</code> set.</td></tr>
+  </table>
+  <h3>The roadmap's review checks</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="t5"><span><b>Two confirmations for the last seats: only one may succeed.</b> Session with 2 free seats, two rooms ask for 2. In two browsers, confirm both quickly: one confirmed, one "Only 0 seats left" or 409. <code>seats_booked ≤ capacity</code>.</span></li>
+    <li><input type="checkbox" data-k="t6"><span><b>Send <code>&lt;script&gt;</code> as a message: it must show as text.</b></span></li>
+    <li><input type="checkbox" data-k="t7"><span><b>Change an offer's total in the browser: the server keeps its own total.</b></span></li>
+    <li><input type="checkbox" data-k="t8"><span><b>A guest opens the preferences page of an event room: 404.</b></span></li>
+    <li><input type="checkbox" data-k="t9"><span><b>Tests and design:</b> <code>dotnet test</code> green; screenshots match; console clean on Final, Messages, the hub and Town.</span></li>
+  </ul>
+</section>
+
+<!-- ============ WRAP ============ -->
+<section class="card" id="wrap">
+  <h2>Wrap: review, explain, merge, tag <span class="who you">You</span> <span class="time">≈ 15 min</span></h2>
+  <h3>Explain-back before you commit</h3>
+  <div class="note gold"><b>"How do you stop overbooking when two people click at once?"</b>Say it in under a minute, naming the real files.</div>
+  <details><summary>Check your answer</summary>
+    <p>In <code>RequestService.BookSeatsAsync</code>, confirming a session runs in one transaction: it reads the session, checks <code>capacity − seats_booked</code>, inserts a <code>session_bookings</code> row and adds the seats. <code>activity_sessions</code> has a <code>row_version</code>, so EF's <code>UPDATE</code> includes <code>WHERE row_version = the value I read</code>. If another confirmation saved first, my update changes 0 rows, EF throws <code>DbUpdateConcurrencyException</code>, I reload and check the seats again, and either book or say how many are left. If everything in C# failed anyway, <code>CK_activity_sessions_seats</code> still refuses more seats than the capacity. The LocalDB test proves it with two contexts.</p>
+  </details>
+  <h3>Commit, merge, tag</h3>
+<script type="text/plain" class="code" data-lang="PowerShell">dotnet test
+git add .
+git commit -m "Day 7: requests, offers, messages and notifications"
+git switch main
+git merge day7
+git tag day7
+git push origin main --tags
+git switch -c day8</script>
+  <ul class="checks"><li><input type="checkbox" data-k="w1"><span>Merged into <code>main</code>, tagged <code>day7</code>. Day 7 done.</span></li></ul>
+  <div class="note warn"><b>Fallback if the day goes badly</b>The roadmap's minimum: <b>reservation, confirm, decline and messages</b>. Events: an offer from one package with a fixed price, accept, RSVP. The cut list puts the full offer board 4th, before the live AI call.</div>
+</section>
+
+<!-- ============ STUCK ============ -->
+<section class="card" id="stuck">
+  <h2>If you get stuck</h2>
+  <table class="t">
+    <tr><th>Symptom</th><th>Cause → fix</th></tr>
+    <tr><td>SqlException 2601 on <b>UX_partner_requests_one_live</b></td><td>Expected: a live request already exists. Show "You already sent this partner a request."</td></tr>
+    <tr><td>SqlException on <b>CK_partner_requests_offer</b></td><td>The four offer columns must be set together: total, includes, date, offered_at.</td></tr>
+    <tr><td>SqlException on <b>CK_partner_requests_brief_first</b></td><td>A brief was confirmed. Set <code>intent = 'reservation'</code> in the same save as <code>status = 'confirmed'</code>.</td></tr>
+    <tr><td>SqlException on <b>CK_activity_sessions_seats</b></td><td>Your seat check is missing or uses stale values. That's the last guard working; fix the check in <code>BookSeatsAsync</code>.</td></tr>
+    <tr><td><b>DbUpdateConcurrencyException</b> every time</td><td>The session was loaded <code>AsNoTracking</code>, or <code>RowVersion</code> isn't configured as a concurrency token. Load it tracked.</td></tr>
+    <tr><td>Event room can't move to final</td><td><code>RoomStageGuard</code> needs <code>("setup","final")</code> (step 6a).</td></tr>
+    <tr><td>Guest invite fails on <b>CK_room_members_role</b></td><td>The migration didn't change the check. Read its SQL; update the database.</td></tr>
+    <tr><td>Bell count never falls</td><td>The read endpoint doesn't filter by <code>user_id = me</code>, or the page doesn't call it after opening.</td></tr>
+    <tr><td>Message shows as bold or runs a script</td><td>A <code>innerHTML</code> with raw text. Use <code>escape()</code> or <code>textContent</code>.</td></tr>
+    <tr><td>The hub diff is huge</td><td><code>git restore MasterpieceMVC/Views/Partners/Index.cshtml</code> and ask again: "search by function name".</td></tr>
+  </table>
+</section>
+
+<!-- ============ FILES ============ -->
+<section class="card" id="files">
+  <h2>File map for Day 7</h2>
+  <table class="t">
+    <tr><th>File</th><th>Change</th><th>Step</th></tr>
+    <tr><td><code>Services/Requests/RequestService.cs</code></td><td><span class="tag new">new</span> statuses, seats, offers, accept</td><td>2, 3, 6, 7</td></tr>
+    <tr><td><code>Controllers/Api/RequestsApiController.cs</code> (or in RoomsApi / HubApi)</td><td><span class="tag new">new</span> room and hub request endpoints</td><td>2, 6, 7</td></tr>
+    <tr><td><code>Services/Requests/MessageService.cs</code>, <code>Services/NotificationService.cs</code></td><td><span class="tag new">new</span></td><td>5</td></tr>
+    <tr><td><code>Controllers/Api/NotificationsApiController.cs</code></td><td><span class="tag new">new</span> bell</td><td>5</td></tr>
+    <tr><td><code>MasterpieceMVC.Tests/SeatBookingLocalDbTests.cs</code></td><td><span class="tag new">new</span> race test</td><td>3</td></tr>
+    <tr><td><code>Models/Entities/Requests/OfferItem.cs</code> + configuration + migration</td><td><span class="tag new">new</span></td><td>6</td></tr>
+    <tr><td><code>Services/Rooms/RoomStageGuard.cs</code></td><td><span class="tag mod">modified</span> event rooms to final</td><td>6</td></tr>
+    <tr><td><code>wwwroot/assets/providers-ui.js</code>, <code>providers-store.js</code></td><td><span class="tag mod">modified</span> request form, offers view; browser request code removed</td><td>2, 5, 6</td></tr>
+    <tr><td><code>wwwroot/assets/plan-messages.js</code>, <code>Views/Messages/Index.cshtml</code></td><td><span class="tag mod">modified</span> server threads and bell</td><td>5</td></tr>
+    <tr><td><code>Views/Partners/Index.cshtml</code></td><td><span class="tag mod">modified</span> inquiries, replies, offer board (data calls)</td><td>2, 5, 6</td></tr>
+    <tr><td><code>Views/Home/Town.cshtml</code></td><td><span class="tag mod">modified</span> <code>/api/providers</code></td><td>5</td></tr>
+    <tr><td><code>docs/request-statuses.jpg</code></td><td><span class="tag new">new</span> your drawing</td><td>4</td></tr>
+  </table>
+</section>
+
+<!-- ============ GLOSSARY ============ -->
+<section class="card" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="term">
+    <dt>Reservation / brief</dt><dd>A reservation asks a partner for a known plan. A brief asks event managers for offers; the accepted one becomes a reservation.</dd>
+    <dt>Optimistic concurrency</dt><dd>Read without locking, and let the save fail if the row changed meanwhile (<code>row_version</code>).</dd>
+    <dt>DbUpdateConcurrencyException</dt><dd>EF's signal that 0 rows matched the <code>WHERE row_version = …</code>: someone else saved first.</dd>
+    <dt>Offer version</dt><dd>Each change to an offer is saved as new lines with a higher version. Old versions stay for the chat history.</dd>
+    <dt>Snapshot</dt><dd>Label and price copied into <code>offer_items</code>, so later price changes don't rewrite an offer.</dd>
+    <dt>Polling</dt><dd>Asking the server again every few seconds, instead of a live connection (SignalR).</dd>
+    <dt>RSVP</dt><dd>A guest's answer: going or not going.</dd>
+    <dt>Output encoding</dt><dd>Turning <code>&lt;</code> into <code>&amp;lt;</code> when showing user text, so it can't become HTML or script.</dd>
+  </dl>
+</section>
+
+<p class="foot">Gather · Day 7 companion · built from your project (branch day5-codex, Day 6 assumed done) and gather-roadmap.html on 7 Dec 2026 · ticks are saved in this browser only</p>
+</main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'gather.day7.guide.v1';
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { state = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  // Render code blocks from <script type="text/plain"> so code needs no HTML escaping.
+  function highlight(text, lang) {
+    var esc = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    if (/^Prompt/.test(lang) || /^JSON/.test(lang)) return esc;
+    var isSql = lang === 'SQL', isPs = /PowerShell/.test(lang);
+    return esc.split('\n').map(function (line) {
+      var cm = isSql ? line.indexOf('--') : (isPs ? line.indexOf('#') : line.indexOf('//'));
+      if (cm >= 0 && !isSql && !isPs && line.slice(0, cm).split('"').length % 2 === 0) cm = -1;
+      var head = cm >= 0 ? line.slice(0, cm) : line, tail = cm >= 0 ? '<span class="c">' + line.slice(cm) + '</span>' : '';
+      var kw = isPs ? null : /\b(public|private|readonly|static|class|record|async|await|return|if|else|var|const|let|new|string|bool|int|decimal|byte|short|double|using|namespace|null|is|not|true|false|function|foreach|yield|break|throw|in|SELECT|FROM|WHERE|JOIN|LEFT|ON|AS|AND|OR|UPDATE|SET|INSERT|INTO|VALUES|DELETE|DECLARE|TOP|ORDER|BY|DESC|USE|UNION|ALL|BETWEEN|COUNT)\b/;
+      var re = new RegExp("(\"[^\"]*\"|'[^']*')" + (kw ? '|' + kw.source : ''), 'g');
+      head = head.replace(re, function (m, str) { return str ? '<span class="s">' + str + '</span>' : '<span class="k">' + m + '</span>'; });
+      return head + tail;
+    }).join('\n');
+  }
+  document.querySelectorAll('script.code').forEach(function (src) {
+    var lang = src.getAttribute('data-lang') || '';
+    var raw = src.textContent.replace(/^\n+|\s+$/g, '');
+    var wrap = document.createElement('div');
+    wrap.className = 'codewrap' + (src.classList.contains('prompt') ? ' prompt' : '');
+    var head = document.createElement('div'); head.className = 'codehead';
+    var label = document.createElement('span'); label.textContent = lang;
+    var btn = document.createElement('button'); btn.className = 'copy'; btn.type = 'button'; btn.textContent = 'Copy';
+    btn.addEventListener('click', function () {
+      var done = function () { btn.textContent = 'Copied ✓'; setTimeout(function () { btn.textContent = 'Copy'; }, 1400); };
+      function fallback() {
+        var ta = document.createElement('textarea'); ta.value = raw; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { btn.textContent = 'Select manually'; }
+        ta.remove();
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(raw).then(done, fallback);
+      else fallback();
+    });
+    head.appendChild(label); head.appendChild(btn);
+    var pre = document.createElement('pre'); pre.innerHTML = highlight(raw, lang);
+    wrap.appendChild(head); wrap.appendChild(pre);
+    src.replaceWith(wrap);
+  });
+
+  // Checkboxes + progress
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input[type=checkbox][data-k]'));
+  function refresh() {
+    var n = 0;
+    boxes.forEach(function (b) { var li = b.closest('li'); if (li) li.classList.toggle('done', b.checked); if (b.checked) n++; });
+    document.getElementById('meterBar').style.width = (boxes.length ? (n / boxes.length * 100) : 0) + '%';
+    document.getElementById('meterLabel').textContent = n + ' of ' + boxes.length + ' checked';
+    document.querySelectorAll('#toc a').forEach(function (a) {
+      var sec = document.querySelector(a.getAttribute('href'));
+      if (!sec) return;
+      var bs = sec.querySelectorAll('input[type=checkbox][data-k]');
+      var all = bs.length > 0 && Array.prototype.every.call(bs, function (x) { return x.checked; });
+      a.classList.toggle('done', all);
+    });
+  }
+  boxes.forEach(function (b) {
+    b.checked = !!state[b.dataset.k];
+    b.addEventListener('change', function () { state[b.dataset.k] = b.checked; save(); refresh(); });
+  });
+  refresh();
+
+  // Active section in the sidebar
+  var links = Array.prototype.slice.call(document.querySelectorAll('#toc a'));
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) links.forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id); });
+      });
+    }, { rootMargin: '-30% 0px -60% 0px' });
+    document.querySelectorAll('main section[id]').forEach(function (s) { io.observe(s); });
+  }
+
+  // Mobile menu
+  var side = document.getElementById('side'), mb = document.getElementById('menuBtn');
+  mb.addEventListener('click', function () { var o = side.classList.toggle('open'); mb.setAttribute('aria-expanded', o); });
+  links.forEach(function (a) { a.addEventListener('click', function () { side.classList.remove('open'); mb.setAttribute('aria-expanded', 'false'); }); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1025 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gather · Day 6 guide: Partner hub and subscriptions</title>
+<style>
+/* VOICE: the Day 2 companion, same layout, lavender this time.
+   IDEA: a workbook page per step. PICTURE: flows and two schema diagrams.
+   COLOUR: deep violet sidebar, lavender ground, violet accent, teal for the database, gold for learning.
+   TYPE: system sans + mono. LAYOUT: sticky table of contents, cards per step. */
+:root{
+  --bg:#fdf6f0; --paper:#fff; --ink:#231a36; --mut:#6b6185; --line:#f3dcc8;
+  --sun:#e0631a; --sun-soft:#fde8d8; --plum:#b4490c; --plum-soft:#fcebdc;
+  --teal:#1f7a6d; --teal-soft:#e3f3ef; --gold:#a87a08; --gold-soft:#fbf3dc;
+  --red:#b23a3a; --red-soft:#fbe9e9; --code:#2a1a10; --codeink:#fbe9dc;
+  --tint:#fffaf6; --tint2:#fbefe4;
+  --r:14px; --mono:ui-monospace,SFMono-Regular,Consolas,"Cascadia Code",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--plum)}
+code{font-family:var(--mono);font-size:.88em;background:#fbe6d6;padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:100vh}
+aside{position:sticky;top:0;height:100vh;overflow:auto;background:#3a1d0c;color:#fbe6d6;padding:22px 16px}
+aside .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;margin-bottom:4px}
+aside .brand i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sun);margin-right:2px}
+aside .brand i:nth-child(2){background:#f59a5a} aside .brand i:nth-child(3){background:#fcd6b8}
+aside .sub{color:#e2b493;font-size:13px;margin-bottom:16px}
+.meter{height:8px;background:#5a3018;border-radius:99px;overflow:hidden}
+.meter b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sun),#ffb27a);transition:width .3s}
+.meter-label{font-size:12px;color:#f2cdb2;margin:6px 0 16px}
+aside nav a{display:flex;gap:8px;align-items:center;color:#f7dcc8;text-decoration:none;padding:6px 10px;border-radius:9px;font-size:14px}
+aside nav a:hover,aside nav a.on{background:#5e3218;color:#fff}
+aside nav .grp{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#c99a78;margin:14px 10px 4px}
+aside nav .dot{width:8px;height:8px;border-radius:50%;background:#7a4a2a;flex:none}
+aside nav a.done .dot{background:#5fd1a8}
+.menu-btn{display:none}
+main{padding:36px clamp(16px,4vw,56px) 80px;max-width:1060px;min-width:0}
+.hero{background:linear-gradient(135deg,#3a1608,#e0631a 55%,#ffc38f);color:#fff;border-radius:22px;padding:30px 32px;margin-bottom:28px}
+.hero .eyebrow{font-size:13px;letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+.hero h1{margin:6px 0 8px;font-size:clamp(26px,4vw,38px);line-height:1.15}
+.hero p{margin:0;max-width:62ch;opacity:.95}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:4px 12px;font-size:13px}
+section.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:24px 26px;margin:0 0 22px;box-shadow:0 1px 0 rgba(200,90,20,.05)}
+section.card > h2{margin:0 0 4px;font-size:24px;overflow-wrap:anywhere;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--sun);color:#fff;font-size:15px;flex:none}
+.who{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:99px;padding:3px 10px}
+.who.you{background:var(--sun-soft);color:#9a420c}
+.who.ai{background:#e4e8fb;color:#33489c}
+.who.test{background:var(--teal-soft);color:var(--teal)}
+.who.learn{background:var(--gold-soft);color:#7d5c06}
+.time{font-size:13px;color:var(--mut);font-weight:400}
+.lead{color:var(--mut);margin:2px 0 14px}
+h3{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:22px 0 8px;display:flex;align-items:center;gap:8px}
+h3::before{content:"";width:14px;height:3px;border-radius:2px;background:var(--sun)}
+h3.db::before{background:var(--teal)} h3.ai::before{background:#4b62c4} h3.know::before{background:var(--gold)} h3.chk::before{background:var(--teal)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.box{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--tint)}
+.box h4{margin:0 0 6px;font-size:15px}
+.box.before{border-left:4px solid var(--red)} .box.after{border-left:4px solid var(--teal)}
+.note{border-radius:12px;padding:12px 16px;margin:12px 0;font-size:15px}
+.note.warn{background:var(--red-soft);border:1px solid #efc9c9}
+.note.tip{background:var(--teal-soft);border:1px solid #c5e6dd}
+.note.gold{background:var(--gold-soft);border:1px solid #efdfae}
+.note.pink{background:var(--sun-soft);border:1px solid #f5ccac}
+.note b:first-child{display:block;margin-bottom:2px}
+ul.clean,ol.clean{padding-left:22px;margin:6px 0} ul.clean li,ol.clean li{margin:4px 0}
+ol.req{counter-reset:r;list-style:none;padding:0;margin:8px 0}
+ol.req li{counter-increment:r;position:relative;padding:8px 12px 8px 46px;margin:6px 0;background:var(--tint);border:1px solid var(--line);border-radius:10px}
+ol.req li::before{content:counter(r);position:absolute;left:10px;top:8px;width:26px;height:26px;border-radius:8px;background:var(--sun-soft);color:#9a420c;font-weight:700;display:grid;place-items:center;font-size:13px}
+table.t{width:100%;border-collapse:collapse;font-size:14.5px;margin:6px 0}
+table.t th,table.t td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);background:var(--tint2)}
+table.t td code{white-space:nowrap}
+.codewrap{position:relative;margin:10px 0;border-radius:12px;overflow:hidden;background:var(--code)}
+.codehead{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:7px 12px;background:#4a2814;color:#f2cdb2;font-size:12px;font-family:var(--mono)}
+.codewrap pre{margin:0;padding:14px 16px;overflow:auto;color:var(--codeink);font:13.5px/1.55 var(--mono);tab-size:4}
+.codewrap pre .c{color:#c8a088;font-style:italic}
+.codewrap pre .k{color:#ffbf8a}
+.codewrap pre .s{color:#a6e3a1}
+.codehead span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.copy{flex:none;background:#6b3a1c;color:#fff;border:0;border-radius:7px;padding:3px 10px;font-size:12px;cursor:pointer}
+.copy:hover{background:var(--sun)}
+.prompt .codehead{background:#a5480f;color:#fff0e4}
+.prompt pre{background:#2e1a0e;white-space:pre-wrap}
+details{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0;background:var(--tint)}
+details summary{cursor:pointer;font-weight:600}
+details[open] summary{margin-bottom:8px}
+details.try{border-color:#f4c39c;background:#fff4ec}
+details.try summary{color:#9a420c}
+.checks{list-style:none;padding:0;margin:8px 0}
+.checks li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px}
+.checks li:hover{background:var(--tint2)}
+.checks input,table.t input{width:18px;height:18px;margin-top:3px;accent-color:var(--sun);flex:none}
+.checks li.done span{color:var(--mut);text-decoration:line-through}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:10px 0}
+.flow .st{flex:1 1 140px;background:var(--tint);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px}
+.flow .st b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--plum);margin-bottom:3px}
+.flow .st.db{border-color:#bfe2d9;background:var(--teal-soft)} .flow .st.db b{color:var(--teal)}
+.flow .ar{align-self:center;color:var(--sun);font-weight:700}
+.erd{width:100%;max-width:100%;height:auto;background:var(--tint);border:1px solid var(--line);border-radius:12px;margin:8px 0}
+.erd .tb rect.h{fill:#2a1d48} .erd .tb rect.b{fill:#fff;stroke:#d9ccf4}
+.erd .tb text{font:12px var(--mono);fill:#2c2240} .erd .tb text.t{fill:#fff;font-weight:700;font-size:13px}
+.erd .tb text.pk{fill:#6a3fd6;font-weight:700} .erd .tb text.fk{fill:var(--teal);font-weight:700} .erd .tb text.hl{fill:#a03a8c;font-weight:700}
+.erd .tb.ref rect.h{fill:#857aa3}
+.erd line,.erd path{stroke:#a993dc;stroke-width:1.6;fill:none}
+.erd .lbl{font:11px system-ui;fill:#6b6185}
+.erd .card{font:12px system-ui;font-weight:700;fill:var(--sun)}
+.term{display:grid;grid-template-columns:200px 1fr;gap:4px 16px;font-size:15px}
+.term dt{font-weight:700} .term dd{margin:0 0 10px;color:#3a2f50}
+.tag{font-size:11px;font-weight:700;border-radius:6px;padding:1px 7px;background:#fbeadc;color:#7a4a2a;text-transform:uppercase;letter-spacing:.04em}
+.tag.new{background:var(--teal-soft);color:var(--teal)} .tag.mod{background:var(--gold-soft);color:#7d5c06} .tag.del{background:var(--red-soft);color:var(--red)} .tag.keep{background:var(--sun-soft);color:#9a420c}
+.weights{display:grid;gap:6px;margin:10px 0}
+.weights .w{display:grid;grid-template-columns:130px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:14px}
+.weights .bar{height:14px;border-radius:99px;background:var(--tint2);overflow:hidden}
+.weights .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--sun),#f7a66b);border-radius:99px}
+.weights .w span:last-child{text-align:right;font-family:var(--mono);font-size:13px}
+.foot{color:var(--mut);font-size:13px;text-align:center;margin-top:30px}
+@media (max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  table.t{display:block;overflow-x:auto}
+  table.t td code{white-space:normal;overflow-wrap:anywhere}
+  section.card{padding:20px 16px}
+  aside{position:fixed;inset:0 auto 0 0;width:280px;z-index:20;transform:translateX(-100%);transition:transform .25s}
+  aside.open{transform:none}
+  .menu-btn{display:block;position:fixed;right:14px;bottom:14px;z-index:30;background:var(--sun);color:#fff;border:0;border-radius:99px;padding:10px 16px;font-weight:600}
+  .grid2{grid-template-columns:1fr}
+  .term{grid-template-columns:1fr}
+  .weights .w{grid-template-columns:96px minmax(0,1fr) 40px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media print{aside,.menu-btn,.copy{display:none}.layout{display:block}section.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside id="side">
+  <div class="brand"><span><i></i><i></i><i></i></span>Gather · Day 6</div>
+  <div class="sub">Partner hub and subscriptions</div>
+  <div class="meter"><b id="meterBar"></b></div>
+  <div class="meter-label" id="meterLabel">0 of 0 checked</div>
+  <nav id="toc">
+    <div class="grp">Understand</div>
+    <a href="#overview"><span class="dot"></span>Today in one picture</a>
+    <a href="#before"><span class="dot"></span>Before you start</a>
+    <a href="#learn"><span class="dot"></span>Learn: 8 ideas (20 min)</a>
+    <a href="#database"><span class="dot"></span>Today's database</a>
+    <div class="grp">Build</div>
+    <a href="#s1"><span class="dot"></span>1 · Safety net</a>
+    <a href="#s2"><span class="dot"></span>2 · AI: SubscriptionService</a>
+    <a href="#s3"><span class="dot"></span>3 · Exercise 12: activate</a>
+    <a href="#s4"><span class="dot"></span>4 · AI: hub on real data</a>
+    <a href="#s5"><span class="dot"></span>5 · Exercise 11: menu CRUD</a>
+    <a href="#s6"><span class="dot"></span>6 · AI: publish gate + prices</a>
+    <a href="#s7"><span class="dot"></span>7 · AI: event manager profile</a>
+    <a href="#s8"><span class="dot"></span>8 · You: payment details</a>
+    <div class="grp">Finish</div>
+    <a href="#test"><span class="dot"></span>Test: done when</a>
+    <a href="#wrap"><span class="dot"></span>Wrap: review, merge, tag</a>
+    <a href="#stuck"><span class="dot"></span>If you get stuck</a>
+    <a href="#files"><span class="dot"></span>File map</a>
+    <a href="#glossary"><span class="dot"></span>Glossary</a>
+  </nav>
+</aside>
+<button class="menu-btn" id="menuBtn" aria-controls="side" aria-expanded="false">Steps</button>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">Two sides · Day 6 of 10</div>
+  <h1>Partner hub and subscriptions</h1>
+  <p>By tonight, a partner manages their real profile, hours, menu and activities from SQL Server, asks for a plan with a payment reference, and goes public only after you activate it. The price always comes from the server, never from the browser.</p>
+  <div class="chips"><span class="chip">Learn 20 min</span><span class="chip">Build 160 min</span><span class="chip">Test 45 min</span><span class="chip">Wrap 15 min</span><span class="chip">You type: Exercises 11 and 12</span><span class="chip">One migration (event managers)</span></div>
+</header>
+
+<!-- ============ OVERVIEW ============ -->
+<section class="card" id="overview">
+  <h2>Today in one picture</h2>
+  <p class="lead">Day 5 made applications and approval real. But what a partner does <i>after</i> approval still lives in the browser.</p>
+  <div class="grid2">
+    <div class="box before"><h4>Right now (checked in your code, branch <code>day5-codex</code>)</h4>
+      <ul class="clean">
+        <li><code>partner-applications.js</code>: after approval it builds the workspace <b>in memory</b> with <code>HubWS.createWorkspace(own)</code>. Edits to profile, hours or menu are lost on another browser.</li>
+        <li>The hub is <code>Views/Partners/Index.cshtml</code>, <b>662 KB</b>, with its modules inline (<code>HubData</code>, <code>HubStore</code>, <code>HubWS</code>, <code>HubAccounts</code>, <code>HubShell</code>). The photo field even says "Saved only in this browser."</li>
+        <li><code>subscription.js</code> starts with: "All rules live in <code>GatherProviders.subscriptions</code>". Those rules (<code>requestSubscription</code>, <code>decideSubscription</code>, <code>lastDay</code>) are in <code>providers-store.js</code> and write to <code>GatherPreviewState</code>.</li>
+        <li>Plan prices come from the admin's <b>browser</b> settings (<code>gather.admin.v1</code>), falling back to 15 and 150.</li>
+        <li><code>Views/Pricing/Index.cshtml</code> has "15 JD / month" and "150 JD" as fixed text (lines 33–34).</li>
+        <li>The admin Partners page has a <b>Subscriptions</b> tab (<code>admin-workspace.js</code>) that reads and decides through the same browser store.</li>
+        <li>Approval (Day 5) creates the partner with <code>IsPublished = false</code> and no subscription. So a freshly approved partner is invisible. Good: that's exactly where today starts.</li>
+      </ul></div>
+    <div class="box after"><h4>Tonight</h4>
+      <ul class="clean">
+        <li><code>SubscriptionService</code>: request a plan, list mine, reject, and <b>your</b> <code>Activate</code> (Exercise 12).</li>
+        <li>Prices read from <code>site_settings</code> on the server. A browser can't send its own price.</li>
+        <li>The hub reads and writes SQL through <code>/api/hub/{partnerId}/…</code>. Every endpoint checks you own that partner.</li>
+        <li><b>Your</b> menu item CRUD (Exercise 11): list, create, edit, hide.</li>
+        <li>Publish is refused on the server without an active subscription.</li>
+        <li>Event managers get About, Packages, Past events and Features, in three new tables.</li>
+      </ul></div>
+  </div>
+
+  <h3>How a partner goes public</h3>
+  <div class="flow">
+    <div class="st"><b>Day 5</b>Applies, admin approves. A <code>partners</code> row, not published</div><span class="ar">→</span>
+    <div class="st"><b>Subscription page</b>Picks free month, monthly or yearly. Paid plans need the transfer reference</div><span class="ar">→</span>
+    <div class="st db"><b>pending row</b><code>partner_subscriptions</code>, price taken from <code>site_settings</code></div><span class="ar">→</span>
+    <div class="st"><b>Admin activates</b>Your Exercise 12: dates, reviewer, notification</div><span class="ar">→</span>
+    <div class="st"><b>Hub: Publish</b>Allowed only now. <code>PartnerVisibility</code> shows it to groups</div>
+  </div>
+  <h3>How a hub change reaches SQL</h3>
+  <div class="flow">
+    <div class="st"><b>Hub UI</b>Same modal, same design. The save handler calls the API instead of the store</div><span class="ar">→</span>
+    <div class="st"><b>POST / PUT</b><code>/api/hub/{partnerId}/menu-items</code> with the antiforgery token</div><span class="ar">→</span>
+    <div class="st"><b>Ownership</b><code>partners.owner_id</code> = you, or 404</div><span class="ar">→</span>
+    <div class="st"><b>Service</b>ViewModel in, rules checked, no <code>PartnerId</code> from the body</div><span class="ar">→</span>
+    <div class="st db"><b>One save</b>Listing + menu item in a single <code>SaveChangesAsync</code></div>
+  </div>
+</section>
+
+<!-- ============ BEFORE ============ -->
+<section class="card" id="before">
+  <h2>Before you start <span class="who learn">10 min</span></h2>
+  <p class="lead">Day 5 is built but not fully tested. Today builds on its partner half, so check that half first.</p>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="pre-ai"><span>AI off for today: <code>Ai:UseFake</code> = <code>true</code> (or <code>Ai:Enabled</code> = <code>false</code>) in <code>appsettings.Development.json</code>. Nothing today calls the AI.</span></li>
+    <li><input type="checkbox" data-k="pre-build"><span>On <code>day5-codex</code>: Visual Studio builds with <b>0 errors</b>, <code>dotnet ef database update</code> ran (the <code>Day5AiRanking</code> migration), <code>dotnet test</code> passes.</span></li>
+    <li><input type="checkbox" data-k="pre-partner"><span><b>Day 5 partner smoke test:</b> as a new account <b>P</b> (restaurant), apply → as admin, approve → P logs in with the normal login and opens <code>/pages/partners/partners.html?workspace=true</code>. <code>gatherdemo</code> no longer works.</span></li>
+    <li><input type="checkbox" data-k="pre-events"><span>A second partner <b>E</b> of type <b>events</b>, also approved. You need it for step 7.</span></li>
+    <li><input type="checkbox" data-k="pre-branch"><span>Branch: <code>git switch day5-codex</code>, <code>git status</code> clean, then <code>git switch -c day6</code>.</span></li>
+    <li><input type="checkbox" data-k="pre-browsers"><span>Logins: <b>P</b> in normal Edge, <b>admin</b> in Edge InPrivate, <b>A</b> (a group member) in Chrome.</span></li>
+  </ul>
+  <div class="note warn"><b>Why P and not an imported partner?</b>The 26 imported partners have owners with random passwords nobody knows, and they already have an active yearly subscription. P is a real account with <b>no</b> subscription, so you can see the whole flow from "invisible" to "public".</div>
+  <div class="note gold"><b>How to read each step</b>Same sections as Day 3: <b>Current code</b>, <b>What to add</b>, <b>Ask AI</b> (copy-ready prompt), <b>Database</b>, <b>Know this</b> and <b>Check</b>. Your ticks are saved in this browser.</div>
+</section>
+
+<!-- ============ LEARN ============ -->
+<section class="card" id="learn">
+  <h2>Learn: 8 ideas you'll use today <span class="who learn">20 min</span></h2>
+  <dl class="term">
+    <dt>1 · Ownership (IDOR again)</dt><dd>Day 2 asked "is this user a member of this room?". Today asks "does this user own this partner?". Every hub endpoint loads the partner with <code>OwnerId == User.UserId()</code>. A partner id in the URL is only a <i>request</i>; the cookie decides.</dd>
+    <dt>2 · Over-posting</dt><dd>If an action binds the <code>MenuItem</code> entity, a browser can send <code>"partnerId": 7</code> and write into someone else's menu. A ViewModel with only the editable fields makes that impossible. That's why the roadmap hint says "A ViewModel stops people posting <code>PartnerId</code>".</dd>
+    <dt>3 · The server owns the price</dt><dd>The page may <i>show</i> 15 JD, but the POST only sends the plan code and the reference. The service reads <code>site_settings.partner_monthly_price</code> and writes that. Post <code>price: 1</code> with dev tools: it's ignored, because there is no price field to bind.</dd>
+    <dt>4 · A small state machine</dt><dd>A subscription is <code>pending</code> → <code>active</code> or <code>rejected</code>. Nothing goes back. "Scheduled", "current" and "ended" are not stored: they are worked out from the dates, like <code>subscriptionState</code> does in the browser today.</dd>
+    <dt>5 · DateOnly and month ends</dt><dd>The last day covered is <code>start.AddMonths(n).AddDays(-1)</code>. <code>AddMonths</code> clamps: 31 Jan + 1 month = 28 Feb, minus one day = <b>27 Feb</b>. That's the roadmap's example, and it matches <code>lastDay()</code> in <code>providers-store.js</code>.</dd>
+    <dt>6 · Filtered unique indexes</dt><dd><code>UX_partner_subscriptions_one_pending</code> (one waiting request per partner) and <code>UX_partner_subscriptions_one_trial</code> (one free month, unless rejected) are rules SQL Server enforces even if two clicks arrive at once. Your service checks first for a friendly message; the index is the safety net (SqlException 2601).</dd>
+    <dt>7 · Atomic "only if still pending"</dt><dd>Two admins click Activate together. If both read "pending", both write. <code>ExecuteUpdateAsync</code> with <code>WHERE status = 'pending'</code> lets SQL decide: one update returns 1 row, the other 0. That's how "activating twice changes nothing" is guaranteed.</dd>
+    <dt>8 · Hide, don't delete</dt><dd>A menu item may be in a recommendation, a request or a report. Deleting it would break those rows (or be blocked by foreign keys). Hiding keeps history and removes it from groups. Same idea as an expired subscription: hidden, nothing deleted.</dd>
+  </dl>
+</section>
+
+<!-- ============ DATABASE ============ -->
+<section class="card" id="database">
+  <h2>Today's database <span class="who test">1 migration</span></h2>
+  <p class="lead">Subscriptions and the hub use tables that exist since <code>InitialCreate</code> and <code>PartnerSubscriptions</code>. Only the event manager profile (step 7) needs new tables.</p>
+  <h3 class="db">partner_subscriptions: the rules SQL enforces</h3>
+  <table class="t">
+    <tr><th>Rule</th><th>Meaning</th></tr>
+    <tr><td><code>CK_partner_subscriptions_plan_code</code></td><td><code>trial</code>, <code>monthly</code> or <code>yearly</code></td></tr>
+    <tr><td><code>CK_partner_subscriptions_status</code></td><td><code>pending</code>, <code>active</code> or <code>rejected</code></td></tr>
+    <tr><td><code>CK_partner_subscriptions_payment</code></td><td>trial costs 0; monthly and yearly need <code>price &gt; 0</code> <b>and</b> a <code>payment_reference</code></td></tr>
+    <tr><td><code>CK_partner_subscriptions_period</code></td><td>active has both dates and <code>ends_on ≥ starts_on</code>; pending and rejected have <b>no</b> dates</td></tr>
+    <tr><td><code>CK_partner_subscriptions_reviewed</code></td><td>once decided, <code>reviewed_by</code> and <code>reviewed_at</code> are required</td></tr>
+    <tr><td><code>CK_partner_subscriptions_reject_reason</code></td><td>rejected needs a <code>reason</code></td></tr>
+    <tr><td><code>UX_…_one_pending</code></td><td>one pending request per partner</td></tr>
+    <tr><td><code>UX_…_one_trial</code></td><td>one free month per partner (a rejected one doesn't count)</td></tr>
+  </table>
+  <h3 class="db">The hub tables (already there)</h3>
+  <table class="t">
+    <tr><th>Table</th><th>Holds</th><th>Watch out</th></tr>
+    <tr><td><code>partners</code></td><td>Profile, contact, group sizes, <code>is_published</code>, <code>accept_groups</code></td><td><code>CK_partners_publish_ready</code>: publish needs <code>setup_done_at</code>. <code>CK_partners_suspended_hidden</code>: suspended can't be published.</td></tr>
+    <tr><td><code>partner_hours</code></td><td>Weekday 0 (Sunday) to 6</td><td><code>CK_partner_hours_open_times</code>: open and close, or closed</td></tr>
+    <tr><td><code>listings</code></td><td>One row per thing a partner offers: <code>menu_item</code>, <code>activity</code>, <code>offer</code>, <code>guide_place</code>, <code>service</code></td><td><code>moderation</code> visible/hidden; hidden needs <code>hidden_reason</code></td></tr>
+    <tr><td><code>menu_categories</code>, <code>menu_items</code></td><td>Sections and dishes</td><td><code>price &gt; 0</code>; category name unique per partner; composite keys make an item's category belong to the same partner</td></tr>
+    <tr><td><code>activities</code>, <code>activity_sessions</code></td><td>What you can book, and when</td><td>sessions have <code>row_version</code> (Day 7 books seats)</td></tr>
+    <tr><td><code>group_offers</code>, <code>guide_places</code>, <code>partner_services</code></td><td>Offers, a guide's places, a guide's service</td><td><code>UQ_guide_places_partner_id_place_id</code></td></tr>
+    <tr><td><code>gallery_photos</code></td><td>Photos of a partner or a place</td><td>Step 7 adds a link to a past event</td></tr>
+    <tr><td><code>site_settings</code></td><td>One row. <code>partner_monthly_price</code> 15, <code>partner_yearly_price</code> 150</td><td>The only source of prices</td></tr>
+  </table>
+  <h3 class="db">New in step 7 (one migration)</h3>
+  <table class="t">
+    <tr><th>Table</th><th>Columns (suggested)</th></tr>
+    <tr><td><code>event_packages</code> <span class="tag new">new</span></td><td>id, partner_id, title, included (text), price, sort_order, is_hidden</td></tr>
+    <tr><td><code>partner_events</code> <span class="tag new">new</span></td><td>id, partner_id, title, held_on, description</td></tr>
+    <tr><td><code>event_features</code> <span class="tag new">new</span></td><td>id, partner_id, name, price, unit (<code>per_event</code> | <code>per_guest</code>), is_hidden</td></tr>
+    <tr><td><code>gallery_photos</code> <span class="tag mod">+ column</span></td><td><code>partner_event_id</code> (null) and <code>event_package_id</code> (null), so each past event and package has its own photos</td></tr>
+  </table>
+  <details><summary>Useful SQL for today</summary>
+<script type="text/plain" class="code" data-lang="SQL">USE Gather;
+DECLARE @partner int = (SELECT TOP 1 p.id FROM partners p JOIN users u ON u.id = p.owner_id WHERE u.email = 'p@example.com');  -- P's email
+DECLARE @today date = CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'Jordan Standard Time' AS date);
+
+-- P's subscriptions
+SELECT id, plan_code, price, payment_reference, status, starts_on, ends_on, reason, reviewed_by, reviewed_at, created_at
+FROM partner_subscriptions WHERE partner_id = @partner ORDER BY created_at;
+
+-- Is P visible right now? (same rule as PartnerVisibility)
+SELECT p.id, p.name, p.is_published, p.setup_done_at, a.status AS application,
+       (SELECT COUNT(*) FROM partner_subscriptions s
+         WHERE s.partner_id = p.id AND s.status = 'active' AND @today BETWEEN s.starts_on AND s.ends_on) AS covering_today
+FROM partners p JOIN partner_applications a ON a.id = p.application_id WHERE p.id = @partner;
+
+-- P's menu
+SELECT l.id, l.moderation, l.hidden_reason, c.name AS category, m.name, m.price, m.is_sold_out
+FROM listings l JOIN menu_items m ON m.listing_id = l.id JOIN menu_categories c ON c.id = m.category_id
+WHERE l.partner_id = @partner ORDER BY c.sort_order, m.name;
+
+-- Prices
+SELECT partner_monthly_price, partner_yearly_price FROM site_settings;
+
+-- Make P's subscription end yesterday (test), then put it back
+-- UPDATE partner_subscriptions SET ends_on = DATEADD(day, -1, @today) WHERE partner_id = @partner AND status = 'active';</script>
+  </details>
+</section>
+
+<!-- ============ STEP 1 ============ -->
+<section class="card" id="s1">
+  <h2><span class="num">1</span>Safety net: screenshots <span class="who you">You</span> <span class="time">≈ 10 min</span></h2>
+  <p class="lead">The hub is the biggest view you have. Screenshots now make any design change obvious later.</p>
+  <h3>What to do</h3>
+  <p>Save <b>375 px</b> and <b>1440 px</b> screenshots to <code>docs/screenshots/day6-before/</code>:</p>
+  <ul class="clean">
+    <li>As P: the hub (profile, hours, menu, gallery tabs), and <code>/pages/partners/subscription.html</code>.</li>
+    <li>As E: the hub's Profile, Portfolio and Service details tabs.</li>
+    <li>Logged out: <code>/pages/subscription/subscription.html</code> (the public Pricing page).</li>
+    <li>As admin: Partners → <b>Subscriptions</b> tab.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s1-shots"><span>Screenshots saved.</span></li>
+    <li><input type="checkbox" data-k="s1-commit"><span>Committed: <code>"Day 6: before screenshots"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 2 ============ -->
+<section class="card" id="s2">
+  <h2><span class="num">2</span>Subscriptions on the server <span class="who ai">AI drafts</span> <span class="time">≈ 30 min incl. reading</span></h2>
+  <p class="lead">Move the subscription rules out of the browser, keep the design, and leave Activate to you.</p>
+  <h3>Current code</h3>
+<script type="text/plain" class="code" data-lang="JavaScript · wwwroot/assets/providers-store.js (shortened)">function subscriptionPlans() {
+    let settings = {};
+    try { settings = JSON.parse(window.GatherPreviewState.getItem('gather.admin.v1'))?.settings || {}; } catch (error) {}
+    const price = (value, start) => Number(value) > 0 ? Number(value) : start;
+    return {
+        trial:   { id: 'trial',   name: 'Free month', months: 1,  price: 0, … },
+        monthly: { id: 'monthly', name: 'Monthly',    months: 1,  price: price(settings.partnerMonthly, 15), … },
+        yearly:  { id: 'yearly',  name: 'Yearly',     months: 12, price: price(settings.partnerYearly, 150), … }
+    };
+}
+
+function requestSubscription(id, planId, reference) {
+    …
+    if (state.pending) throw new Error('You already have a request waiting for Gather.');
+    if (plan.id === 'trial' && !state.canTry) throw new Error('You have already used your free month.');
+    if (plan.price && reference.length < 4) throw new Error('Enter the payment reference from your receipt.');
+    (workspace.subscriptions ||= []).push({ …, price: plan.price, status: 'pending' });   // browser only
+}
+
+// Admin decision. An early renewal starts after the days already paid for.
+function decideSubscription(id, subscriptionId, accepted, reason = '') {
+    …
+    item.startsOn = endsOn >= today ? addDays(endsOn, 1) : today;
+    item.endsOn = lastDay(item.startsOn, subscriptionPlans()[item.plan].months);
+}</script>
+  <p>These are good rules. Today they move to C#, word for word, so the browser can't skip them.</p>
+  <h3>What the AI should add</h3>
+  <table class="t">
+    <tr><th>File / endpoint</th><th>What</th></tr>
+    <tr><td><code>Services/Partners/SubscriptionService.cs</code> <span class="tag new">new</span></td><td><code>PlansAsync</code>, <code>MineAsync</code>, <code>RequestAsync</code>, <code>RejectAsync</code>, and an <b>empty</b> <code>ActivateAsync</code> for you</td></tr>
+    <tr><td><code>Services/Partners/SubscriptionDates.cs</code> <span class="tag new">new</span></td><td>Pure static: <code>LastDay(start, months)</code> and <code>StartFor(today, currentEnd)</code>. Unit-testable</td></tr>
+    <tr><td><code>Controllers/Api/SubscriptionsApiController.cs</code> <span class="tag new">new</span></td><td><code>GET /api/partners/{id}/subscription</code>, <code>POST /api/partners/{id}/subscription</code> (owner)</td></tr>
+    <tr><td><code>Areas/Admin/Controllers/PartnersController.cs</code> <span class="tag mod">modified</span></td><td><code>GET /admin/api/subscriptions</code>, <code>POST …/{id}/activate</code>, <code>POST …/{id}/reject</code></td></tr>
+    <tr><td><code>subscription.js</code>, <code>admin-workspace.js</code>, <code>providers-store.js</code> <span class="tag mod">modified</span></td><td>Same cards and table, server data. <code>sampleSubscription</code> removed</td></tr>
+  </table>
+  <h3 class="ai">Ask AI (Claude Code)</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Claude Code · step 2">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK (Day 6, step 2: subscriptions on the server)
+Connect Partners/Subscription (wwwroot/pages/partners/subscription.js) and the admin Partners "Subscriptions" tab (wwwroot/pages/admin/shared/admin-workspace.js). Their rules are in GatherProviders.subscriptions in wwwroot/assets/providers-store.js (subscriptionPlans, subscriptionState, requestSubscription, decideSubscription, lastDay). Read those first and list every field the two pages read.
+- Services/Partners/SubscriptionDates.cs: pure static LastDay(DateOnly start, int months) = start.AddMonths(months).AddDays(-1), and StartFor(DateOnly today, DateOnly? currentEnd) = the day after currentEnd when currentEnd >= today, otherwise today.
+- Services/Partners/SubscriptionService.cs (AddScoped):
+  PlansAsync: trial 0 (1 month), monthly = site_settings.partner_monthly_price (1 month), yearly = partner_yearly_price (12 months).
+  MineAsync(partnerId, userId): owner only (404 otherwise). Return the same shape subscriptionState builds (status none|pending|active|expired|rejected, current, pending, endsOn, daysLeft, canTry, history with "shown" = pending|active|scheduled|expired|rejected), worked out from the dates with PartnerVisibility.AmmanToday().
+  RequestAsync(partnerId, userId, planCode, reference): owner only; the partner's application is approved and the partner is not suspended; one pending request (friendly message, and catch SqlException 2601 on UX_partner_subscriptions_one_pending); trial only once (UX_partner_subscriptions_one_trial) and only when no subscription is active; paid plans need a reference of 4–100 characters. The PRICE IS READ FROM site_settings, never from the request: the request DTO has only planCode and reference. Status pending, no dates (CK_partner_subscriptions_period).
+  RejectAsync(subscriptionId, adminId, reason): pending only, reason 3–300 characters, reviewed_by and reviewed_at, a notification for the owner.
+  ActivateAsync(int subscriptionId, int adminId, CancellationToken token): I WRITE THIS (Exercise 12). Give me the signature returning RoomResult and a body that throws NotImplementedException. Nothing else.
+- Endpoints: GET and POST /api/partners/{partnerId}/subscription ([Authorize], owner check in the service). Admin (in Areas/Admin, inheriting AdminControllerBase): GET /admin/api/subscriptions (all, newest first, with partner name and type), POST /admin/api/subscriptions/{id}/activate, POST /admin/api/subscriptions/{id}/reject.
+- subscription.js and admin-workspace.js: same cards, history table and admin review modal; data and actions from these endpoints with gatherPost. Remove sampleSubscription and the browser-side request/decide from providers-store.js, and say which callers changed.
+- Tests in MasterpieceMVC.Tests/SubscriptionDatesTests.cs: 31 Jan + 1 month ends 27 Feb; 15 Mar + 12 months ends 14 Mar next year; StartFor with a current end in the future and in the past.
+Do not touch the hub, publishing or the Pricing page yet.</script>
+  <h3 class="db">Database</h3>
+  <p>Writes <code>partner_subscriptions</code> (a pending row) and <code>notifications</code> (on reject). Reads <code>site_settings</code>. No migration.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>Why compute "scheduled" and "expired" instead of storing them?</b> A stored "expired" needs a job at midnight to set it. A date comparison is always right, and nothing runs at night (roadmap: "Expiry is checked by date").</li>
+    <li><b>Why does the trial need "no active subscription"?</b> A free month on top of a paid year is a free 13th month. Same check as <code>canTry</code> in the browser today.</li>
+    <li><b>Where's the money?</b> Gather never touches it: the partner pays by CliQ or bank and types the reference. The admin checks the bank and activates. No card data anywhere.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s2-list"><span>The AI listed the fields the pages read <b>before</b> coding, and left <code>ActivateAsync</code> empty.</span></li>
+    <li><input type="checkbox" data-k="s2-request"><span>As P: ask for the free month. SQL: one <code>pending</code> row, price 0, no dates. The page shows "Waiting for activation".</span></li>
+    <li><input type="checkbox" data-k="s2-twice"><span>As P: a second request is refused with a friendly message (no 500).</span></li>
+    <li><input type="checkbox" data-k="s2-price"><span>Console: <code>await gatherPost('/api/partners/&lt;P id&gt;/subscription', {planCode: 'monthly', reference: 'TEST1234', price: 1})</code> after rejecting the pending one: the row says <b>15</b>, not 1.</span></li>
+    <li><input type="checkbox" data-k="s2-other"><span>As A (not an owner): <code>/api/partners/&lt;P id&gt;/subscription</code> gives 404.</span></li>
+    <li><input type="checkbox" data-k="s2-commit"><span><code>dotnet test</code> green. Committed: <code>"Day 6: subscriptions on the server"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 3 ============ -->
+<section class="card" id="s3">
+  <h2><span class="num">3</span>Exercise 12: activate a subscription <span class="who you">You write</span> <span class="time">≈ 25 min</span></h2>
+  <p class="lead">Dates, state and an admin rule in one method. This is the one examiners ask about: "how does a partner become visible?"</p>
+  <h3>What you're expected to do</h3>
+  <ol class="req">
+    <li>Open <code>SubscriptionService.ActivateAsync</code>. Admin only: the controller already inherits <code>AdminControllerBase</code>.</li>
+    <li><b>Pending only.</b> Not found → <code>RoomResult.NotFound</code>. Already active or rejected → change nothing, return a conflict ("This request was already handled.").</li>
+    <li><b>Start:</b> today (Amman), or the day after the partner's current active end if that end is today or later (early renewal). Use <code>SubscriptionDates.StartFor</code>.</li>
+    <li><b>End:</b> <code>SubscriptionDates.LastDay(start, 1 or 12)</code>. Trial and monthly are 1 month, yearly 12.</li>
+    <li>Set <code>Status</code>, <code>StartsOn</code>, <code>EndsOn</code>, <code>ReviewedBy</code> and <code>ReviewedAt</code> <b>together</b> (one statement, so <code>CK_partner_subscriptions_period</code> never sees half of it).</li>
+    <li>Add a notification for the owner: "Your subscription is active from … to …". Same transaction.</li>
+    <li><b>Test:</b> activating twice changes nothing. Add it to <code>SubscriptionDatesTests</code> or a LocalDB test like your voting ones.</li>
+  </ol>
+  <h3>What to add (skeleton)</h3>
+<script type="text/plain" class="code" data-lang="C# · SubscriptionService.ActivateAsync (skeleton)">public async Task<RoomResult> ActivateAsync(int subscriptionId, int adminId, CancellationToken token)
+{
+    // TODO 1: load the row (AsNoTracking is fine): id, partner id, plan code, status. Not found -> NotFound
+    // TODO 2: status is not "pending" -> Conflict("This request was already handled.")
+    // TODO 3: today = PartnerVisibility.AmmanToday()
+    //         currentEnd = the latest EndsOn of this partner's ACTIVE rows (null if none)
+    //         start = SubscriptionDates.StartFor(today, currentEnd)
+    //         end   = SubscriptionDates.LastDay(start, plan == "yearly" ? 12 : 1)
+    // TODO 4: in a transaction:
+    //         ExecuteUpdateAsync WHERE Id == subscriptionId AND Status == "pending"
+    //         -> set Status, StartsOn, EndsOn, ReviewedBy, ReviewedAt together
+    //         0 rows changed -> someone was faster: Conflict, roll back
+    // TODO 5: add the owner's notification, SaveChangesAsync, commit
+}</script>
+  <details><summary>Hints</summary>
+    <ul class="clean">
+      <li><b>Latest active end:</b> <code>await db.PartnerSubscriptions.Where(s =&gt; s.PartnerId == partnerId &amp;&amp; s.Status == "active").MaxAsync(s =&gt; s.EndsOn, token)</code>. On a nullable column, an empty list gives <code>null</code>, not an exception.</li>
+      <li><b>Why ExecuteUpdateAsync?</b> It is one <code>UPDATE … WHERE status = 'pending'</code>. Two clicks can't both succeed: the second one changes 0 rows.</li>
+      <li><b>Notifications:</b> copy the shape <code>PartnerApplicationService.DecideAsync</code> uses (it adds one on approval).</li>
+      <li><b>Why the dates in a pure class?</b> So "31 Jan → 27 Feb" is a millisecond unit test, without SQL Server.</li>
+    </ul>
+  </details>
+  <details class="try"><summary>Reveal a reference answer (try first, at least 20 minutes)</summary>
+<script type="text/plain" class="code" data-lang="C# · Services/Partners/SubscriptionDates.cs">namespace MasterpieceMVC.Services.Partners;
+
+public static class SubscriptionDates
+{
+    /// <summary>The last day covered. 31 Jan + 1 month ends on 27 Feb.</summary>
+    public static DateOnly LastDay(DateOnly start, int months) => start.AddMonths(months).AddDays(-1);
+
+    /// <summary>An early renewal starts after the days already paid for.</summary>
+    public static DateOnly StartFor(DateOnly today, DateOnly? currentEnd) =>
+        currentEnd is DateOnly end && end >= today ? end.AddDays(1) : today;
+
+    public static int Months(string planCode) => planCode == "yearly" ? 12 : 1;
+}</script>
+<script type="text/plain" class="code" data-lang="C# · SubscriptionService.ActivateAsync">public async Task<RoomResult> ActivateAsync(int subscriptionId, int adminId, CancellationToken token)
+{
+    var request = await db.PartnerSubscriptions.AsNoTracking()
+        .Where(s => s.Id == subscriptionId)
+        .Select(s => new { s.PartnerId, s.PlanCode, s.Status, OwnerId = s.Partner.OwnerId })
+        .FirstOrDefaultAsync(token);
+    if (request is null) return RoomResult.NotFound;
+    if (request.Status != "pending") return RoomResult.Conflict("This request was already handled.");
+
+    var today = PartnerVisibility.AmmanToday();
+    var currentEnd = await db.PartnerSubscriptions
+        .Where(s => s.PartnerId == request.PartnerId && s.Status == "active")
+        .MaxAsync(s => s.EndsOn, token);
+    var start = SubscriptionDates.StartFor(today, currentEnd);
+    var end = SubscriptionDates.LastDay(start, SubscriptionDates.Months(request.PlanCode));
+    var now = DateTime.UtcNow;
+
+    await using var transaction = await db.Database.BeginTransactionAsync(token);
+    var changed = await db.PartnerSubscriptions
+        .Where(s => s.Id == subscriptionId && s.Status == "pending")
+        .ExecuteUpdateAsync(set => set
+            .SetProperty(s => s.Status, "active")
+            .SetProperty(s => s.StartsOn, start)
+            .SetProperty(s => s.EndsOn, end)
+            .SetProperty(s => s.ReviewedBy, adminId)
+            .SetProperty(s => s.ReviewedAt, now), token);
+    if (changed == 0) return RoomResult.Conflict("This request was already handled.");   // disposing rolls back
+
+    db.Notifications.Add(new Notification
+    {
+        // same fields as PartnerApplicationService.DecideAsync uses, for request.OwnerId
+        // text: $"Your subscription is active from {start:d MMM yyyy} to {end:d MMM yyyy}."
+    });
+    await db.SaveChangesAsync(token);
+    await transaction.CommitAsync(token);
+    return RoomResult.Ok;
+}</script>
+<script type="text/plain" class="code" data-lang="C# · MasterpieceMVC.Tests/SubscriptionDatesTests.cs">using MasterpieceMVC.Services.Partners;
+
+namespace MasterpieceMVC.Tests;
+
+public class SubscriptionDatesTests
+{
+    [Theory]
+    [InlineData("2027-01-31", 1, "2027-02-27")]   // the roadmap's example
+    [InlineData("2027-01-15", 1, "2027-02-14")]
+    [InlineData("2027-03-15", 12, "2028-03-14")]
+    public void Last_day_is_one_day_before_the_same_date_next_period(string start, int months, string expected) =>
+        Assert.Equal(DateOnly.Parse(expected), SubscriptionDates.LastDay(DateOnly.Parse(start), months));
+
+    [Fact]
+    public void An_early_renewal_starts_after_the_paid_days()
+    {
+        var today = new DateOnly(2027, 1, 10);
+        Assert.Equal(new DateOnly(2027, 2, 1), SubscriptionDates.StartFor(today, new DateOnly(2027, 1, 31)));
+    }
+
+    [Fact]
+    public void An_expired_partner_starts_today()
+    {
+        var today = new DateOnly(2027, 1, 10);
+        Assert.Equal(today, SubscriptionDates.StartFor(today, new DateOnly(2026, 12, 31)));
+        Assert.Equal(today, SubscriptionDates.StartFor(today, null));
+    }
+}</script>
+  </details>
+  <h3 class="db">Database</h3>
+  <p>One <code>UPDATE</code> on <code>partner_subscriptions</code> + one <code>notifications</code> row, in one transaction.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>"Changes nothing" twice over:</b> your status check gives the friendly message; the <code>WHERE status = 'pending'</code> makes it true even when two admins click in the same millisecond.</li>
+    <li><b>Activation is not publishing.</b> It makes the partner <i>allowed</i> to be visible. The partner still presses Publish (step 6).</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s3-tests"><span><code>dotnet test</code>: the date tests pass.</span></li>
+    <li><input type="checkbox" data-k="s3-activate"><span>As admin: activate P's free month. SQL: <code>active</code>, starts today, ends one month later minus one day, <code>reviewed_by</code> = you. P sees "Free month is active" and the days left.</span></li>
+    <li><input type="checkbox" data-k="s3-twice"><span>Console as admin: post activate again for the same id → 409 "already handled". The row didn't change.</span></li>
+    <li><input type="checkbox" data-k="s3-normal"><span>As A (not admin): the activate URL is denied.</span></li>
+    <li><input type="checkbox" data-k="s3-commit"><span>Asked AI to review it ("Review my code, do not rewrite it"). Committed: <code>"Exercise 12: activate a subscription"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 4 ============ -->
+<section class="card" id="s4">
+  <h2><span class="num">4</span>The hub on real data <span class="who ai">AI drafts</span> <span class="time">≈ 50 min incl. reading</span></h2>
+  <p class="lead">The largest view in the project. The AI maps first, then changes only data calls.</p>
+  <h3>Current code</h3>
+<script type="text/plain" class="code" data-lang="JavaScript · wwwroot/assets/partner-applications.js (Day 5, shortened)">async function initialize() {
+    const own = await refresh();                       // GET /api/partner-applications/mine
+    if (query.get('workspace') === 'true' && own.partnerId) {
+        state.workspaces[own.id] = HubWS.createWorkspace(own);   // built in memory
+        HubAccounts.open(own.id);
+    }
+}</script>
+  <p>From there, every hub action edits <code>state.workspaces[id]</code>, and <code>partners-store.js</code> saves the whole state to <code>GatherPreviewState</code> (its own header says "copy the state to window.GatherPreviewState and back"). The modules live inline in <code>Views/Partners/Index.cshtml</code>: <code>window.HubData</code> (line ≈1449), <code>HubStore</code> (≈1494), <code>HubWS</code> (≈1685), <code>HubAccounts</code> (≈2946), <code>HubShell</code> (≈3194).</p>
+  <div class="note warn"><b>The 662 KB rule</b>Never let the AI rewrite or reformat <code>Index.cshtml</code>. Tell it to <b>search by function name</b> and change single functions. After every prompt, <code>git diff --stat</code>: the view should change by tens of lines, not thousands.</div>
+  <h3>What the AI should add</h3>
+  <table class="t">
+    <tr><th>Endpoint (all owner only)</th><th>For</th></tr>
+    <tr><td><code>GET /api/hub/{partnerId}</code></td><td>The whole workspace in the shape <code>HubWS.createWorkspace</code> returns today</td></tr>
+    <tr><td><code>PUT …/profile</code>, <code>PUT …/hours</code></td><td>Profile fields, the 7 opening days</td></tr>
+    <tr><td><code>POST …/gallery</code>, <code>DELETE …/gallery/{id}</code></td><td>Photos (JPG, PNG, WebP, ≤ 5 MB, signature check, generated name)</td></tr>
+    <tr><td><code>POST …/publish</code>, <code>POST …/pause</code>, <code>PUT …/accept-groups</code></td><td>Go public / hide (step 6 adds the subscription gate)</td></tr>
+    <tr><td><code>…/menu-categories</code>, <code>…/menu-items</code></td><td><b>Your</b> Exercise 11 (the AI leaves them empty)</td></tr>
+    <tr><td><code>…/activities</code>, <code>…/activities/{id}/sessions</code>, <code>…/offers</code>, <code>…/guide-places</code>, <code>…/service</code></td><td>Same pattern as the menu</td></tr>
+  </table>
+  <h3 class="ai">Ask AI (Claude Code) · 4a: map first</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Claude Code · step 4a (no code yet)">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK (Day 6, step 4a: map the hub, DO NOT CHANGE CODE)
+The partner hub is Views/Partners/Index.cshtml (662 KB, do not read it whole; search by name). Its inline modules are window.HubData, HubStore, HubWS, HubAccounts and HubShell; wwwroot/assets/partners-store.js saves the state to GatherPreviewState; wwwroot/assets/provider-hub.js and partner-applications.js open the workspace (HubWS.createWorkspace).
+Give me a table, one row per thing the hub READS or WRITES in a workspace for a restaurant, activity and guide partner (profile, hours, gallery, published, accept groups, menu categories, menu items, activities, sessions, offers, guide places, guide service, notices): the function name and approximate line, the workspace field, the table.column it maps to, and the endpoint you propose under /api/hub/{partnerId}. Mark what has no column (for example invented charts, promotions, insights) as "hide" or "keep in browser". Leave out event manager tabs (Profile, Portfolio, Service details for type events): that is step 7.
+Wait for my OK.</script>
+  <h3 class="ai">Ask AI (Claude Code) · 4b: build it</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Claude Code · step 4b">TASK (Day 6, step 4b: the hub on real data) — same PROJECT RULES as before.
+Implement the map we agreed (paste or refer to it). Services/Partners/HubService.cs + Services/Partners/ListingService.cs (AddScoped), Controllers/Api/HubApiController.cs ([Authorize], route /api/hub/{partnerId}).
+- Every endpoint loads the partner WHERE id = partnerId AND owner_id = User.UserId(); otherwise 404. No endpoint accepts partner_id or owner_id in the body. A suspended partner is read-only.
+- GET /api/hub/{partnerId} returns the workspace in the shape HubWS.createWorkspace builds today, so the hub draws without design changes. partner-applications.js opens the workspace from it instead of building one in memory.
+- Profile, hours (weekday 0 = Sunday, CK_partner_hours_open_times), gallery (JPG/PNG/WebP up to 5 MB, signature check, generated name, stored outside wwwroot or under a non-guessable folder; remove the "Saved only in this browser" text), accept_groups, activities with sessions, group offers, guide places and the guide service: one small ViewModel and one endpoint each, using the existing modals. A listing used by a request or a recommendation is hidden, not deleted.
+- Publish and pause: leave the subscription rule for step 6, but set setup_done_at the first time a partner publishes (CK_partners_publish_ready).
+- Menu categories and menu items: I WRITE THESE (Exercise 11). Create MenuItemInput (CategoryId, Name, Description, Price, PhotoUrl, IsPopular, IsSoldOut) and empty service methods ListMenuAsync, CreateMenuItemAsync, UpdateMenuItemAsync, SetMenuItemHiddenAsync that throw NotImplementedException, and wire the hub's menu modal to call them.
+- Counts in the hub show simple real numbers (listings, requests); hide invented charts and analytics. Promotions stay hidden.
+- Change only the data calls in Index.cshtml, function by function. Show me git diff --stat at the end.</script>
+  <h3 class="db">Database</h3>
+  <p>Reads and writes <code>partners</code>, <code>partner_hours</code>, <code>gallery_photos</code>, <code>listings</code>, <code>activities</code>, <code>activity_sessions</code>, <code>group_offers</code>, <code>guide_places</code>, <code>partner_services</code>. No migration.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>Why does a listing row come first?</b> Everything a partner offers is a <code>listings</code> row, so reports, moderation and recommendations point at one table. The menu item, activity or offer is the detail row with the same id.</li>
+    <li><b>Why small endpoints, not "save workspace"?</b> The same reason as rooms: a whole workspace object from the browser could carry another partner's id, a fake rating or a <code>published: true</code> without a subscription.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s4-map"><span>You read and approved the map before any code.</span></li>
+    <li><input type="checkbox" data-k="s4-diff"><span><code>git diff --stat</code>: <code>Index.cshtml</code> changed by a small number of lines.</span></li>
+    <li><input type="checkbox" data-k="s4-persist"><span>As P: change the tagline and Friday's hours, open the hub in another browser (or restart the app): still there. SQL confirms.</span></li>
+    <li><input type="checkbox" data-k="s4-owner"><span>As E: <code>/api/hub/&lt;P id&gt;</code> gives 404. A PUT to P's profile gives 404.</span></li>
+    <li><input type="checkbox" data-k="s4-shots"><span>Hub screenshots match the before ones (only data differs). Console clean. Committed: <code>"Day 6: hub on real data"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 5 ============ -->
+<section class="card" id="s5">
+  <h2><span class="num">5</span>Exercise 11: menu item CRUD <span class="who you">You write</span> <span class="time">≈ 30 min</span></h2>
+  <p class="lead">The classic CRUD, with the two things that make it safe: an ownership check every time, and a ViewModel.</p>
+  <h3>What you're expected to do</h3>
+  <ol class="req">
+    <li><b>List:</b> the partner's categories with their items, hidden ones marked, ordered by category <code>sort_order</code> then name.</li>
+    <li><b>Create:</b> a new <code>Listing</code> (<code>kind = "menu_item"</code>) <b>and</b> its <code>MenuItem</code> in one <code>SaveChangesAsync</code>.</li>
+    <li><b>Edit:</b> find the item by <code>ListingId</code> <b>and</b> <code>PartnerId</code>; copy only the ViewModel's fields.</li>
+    <li><b>Hide / show:</b> set the listing's <code>moderation</code>. Hidden needs a <code>hidden_reason</code> ("Hidden by the owner"). The owner may show again only what <b>they</b> hid (<code>moderated_by</code> is null), never what an admin hid.</li>
+    <li><b>Check the owner each time:</b> every method starts from <code>db.Partners.Where(p =&gt; p.Id == partnerId &amp;&amp; p.OwnerId == userId)</code>. Not found → <code>NotFound</code>.</li>
+    <li>The category must belong to the same partner (the composite foreign key also enforces it).</li>
+  </ol>
+  <h3>The ViewModel (from step 4b)</h3>
+<script type="text/plain" class="code" data-lang="C# · Models/ViewModels/Partners/MenuItemInput.cs">public class MenuItemInput
+{
+    [Required] public int CategoryId { get; set; }
+    [Required, StringLength(80)] public string Name { get; set; } = "";
+    [StringLength(300)] public string? Description { get; set; }
+    [Range(0.25, 500)] public decimal Price { get; set; }          // CK_menu_items_price: price > 0
+    [StringLength(400)] public string? PhotoUrl { get; set; }
+    public bool IsPopular { get; set; }
+    public bool IsSoldOut { get; set; }
+    // No PartnerId, no ListingId, no Moderation: those come from the server.
+}</script>
+  <h3>What to add (skeleton)</h3>
+<script type="text/plain" class="code" data-lang="C# · ListingService (menu methods)">private IQueryable<Partner> Mine(int partnerId, int userId) =>
+    db.Partners.Where(p => p.Id == partnerId && p.OwnerId == userId && p.Status == "active");
+
+public async Task<RoomResult> CreateMenuItemAsync(int partnerId, int userId, MenuItemInput input, CancellationToken token)
+{
+    // TODO 1: Mine(...) exists? else NotFound
+    // TODO 2: the category is this partner's? else Invalid("Choose one of your menu sections.")
+    // TODO 3: new Listing { PartnerId, Kind = "menu_item", MenuItem = new MenuItem { PartnerId, CategoryId, Name, … } }
+    // TODO 4: db.Listings.Add(listing); one SaveChangesAsync
+}
+
+public async Task<RoomResult> UpdateMenuItemAsync(int partnerId, int userId, int listingId, MenuItemInput input, CancellationToken token)
+{
+    // TODO 5: load the MenuItem WHERE ListingId == listingId AND PartnerId == partnerId AND Partner.OwnerId == userId
+    // TODO 6: copy only input fields; save
+}
+
+public async Task<RoomResult> SetMenuItemHiddenAsync(int partnerId, int userId, int listingId, bool hidden, CancellationToken token)
+{
+    // TODO 7: load the listing the same way; showing again only if ModeratedBy is null
+}</script>
+  <details><summary>Hints</summary>
+    <ul class="clean">
+      <li><b>One save, one transaction:</b> adding the listing with its <code>MenuItem</code> attached inserts both rows; EF fills <code>menu_items.listing_id</code> from the new listing's id.</li>
+      <li><b>Name the user correctly:</b> the controller passes <code>User.UserId()</code>, never a value from the body.</li>
+      <li><b>Test it in the console:</b> <code>await gatherPost('/api/hub/&lt;E id&gt;/menu-items', {categoryId: 1, name: 'x', price: 2})</code> as P → 404.</li>
+    </ul>
+  </details>
+  <details class="try"><summary>Reveal a reference answer (try first, at least 20 minutes)</summary>
+<script type="text/plain" class="code" data-lang="C# · ListingService (menu)">public async Task<RoomResult> CreateMenuItemAsync(int partnerId, int userId, MenuItemInput input, CancellationToken token)
+{
+    if (!await Mine(partnerId, userId).AnyAsync(token)) return RoomResult.NotFound;
+    if (!await db.MenuCategories.AnyAsync(c => c.Id == input.CategoryId && c.PartnerId == partnerId, token))
+        return RoomResult.Invalid("Choose one of your menu sections.");
+
+    db.Listings.Add(new Listing
+    {
+        PartnerId = partnerId,
+        Kind = "menu_item",
+        MenuItem = new MenuItem
+        {
+            PartnerId = partnerId,
+            CategoryId = input.CategoryId,
+            Name = input.Name.Trim(),
+            Description = input.Description?.Trim(),
+            Price = input.Price,
+            PhotoUrl = input.PhotoUrl,
+            IsPopular = input.IsPopular,
+            IsSoldOut = input.IsSoldOut
+        }
+    });
+    await db.SaveChangesAsync(token);
+    return RoomResult.Ok;
+}
+
+public async Task<RoomResult> UpdateMenuItemAsync(int partnerId, int userId, int listingId, MenuItemInput input, CancellationToken token)
+{
+    var item = await db.MenuItems.FirstOrDefaultAsync(m =>
+        m.ListingId == listingId && m.PartnerId == partnerId && m.Partner.OwnerId == userId, token);
+    if (item is null) return RoomResult.NotFound;
+    if (!await db.MenuCategories.AnyAsync(c => c.Id == input.CategoryId && c.PartnerId == partnerId, token))
+        return RoomResult.Invalid("Choose one of your menu sections.");
+
+    item.CategoryId = input.CategoryId;
+    item.Name = input.Name.Trim();
+    item.Description = input.Description?.Trim();
+    item.Price = input.Price;
+    item.PhotoUrl = input.PhotoUrl;
+    item.IsPopular = input.IsPopular;
+    item.IsSoldOut = input.IsSoldOut;
+    await db.SaveChangesAsync(token);
+    return RoomResult.Ok;
+}
+
+public async Task<RoomResult> SetMenuItemHiddenAsync(int partnerId, int userId, int listingId, bool hidden, CancellationToken token)
+{
+    var listing = await db.Listings.FirstOrDefaultAsync(l =>
+        l.Id == listingId && l.PartnerId == partnerId && l.Kind == "menu_item" && l.Partner.OwnerId == userId, token);
+    if (listing is null) return RoomResult.NotFound;
+    if (!hidden && listing.ModeratedBy is not null)
+        return RoomResult.Invalid("Gather hid this item. Ask for another look instead.");
+
+    listing.Moderation = hidden ? "hidden" : "visible";
+    listing.HiddenReason = hidden ? "Hidden by the owner" : null;   // CK_listings_reason
+    await db.SaveChangesAsync(token);
+    return RoomResult.Ok;
+}</script>
+  </details>
+  <h3 class="db">Database</h3>
+  <p><code>listings</code> + <code>menu_items</code> (create: 2 inserts in one transaction), <code>menu_categories</code> read.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>Why the owner check inside the query?</b> "Load, then check" works too, but "<code>WHERE … AND OwnerId == me</code>" can't be forgotten halfway: there is simply no row to edit.</li>
+    <li><b>Why 404 and not 403?</b> 403 says "this exists, but not for you". 404 gives a stranger nothing to learn. Same as Day 2's rooms.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s5-crud"><span>As P: add, edit, hide and show a dish in the hub. SQL matches each time.</span></li>
+    <li><input type="checkbox" data-k="s5-owner"><span>As E: P's listing id in a PUT → 404. Adding <code>"partnerId"</code> to the body changes nothing.</span></li>
+    <li><input type="checkbox" data-k="s5-commit"><span>Asked AI to review it. Committed: <code>"Exercise 11: menu item CRUD"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 6 ============ -->
+<section class="card" id="s6">
+  <h2><span class="num">6</span>Publish gate and prices from site_settings <span class="who ai">AI drafts</span> <span class="time">≈ 20 min</span></h2>
+  <p class="lead">Two server rules close today's loop: no subscription, no publish; and one place for prices.</p>
+  <h3>Current code</h3>
+<script type="text/plain" class="code" data-lang="Razor · Views/Pricing/Index.cshtml (lines 33–34)"><b class="d" style="font-size:3.6rem">15 JD <span style="opacity:.6;font-size:1.4rem">/ month</span></b>
+<p style="opacity:.85">or 150 JD for a full year</p></script>
+  <h3 class="ai">Ask AI (Claude Code)</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Claude Code · step 6">TASK (Day 6, step 6: publish gate and prices) — same PROJECT RULES as before.
+- POST /api/hub/{partnerId}/publish is refused on the server unless the partner has an active subscription covering today (PartnerVisibility.AmmanToday()), the application is approved and the partner is active. Message: "Your listing can go live once your subscription is active." with a link to subscription.html. Pause is always allowed. The hub shows the server's message in its existing toast and its existing subscription banner (provider-hub.js, banner()).
+- Pricing: PricingController.Index reads partner_monthly_price and partner_yearly_price from site_settings into a small ViewModel; Views/Pricing/Index.cshtml prints them in place of the fixed "15 JD" and "150 JD" (same markup and classes). The subscription page already gets prices from SubscriptionService.PlansAsync.
+- Admin Settings: only the two price fields save to site_settings today (POST /admin/api/settings/prices, Admin role, both > 0, updated_by and updated_at). Everything else on that page stays as it is until Day 8.
+- Test: change the monthly price to 20 as admin; Pricing and Subscription show 20; a new monthly request saves 20.</script>
+  <h3 class="db">Database</h3>
+  <p>Reads <code>partner_subscriptions</code> on publish; reads and updates <code>site_settings</code> (one row).</p>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s6-gate"><span>A partner without an active subscription presses Publish: refused, nothing changed in SQL. Console POST to <code>/publish</code>: same 400.</span></li>
+    <li><input type="checkbox" data-k="s6-prices"><span>Admin sets monthly to 20 → Pricing shows 20 JD, logged out too. Set it back to 15.</span></li>
+    <li><input type="checkbox" data-k="s6-commit"><span>Committed: <code>"Day 6: publish gate and prices"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 7 ============ -->
+<section class="card" id="s7">
+  <h2><span class="num">7</span>Event manager profile <span class="who ai">AI drafts</span> <span class="time">≈ 40 min incl. migration</span></h2>
+  <p class="lead">E's three tabs (Profile, Portfolio, Service details) become About, Packages, Past events and Features. This is today's only migration.</p>
+  <div class="note pink"><b>Cut first if you're late</b>The roadmap's fallback: <b>About and Packages</b> only. Past events and Features can move to Day 9. Day 7's offer board needs packages, not past events.</div>
+  <h3 class="ai">Ask AI (Claude Code)</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Claude Code · step 7">TASK (Day 6, step 7: event manager profile) — same PROJECT RULES as before.
+In Views/Partners/Index.cshtml, partners of type "events" have Profile, Portfolio and Service details tabs. Search them by name first and show me where they are.
+Merge them into four tabs with the existing tab and card styles:
+- About: contact details (email, phone, whatsapp) and location (area, street_address, map_url / latitude, longitude, partner-location.js) from partners.
+- Packages: event_packages (title, included, price > 0, sort_order, is_hidden) with photos.
+- Past events: partner_events (title, held_on, description), each with its own photos.
+- Features: event_features (name, price > 0, unit per_event | per_guest, is_hidden).
+New tables and columns need one migration "EventManagerProfile": the three tables (FK partner_id, NoAction like the other partner tables, CHECKs for price and unit) and two nullable columns on gallery_photos: partner_event_id and event_package_id. Show me the migration's SQL BEFORE dotnet ef database update. Update docs/claudeDatabase/database-data.js and run node docs/validate-claudeDatabase.js.
+Endpoints under /api/hub/{partnerId}/packages, /past-events, /features with the same owner check; photos with the same upload rules as the gallery. A package used by a request later is hidden, not deleted.
+The public partner profile (search for where a partner's public page is drawn) shows About, Packages, Past events and Features for event managers.</script>
+  <h3 class="db">Database</h3>
+  <p><b>New:</b> <code>event_packages</code>, <code>partner_events</code>, <code>event_features</code>. <b>Changed:</b> <code>gallery_photos</code> (+2 nullable columns). Read the migration file: it should only <code>CREATE TABLE</code> and <code>ADD</code> columns, never <code>DROP</code>.</p>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s7-sql"><span>You read the migration's SQL before applying it. Docs validator passes.</span></li>
+    <li><input type="checkbox" data-k="s7-tabs"><span>As E: add a package with a photo, a past event with two photos, and a feature "per guest". SQL shows them.</span></li>
+    <li><input type="checkbox" data-k="s7-public"><span>E with an active subscription and published: the public profile shows all four parts.</span></li>
+    <li><input type="checkbox" data-k="s7-commit"><span>Committed: <code>"Day 6: event manager profile"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 8 ============ -->
+<section class="card" id="s8">
+  <h2><span class="num">8</span>The payment details on the page <span class="who you">You</span> <span class="time">≈ 5 min</span></h2>
+  <p class="lead">Decide what the examiner sees on the Subscription page.</p>
+  <ul class="clean">
+    <li>Either put Gather's real CliQ alias and bank details in <code>Views/Partners/Subscription.cshtml</code>,</li>
+    <li>or keep the sample ones with a visible <b>"sample"</b> label, so nobody pays a made-up account.</li>
+  </ul>
+  <ul class="checks"><li><input type="checkbox" data-k="s8-done"><span>Decided, changed, committed.</span></li></ul>
+</section>
+
+<!-- ============ TEST ============ -->
+<section class="card" id="test">
+  <h2>Test: "Done when" <span class="who test">Test</span> <span class="time">≈ 45 min</span></h2>
+  <p class="lead">The roadmap's six conditions, as exact steps. Use P (restaurant) and E (events).</p>
+  <table class="t">
+    <tr><th></th><th>Done when…</th><th>How to prove it</th></tr>
+    <tr><td><input type="checkbox" data-k="t1"></td><td><b>Free month → admin activates → partner can publish.</b></td><td>New partner P2: request the free month (Publish refused), admin activates, Publish works. SQL: <code>is_published = 1</code>, <code>setup_done_at</code> set. <code>/api/providers</code> as A lists P2.</td></tr>
+    <tr><td><input type="checkbox" data-k="t2"></td><td><b>A price changed in the hub is visible to a group.</b></td><td>P is public. Change a dish price from 8 to 6. As A in a restaurant room that gets P in its top 3 (or on Home/Town), the new price is used. For the top 3, regenerate as the manager before voting.</td></tr>
+    <tr><td><input type="checkbox" data-k="t3"></td><td><b>End date in the past → hidden everywhere, nothing deleted.</b></td><td>SQL: set P's <code>ends_on</code> to yesterday. P is gone from <code>/api/providers</code>, Town and new candidates. P's rows in <code>partners</code>, <code>listings</code>, <code>menu_items</code> are all still there. The hub says "Your subscription has ended". Put the date back.</td></tr>
+    <tr><td><input type="checkbox" data-k="t4"></td><td><b>A second free month is refused.</b></td><td>As P, whose trial was activated: request the trial again → "You have already used your free month." Also try it from the console: same answer, no row.</td></tr>
+    <tr><td><input type="checkbox" data-k="t5"></td><td><b>A paid plan without a reference is refused.</b></td><td>Console: <code>await gatherPost('/api/partners/&lt;P id&gt;/subscription', {planCode: 'monthly', reference: ''})</code> → 400. No row.</td></tr>
+    <tr><td><input type="checkbox" data-k="t6"></td><td><b>An event manager's packages, past events and features show on their public profile.</b></td><td>E active and published. Open E's public page logged out (or as A): all four parts.</td></tr>
+  </table>
+  <h3>Extra checks worth 10 minutes</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="t7"><span><b>Price from the browser:</b> a monthly request with <code>price: 1</code> in the body saves the <code>site_settings</code> price.</span></li>
+    <li><input type="checkbox" data-k="t8"><span><b>Partner id swap:</b> as P, any <code>/api/hub/&lt;E id&gt;/…</code> → 404.</span></li>
+    <li><input type="checkbox" data-k="t9"><span><b>Early renewal:</b> P has 10 days left, asks for monthly, admin activates: the new row starts the day after the current end.</span></li>
+    <li><input type="checkbox" data-k="t10"><span><b>Double activation:</b> two admin tabs, click Activate in both: one succeeds, one says "already handled".</span></li>
+    <li><input type="checkbox" data-k="t11"><span><b>Paying never changes a score:</b> search <code>RuleScorer</code> and <code>CandidateService</code> for "subscription" or "plan": nothing.</span></li>
+    <li><input type="checkbox" data-k="t12"><span><b>Tests and design:</b> <code>dotnet test</code> green; screenshots at 375 and 1440 px match; console clean on the hub, Subscription, Pricing and admin Partners.</span></li>
+  </ul>
+</section>
+
+<!-- ============ WRAP ============ -->
+<section class="card" id="wrap">
+  <h2>Wrap: review, explain, merge, tag <span class="who you">You</span> <span class="time">≈ 15 min</span></h2>
+  <h3>Review the AI code (the roadmap's two questions)</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="w1"><span><b>Post a price of 1 JD with dev tools. It must be ignored.</b> Open the request DTO: it has no price field. Open <code>RequestAsync</code>: the price comes from <code>site_settings</code>.</span></li>
+    <li><input type="checkbox" data-k="w2"><span><b>Change the partner id in a request. It must fail.</b> Search <code>HubApiController</code> and the services for <code>OwnerId</code>: every path has it.</span></li>
+  </ul>
+  <h3>Explain-back before you commit</h3>
+  <div class="note gold"><b>"How does a partner become visible? Name every condition."</b>Say it out loud in under a minute, naming the real files.</div>
+  <details><summary>Check your answer</summary>
+    <p>Four conditions, all in <code>PartnerVisibility.IsVisible</code>: the application is <b>approved</b> (Day 5), the partner is <b>active</b> (not suspended), it is <b>published</b> (the owner pressed Publish, which the server allows only with an active subscription), and there is a subscription with status <b>active</b> whose <code>starts_on</code> and <code>ends_on</code> cover <b>today in Amman</b>. An admin makes it active in <code>SubscriptionService.ActivateAsync</code>, and the price comes from <code>site_settings</code>. When the end date passes, nothing is deleted: the date comparison simply stops matching. And none of it changes a score: <code>RuleScorer</code> has no input for plan or price.</p>
+  </details>
+  <h3>Commit, merge, tag</h3>
+<script type="text/plain" class="code" data-lang="PowerShell">dotnet test                                   # green before merging
+git status
+git add .
+git commit -m "Day 6: partner hub and subscriptions"
+git switch main
+git merge day6
+git tag day6
+git push origin main --tags
+git switch -c day7                            # tomorrow starts here</script>
+  <ul class="checks"><li><input type="checkbox" data-k="w3"><span>Merged into <code>main</code>, tagged <code>day6</code>. Day 6 done.</span></li></ul>
+  <h3>If you're ahead (optional)</h3>
+  <ul class="clean"><li>A notice 7 days before a subscription ends (worked out from the date, shown in the hub banner).</li><li>Income on the admin dashboard: the sum of <code>price</code> of active subscriptions this month.</li></ul>
+  <div class="note warn"><b>Fallback if the day goes badly</b>The minimum that's still real: <b>profile, menu, activities, and the full subscription flow</b>. Event managers: About and Packages. Commit what works, <code>git restore .</code> the rest.</div>
+</section>
+
+<!-- ============ STUCK ============ -->
+<section class="card" id="stuck">
+  <h2>If you get stuck</h2>
+  <table class="t">
+    <tr><th>Symptom</th><th>Cause → fix</th></tr>
+    <tr><td>SqlException: <b>CK_partner_subscriptions_period</b></td><td>Dates were set on a pending row, or status was set to active without both dates. Dates exist only when active, and are set in the same statement.</td></tr>
+    <tr><td>SqlException: <b>CK_partner_subscriptions_payment</b></td><td>A trial with a price, or a paid plan without a price or reference. The price must come from <code>site_settings</code> (check it's not 0).</td></tr>
+    <tr><td>SqlException 2601 on <b>UX_…_one_pending</b> / <b>one_trial</b></td><td>Expected protection. Turn it into "You already have a request waiting" / "You have already used your free month."</td></tr>
+    <tr><td>SqlException: <b>CK_partner_subscriptions_reviewed</b></td><td>Activate or reject without <code>reviewed_by</code> and <code>reviewed_at</code>.</td></tr>
+    <tr><td>Publish fails with <b>CK_partners_publish_ready</b></td><td>Set <code>setup_done_at</code> the first time a partner publishes.</td></tr>
+    <tr><td>Publish fails with <b>CK_partners_suspended_hidden</b></td><td>A suspended partner can't be published. The hub should be read-only for them.</td></tr>
+    <tr><td>Hiding fails with <b>CK_listings_reason</b></td><td>Hidden needs <code>hidden_reason</code>; showing again sets it back to null.</td></tr>
+    <tr><td>Menu item insert fails on <b>FK_menu_items_category_id_partner_id</b></td><td>The category belongs to another partner. Check it in the service first.</td></tr>
+    <tr><td>The AI's diff touches thousands of lines in <code>Index.cshtml</code></td><td>It reformatted the view. <code>git restore MasterpieceMVC/Views/Partners/Index.cshtml</code> and ask again: "search by function name, change only these functions".</td></tr>
+    <tr><td>The hub shows an empty workspace</td><td>The GET shape differs from what <code>HubWS.createWorkspace</code> built. Compare the JSON in the Network tab with the old object (log it once before the change).</td></tr>
+    <tr><td>Partner can't open the hub after login</td><td><code>PartnersController.Index</code> redirects when the user owns no <code>partners</code> row. Check the approval created it (Day 5).</td></tr>
+    <tr><td>Partner still visible after the end date</td><td>Somewhere a query doesn't use <code>PartnerVisibility.IsVisible</code>, or compares with <code>DateTime.Today</code> instead of <code>AmmanToday()</code>.</td></tr>
+    <tr><td>Past 45 minutes on an exercise</td><td>Roadmap rule: let AI finish it, then make it explain every line back to you.</td></tr>
+  </table>
+</section>
+
+<!-- ============ FILES ============ -->
+<section class="card" id="files">
+  <h2>File map for Day 6</h2>
+  <table class="t">
+    <tr><th>File</th><th>Change</th><th>Step</th></tr>
+    <tr><td><code>Services/Partners/SubscriptionDates.cs</code></td><td><span class="tag new">new</span> pure date rules</td><td>2, 3</td></tr>
+    <tr><td><code>Services/Partners/SubscriptionService.cs</code></td><td><span class="tag new">new</span> AI + <b>your</b> <code>ActivateAsync</code></td><td>2, 3</td></tr>
+    <tr><td><code>Controllers/Api/SubscriptionsApiController.cs</code></td><td><span class="tag new">new</span> owner endpoints</td><td>2</td></tr>
+    <tr><td><code>Areas/Admin/Controllers/PartnersController.cs</code></td><td><span class="tag mod">modified</span> subscriptions list, activate, reject</td><td>2</td></tr>
+    <tr><td><code>MasterpieceMVC.Tests/SubscriptionDatesTests.cs</code></td><td><span class="tag new">new</span></td><td>2, 3</td></tr>
+    <tr><td><code>Services/Partners/HubService.cs</code>, <code>ListingService.cs</code></td><td><span class="tag new">new</span> hub + <b>your</b> menu CRUD</td><td>4, 5</td></tr>
+    <tr><td><code>Controllers/Api/HubApiController.cs</code></td><td><span class="tag new">new</span> <code>/api/hub/{partnerId}/…</code></td><td>4–7</td></tr>
+    <tr><td><code>Models/ViewModels/Partners/*</code></td><td><span class="tag new">new</span> <code>MenuItemInput</code>, profile, hours, package…</td><td>4, 5, 7</td></tr>
+    <tr><td><code>Views/Partners/Index.cshtml</code></td><td><span class="tag mod">modified</span> data calls only</td><td>4, 6, 7</td></tr>
+    <tr><td><code>wwwroot/assets/partner-applications.js</code>, <code>partners-store.js</code>, <code>provider-hub.js</code></td><td><span class="tag mod">modified</span> workspace from the server</td><td>4, 6</td></tr>
+    <tr><td><code>wwwroot/assets/providers-store.js</code></td><td><span class="tag mod">modified</span> subscription rules and <code>sampleSubscription</code> removed</td><td>2</td></tr>
+    <tr><td><code>wwwroot/pages/partners/subscription.js</code>, <code>pages/admin/shared/admin-workspace.js</code></td><td><span class="tag mod">modified</span> server data</td><td>2</td></tr>
+    <tr><td><code>Controllers/PricingController.cs</code>, <code>Views/Pricing/Index.cshtml</code></td><td><span class="tag mod">modified</span> prices from <code>site_settings</code></td><td>6</td></tr>
+    <tr><td><code>Models/Entities/Partners/EventPackage.cs</code>, <code>PartnerEvent.cs</code>, <code>EventFeature.cs</code></td><td><span class="tag new">new</span> + configuration + migration</td><td>7</td></tr>
+    <tr><td><code>docs/claudeDatabase/database-data.js</code></td><td><span class="tag mod">modified</span> three tables, two columns</td><td>7</td></tr>
+    <tr><td><code>Views/Partners/Subscription.cshtml</code></td><td><span class="tag mod">modified</span> payment details</td><td>8</td></tr>
+    <tr><td><code>providers-data.js</code>, <code>rooms.json</code>, <code>app-state.js</code></td><td><span class="tag keep">kept</span> Days 7–8 still use them</td><td></td></tr>
+  </table>
+</section>
+
+<!-- ============ GLOSSARY ============ -->
+<section class="card" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="term">
+    <dt>Ownership check</dt><dd>Every partner endpoint filters by <code>owner_id = the signed-in user</code>. No row, no access.</dd>
+    <dt>Over-posting</dt><dd>Sending fields the form doesn't show (a <code>partnerId</code>, a <code>price</code>). A ViewModel without them makes it harmless.</dd>
+    <dt>State machine</dt><dd>A fixed set of states and allowed moves: <code>pending → active | rejected</code>.</dd>
+    <dt>Filtered unique index</dt><dd>A unique rule for only some rows (<code>WHERE status = 'pending'</code>). SQL Server enforces it even under races.</dd>
+    <dt>ExecuteUpdateAsync</dt><dd>EF Core's single <code>UPDATE … WHERE …</code> without loading the row. Returns the number of rows changed.</dd>
+    <dt>Early renewal</dt><dd>Paying before the end: the new period starts the day after the old one ends, so no paid day is lost.</dd>
+    <dt>Publish gate</dt><dd>The server rule that refuses Publish without an active subscription.</dd>
+    <dt>Soft hide</dt><dd><code>moderation = 'hidden'</code> with a reason, instead of a delete. History and foreign keys stay intact.</dd>
+    <dt>site_settings</dt><dd>The one-row table with the partner prices. The only source of truth for money on Gather.</dd>
+  </dl>
+</section>
+
+<p class="foot">Gather · Day 6 companion · built from your project (branch day5-codex) and gather-roadmap.html on 7 Dec 2026 · ticks are saved in this browser only</p>
+</main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'gather.day6.guide.v1';
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { state = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  // Render code blocks from <script type="text/plain"> so code needs no HTML escaping.
+  function highlight(text, lang) {
+    var esc = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    if (/^Prompt/.test(lang) || /^JSON/.test(lang)) return esc;
+    var isSql = lang === 'SQL', isPs = /PowerShell/.test(lang);
+    return esc.split('\n').map(function (line) {
+      var cm = isSql ? line.indexOf('--') : (isPs ? line.indexOf('#') : line.indexOf('//'));
+      if (cm >= 0 && !isSql && !isPs && line.slice(0, cm).split('"').length % 2 === 0) cm = -1;
+      var head = cm >= 0 ? line.slice(0, cm) : line, tail = cm >= 0 ? '<span class="c">' + line.slice(cm) + '</span>' : '';
+      var kw = isPs ? null : /\b(public|private|readonly|static|class|record|async|await|return|if|else|var|const|let|new|string|bool|int|decimal|byte|short|double|using|namespace|null|is|not|true|false|function|foreach|yield|break|throw|in|SELECT|FROM|WHERE|JOIN|LEFT|ON|AS|AND|OR|UPDATE|SET|INSERT|INTO|VALUES|DELETE|DECLARE|TOP|ORDER|BY|DESC|USE|UNION|ALL|BETWEEN|COUNT)\b/;
+      var re = new RegExp("(\"[^\"]*\"|'[^']*')" + (kw ? '|' + kw.source : ''), 'g');
+      head = head.replace(re, function (m, str) { return str ? '<span class="s">' + str + '</span>' : '<span class="k">' + m + '</span>'; });
+      return head + tail;
+    }).join('\n');
+  }
+  document.querySelectorAll('script.code').forEach(function (src) {
+    var lang = src.getAttribute('data-lang') || '';
+    var raw = src.textContent.replace(/^\n+|\s+$/g, '');
+    var wrap = document.createElement('div');
+    wrap.className = 'codewrap' + (src.classList.contains('prompt') ? ' prompt' : '');
+    var head = document.createElement('div'); head.className = 'codehead';
+    var label = document.createElement('span'); label.textContent = lang;
+    var btn = document.createElement('button'); btn.className = 'copy'; btn.type = 'button'; btn.textContent = 'Copy';
+    btn.addEventListener('click', function () {
+      var done = function () { btn.textContent = 'Copied ✓'; setTimeout(function () { btn.textContent = 'Copy'; }, 1400); };
+      function fallback() {
+        var ta = document.createElement('textarea'); ta.value = raw; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { btn.textContent = 'Select manually'; }
+        ta.remove();
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(raw).then(done, fallback);
+      else fallback();
+    });
+    head.appendChild(label); head.appendChild(btn);
+    var pre = document.createElement('pre'); pre.innerHTML = highlight(raw, lang);
+    wrap.appendChild(head); wrap.appendChild(pre);
+    src.replaceWith(wrap);
+  });
+
+  // Checkboxes + progress
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input[type=checkbox][data-k]'));
+  function refresh() {
+    var n = 0;
+    boxes.forEach(function (b) { var li = b.closest('li'); if (li) li.classList.toggle('done', b.checked); if (b.checked) n++; });
+    document.getElementById('meterBar').style.width = (boxes.length ? (n / boxes.length * 100) : 0) + '%';
+    document.getElementById('meterLabel').textContent = n + ' of ' + boxes.length + ' checked';
+    document.querySelectorAll('#toc a').forEach(function (a) {
+      var sec = document.querySelector(a.getAttribute('href'));
+      if (!sec) return;
+      var bs = sec.querySelectorAll('input[type=checkbox][data-k]');
+      var all = bs.length > 0 && Array.prototype.every.call(bs, function (x) { return x.checked; });
+      a.classList.toggle('done', all);
+    });
+  }
+  boxes.forEach(function (b) {
+    b.checked = !!state[b.dataset.k];
+    b.addEventListener('change', function () { state[b.dataset.k] = b.checked; save(); refresh(); });
+  });
+  refresh();
+
+  // Active section in the sidebar
+  var links = Array.prototype.slice.call(document.querySelectorAll('#toc a'));
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) links.forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id); });
+      });
+    }, { rootMargin: '-30% 0px -60% 0px' });
+    document.querySelectorAll('main section[id]').forEach(function (s) { io.observe(s); });
+  }
+
+  // Mobile menu
+  var side = document.getElementById('side'), mb = document.getElementById('menuBtn');
+  mb.addEventListener('click', function () { var o = side.classList.toggle('open'); mb.setAttribute('aria-expanded', o); });
+  links.forEach(function (a) { a.addEventListener('click', function () { side.classList.remove('open'); mb.setAttribute('aria-expanded', 'false'); }); });
+})();
+</script>
+</body>
+</html>

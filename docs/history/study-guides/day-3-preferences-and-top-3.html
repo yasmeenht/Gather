@@ -1,0 +1,1440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gather · Day 3 guide: Preferences and top 3</title>
+<style>
+/* VOICE: the Day 2 companion, same layout, lavender this time.
+   IDEA: a workbook page per step. PICTURE: flows and two schema diagrams.
+   COLOUR: deep violet sidebar, lavender ground, violet accent, teal for the database, gold for learning.
+   TYPE: system sans + mono. LAYOUT: sticky table of contents, cards per step. */
+:root{
+  --bg:#f6f3fd; --paper:#fff; --ink:#231a36; --mut:#6b6185; --line:#e3daf6;
+  --sun:#7a4fe0; --sun-soft:#ede6fd; --plum:#5a33b5; --plum-soft:#efe8fc;
+  --teal:#1f7a6d; --teal-soft:#e3f3ef; --gold:#a87a08; --gold-soft:#fbf3dc;
+  --red:#b23a3a; --red-soft:#fbe9e9; --code:#1d1630; --codeink:#ece6fb;
+  --tint:#faf8fe; --tint2:#f2edfc;
+  --r:14px; --mono:ui-monospace,SFMono-Regular,Consolas,"Cascadia Code",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--plum)}
+code{font-family:var(--mono);font-size:.88em;background:#efe9fb;padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:100vh}
+aside{position:sticky;top:0;height:100vh;overflow:auto;background:#221838;color:#ece5fb;padding:22px 16px}
+aside .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;margin-bottom:4px}
+aside .brand i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sun);margin-right:2px}
+aside .brand i:nth-child(2){background:#b49bf5} aside .brand i:nth-child(3){background:#dcd0fb}
+aside .sub{color:#b6a7d6;font-size:13px;margin-bottom:16px}
+.meter{height:8px;background:#3d2e60;border-radius:99px;overflow:hidden}
+.meter b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sun),#c9b6fa);transition:width .3s}
+.meter-label{font-size:12px;color:#d3c6f0;margin:6px 0 16px}
+aside nav a{display:flex;gap:8px;align-items:center;color:#e2d9f7;text-decoration:none;padding:6px 10px;border-radius:9px;font-size:14px}
+aside nav a:hover,aside nav a.on{background:#3a2a5e;color:#fff}
+aside nav .grp{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#9c8bc2;margin:14px 10px 4px}
+aside nav .dot{width:8px;height:8px;border-radius:50%;background:#55437e;flex:none}
+aside nav a.done .dot{background:#5fd1a8}
+.menu-btn{display:none}
+main{padding:36px clamp(16px,4vw,56px) 80px;max-width:1060px;min-width:0}
+.hero{background:linear-gradient(135deg,#271847,#6a43d6 55%,#c3b0f7);color:#fff;border-radius:22px;padding:30px 32px;margin-bottom:28px}
+.hero .eyebrow{font-size:13px;letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+.hero h1{margin:6px 0 8px;font-size:clamp(26px,4vw,38px);line-height:1.15}
+.hero p{margin:0;max-width:62ch;opacity:.95}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:4px 12px;font-size:13px}
+section.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:24px 26px;margin:0 0 22px;box-shadow:0 1px 0 rgba(90,50,180,.05)}
+section.card > h2{margin:0 0 4px;font-size:24px;overflow-wrap:anywhere;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--sun);color:#fff;font-size:15px;flex:none}
+.who{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:99px;padding:3px 10px}
+.who.you{background:var(--sun-soft);color:#4f2aa8}
+.who.ai{background:#e4e8fb;color:#33489c}
+.who.test{background:var(--teal-soft);color:var(--teal)}
+.who.learn{background:var(--gold-soft);color:#7d5c06}
+.time{font-size:13px;color:var(--mut);font-weight:400}
+.lead{color:var(--mut);margin:2px 0 14px}
+h3{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:22px 0 8px;display:flex;align-items:center;gap:8px}
+h3::before{content:"";width:14px;height:3px;border-radius:2px;background:var(--sun)}
+h3.db::before{background:var(--teal)} h3.ai::before{background:#4b62c4} h3.know::before{background:var(--gold)} h3.chk::before{background:var(--teal)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.box{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--tint)}
+.box h4{margin:0 0 6px;font-size:15px}
+.box.before{border-left:4px solid var(--red)} .box.after{border-left:4px solid var(--teal)}
+.note{border-radius:12px;padding:12px 16px;margin:12px 0;font-size:15px}
+.note.warn{background:var(--red-soft);border:1px solid #efc9c9}
+.note.tip{background:var(--teal-soft);border:1px solid #c5e6dd}
+.note.gold{background:var(--gold-soft);border:1px solid #efdfae}
+.note.pink{background:var(--sun-soft);border:1px solid #d6c7f7}
+.note b:first-child{display:block;margin-bottom:2px}
+ul.clean,ol.clean{padding-left:22px;margin:6px 0} ul.clean li,ol.clean li{margin:4px 0}
+ol.req{counter-reset:r;list-style:none;padding:0;margin:8px 0}
+ol.req li{counter-increment:r;position:relative;padding:8px 12px 8px 46px;margin:6px 0;background:var(--tint);border:1px solid var(--line);border-radius:10px}
+ol.req li::before{content:counter(r);position:absolute;left:10px;top:8px;width:26px;height:26px;border-radius:8px;background:var(--sun-soft);color:#4f2aa8;font-weight:700;display:grid;place-items:center;font-size:13px}
+table.t{width:100%;border-collapse:collapse;font-size:14.5px;margin:6px 0}
+table.t th,table.t td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);background:var(--tint2)}
+table.t td code{white-space:nowrap}
+.codewrap{position:relative;margin:10px 0;border-radius:12px;overflow:hidden;background:var(--code)}
+.codehead{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:7px 12px;background:#33285a;color:#d4c8f4;font-size:12px;font-family:var(--mono)}
+.codewrap pre{margin:0;padding:14px 16px;overflow:auto;color:var(--codeink);font:13.5px/1.55 var(--mono);tab-size:4}
+.codewrap pre .c{color:#a196c2;font-style:italic}
+.codewrap pre .k{color:#c3a8ff}
+.codewrap pre .s{color:#a6e3a1}
+.codehead span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.copy{flex:none;background:#4a3a7e;color:#fff;border:0;border-radius:7px;padding:3px 10px;font-size:12px;cursor:pointer}
+.copy:hover{background:var(--sun)}
+.prompt .codehead{background:#4b2f97;color:#efe8ff}
+.prompt pre{background:#241a40;white-space:pre-wrap}
+details{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0;background:var(--tint)}
+details summary{cursor:pointer;font-weight:600}
+details[open] summary{margin-bottom:8px}
+details.try{border-color:#cdbcf5;background:#f6f1ff}
+details.try summary{color:#4f2aa8}
+.checks{list-style:none;padding:0;margin:8px 0}
+.checks li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px}
+.checks li:hover{background:var(--tint2)}
+.checks input,table.t input{width:18px;height:18px;margin-top:3px;accent-color:var(--sun);flex:none}
+.checks li.done span{color:var(--mut);text-decoration:line-through}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:10px 0}
+.flow .st{flex:1 1 140px;background:var(--tint);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px}
+.flow .st b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--plum);margin-bottom:3px}
+.flow .st.db{border-color:#bfe2d9;background:var(--teal-soft)} .flow .st.db b{color:var(--teal)}
+.flow .ar{align-self:center;color:var(--sun);font-weight:700}
+.erd{width:100%;max-width:100%;height:auto;background:var(--tint);border:1px solid var(--line);border-radius:12px;margin:8px 0}
+.erd .tb rect.h{fill:#2a1d48} .erd .tb rect.b{fill:#fff;stroke:#d9ccf4}
+.erd .tb text{font:12px var(--mono);fill:#2c2240} .erd .tb text.t{fill:#fff;font-weight:700;font-size:13px}
+.erd .tb text.pk{fill:#6a3fd6;font-weight:700} .erd .tb text.fk{fill:var(--teal);font-weight:700} .erd .tb text.hl{fill:#a03a8c;font-weight:700}
+.erd .tb.ref rect.h{fill:#857aa3}
+.erd line,.erd path{stroke:#a993dc;stroke-width:1.6;fill:none}
+.erd .lbl{font:11px system-ui;fill:#6b6185}
+.erd .card{font:12px system-ui;font-weight:700;fill:var(--sun)}
+.term{display:grid;grid-template-columns:200px 1fr;gap:4px 16px;font-size:15px}
+.term dt{font-weight:700} .term dd{margin:0 0 10px;color:#3a2f50}
+.tag{font-size:11px;font-weight:700;border-radius:6px;padding:1px 7px;background:#eee8f9;color:#5b4d7a;text-transform:uppercase;letter-spacing:.04em}
+.tag.new{background:var(--teal-soft);color:var(--teal)} .tag.mod{background:var(--gold-soft);color:#7d5c06} .tag.del{background:var(--red-soft);color:var(--red)} .tag.keep{background:var(--sun-soft);color:#4f2aa8}
+.weights{display:grid;gap:6px;margin:10px 0}
+.weights .w{display:grid;grid-template-columns:130px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:14px}
+.weights .bar{height:14px;border-radius:99px;background:var(--tint2);overflow:hidden}
+.weights .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--sun),#b9a0f6);border-radius:99px}
+.weights .w span:last-child{text-align:right;font-family:var(--mono);font-size:13px}
+.foot{color:var(--mut);font-size:13px;text-align:center;margin-top:30px}
+@media (max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  table.t{display:block;overflow-x:auto}
+  table.t td code{white-space:normal;overflow-wrap:anywhere}
+  section.card{padding:20px 16px}
+  aside{position:fixed;inset:0 auto 0 0;width:280px;z-index:20;transform:translateX(-100%);transition:transform .25s}
+  aside.open{transform:none}
+  .menu-btn{display:block;position:fixed;right:14px;bottom:14px;z-index:30;background:var(--sun);color:#fff;border:0;border-radius:99px;padding:10px 16px;font-weight:600}
+  .grid2{grid-template-columns:1fr}
+  .term{grid-template-columns:1fr}
+  .weights .w{grid-template-columns:96px minmax(0,1fr) 40px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media print{aside,.menu-btn,.copy{display:none}.layout{display:block}section.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside id="side">
+  <div class="brand"><span><i></i><i></i><i></i></span>Gather · Day 3</div>
+  <div class="sub">Preferences and rule-based top 3</div>
+  <div class="meter"><b id="meterBar"></b></div>
+  <div class="meter-label" id="meterLabel">0 of 0 checked</div>
+  <nav id="toc">
+    <div class="grp">Understand</div>
+    <a href="#overview"><span class="dot"></span>Today in one picture</a>
+    <a href="#before"><span class="dot"></span>Before you start</a>
+    <a href="#learn"><span class="dot"></span>Learn: 8 ideas (25 min)</a>
+    <a href="#database"><span class="dot"></span>Today's database</a>
+    <div class="grp">Build</div>
+    <a href="#s1"><span class="dot"></span>1 · Safety net + test project</a>
+    <a href="#s2"><span class="dot"></span>2 · AI: import providers</a>
+    <a href="#s3"><span class="dot"></span>3 · AI: preferences load + save</a>
+    <a href="#s4"><span class="dot"></span>4 · Exercise 6: validation</a>
+    <a href="#s5"><span class="dot"></span>5 · Exercise 7: RuleScorer</a>
+    <a href="#s6"><span class="dot"></span>6 · AI: top 3 from SQL</a>
+    <a href="#s7"><span class="dot"></span>7 · AI: remove sample data</a>
+    <div class="grp">Finish</div>
+    <a href="#test"><span class="dot"></span>Test: done when</a>
+    <a href="#wrap"><span class="dot"></span>Wrap: review, merge, tag</a>
+    <a href="#stuck"><span class="dot"></span>If you get stuck</a>
+    <a href="#files"><span class="dot"></span>File map</a>
+    <a href="#glossary"><span class="dot"></span>Glossary</a>
+  </nav>
+</aside>
+<button class="menu-btn" id="menuBtn" aria-controls="side" aria-expanded="false">Steps</button>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">Core journey · Day 3 of 10</div>
+  <h1>Preferences and rule-based top 3</h1>
+  <p>By tonight, every member saves their own preferences in SQL Server, the group's budget is scored (partial credit, with a cap at 1.5× the lowest budget), and the top 3 come from real, subscribed partners, scored by your own C# function and saved so a reload shows the same three.</p>
+  <div class="chips"><span class="chip">Learn 25 min</span><span class="chip">Build 155 min</span><span class="chip">Test 45 min</span><span class="chip">Wrap 15 min</span><span class="chip">You type: Exercises 6 and 7</span><span class="chip">No migration today</span><span class="chip">First unit tests</span></div>
+</header>
+
+<!-- ============ OVERVIEW ============ -->
+<section class="card" id="overview">
+  <h2>Today in one picture</h2>
+  <p class="lead">Your rooms are real since yesterday. The three planning pages after them still read sample files, pretend for the other members, and pick the top 3 in the browser.</p>
+  <div class="grid2">
+    <div class="box before"><h4>Right now (checked in your code)</h4>
+      <ul class="clean">
+        <li><code>PreferencesController</code> and <code>RecommendationsController</code> only return views. No data, no POST.</li>
+        <li><code>preferences.js</code> <code>repository.load()</code> fetches <code>rooms.json</code> and calls <code>GatherRoomStore.merge</code>. <code>submit()</code> saves to <code>sessionStorage</code>.</li>
+        <li>On submit, a loop marks <b>every</b> member as joined and submitted, and copies <b>your</b> answers to them (lines 718–721). That's the fake "everyone is done".</li>
+        <li><code>combine.js</code> and <code>recommendations.js</code> read <code>rooms.json</code> + <code>recommendations.json</code>, and the top 3 come from <code>GatherPlanContext.recommendations()</code> in the browser.</li>
+        <li><code>plan-context.js</code> <code>sessionFit</code> already has the scoring idea: 20 / 20 / 15 / 15 / 15 / 10 + 5.</li>
+        <li><code>providers-data.js</code>: 40 sample providers (5 restaurants, 15 activities, 14 destinations, 3 guides, 3 event managers). Their sessions are dated <b>November 2026</b>, already in the past.</li>
+        <li><code>/api/rooms</code> sends <code>prefs: false</code> for every member.</li>
+        <li>Your <code>.sln</code> has one project. <b>There is no test project yet.</b></li>
+      </ul></div>
+    <div class="box after"><h4>Tonight</h4>
+      <ul class="clean">
+        <li>40 providers imported once: 26 partners (each with an approved application and an <b>active subscription</b>) and 14 places.</li>
+        <li>One rule, <code>PartnerVisibility</code>, decides who can be shown. Set a subscription's end to yesterday and that partner disappears.</li>
+        <li><code>PUT /api/rooms/{id}/preferences</code> saves <b>only your own</b> answers: draft or submitted, slots and choices replaced in one transaction.</li>
+        <li>Your <code>PreferencesViewModel</code> rejects a 22:00–18:00 slot on the <b>server</b>.</li>
+        <li>Combine shows real progress: "2 of 3 submitted".</li>
+        <li>Your <code>RuleScorer</code> scores candidates, 0–100, with reasons, and has unit tests.</li>
+        <li>Up to 3 <code>recommendations</code> rows saved atomically. Reload: same three.</li>
+      </ul></div>
+  </div>
+
+  <h3>How a member saves preferences</h3>
+  <div class="flow">
+    <div class="st"><b>preferences.js</b>Submit (or Save draft) builds a small object from <code>pageState.pref</code></div><span class="ar">→</span>
+    <div class="st"><b>PUT</b><code>/api/rooms/12/preferences</code> with the antiforgery token</div><span class="ar">→</span>
+    <div class="st"><b>PreferencesViewModel</b>Your Exercise 6 rules. 400 with a message if wrong</div><span class="ar">→</span>
+    <div class="st"><b>PreferenceService</b>You must be <code>joined</code>; stage <code>setup</code> or <code>prefs</code></div><span class="ar">→</span>
+    <div class="st db"><b>One transaction</b>1 <code>preferences</code> row (yours) + slots + choices, replaced</div>
+  </div>
+  <h3>How the top 3 are made</h3>
+  <div class="flow">
+    <div class="st"><b>Combine page</b>Everyone joined has submitted → "Find the top 3"</div><span class="ar">→</span>
+    <div class="st db"><b>CandidateService</b>SQL: visible partners and live places only. Removed: over 1.5× the lowest budget, no shared day, a member's diet missing</div><span class="ar">→</span>
+    <div class="st"><b>RuleScorer</b>Your pure C# function: score + reasons per candidate</div><span class="ar">→</span>
+    <div class="st db"><b>RecommendationService</b>Best 3 saved as ranks 1–3, stage → <code>recs</code></div><span class="ar">→</span>
+    <div class="st"><b>GET</b>Recommendations page draws the saved rows. Same three after F5</div>
+  </div>
+  <h3>Who is allowed to be shown (PartnerVisibility)</h3>
+  <div class="flow">
+    <div class="st db"><b>Application</b><code>partner_applications.status = 'approved'</code></div><span class="ar">+</span>
+    <div class="st db"><b>Partner</b><code>status = 'active'</code> and <code>is_published = 1</code></div><span class="ar">+</span>
+    <div class="st db"><b>Subscription</b><code>status = 'active'</code> and today (Amman) between <code>starts_on</code> and <code>ends_on</code></div><span class="ar">=</span>
+    <div class="st"><b>Visible</b>Used by <code>/api/providers</code>, the candidates, and later the hub and admin</div>
+  </div>
+</section>
+
+<!-- ============ BEFORE ============ -->
+<section class="card" id="before">
+  <h2>Before you start <span class="who learn">5 min</span></h2>
+  <p class="lead">Quick checks, so nothing blocks you halfway through.</p>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="pre-branch"><span>You're on <code>dev</code>, and it's clean: <code>git switch dev</code>, <code>git status</code> says "nothing to commit", and <code>git log --oneline --decorate -3</code> shows the <code>day2</code> tag.</span></li>
+    <li><input type="checkbox" data-k="pre-build"><span>Visual Studio builds with <b>0 errors</b>. If the .exe is locked, stop the app with <b>Shift+F5</b> first.</span></li>
+    <li><input type="checkbox" data-k="pre-run"><span><b>F5</b> runs the app at <code>http://localhost:5224</code>, and you can log in.</span></li>
+    <li><input type="checkbox" data-k="pre-sql"><span>SQL works: <i>View → SQL Server Object Explorer → (localdb)\MSSQLLocalDB → Databases → Gather</i>, right-click → <b>New Query</b>. Always start with <code>USE Gather;</code></span></li>
+    <li><input type="checkbox" data-k="pre-users"><span>Your accounts from <code>docs/test-accounts.md</code>: <b>A</b> Sami (manager), <b>B</b> Rana (friend), <b>C</b> Omar (outsider or third member), <b>D</b> Dana (no rooms). The <b>admin</b> account from user-secrets exists: the importer uses it as the reviewer.</span></li>
+    <li><input type="checkbox" data-k="pre-room"><span>You have a Day 2 room where <b>A and B are both joined</b>, still in stage <code>setup</code>. If not: as A create "Day 3 dinner" (food, Amman, a Friday–Saturday in the next two weeks) and let B join with the link.</span></li>
+    <li><input type="checkbox" data-k="pre-browsers"><span>Same three logins as Day 2. <b>A</b>: normal Edge. <b>B</b>: Edge InPrivate. <b>C</b>: Chrome or an Edge Guest profile.</span></li>
+  </ul>
+  <div class="note warn"><b>Dates matter today</b>Preference slots must be inside the room's dates, and activity sessions must be inside them too. Pick room dates in the <b>next two weeks</b>. Sample rooms from Day 2 dated in the past will give "no matches".</div>
+  <div class="note gold"><b>How to read each step below</b>Same sections as Day 2: <b>Current code</b> (real snippets from your project), <b>What to add</b>, <b>Ask AI</b> (copy-ready prompt for Claude Code), <b>Database</b>, <b>Know this</b> and <b>Check</b>. Your ticks are saved in this browser.</div>
+</section>
+
+<!-- ============ LEARN ============ -->
+<section class="card" id="learn">
+  <h2>Learn: 8 ideas you'll use today <span class="who learn">25 min</span></h2>
+  <p class="lead">Read once. Come back to it when a word in a step confuses you.</p>
+  <dl class="term">
+    <dt>1 · A pure function</dt><dd>A method whose answer depends <b>only on its inputs</b>: no database, no clock, no random. Same input, same output, every time. <code>RuleScorer.Score(group, candidate)</code> is pure, so you can test it in milliseconds without SQL Server.</dd>
+    <dt>2 · Unit tests (xUnit)</dt><dd>Small methods marked <code>[Fact]</code> that build an input (<b>Arrange</b>), call your code (<b>Act</b>) and check the answer (<b>Assert</b>). <code>[Theory]</code> with <code>[InlineData(...)]</code> runs one test with several inputs. <code>dotnet test</code> runs them all. They prove a rule works and keep proving it after every change.</dd>
+    <dt>3 · IValidatableObject</dt><dd>Attributes like <code>[Range]</code> check one property. Rules that compare properties ("end hour after start hour", "no day twice") go in <code>Validate()</code>, which <code>yield return</code>s a <code>ValidationResult</code> per problem. ASP.NET runs it during model binding, and <code>[ApiController]</code> answers 400 automatically.</dd>
+    <dt>4 · Hard filter vs soft score</dt><dd>A <b>hard filter</b> removes a candidate completely (not subscribed, not enough seats, no day everyone is free, a member's diet missing, or over 1.5× the lowest budget). A <b>soft score</b> only ranks what's left (budget, hours, city, interests, setting), with partial credit. Diet is hard because nobody can eat where their diet isn't served; budget is soft because a little over can still be worth it. Filters run in SQL; scores run in C#.</dd>
+    <dt>5 · One rule, one place</dt><dd><code>PartnerVisibility</code> is an <code>Expression&lt;Func&lt;Partner, bool&gt;&gt;</code>: a rule EF can turn into SQL. Every query that shows partners uses it, so "who is visible" can never differ between pages. Copy-pasting the conditions would mean three places to forget one.</dd>
+    <dt>6 · PUT = replace mine</dt><dd><code>PUT /api/rooms/12/preferences</code> means "this is my whole answer now". The server deletes your old slots and choices and inserts the new ones, <b>in one transaction</b>. Sending the same PUT twice gives the same result (that's called <b>idempotent</b>). And there's no member id in the URL or body: "mine" comes from the cookie.</dd>
+    <dt>7 · Snapshot and JSON columns</dt><dd><code>recommendations.title</code> and <code>area</code> copy the name <b>at that moment</b>, so a partner renaming later doesn't rewrite your group's history. <code>reasons</code> and <code>scores</code> are JSON text, and <code>CK_recommendations_json</code> uses <code>ISJSON()</code> so broken JSON can't be saved.</dd>
+    <dt>8 · An idempotent importer</dt><dd>The provider importer must be <b>safe to run again</b>: it looks each provider up by a natural key (the owner email) and skips or updates it, instead of inserting a copy. It runs in <b>Development only</b>, from a command-line switch, so a production server can never fill itself with sample partners.</dd>
+  </dl>
+  <h3>The scoring weights (from plan-context.js, now in C#)</h3>
+  <div class="weights" aria-label="RuleScorer weights">
+    <div class="w"><span>Dates</span><span class="bar"><i style="width:100%"></i></span><span>20</span></div>
+    <div class="w"><span>Hours</span><span class="bar"><i style="width:100%"></i></span><span>20</span></div>
+    <div class="w"><span>Budget</span><span class="bar"><i style="width:75%"></i></span><span>15</span></div>
+    <div class="w"><span>City</span><span class="bar"><i style="width:75%"></i></span><span>15</span></div>
+    <div class="w"><span>Interests</span><span class="bar"><i style="width:75%"></i></span><span>15</span></div>
+    <div class="w"><span>Setting</span><span class="bar"><i style="width:50%"></i></span><span>10</span></div>
+    <div class="w"><span>Base</span><span class="bar"><i style="width:25%"></i></span><span>5</span></div>
+  </div>
+  <p class="lead">Total 100. Notice what's <b>not</b> on the list: whether the partner pays monthly or yearly. Paying makes a partner <i>visible</i>, never <i>higher</i>.</p>
+  <h3>The scoring in your real code today</h3>
+<script type="text/plain" class="code" data-lang="JavaScript · wwwroot/assets/plan-context.js (sessionFit, shortened)">const checks = [
+    [20, session.date >= room.startDate && session.date <= room.endDate, 'Within your date range', 'Outside your preferred dates'],
+    [20, preferences.every(pref => pref.availability.some(slot => slot.date === session.date && hour >= slot.fromHour && hour + duration <= slot.toHour)), 'Fits the group’s available hours', '…'],
+    [15, activity.price <= Math.min(...budgets), 'Within the group’s budget', 'Above at least one member’s budget'],
+    [15, provider.city === room.city, 'In your preferred city', 'In a different city: ' + provider.city],
+    [15, selected.includes(activityGroup) || selected.includes('Open to anything'), 'Matches your activity interests', '…'],
+    [10, settings.includes('Either') || settings.includes(outdoor ? 'Outdoor' : 'Indoor'), 'Matches your preferred setting', '…']
+];
+return { score: 5 + checks.reduce((total, check) => total + (check[1] ? check[0] : 0), 0), reasons: … };</script>
+  <div class="note tip"><b>Why move it?</b>Anyone can open F12 and change browser code. If the browser decided the top 3, a member could push their favourite place to #1, or see a hidden partner. On the server, the same function runs for everyone, its answer is saved, and Day 5's AI step re-scores only what <i>your</i> scorer already approved.</div>
+</section>
+
+<!-- ============ DATABASE ============ -->
+<section class="card" id="database">
+  <h2>Today's database <span class="who test">no migration</span></h2>
+  <p class="lead">All these tables already exist from <code>InitialCreate</code> and <code>PartnerSubscriptions</code>. Today you <b>write rows</b> into them for the first time. <code>preference_options</code> (62 rows), <code>option_tags</code> (51) and <code>tags</code> (54) are seeded and only read.</p>
+
+  <h3 class="db">What members save</h3>
+  <svg class="erd" viewBox="0 0 1000 440" role="img" aria-label="Diagram: room_members has one preferences row; preferences has many preference_slots and preference_choices; each choice points to a preference_option, which maps to tags through option_tags">
+    <line x1="220" y1="70" x2="300" y2="70"/><text class="card" x="226" y="64">1</text><text class="card" x="288" y="64">1</text><text class="lbl" x="226" y="90">member_id</text>
+    <line x1="580" y1="70" x2="660" y2="70"/><text class="card" x="586" y="64">1</text><text class="card" x="646" y="64">∞</text>
+    <path d="M580 180 C 620 180, 620 250, 660 250"/><text class="card" x="586" y="174">1</text><text class="card" x="646" y="244">∞</text>
+    <line x1="810" y1="290" x2="810" y2="320"/><text class="card" x="816" y="304">∞ → 1</text><text class="lbl" x="866" y="304">option_id</text>
+    <line x1="660" y1="370" x2="580" y2="370"/><text class="lbl" x="590" y="362">option_id</text>
+
+    <g class="tb ref"><rect class="h" x="20" y="40" width="200" height="26" rx="6"/><text class="t" x="32" y="58">room_members (Day 2)</text>
+      <rect class="b" x="20" y="66" width="200" height="94"/>
+      <text class="pk" x="32" y="86">🔑 id</text><text x="32" y="104">room_id, user_id</text><text x="32" y="122">role</text><text class="hl" x="32" y="140">status = 'joined'</text></g>
+
+    <g class="tb"><rect class="h" x="300" y="20" width="280" height="26" rx="6"/><text class="t" x="312" y="38">preferences  (Preference)</text>
+      <rect class="b" x="300" y="46" width="280" height="250"/>
+      <text class="pk" x="312" y="66">🔑 id</text>
+      <text class="fk" x="312" y="84">member_id → room_members <tspan class="lbl">unique</tspan></text>
+      <text class="hl" x="312" y="102">budget  <tspan class="lbl">decimal, &gt; 0, even a draft</tspan></text>
+      <text x="312" y="120">area  <tspan class="lbl">nvarchar(80)</tspan></text>
+      <text x="312" y="138">region  <tspan class="lbl">trips: north|central|south</tspan></text>
+      <text x="312" y="156">max_distance, distance_unit</text>
+      <text x="312" y="174">details  <tspan class="lbl">"anything else?"</tspan></text>
+      <text x="312" y="192">limits  <tspan class="lbl">JSON or NULL</tspan></text>
+      <text x="312" y="210">wants_guide</text>
+      <text class="hl" x="312" y="228">submitted_at  <tspan class="lbl">NULL = draft</tspan></text>
+      <text x="312" y="246">updated_at  <tspan class="lbl">(UTC)</tspan></text>
+      <text class="lbl" x="312" y="274">CK_preferences_budget: budget &gt; 0</text>
+      <text class="lbl" x="312" y="290">CK_preferences_limits_json: ISJSON</text></g>
+
+    <g class="tb"><rect class="h" x="660" y="20" width="320" height="26" rx="6"/><text class="t" x="672" y="38">preference_slots</text>
+      <rect class="b" x="660" y="46" width="320" height="136"/>
+      <text class="pk" x="672" y="66">🔑 id</text>
+      <text class="fk" x="672" y="84">preference_id → preferences</text>
+      <text class="hl" x="672" y="102">available_on  <tspan class="lbl">(date)</tspan></text>
+      <text class="hl" x="672" y="120">from_hour, to_hour  <tspan class="lbl">tinyint</tspan></text>
+      <text class="lbl" x="672" y="146">CK_…_hours: from ≥ 9, to ≤ 24, to &gt; from</text>
+      <text class="lbl" x="672" y="164">UQ: (preference_id, available_on) once</text></g>
+
+    <g class="tb"><rect class="h" x="660" y="200" width="320" height="26" rx="6"/><text class="t" x="672" y="218">preference_choices</text>
+      <rect class="b" x="660" y="226" width="320" height="64"/>
+      <text class="pk" x="672" y="246">🔑 preference_id + option_id</text>
+      <text class="lbl" x="672" y="268">the chips a member tapped</text></g>
+
+    <g class="tb ref"><rect class="h" x="660" y="320" width="320" height="26" rx="6"/><text class="t" x="672" y="338">preference_options  (62, read only)</text>
+      <rect class="b" x="660" y="346" width="320" height="82"/>
+      <text class="pk" x="672" y="366">🔑 id</text>
+      <text x="672" y="384">gather_type, question  <tspan class="lbl">cuisine, act…</tspan></text>
+      <text x="672" y="402">label  <tspan class="lbl">same text as PCFG</tspan></text>
+      <text x="672" y="420">allows_many, sort_order</text></g>
+
+    <g class="tb ref"><rect class="h" x="300" y="330" width="280" height="26" rx="6"/><text class="t" x="312" y="348">option_tags → tags  (read only)</text>
+      <rect class="b" x="300" y="356" width="280" height="64"/>
+      <text x="312" y="376">"Sports &amp; courts" → padel, tennis…</text>
+      <text class="lbl" x="312" y="398">how a chip becomes tags to match</text></g>
+    <text class="lbl" x="20" y="200">Violet = primary key · Teal = foreign key</text>
+    <text class="lbl" x="20" y="216">Pink = columns you'll see change today</text>
+    <text class="lbl" x="20" y="232">Grey header = read only today</text>
+  </svg>
+
+  <h3 class="db">Where options come from, and where the top 3 go</h3>
+  <svg class="erd" viewBox="0 0 1000 560" role="img" aria-label="Diagram: partner_applications to partners; partners have partner_subscriptions and listings; listings have menu_items and activities; activities have activity_sessions; recommendations point to rooms, a partner or a place, and optionally a session">
+    <line x1="125" y1="128" x2="125" y2="168"/><text class="card" x="131" y="144">1 → 1</text>
+    <line x1="125" y1="372" x2="125" y2="400"/><text class="card" x="131" y="392">1 → ∞</text>
+    <path d="M230 230 C 265 230, 265 70, 300 70"/><text class="card" x="236" y="224">1</text><text class="card" x="288" y="64">∞</text>
+    <line x1="410" y1="138" x2="410" y2="170"/><text class="card" x="416" y="158">1 → 1</text>
+    <line x1="520" y1="70" x2="560" y2="70"/><text class="card" x="528" y="64">1</text>
+    <line x1="410" y1="320" x2="410" y2="352"/><text class="card" x="416" y="340">1 → ∞</text>
+    <path d="M780 150 C 650 170, 300 160, 230 210" stroke-dasharray="5 4"/><text class="lbl" x="560" y="176">partner_id (or)</text>
+    <path d="M780 190 C 740 240, 700 300, 670 330" stroke-dasharray="5 4"/><text class="lbl" x="706" y="268">place_id (or)</text>
+    <path d="M780 230 C 720 380, 600 430, 520 430" stroke-dasharray="5 4"/><text class="lbl" x="640" y="400">session_id (activities)</text>
+
+    <g class="tb"><rect class="h" x="20" y="20" width="210" height="26" rx="6"/><text class="t" x="32" y="38">partner_applications</text>
+      <rect class="b" x="20" y="46" width="210" height="82"/>
+      <text class="pk" x="32" y="66">🔑 id</text><text class="hl" x="32" y="84">status = 'approved'</text>
+      <text x="32" y="102">reviewed_by, reviewed_at</text><text class="lbl" x="32" y="120">required once decided</text></g>
+
+    <g class="tb"><rect class="h" x="20" y="168" width="210" height="26" rx="6"/><text class="t" x="32" y="186">partners  (Partner)</text>
+      <rect class="b" x="20" y="194" width="210" height="178"/>
+      <text class="pk" x="32" y="214">🔑 id</text>
+      <text class="fk" x="32" y="232">application_id (unique)</text>
+      <text class="fk" x="32" y="250">owner_id → users</text>
+      <text x="32" y="268">partner_type, name</text>
+      <text class="hl" x="32" y="286">status = 'active'</text>
+      <text class="hl" x="32" y="304">is_published = 1</text>
+      <text x="32" y="322">setup_done_at <tspan class="lbl">needed</tspan></text>
+      <text class="fk" x="32" y="340">city_id → cities</text>
+      <text x="32" y="358">area, price_range</text></g>
+
+    <g class="tb"><rect class="h" x="20" y="400" width="210" height="26" rx="6"/><text class="t" x="32" y="418">partner_subscriptions</text>
+      <rect class="b" x="20" y="426" width="210" height="118"/>
+      <text class="fk" x="32" y="446">partner_id → partners</text>
+      <text x="32" y="464">plan_code <tspan class="lbl">trial|monthly|yearly</tspan></text>
+      <text class="hl" x="32" y="482">status = 'active'</text>
+      <text class="hl" x="32" y="500">starts_on, ends_on</text>
+      <text x="32" y="518">reviewed_by, reviewed_at</text>
+      <text class="lbl" x="32" y="536">today between the dates = visible</text></g>
+
+    <g class="tb"><rect class="h" x="300" y="20" width="220" height="26" rx="6"/><text class="t" x="312" y="38">listings</text>
+      <rect class="b" x="300" y="46" width="220" height="92"/>
+      <text class="pk" x="312" y="66">🔑 id</text><text class="fk" x="312" y="84">partner_id → partners</text>
+      <text x="312" y="102">kind <tspan class="lbl">menu_item|activity…</tspan></text>
+      <text class="hl" x="312" y="120">moderation = 'visible'</text></g>
+
+    <g class="tb"><rect class="h" x="560" y="20" width="190" height="26" rx="6"/><text class="t" x="572" y="38">menu_items</text>
+      <rect class="b" x="560" y="46" width="190" height="74"/>
+      <text class="pk" x="572" y="66">🔑 listing_id</text><text x="572" y="84">price  <tspan class="lbl">&gt; 0</tspan></text><text x="572" y="102">is_sold_out</text></g>
+
+    <g class="tb"><rect class="h" x="300" y="170" width="220" height="26" rx="6"/><text class="t" x="312" y="188">activities</text>
+      <rect class="b" x="300" y="196" width="220" height="124"/>
+      <text class="pk" x="312" y="216">🔑 listing_id</text><text x="312" y="234">name, category</text>
+      <text class="hl" x="312" y="252">price  <tspan class="lbl">per person</tspan></text>
+      <text x="312" y="270">duration_minutes</text><text x="312" y="288">min_group, max_group</text>
+      <text class="hl" x="312" y="306">status = 'active'</text></g>
+
+    <g class="tb"><rect class="h" x="300" y="352" width="220" height="26" rx="6"/><text class="t" x="312" y="370">activity_sessions</text>
+      <rect class="b" x="300" y="378" width="220" height="142"/>
+      <text class="pk" x="312" y="398">🔑 id</text><text class="fk" x="312" y="416">activity_id</text>
+      <text class="hl" x="312" y="434">session_date, start_time</text>
+      <text x="312" y="452">capacity, seats_booked</text>
+      <text class="hl" x="312" y="470">status = 'open'</text>
+      <text x="312" y="488">row_version  <tspan class="lbl">🔒</tspan></text>
+      <text class="lbl" x="312" y="508">free seats ≥ group size</text></g>
+
+    <g class="tb"><rect class="h" x="580" y="330" width="180" height="26" rx="6"/><text class="t" x="592" y="348">places</text>
+      <rect class="b" x="580" y="356" width="180" height="110"/>
+      <text class="pk" x="592" y="376">🔑 id</text><text class="hl" x="592" y="394">kind = 'destination'</text>
+      <text class="hl" x="592" y="412">status = 'live'</text><text class="fk" x="592" y="430">city_id → cities</text>
+      <text x="592" y="448">price_from <tspan class="lbl">pp</tspan></text></g>
+
+    <g class="tb"><rect class="h" x="780" y="20" width="200" height="26" rx="6"/><text class="t" x="792" y="38">recommendations</text>
+      <rect class="b" x="780" y="46" width="200" height="290"/>
+      <text class="pk" x="792" y="66">🔑 id</text>
+      <text class="fk" x="792" y="84">room_id → rooms</text>
+      <text class="hl" x="792" y="102">rank  <tspan class="lbl">1–3</tspan></text>
+      <text class="fk" x="792" y="120">partner_id | place_id</text>
+      <text class="fk" x="792" y="138">session_id  <tspan class="lbl">(null)</tspan></text>
+      <text class="hl" x="792" y="156">title, area  <tspan class="lbl">snapshot</tspan></text>
+      <text class="hl" x="792" y="174">match_score  <tspan class="lbl">0–100</tspan></text>
+      <text x="792" y="192">estimated_spend</text>
+      <text class="hl" x="792" y="210">reasons  <tspan class="lbl">JSON</tspan></text>
+      <text class="hl" x="792" y="228">scores  <tspan class="lbl">JSON</tspan></text>
+      <text x="792" y="246">is_final…  <tspan class="lbl">Day 4</tspan></text>
+      <text class="lbl" x="792" y="272">UQ (room_id, rank)</text>
+      <text class="lbl" x="792" y="288">CK one_target: partner xor place</text>
+      <text class="lbl" x="792" y="304">CK score 0–100, CK json</text>
+      <text class="lbl" x="792" y="320">request_id: event offers, Day 7</text></g>
+  </svg>
+
+  <h3 class="db">What each table holds, and what changes today</h3>
+  <table class="t">
+    <tr><th>Table</th><th>Holds</th><th>After today</th></tr>
+    <tr><td><code>preferences</code></td><td>One row per member per room (<code>member_id</code> is unique). <code>submitted_at</code> NULL means draft.</td><td>A row for A and for B in your test room.</td></tr>
+    <tr><td><code>preference_slots</code>, <code>preference_choices</code></td><td>The days and hours a member is free, and the chips they tapped.</td><td>Replaced on every save. Never two slots for one day.</td></tr>
+    <tr><td><code>partner_applications</code>, <code>partners</code>, <code>partner_subscriptions</code></td><td>An approved business, its public profile, and the period it paid for (or its free month).</td><td>26 of each, from the importer. Each subscription <code>active</code>, reviewed by the admin.</td></tr>
+    <tr><td><code>partner_hours</code>, <code>partner_tags</code>, <code>listings</code>, <code>menu_*</code>, <code>activities</code>, <code>activity_sessions</code></td><td>Opening hours, facts to match, and what a partner offers.</td><td>Imported. Session dates moved into the next 3 weeks.</td></tr>
+    <tr><td><code>places</code>, <code>place_tags</code></td><td>Destinations managed by admins, not owned by a partner.</td><td>14 destinations, <code>status = 'live'</code>.</td></tr>
+    <tr><td><code>recommendations</code></td><td>The shortlist: up to 3 per room.</td><td>Ranks 1–3 for your test room. Day 4 adds votes and <code>is_final</code>.</td></tr>
+    <tr><td><code>rooms</code></td><td>From Day 2.</td><td><code>stage</code> moves <code>setup</code> → <code>prefs</code> (first save) → <code>recs</code> (top 3 made).</td></tr>
+  </table>
+  <h3 class="know">Database rules that will protect you today</h3>
+  <ul class="clean">
+    <li><code>CK_preference_slots_hours</code>: hours between 9 and 24, end after start. <code>UQ_preference_slots_preference_id_available_on</code>: one slot per day.</li>
+    <li><code>CK_preferences_budget</code>: budget above 0, even in a draft. That's why the page always sends the slider value.</li>
+    <li><code>CK_partner_applications_decided</code> and <code>CK_partner_subscriptions_reviewed</code>: once decided, a reviewer and a time are required.</li>
+    <li><code>CK_partner_subscriptions_payment</code>: a trial costs 0; monthly and yearly need a price and a <code>payment_reference</code>. <code>CK_partner_subscriptions_period</code>: an active one has both dates.</li>
+    <li><code>CK_partners_publish_ready</code>: <code>is_published = 1</code> needs <code>setup_done_at</code>. <code>CK_partners_seats</code>: <code>total_seats ≥ max_group</code>.</li>
+    <li><code>CK_recommendations_one_target</code>: a row points to a partner <b>or</b> a place, never both. <code>UQ_recommendations_room_id_rank</code>: rank 1 only once per room.</li>
+  </ul>
+  <details><summary>Useful SQL for today (VS: right-click Gather → New Query)</summary>
+<script type="text/plain" class="code" data-lang="SQL">USE Gather;
+DECLARE @room int = 12;   -- your test room id
+
+-- Who has submitted in this room
+SELECT m.id AS member_id, u.full_name, p.budget, p.submitted_at, p.updated_at,
+       (SELECT COUNT(*) FROM preference_slots s   WHERE s.preference_id = p.id) AS slots,
+       (SELECT COUNT(*) FROM preference_choices c WHERE c.preference_id = p.id) AS choices
+FROM room_members m
+JOIN users u ON u.id = m.user_id
+LEFT JOIN preferences p ON p.member_id = m.id
+WHERE m.room_id = @room AND m.status = 'joined';
+
+-- Their slots
+SELECT p.member_id, s.available_on, s.from_hour, s.to_hour
+FROM preference_slots s
+JOIN preferences p  ON p.id = s.preference_id
+JOIN room_members m ON m.id = p.member_id
+WHERE m.room_id = @room ORDER BY p.member_id, s.available_on;
+
+-- Visible partners today: the same rule as PartnerVisibility
+DECLARE @today date = CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'Jordan Standard Time' AS date);
+SELECT p.id, p.name, p.partner_type, s.plan_code, s.starts_on, s.ends_on
+FROM partners p
+JOIN partner_applications a  ON a.id = p.application_id AND a.status = 'approved'
+JOIN partner_subscriptions s ON s.partner_id = p.id AND s.status = 'active'
+                             AND @today BETWEEN s.starts_on AND s.ends_on
+WHERE p.status = 'active' AND p.is_published = 1
+ORDER BY p.partner_type, p.name;
+
+-- The saved top 3
+SELECT [rank], title, area, match_score, estimated_spend, partner_id, place_id, session_id, reasons, created_at
+FROM recommendations WHERE room_id = @room ORDER BY [rank];
+
+-- Import counts
+SELECT 'partner_applications' AS t, COUNT(*) AS n FROM partner_applications UNION ALL
+SELECT 'partners', COUNT(*) FROM partners UNION ALL
+SELECT 'partner_subscriptions', COUNT(*) FROM partner_subscriptions UNION ALL
+SELECT 'listings', COUNT(*) FROM listings UNION ALL
+SELECT 'activities', COUNT(*) FROM activities UNION ALL
+SELECT 'activity_sessions', COUNT(*) FROM activity_sessions UNION ALL
+SELECT 'places', COUNT(*) FROM places;</script>
+  </details>
+</section>
+
+<!-- ============ STEP 1 ============ -->
+<section class="card" id="s1">
+  <h2><span class="num">1</span>Safety net: screenshots and your test project <span class="who you">You write</span> <span class="time">≈ 10 min</span></h2>
+  <p class="lead">Same rhythm as Day 2, plus one new thing: a place for unit tests. Both exercises today need it.</p>
+
+  <h3>What to do</h3>
+  <p><b>a) Screenshots before any change.</b> Log in as A, <b>F12</b> → device toolbar (<b>Ctrl+Shift+M</b>), and save <b>375 px</b> and <b>1440 px</b> screenshots to <code>docs/screenshots/day3-before/</code>:</p>
+  <ul class="clean"><li><code>/pages/preferences/preferences.html?room=r1</code> (every step of the form, and the "You're in" dialog)</li><li><code>/pages/combine/combine.html?room=r1</code> · <code>/pages/recommendations/recommendations.html?room=r1</code></li></ul>
+  <p>They still show sample data (<code>r1</code> is in <code>rooms.json</code>). That's fine: you're saving the <b>design</b>.</p>
+  <p><b>b) Create the test project.</b> Your <code>Masterpiece-MVC.sln</code> has only <code>MasterpieceMVC</code> today. In a terminal in <code>%USERPROFILE%\Desktop\Masterpiece-MVC</code>:</p>
+<script type="text/plain" class="code" data-lang="PowerShell">dotnet new xunit -n MasterpieceMVC.Tests -o MasterpieceMVC.Tests
+dotnet sln add MasterpieceMVC.Tests\MasterpieceMVC.Tests.csproj
+dotnet add MasterpieceMVC.Tests reference MasterpieceMVC\MasterpieceMVC.csproj
+dotnet test                 # 1 sample test passes
+Remove-Item MasterpieceMVC.Tests\UnitTest1.cs
+git add .
+git commit -m "Day 3: add test project"</script>
+  <div class="note tip"><b>Check the target framework</b>Open <code>MasterpieceMVC.Tests.csproj</code>. If <code>&lt;TargetFramework&gt;</code> is not <code>net10.0</code> like your web project, change it, or the reference won't build. In Visual Studio, <b>Test → Test Explorer</b> now shows your tests.</div>
+  <h3 class="db">Database</h3><p>None.</p>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s1-shots"><span>Before-screenshots saved (3 pages, 2 widths).</span></li>
+    <li><input type="checkbox" data-k="s1-tests"><span><code>dotnet test</code> runs (0 tests is fine after deleting <code>UnitTest1.cs</code>), and Test Explorer shows the project.</span></li>
+    <li><input type="checkbox" data-k="s1-commit"><span>Committed: <code>"Day 3: add test project"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 2 ============ -->
+<section class="card" id="s2">
+  <h2><span class="num">2</span>Import the 40 providers, once <span class="who ai">AI drafts</span> <span class="time">≈ 25 min incl. reading</span></h2>
+  <p class="lead">Without real partners, there's nothing to recommend. The importer turns your sample file into real rows, and every partner gets the subscription that makes it visible.</p>
+
+  <h3>Current code</h3>
+  <p><code>wwwroot/assets/providers-data.js</code> (410 KB) sets <code>window.GatherProviderData.providers</code>. One activity provider, shortened:</p>
+<script type="text/plain" class="code" data-lang="JavaScript · wwwroot/assets/providers-data.js">{
+  "id": "provider-activity-0", "type": "activity", "name": "…", "email": "activity-0@gather.demo",
+  "city": "Ajloun", "area": "…", "category": "…", "tags": ["Outdoor", "Moderate", "Nature"],
+  "password": "gatherdemo",             // never imported
+  "destination": false,                 // true for the 14 destinations → places
+  "workspace": {
+    "profile":   { "price": "…", "hours": [{ "day": "Sun", "open": "10:00", "close": "23:00", "closed": false }], … },
+    "activities": [{ "id": "activity-0", "name": "Wadi Rummana Trail", "price": 9, "duration": 90,
+                     "minGroup": 2, "maxGroup": 24, "status": "active", "tags": [...] }],
+    "sessions":  [{ "activityId": "activity-0", "date": "2026-11-20", "time": "18:00",
+                    "capacity": 24, "booked": 4, "status": "open" }],   // November: already past
+    "menu": …, "inquiries": …    // inquiries and sample requests: skip
+  }
+}</script>
+  <p><code>providers-store.js</code> reads it synchronously: <code>const samples = window.GatherProviderData.providers;</code>, and exposes <code>window.GatherProviders</code> (<code>getProvider</code>, <code>findProvider</code>, <code>available</code>…), which the preferences, combine and recommendations pages use.</p>
+
+  <h3>What the AI should add</h3>
+  <table class="t">
+    <tr><th>File</th><th>What</th></tr>
+    <tr><td><code>Data/DemoProviderImporter.cs</code> <span class="tag new">new</span></td><td>Reads <code>providers-data.js</code>, writes rows, prints counts per table. Safe to run twice.</td></tr>
+    <tr><td><code>Services/Partners/PartnerVisibility.cs</code> <span class="tag new">new</span></td><td>The one rule: <code>Expression&lt;Func&lt;Partner,bool&gt;&gt; IsVisible(DateOnly today)</code>, plus an Amman "today" helper.</td></tr>
+    <tr><td><code>Controllers/Api/ProvidersApiController.cs</code> <span class="tag new">new</span></td><td><code>GET /api/providers</code>: only visible partners (plus live places), in the shape <code>providers-store.js</code> expects.</td></tr>
+    <tr><td><code>Program.cs</code> <span class="tag mod">modified</span></td><td>A Development-only switch: <code>dotnet run -- --import-demo-providers</code> runs the importer, then exits.</td></tr>
+    <tr><td><code>wwwroot/assets/providers-store.js</code> <span class="tag mod">modified</span></td><td>Loads <code>/api/providers</code> on the member pages. The file <code>providers-data.js</code> stays: hub and admin still read it until Days 5–8.</td></tr>
+  </table>
+
+  <h3 class="ai">Ask AI (Claude Code)</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Claude Code · step 2">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK (Day 3, step 2: import providers, PartnerVisibility, GET /api/providers)
+Write a Development-only importer, Data/DemoProviderImporter.cs, for wwwroot/assets/providers-data.js (40 providers: 5 restaurants, 15 activities, 14 destinations, 3 guides, 3 event managers). Read the file as text, strip "window.GatherProviderData =" and the trailing ";", and parse the JSON with System.Text.Json. Show me the mapping (JSON field -> table.column) before writing code.
+- Destinations ("destination": true) become places: kind destination, status live, city_id by city name, price_from from the profile price ("3 JD entry" -> 3, "Free entry" -> 0), place_tags from tags that exist in the tags table.
+- The other 26 become: a user as owner (the provider email, a long random password nobody knows, email confirmed, Status active), an approved partner_application (reviewed_by = the first user in the Admin role, reviewed_at now; answers = "{}"; consented_at now), a partner (is_published = 1, setup_done_at now, status active), partner_hours (weekday 0 = Sunday), partner_tags, listings with menu_categories/menu_items or activities, and activity_sessions.
+- One partner_subscriptions row per partner: plan_code yearly, price 150, payment_reference "DEMO-IMPORT", status active, starts_on = today (Amman), ends_on = today + 1 year - 1 day, reviewed_by the admin, reviewed_at now.
+- Skip passwords, inquiries, sample requests, notices and analytics.
+- Move session dates to the future: keep each provider's weekday and time, and spread the sessions over the next 21 days from today (Amman). seats_booked = min(booked, capacity).
+- Safe to run again: look each provider up by the owner email (or the place by name) and skip it if it exists. Print counts per table at the end.
+- Run it with: dotnet run --project MasterpieceMVC -- --import-demo-providers  (only when IsDevelopment(); after the import, exit without starting the web server). Respect every CHECK in Data/Configurations (CK_partner_applications_business_location, CK_partners_publish_ready, CK_partners_seats, CK_partner_subscriptions_payment, …).
+
+Put one rule in Services/Partners/PartnerVisibility.cs: approved application, active partner, is_published, and a subscription with status active where today is between starts_on and ends_on (Amman date). Write it as a static Expression<Func<Partner, bool>> IsVisible(DateOnly today) so EF translates it to SQL, plus a static AmmanToday() helper. Reuse it everywhere a partner is shown.
+
+Then GET /api/providers ([Authorize], AsNoTracking, projection) returns only visible partners, plus live places as destinations, in the shape providers-store.js expects for the member pages (read providers-store.js and the preferences, combine and recommendations scripts first; list the fields they read). Never return emails, phone numbers of owners, passwords or subscription details. Make providers-store.js load it once (async) on those pages instead of window.GatherProviderData. Keep providers-data.js and keep it loaded where the partner hub (Views/Partners/Index) and admin still need it (Days 5–8). Tell me which views still include providers-data.js and why.</script>
+
+  <h3 class="db">Database</h3>
+  <p>The first big write: about 26 <code>users</code> (owners), 26 <code>partner_applications</code>, 26 <code>partners</code>, 26 <code>partner_subscriptions</code>, their hours, tags, listings, menus, activities and sessions, and 14 <code>places</code>. Run the "Import counts" query from <a href="#database">Today's database</a>. Run the importer a second time: the counts don't change.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>Why an expression, not a method?</b> A normal <code>bool IsVisible(Partner p)</code> can't be translated to SQL: EF would have to load every partner and filter in memory. An <code>Expression</code> is a description of the condition, which EF reads and turns into a <code>WHERE … EXISTS</code>.</li>
+    <li><b>Why "Amman today", not <code>DateTime.Today</code>?</b> Your laptop's date and the server's date may differ from Jordan's. A subscription "ending on 31 December" means the end of 31 December <i>in Amman</i>.</li>
+    <li><b>Why does expiry need no job at night?</b> Nothing gets deleted. The rule compares dates on every request, so after <code>ends_on</code> the partner simply stops matching. Its data stays (roadmap: "Visible until the end date; then hidden, nothing deleted").</li>
+    <li><b>Owner accounts with unknown passwords</b> exist only because a partner needs an <code>owner_id</code>. Nobody can log in as them. Day 5 gives real partners their own accounts.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s2-map"><span>The AI showed the mapping <b>before</b> coding.</span></li>
+    <li><input type="checkbox" data-k="s2-counts"><span>Import counts: 26 partners, 26 subscriptions (all <code>active</code>), 14 places, sessions dated in the next 3 weeks.</span></li>
+    <li><input type="checkbox" data-k="s2-twice"><span>Second run: same counts. No duplicates.</span></li>
+    <li><input type="checkbox" data-k="s2-api"><span>Logged in, <code>http://localhost:5224/api/providers</code> lists them. Ctrl+F for <code>@</code> and <code>password</code>: nothing.</span></li>
+    <li><input type="checkbox" data-k="s2-hide"><span>Quick test: <code>UPDATE partner_subscriptions SET ends_on = DATEADD(day, -1, CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'Jordan Standard Time' AS date)) WHERE partner_id = &lt;one id&gt;;</code> → that partner is gone from <code>/api/providers</code>. Put the date back.</span></li>
+    <li><input type="checkbox" data-k="s2-commit"><span>Console clean on preferences, combine, recommendations. Committed: <code>"Day 3: import providers, PartnerVisibility"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 3 ============ -->
+<section class="card" id="s3">
+  <h2><span class="num">3</span>Preferences load and save, combine progress <span class="who ai">AI drafts</span> <span class="time">≈ 25 min incl. reading</span></h2>
+  <p class="lead">Each member saves only their own answers. The page stops pretending the others are done.</p>
+
+  <h3>Current code</h3>
+<script type="text/plain" class="code" data-lang="JavaScript · wwwroot/pages/preferences/preferences.js (repository + submit, shortened)">const repository = {
+    async load() {
+        const response = await fetch(new URL('../../rooms.json', scriptURL), …);
+        return window.GatherRoomStore.merge(await response.json());      // sample people
+    },
+    async submit(room) { return window.GatherRoomStore.update(room); }   // sessionStorage
+};
+
+// submitMemberPreferences2: builds updated.preferences[memberId] = { availability, budget, selections, area, … }
+for (const member of updated.members) {
+    member.joined = true; member.prefs = true;                              // everyone "submitted"!
+    if (!updated.preferences[member.id])
+        updated.preferences[member.id] = structuredClone(updated.preferences[memberId]);  // your answers copied
+}
+await repository.submit(updated);                                           // the WHOLE room</script>
+  <p>The page's state for one member is <code>pageState.pref</code>: <code>av</code> (day of month → <code>[fromHour, toHour]</code>), <code>budget</code>, <code>sel</code> (question → labels, e.g. <code>sel.cuisine = ['Levantine']</code>), <code>area</code>, <code>radius</code>, <code>text</code>, <code>cons</code>, <code>guide</code>. The draft lives in <code>GatherPreviewState</code> (<code>app-state.js</code>).</p>
+  <div class="note tip"><b>Good news: the labels already match</b>The page's <code>PCFG</code> chips ("Levantine", "Sports &amp; courts", "Half day"…) are exactly the <code>preference_options.label</code> values (ids 1–62). The server can send the options, and the page keeps its icons and photos by label.</div>
+
+  <h3>What the AI should add</h3>
+  <table class="t">
+    <tr><th>Endpoint</th><th>Who</th><th>What it does</th></tr>
+    <tr><td><code>GET /api/rooms/{id}/preferences</code></td><td>Joined member</td><td>The questions for this room's type (from <code>preference_options</code>), <b>my</b> saved answers (or null), and the group progress.</td></tr>
+    <tr><td><code>PUT /api/rooms/{id}/preferences</code></td><td>Joined member</td><td>Save mine as draft or submitted. Body = <code>PreferencesViewModel</code>.</td></tr>
+    <tr><td><code>GET /api/rooms</code> <span class="tag mod">modified</span></td><td>As Day 2</td><td>Each member's <code>prefs</code> is now <code>submitted_at IS NOT NULL</code>.</td></tr>
+  </table>
+
+  <h3 class="ai">Ask AI (Claude Code)</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Claude Code · step 3">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK (Day 3, step 3: make Preferences/Index and Preferences/Combine real)
+Read wwwroot/pages/preferences/preferences.js (repository, getCurrentPreferences, PCFG, submitMemberPreferences2, the draft code using GatherPreviewState) and wwwroot/pages/combine/combine.js (repository, summaryChips, the "everyone submitted" checks) FIRST, and list what they read from the room and from room.preferences.
+
+- Create Models/ViewModels/Rooms/PreferencesViewModel.cs with: Budget (decimal), Submit (bool), Slots (List<SlotInput> with Date (DateOnly), FromHour, ToHour (byte)), OptionIds (List<int>), Area, Region, MaxDistance, DistanceUnit, Details, Limits (List<string>), WantsGuide. Add attributes for lengths only (area 80, details 1500). Make it implement IValidatableObject with an EMPTY Validate (yield break) and an empty method public IEnumerable<ValidationResult> ValidateRoomDates(DateOnly start, DateOnly end) => []; I write both in Exercise 6. Do not add any rule there.
+- Services/Rooms/PreferenceService.cs (AddScoped) + endpoints in Controllers/Api/RoomsApiController.cs:
+  GET /api/rooms/{id}/preferences -> { options: the preference_options for the room's gather_type grouped by question (id, label, allowsMany, sortOrder), mine: my saved answers mapped back to the page's shape (av, budget, sel by question label, area, radius, text, guide, submitted) or null, progress: { joined, submitted } }.
+  PUT  /api/rooms/{id}/preferences with PreferencesViewModel -> saves the CURRENT member only (User.UserId(); there is no member id in the URL or body). Only joined members (404 otherwise, like Day 2), only in stage setup or prefs (400 "Preferences are closed for this room."), never for a suspended room. Call model.ValidateRoomDates(room.StartDate, room.EndDate) and answer 400 with the first error. Map OptionIds: every id must belong to the room's gather_type (400 otherwise). Budget is required even in a draft (CK_preferences_budget). Submit = true sets submitted_at = now (UTC), false leaves it null. Store limits as JSON text or NULL, never "". Replace slots and choices in ONE transaction (delete mine, insert the new ones, one SaveChangesAsync). The first save moves the room from setup to prefs. Answer 204.
+- Add gatherPut(url, data) to wwwroot/assets/api.js by giving gatherPost's code a method parameter (same token, same errors).
+- preferences.js: load the room from /api/rooms (like Day 2's pages) and the questions + my answers from GET /api/rooms/{id}/preferences. Keep PCFG for icons and photos, but only show options the server sent. Submit and "save draft" call gatherPut with the page's values (days of the month -> yyyy-MM-dd dates in the room's month, labels -> option ids). REMOVE the loop that marks other members as joined/prefs and copies my answers to them. Remove repository.submit of the whole room. Show the server's 400 message with the page's existing showToast. Event rooms: stop calling occasionOffers/recommendations.json here (Day 7).
+- GET /api/rooms: set each member's prefs from submitted_at. Do not send anyone else's budget, slots or text. For the combine page, add to each room only a group summary the page can use in summaryChips: map it into room.preferences as a single "group" entry { budget: the lowest submitted budget, selections: the merged labels } and tell me what you did.
+- combine.js: load from /api/rooms and show the real progress (joined members, who has submitted). Remove its rooms.json load and store.merge. Leave the top 3 for step 6.
+- Leave PreferencesViewModel validation to me.
+Test: as A save a draft, then submit; as B submit a different budget. Show me the preferences, preference_slots and preference_choices rows.</script>
+
+  <h3 class="db">Database</h3>
+  <p>Per save: <b>1</b> <code>preferences</code> row for you (inserted the first time, updated after), your <code>preference_slots</code> and <code>preference_choices</code> deleted and re-inserted, all in one transaction. The first save in a room also updates <code>rooms.stage</code> to <code>prefs</code>.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>The IDOR check, again:</b> there's no member id in the request. The server finds "my" <code>room_members</code> row from the cookie. Changing an id in dev tools can't touch Rana's answers.</li>
+    <li><b>Why not send everyone's budgets?</b> A member may not want the group to know their exact limit. The page only needs the <i>lowest</i>, and the server computes it.</li>
+    <li><b>Why delete + insert children?</b> Comparing old and new slots one by one is long and buggy. Inside one transaction, "replace mine" is simple and safe: if anything fails, the old answers stay.</li>
+    <li>Recommendations still read sample data until step 6. A broken top 3 on the combine page right now is <b>expected</b>.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s3-list"><span>The AI listed what the pages read <b>before</b> coding.</span></li>
+    <li><input type="checkbox" data-k="s3-draft"><span>As A: save a draft. SQL: 1 <code>preferences</code> row, <code>submitted_at</code> NULL, slots and choices present.</span></li>
+    <li><input type="checkbox" data-k="s3-submit"><span>As A: submit. <code>submitted_at</code> is set, and <b>only A's</b> row exists. B is still "not submitted" on Combine.</span></li>
+    <li><input type="checkbox" data-k="s3-b"><span>As B (InPrivate): submit a lower budget. Combine shows "2 of 2". <code>/api/rooms</code> as A shows no B budget, only the group's lowest.</span></li>
+    <li><input type="checkbox" data-k="s3-c"><span>As C (not a member): <code>/api/rooms/&lt;id&gt;/preferences</code> gives 404.</span></li>
+    <li><input type="checkbox" data-k="s3-commit"><span>Console clean on Preferences. Committed: <code>"Day 3: preferences load and save"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 4 ============ -->
+<section class="card" id="s4">
+  <h2><span class="num">4</span>Exercise 6: preferences validation <span class="who you">You write</span> <span class="time">≈ 25 min</span></h2>
+  <p class="lead">Your first <code>IValidatableObject</code>, and your first unit tests: one test per rule.</p>
+
+  <h3>What you're expected to do</h3>
+  <ol class="req">
+    <li>Open <code>Models/ViewModels/Rooms/PreferencesViewModel.cs</code>. Find the empty <code>Validate</code> and <code>ValidateRoomDates</code> the AI left for you.</li>
+    <li>In <code>Validate</code>: the budget must be <b>above 0</b>. Name the property in the result (<code>nameof(Budget)</code>).</li>
+    <li>When <code>Submit</code> is true, there must be <b>at least one</b> slot. (A draft may have none.)</li>
+    <li>Every slot: <code>FromHour</code> 9 or later, <code>ToHour</code> 24 or earlier, and <code>ToHour</code> <b>after</b> <code>FromHour</code>. The same rule as <code>CK_preference_slots_hours</code>, but with a friendly message.</li>
+    <li>No day twice: two slots with the same <code>Date</code> is an error.</li>
+    <li>In <code>ValidateRoomDates(start, end)</code>: every slot's date is between the room's start and end dates.</li>
+    <li>In <code>MasterpieceMVC.Tests</code>, add <code>PreferencesViewModelTests.cs</code>: one valid model with no errors, then <b>one test per rule</b> (6 rules → at least 7 tests).</li>
+    <li>Run <code>dotnet test</code>. Everything green.</li>
+  </ol>
+
+  <h3>Current code (left by the AI in step 3)</h3>
+<script type="text/plain" class="code" data-lang="C# · Models/ViewModels/Rooms/PreferencesViewModel.cs">public class PreferencesViewModel : IValidatableObject
+{
+    public decimal Budget { get; set; }
+    public bool Submit { get; set; }
+    public List<SlotInput> Slots { get; set; } = [];
+    public List<int> OptionIds { get; set; } = [];
+    // … Area, Region, MaxDistance, DistanceUnit, Details, Limits, WantsGuide
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) { yield break; }
+
+    public IEnumerable<ValidationResult> ValidateRoomDates(DateOnly start, DateOnly end) => [];
+}
+
+public class SlotInput
+{
+    public DateOnly Date { get; set; }
+    public byte FromHour { get; set; }
+    public byte ToHour { get; set; }
+}</script>
+
+  <h3>What to add (skeleton: you fill the TODOs)</h3>
+<script type="text/plain" class="code" data-lang="C# · PreferencesViewModel (the two methods)">public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+{
+    // TODO 1: Budget <= 0 → yield return new ValidationResult("…", [nameof(Budget)]);
+    // TODO 2: Submit and no slots → error on nameof(Slots)
+    // TODO 3: foreach slot: FromHour < 9, ToHour > 24, ToHour <= FromHour → error
+    // TODO 4: any Date used twice → error   (hint: GroupBy)
+}
+
+public IEnumerable<ValidationResult> ValidateRoomDates(DateOnly start, DateOnly end)
+{
+    // TODO 5: any slot.Date < start or > end → error
+}</script>
+<script type="text/plain" class="code" data-lang="C# · MasterpieceMVC.Tests/PreferencesViewModelTests.cs (start)">using System.ComponentModel.DataAnnotations;
+using MasterpieceMVC.Models.ViewModels.Rooms;
+
+namespace MasterpieceMVC.Tests;
+
+public class PreferencesViewModelTests
+{
+    private static readonly DateOnly Friday = new(2026, 12, 18);
+
+    // Arrange: a model that breaks no rule. Each test changes ONE thing.
+    private static PreferencesViewModel Valid() => new()
+    {
+        Budget = 20,
+        Submit = true,
+        Slots = [new SlotInput { Date = Friday, FromHour = 18, ToHour = 22 }]
+    };
+
+    private static List<ValidationResult> Errors(PreferencesViewModel model) =>
+        model.Validate(new ValidationContext(model)).ToList();
+
+    [Fact]
+    public void A_valid_model_has_no_errors() => Assert.Empty(Errors(Valid()));
+
+    [Fact]
+    public void Budget_of_zero_is_rejected()
+    {
+        var model = Valid();
+        model.Budget = 0;                                            // Act on one thing
+        Assert.Contains(Errors(model), e => e.MemberNames.Contains(nameof(model.Budget)));
+    }
+
+    // TODO: Submitted_without_slots_is_rejected, A_draft_without_slots_is_fine,
+    //       End_hour_before_start_is_rejected (22 → 18), Hours_outside_9_to_24_are_rejected ([Theory]),
+    //       The_same_day_twice_is_rejected, A_slot_outside_the_room_dates_is_rejected
+}</script>
+  <details><summary>Hints (open one at a time)</summary>
+    <ul class="clean">
+      <li><b>Name the member</b>: <code>new ValidationResult("Set a budget above 0 JD.", [nameof(Budget)])</code>. <code>[ApiController]</code> puts it in <code>errors.Budget</code>, and <code>gatherPost</code>/<code>gatherPut</code> show the first message.</li>
+      <li><b>Duplicates</b>: <code>Slots.GroupBy(s =&gt; s.Date).Any(g =&gt; g.Count() &gt; 1)</code>.</li>
+      <li><b>A Theory</b>: <code>[Theory] [InlineData(8, 12)] [InlineData(20, 25)] public void Hours_outside_9_to_24_are_rejected(byte from, byte to) { … }</code></li>
+      <li><b>Careful</b>: <code>Validator.TryValidateObject</code> skips <code>Validate()</code> if an attribute already failed. Calling <code>model.Validate(...)</code> directly, like the test helper does, tests your rules alone.</li>
+      <li><b>Why is the room-dates rule separate?</b> The ViewModel is bound before anyone knows which room it is for. The service loads the room, then calls <code>ValidateRoomDates</code>. The rule stays in the ViewModel, so it's still unit-testable.</li>
+    </ul>
+  </details>
+  <details class="try"><summary>Reveal a reference answer (try first, at least 20 minutes)</summary>
+<script type="text/plain" class="code" data-lang="C# · PreferencesViewModel.Validate + ValidateRoomDates">public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+{
+    if (Budget <= 0)
+        yield return new ValidationResult("Set a budget above 0 JD.", [nameof(Budget)]);
+
+    if (Submit && Slots.Count == 0)
+        yield return new ValidationResult("Pick at least one day you are free.", [nameof(Slots)]);
+
+    foreach (var slot in Slots)
+    {
+        if (slot.FromHour < 9 || slot.ToHour > 24)
+            yield return new ValidationResult($"Hours on {slot.Date:d MMM} must be between 9:00 and 24:00.", [nameof(Slots)]);
+        else if (slot.ToHour <= slot.FromHour)
+            yield return new ValidationResult($"On {slot.Date:d MMM}, the end hour must be after the start hour.", [nameof(Slots)]);
+    }
+
+    var repeated = Slots.GroupBy(s => s.Date).FirstOrDefault(g => g.Count() > 1);
+    if (repeated is not null)
+        yield return new ValidationResult($"{repeated.Key:d MMM} is listed twice.", [nameof(Slots)]);
+}
+
+public IEnumerable<ValidationResult> ValidateRoomDates(DateOnly start, DateOnly end) =>
+    Slots.Where(s => s.Date < start || s.Date > end)
+         .Select(s => new ValidationResult(
+             $"{s.Date:d MMM} is outside this Gather's dates ({start:d MMM}–{end:d MMM}).", [nameof(Slots)]))
+         .Take(1);</script>
+<script type="text/plain" class="code" data-lang="C# · the remaining tests">[Fact]
+public void Submitted_without_slots_is_rejected()
+{
+    var model = Valid(); model.Slots.Clear();
+    Assert.Contains(Errors(model), e => e.MemberNames.Contains(nameof(model.Slots)));
+}
+
+[Fact]
+public void A_draft_without_slots_is_fine()
+{
+    var model = Valid(); model.Slots.Clear(); model.Submit = false;
+    Assert.Empty(Errors(model));
+}
+
+[Fact]
+public void End_hour_before_start_is_rejected()
+{
+    var model = Valid(); model.Slots[0].FromHour = 22; model.Slots[0].ToHour = 18;
+    Assert.Single(Errors(model));
+}
+
+[Theory]
+[InlineData(8, 12)]
+[InlineData(20, 25)]
+public void Hours_outside_9_to_24_are_rejected(byte from, byte to)
+{
+    var model = Valid(); model.Slots[0].FromHour = from; model.Slots[0].ToHour = to;
+    Assert.Single(Errors(model));
+}
+
+[Fact]
+public void The_same_day_twice_is_rejected()
+{
+    var model = Valid();
+    model.Slots.Add(new SlotInput { Date = Friday, FromHour = 10, ToHour = 12 });
+    Assert.Single(Errors(model));
+}
+
+[Fact]
+public void A_slot_outside_the_room_dates_is_rejected()
+{
+    var model = Valid();
+    Assert.Single(model.ValidateRoomDates(Friday.AddDays(1), Friday.AddDays(2)));
+    Assert.Empty(model.ValidateRoomDates(Friday, Friday.AddDays(1)));
+}</script>
+  </details>
+
+  <h3 class="db">Database</h3>
+  <p>None directly. Your rules stop bad rows <b>before</b> SQL sees them. The CHECK constraints stay as the last safety net.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>Why validate twice (C# and CHECK)?</b> The CHECK gives an ugly <code>SqlException</code> and a 500. Your rule gives "On 18 Dec, the end hour must be after the start hour." The CHECK still protects you if some future code forgets the ViewModel.</li>
+    <li><b>Why test on the server if the page has a slider?</b> The slider is browser code. Anyone can send <code>{"slots":[{"fromHour":22,"toHour":18}]}</code> with dev tools. That's exactly the "Done when" test.</li>
+    <li><b>One test per rule</b> means a failing test tells you <i>which</i> rule broke, by its name.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s4-tests"><span><code>dotnet test</code>: all green, at least 7 tests.</span></li>
+    <li><input type="checkbox" data-k="s4-server"><span>On the Preferences page (F12 → Console), send a bad slot: <code>await gatherPut('/api/rooms/&lt;id&gt;/preferences', {budget: 20, submit: true, slots: [{date: '&lt;a room date&gt;', fromHour: 22, toHour: 18}], optionIds: []})</code> → <code>GatherApiError</code> 400 with your message. No row changed.</span></li>
+    <li><input type="checkbox" data-k="s4-review"><span>Asked AI to review it ("Review my code, do not rewrite it"). Committed: <code>"Exercise 6: preferences validation"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 5 ============ -->
+<section class="card" id="s5">
+  <h2><span class="num">5</span>Exercise 7: the RuleScorer <span class="who you">You write</span> <span class="time">≈ 30 min</span></h2>
+  <p class="lead">The heart of the matching: group facts + one candidate in, a score from 0 to 100 and the reasons out. No database inside.</p>
+
+  <h3>What you're expected to do</h3>
+  <ol class="req">
+    <li>Create <code>Services/Matching/RuleScorer.cs</code> with the records below (copy them) and a <b>static</b> method <code>Score(GroupFacts group, CandidateFacts candidate)</code>.</li>
+    <li>Six checks, worth <b>dates 20, hours 20, budget 15, city 15, interests 15, setting 10</b>, plus a <b>base of 5</b>.</li>
+    <li><b>Dates</b>: the candidate's date is between the room's start and end.</li>
+    <li><b>Hours</b>: <b>every</b> member has a slot that day where the candidate starts at or after <code>FromHour</code> and ends (start + duration) at or before <code>ToHour</code>.</li>
+    <li><b>Budget</b>: price per person ≤ the lowest budget. <b>City</b>: no city wanted, or the same city (ignore case). <b>Interests</b>: none wanted, or at least one candidate tag is wanted. <b>Setting</b>: none, "Either", or matches indoor/outdoor.</li>
+    <li>Return the score, the <b>reasons</b> (failed checks first, then passed ones, at most 3), and the <b>parts</b> (check name → points earned) for the <code>scores</code> JSON.</li>
+    <li>In the test project, add <code>RuleScorerTests.cs</code>: a perfect candidate scores 100, and one test per check proves it costs its points.</li>
+  </ol>
+  <h3>The inputs and output (copy these)</h3>
+<script type="text/plain" class="code" data-lang="C# · Services/Matching/RuleScorer.cs (records)">namespace MasterpieceMVC.Services.Matching;
+
+/// <summary>One free day of one member.</summary>
+public record FreeSlot(DateOnly Date, int FromHour, int ToHour);
+
+/// <summary>What the whole group wants. Built by CandidateService from SQL.</summary>
+public record GroupFacts(
+    DateOnly StartDate,
+    DateOnly EndDate,
+    string? City,                                  // null for trips
+    decimal LowestBudget,                          // JD per person
+    IReadOnlyList<IReadOnlyList<FreeSlot>> MemberSlots,   // one list per submitted member
+    IReadOnlyCollection<string> Interests,         // tag names from the chips (option_tags)
+    IReadOnlyCollection<string> Settings);         // "Indoor", "Outdoor", "Either"
+
+/// <summary>One option: a session, a restaurant at a proposed time, or a destination.</summary>
+public record CandidateFacts(
+    string City,
+    decimal PricePerPerson,
+    DateOnly? Date,                                // null = no date fits
+    TimeOnly? Start,
+    int DurationMinutes,
+    bool Outdoor,
+    IReadOnlyCollection<string> Tags);
+
+public record ScoreResult(int Score, IReadOnlyList<string> Reasons, IReadOnlyDictionary<string, int> Parts);</script>
+<script type="text/plain" class="code" data-lang="C# · RuleScorer (skeleton)">public static class RuleScorer
+{
+    public const int Base = 5;
+
+    public static ScoreResult Score(GroupFacts group, CandidateFacts candidate)
+    {
+        // Each check: name, points, passed?, reason when passed, reason when failed
+        var checks = new (string Name, int Points, bool Ok, string Yes, string No)[]
+        {
+            // TODO 1: ("dates", 20, …, "Within your dates", "Outside your dates"),
+            // TODO 2: ("hours", 20, FitsEveryone(group, candidate), "Everyone is free then", "Not everyone is free then"),
+            // TODO 3: ("budget", 15, …), ("city", 15, …), ("interests", 15, …), ("setting", 10, …)
+        };
+
+        // TODO 4: score = Base + the points of the checks that passed
+        // TODO 5: reasons = failed "No" texts first, then passed "Yes" texts, Take(3)
+        // TODO 6: parts = checks.ToDictionary(c => c.Name, c => c.Ok ? c.Points : 0)
+        throw new NotImplementedException();
+    }
+
+    private static bool FitsEveryone(GroupFacts group, CandidateFacts candidate)
+    {
+        // TODO 7: no date or no start → false
+        //         from = start hour + minutes / 60.0; to = from + duration / 60.0
+        //         every member list has Any slot with the same Date, from >= FromHour, to <= ToHour
+        throw new NotImplementedException();
+    }
+}</script>
+  <details><summary>Hints</summary>
+    <ul class="clean">
+      <li>Compare with <code>sessionFit</code> in <code>plan-context.js</code> (shown in <a href="#learn">Learn</a>). Your checks are the same six, in the same order.</li>
+      <li><b>Interests</b>: <code>group.Interests.Count == 0 || candidate.Tags.Any(t =&gt; group.Interests.Contains(t, StringComparer.OrdinalIgnoreCase))</code>.</li>
+      <li><b>Setting</b>: <code>group.Settings.Count == 0 || group.Settings.Contains("Either") || group.Settings.Contains(candidate.Outdoor ? "Outdoor" : "Indoor")</code>.</li>
+      <li><b>Test helper</b>: write <code>Group()</code> and <code>Perfect()</code> factories that pass every check, then change one thing per test, exactly like Exercise 6.</li>
+      <li>A test with <code>with</code>: <code>var c = Perfect() with { PricePerPerson = 50 };</code> copies a record and changes one value.</li>
+    </ul>
+  </details>
+  <details class="try"><summary>Reveal a reference answer (try first, at least 20 minutes)</summary>
+<script type="text/plain" class="code" data-lang="C# · RuleScorer">public static class RuleScorer
+{
+    public const int Base = 5;
+
+    public static ScoreResult Score(GroupFacts group, CandidateFacts candidate)
+    {
+        var checks = new (string Name, int Points, bool Ok, string Yes, string No)[]
+        {
+            ("dates", 20,
+                candidate.Date is { } date && date >= group.StartDate && date <= group.EndDate,
+                "Within your dates", "Outside your dates"),
+            ("hours", 20, FitsEveryone(group, candidate),
+                "Everyone is free then", "Not everyone is free then"),
+            ("budget", 15, candidate.PricePerPerson <= group.LowestBudget,
+                "Within everyone's budget", "Above at least one member's budget"),
+            ("city", 15,
+                group.City is null || string.Equals(candidate.City, group.City, StringComparison.OrdinalIgnoreCase),
+                "In your city", "In " + candidate.City),
+            ("interests", 15,
+                group.Interests.Count == 0 || candidate.Tags.Any(t => group.Interests.Contains(t, StringComparer.OrdinalIgnoreCase)),
+                "Matches what you picked", "Something different to try"),
+            ("setting", 10,
+                group.Settings.Count == 0 || group.Settings.Contains("Either") ||
+                group.Settings.Contains(candidate.Outdoor ? "Outdoor" : "Indoor"),
+                candidate.Outdoor ? "Outdoors, as you wanted" : "Indoors, as you wanted",
+                candidate.Outdoor ? "It's outdoors" : "It's indoors")
+        };
+
+        var score = Base + checks.Where(c => c.Ok).Sum(c => c.Points);
+        var reasons = checks.Where(c => !c.Ok).Select(c => c.No)
+            .Concat(checks.Where(c => c.Ok).Select(c => c.Yes))
+            .Take(3).ToList();
+        var parts = checks.ToDictionary(c => c.Name, c => c.Ok ? c.Points : 0);
+        return new ScoreResult(score, reasons, parts);
+    }
+
+    private static bool FitsEveryone(GroupFacts group, CandidateFacts candidate)
+    {
+        if (candidate.Date is not { } date || candidate.Start is not { } start) return false;
+        var from = start.Hour + start.Minute / 60.0;
+        var to = from + candidate.DurationMinutes / 60.0;
+        return group.MemberSlots.All(slots =>
+            slots.Any(s => s.Date == date && from >= s.FromHour && to <= s.ToHour));
+    }
+}</script>
+<script type="text/plain" class="code" data-lang="C# · MasterpieceMVC.Tests/RuleScorerTests.cs">using MasterpieceMVC.Services.Matching;
+
+namespace MasterpieceMVC.Tests;
+
+public class RuleScorerTests
+{
+    private static readonly DateOnly Friday = new(2026, 12, 18);
+
+    private static GroupFacts Group() => new(
+        Friday, Friday.AddDays(1), "Amman", 20m,
+        [ [new FreeSlot(Friday, 17, 23)], [new FreeSlot(Friday, 18, 22)] ],
+        ["Bowling"], ["Indoor"]);
+
+    private static CandidateFacts Perfect() => new(
+        "Amman", 15m, Friday, new TimeOnly(19, 0), 90, Outdoor: false, ["Bowling", "Games"]);
+
+    [Fact]
+    public void A_perfect_candidate_scores_100()
+    {
+        var result = RuleScorer.Score(Group(), Perfect());
+        Assert.Equal(100, result.Score);
+        Assert.InRange(result.Reasons.Count, 1, 3);
+    }
+
+    [Fact]
+    public void Over_the_lowest_budget_costs_15()
+    {
+        var result = RuleScorer.Score(Group(), Perfect() with { PricePerPerson = 25m });
+        Assert.Equal(85, result.Score);
+        Assert.Equal("Above at least one member's budget", result.Reasons[0]);   // failures come first
+    }
+
+    [Fact]
+    public void Ending_after_one_member_must_leave_costs_20()
+    {
+        // 21:00 + 90 min = 22:30, but the second member is free only until 22
+        var result = RuleScorer.Score(Group(), Perfect() with { Start = new TimeOnly(21, 0) });
+        Assert.Equal(80, result.Score);
+        Assert.Equal(0, result.Parts["hours"]);
+    }
+
+    [Fact] public void Outside_the_dates_costs_dates_and_hours() =>
+        Assert.Equal(60, RuleScorer.Score(Group(), Perfect() with { Date = Friday.AddDays(5) }).Score);
+
+    [Fact] public void Another_city_costs_15() =>
+        Assert.Equal(85, RuleScorer.Score(Group(), Perfect() with { City = "Aqaba" }).Score);
+
+    [Fact] public void No_shared_interest_costs_15() =>
+        Assert.Equal(85, RuleScorer.Score(Group(), Perfect() with { Tags = ["Pottery"] }).Score);
+
+    [Fact] public void Wrong_setting_costs_10() =>
+        Assert.Equal(90, RuleScorer.Score(Group(), Perfect() with { Outdoor = true }).Score);
+
+    [Fact] public void A_trip_has_no_city_rule() =>
+        Assert.Equal(100, RuleScorer.Score(Group() with { City = null }, Perfect() with { City = "Petra" }).Score);
+}</script>
+  </details>
+
+  <h3 class="db">Database</h3>
+  <p>None. That's the point: the scorer is pure. Step 6 feeds it with data from SQL.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>Why <code>static</code> and no constructor?</b> It needs nothing from DI: no <code>DbContext</code>, no clock. That makes it the easiest class in the project to test, and the easiest to explain to an examiner.</li>
+    <li><b>Why "failed reasons first"?</b> The group should read "Above at least one member's budget" before "In your city". Honest beats flattering.</li>
+    <li><b>Budget is checked twice</b>: CandidateService removes anything over 1.5× the lowest budget (the cap). The scorer gives partial credit below that, judged by the member who can spend least, so a pricier place has to earn its place.</li>
+    <li><b>No subscription input.</b> Look at the records: there is no field for plan or price paid. Paying literally cannot change a score.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s5-tests"><span><code>dotnet test</code>: all green (Exercise 6 + 7 together, about 15 tests).</span></li>
+    <li><input type="checkbox" data-k="s5-explain"><span>You can say why <code>A_perfect_candidate_scores_100</code> adds up to exactly 100.</span></li>
+    <li><input type="checkbox" data-k="s5-review"><span>Asked AI to review it. Committed: <code>"Exercise 7: RuleScorer"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 6 ============ -->
+<section class="card" id="s6">
+  <h2><span class="num">6</span>Candidates from SQL, top 3 saved <span class="who ai">AI drafts</span> <span class="time">≈ 25 min incl. reading</span></h2>
+  <p class="lead">SQL chooses who <i>may</i> be suggested. Your scorer chooses the order. Three rows are saved, and every page reads them.</p>
+
+  <h3>Current code</h3>
+<script type="text/plain" class="code" data-lang="JavaScript · wwwroot/pages/combine/combine.js and recommendations/recommendations.js">// initializePage
+([data, catalog] = await Promise.all([
+    repository.load(),                              // rooms.json + store.merge
+    repository.json('../../recommendations.json')   // preset groups
+]));
+recommendationGroups = catalog.groups;
+
+// later
+getRoomRecommendations = (room2) => window.GatherPlanContext.recommendations(room2, recommendationGroups);</script>
+  <p>And <code>plan-context.js</code> <code>recommendations(room, groups)</code> starts with <code>let picks = room.recommendations || null;</code>, so if the room arrives with saved recommendations, the page can show them. Each item it draws uses <code>name</code>, <code>ph</code>, <code>cat</code>, <code>area</code>, <code>dist</code>, <code>price</code>, <code>match</code>, <code>why</code>, <code>scores</code> (<code>[['Dates &amp; hours', 85], …]</code>) and <code>hours</code>.</p>
+
+  <h3>What the AI should add</h3>
+  <table class="t">
+    <tr><th>File / endpoint</th><th>What</th></tr>
+    <tr><td><code>Services/Matching/CandidateService.cs</code> <span class="tag new">new</span></td><td>Builds <code>GroupFacts</code> from the submitted preferences, and the list of <code>CandidateFacts</code> from SQL with all hard filters.</td></tr>
+    <tr><td><code>Services/Matching/RecommendationService.cs</code> <span class="tag new">new</span></td><td>Calls your <code>RuleScorer</code>, keeps the best 3, saves them atomically, moves the stage to <code>recs</code>.</td></tr>
+    <tr><td><code>GET /api/rooms/{id}/recommendations</code></td><td>Joined members: the saved rows, in the item shape above. Empty list + a message when none.</td></tr>
+    <tr><td><code>POST /api/rooms/{id}/recommendations</code></td><td>Joined member, when everyone joined has submitted: makes them if none exist. With <code>{regenerate: true}</code>: manager only, only before voting.</td></tr>
+  </table>
+
+  <h3 class="ai">Ask AI (Claude Code)</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Claude Code · step 6">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK (Day 3, step 6: top 3 by rules)
+I wrote Services/Matching/RuleScorer.cs (Exercise 7) and its tests. Read them first; do not change the scoring, tell me if you find a bug. Read wwwroot/assets/plan-context.js (sessionFit, matchingSession, recommendations) and the rendering code in combine.js and recommendations.js, and list the item fields they draw.
+
+Build Services/Matching/CandidateService.cs and Services/Matching/RecommendationService.cs (AddScoped).
+- GroupFacts from the SUBMITTED preferences of joined members only: room dates, the room's city name (null for tourism), the LOWEST budget, each member's slots, interests = tag names reached from their preference_choices through option_tags, settings = the labels they chose for the env / inout questions.
+- Candidates, with every hard filter in the SQL query (AsNoTracking, projection, no N+1):
+  restaurant rooms: partners of type restaurant that pass PartnerVisibility.IsVisible(today); price per person = the average price of their visible, not sold-out menu items; propose the earliest date in the room window where every member has a slot and partner_hours says open (weekday 0 = Sunday), start = the latest common from_hour, 120 minutes.
+  activity rooms: visible partners of type activity -> visible listings -> active activities -> open sessions inside the room dates, with capacity - seats_booked >= the group size and the group size between min_group and max_group. One candidate per session; keep the best session per activity.
+  tourism rooms: places with kind destination and status live, in the room's region (cities.region) or anywhere when region is null; price = price_from; date/start from the first common slot; duration from the "len" answer (Half day 240, Full day 480, Weekend: 480).
+  other (event) rooms: no candidates until Day 7; answer an empty list with "Event offers come from partners. This opens on Day 7."
+  Budget is scored, not filtered: over budget costs points, and only places over 1.5× the lowest budget are removed. A place missing any member's diet, or with no day everyone is free, is removed. Paying for a subscription must never change a score (PartnerVisibility decides visibility, nothing else).
+- Score every candidate with RuleScorer.Score, order by score, then earliest date, then name. Keep up to 3.
+- Save atomically: one transaction that deletes this room's old recommendations rows and inserts the new ones (rank 1-3, partner_id OR place_id, session_id for activities, title and area as snapshots, match_score, estimated_spend = price per person x group size, reasons = JSON array, scores = JSON object of the parts). Set rooms.stage = recs in the same transaction.
+- Endpoints in RoomsApiController: GET /api/rooms/{id}/recommendations (joined members) and POST /api/rooms/{id}/recommendations (joined member; 400 "Waiting for everyone's preferences." unless every joined member has submitted; if rows already exist, return them unchanged; with {regenerate: true} only the manager, only while stage is prefs or recs, never once voting started). Both return the items in the shape the pages draw (name, ph, cat, area, dist, price, match, why, scores as [label, percent] pairs, hours, plus id and rank).
+- Fewer than three matches: return fewer and a message saying why (for example "Only 1 option fits everyone's budget of 12 JD." or "No session fits everyone's free hours."). Zero matches: an empty list and that message; the page shows it with existing classes.
+- combine.js and recommendations.js: stop reading recommendations.json for real rooms; getRoomRecommendations returns the server's saved items. The combine page's "Find the top 3" button calls the POST, then goes to the recommendations page. A reload shows the same three. Leave the vote simulation buttons (simvotes, simtie) alone: Day 4.
+- Port the useful checks from plan-context.js into the services, not into my scorer. Do not delete plan-context.js yet; tell me which functions are still used.
+Test: A and B with different budgets in a restaurant room and in an activity room; show me the recommendations rows and prove nothing is above the lower budget.</script>
+
+  <h3 class="db">Database</h3>
+  <p>Reads: <code>preferences</code>, <code>preference_slots</code>, <code>preference_choices</code>, <code>option_tags</code>, <code>tags</code>, <code>partners</code> + <code>partner_applications</code> + <code>partner_subscriptions</code> (through <code>PartnerVisibility</code>), <code>partner_hours</code>, <code>partner_tags</code>, <code>listings</code>, <code>menu_items</code>, <code>activities</code>, <code>activity_sessions</code>, <code>places</code>. Writes in one transaction: old <code>recommendations</code> deleted, up to 3 inserted, <code>rooms.stage = 'recs'</code>.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>Why save the top 3 instead of computing them on every visit?</b> Prices, sessions and subscriptions change. If the list were recomputed, a member could see a different #1 after lunch, and votes on Day 4 would point at moving targets. Saved rows are the agreed shortlist.</li>
+    <li><b>Why delete then insert in a transaction?</b> <code>UQ_recommendations_room_id_rank</code> allows one rank 1 per room. Inserting the new rank 1 before deleting the old one would break it. In one transaction, the group never sees a half-written list.</li>
+    <li><b>Regenerate stops at voting</b>, for the same reason as joining: changing the options mid-vote would make the earlier votes meaningless.</li>
+    <li>The examiner's question "Does an unsubscribed partner ever appear?" has a one-line answer now: every candidate query uses <code>PartnerVisibility.IsVisible(today)</code>.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s6-list"><span>The AI listed the item fields <b>before</b> coding, and didn't change your scorer.</span></li>
+    <li><input type="checkbox" data-k="s6-gen"><span>With A and B submitted, Combine → "Find the top 3" → the Recommendations page shows up to 3 real partners. SQL: ranks 1–3, <code>rooms.stage = 'recs'</code>.</span></li>
+    <li><input type="checkbox" data-k="s6-reload"><span>F5 three times: the same three, same order. <code>created_at</code> unchanged in SQL.</span></li>
+    <li><input type="checkbox" data-k="s6-budget"><span>Every <code>estimated_spend / group size</code> is ≤ the lower budget.</span></li>
+    <li><input type="checkbox" data-k="s6-commit"><span>Console clean on Combine and Recommendations. <code>dotnet test</code> green. Committed: <code>"Day 3: top 3 by rules"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 7 ============ -->
+<section class="card" id="s7">
+  <h2><span class="num">7</span>Remove the sample data from these pages <span class="who ai">AI drafts</span> <span class="time">≈ 15 min</span></h2>
+  <p class="lead">Preferences, Combine and Recommendations must work for a brand-new room with no sample people, rooms or picks.</p>
+
+  <h3>Current code (what still pretends, per <code>docs/sample-data-remaining.md</code>)</h3>
+  <ul class="clean">
+    <li><code>rooms.json</code> and <code>GatherRoomStore</code>: still in preferences, combine, recommendations ("Removed on: Day 3").</li>
+    <li><code>GatherPreviewState</code> (<code>app-state.js</code>): preferences draft ("Day 3").</li>
+    <li><code>Views/Preferences/Index.cshtml</code>, <code>Combine.cshtml</code>, <code>Views/Recommendations/Index.cshtml</code> load <code>rooms-store.js</code> and <code>providers-data.js</code>.</li>
+    <li>The preferences defaults: <code>SEED</code> text, <code>av: { 9: [18, 22], 10: [14, 20] }</code>, <code>sel.act: ['Hiking']</code>.</li>
+    <li><code>recommendations.json</code>: the preset groups.</li>
+  </ul>
+  <div class="note pink"><b>Keep, don't delete</b><code>rooms.json</code>, <code>rooms-store.js</code> and <code>recommendations.json</code> stay: vote and final still read them (Day 4), archive, gallery and profile until Day 8. Roadmap: <code>recommendations.json</code> is deleted after Day 4. Remove only <b>these three pages'</b> use of them.</div>
+
+  <h3 class="ai">Ask AI (Claude Code)</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Claude Code · step 7">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK (Day 3, step 7: no sample data on preferences, combine and recommendations)
+Scope: Views/Preferences/{Index,Combine}.cshtml, Views/Recommendations/Index.cshtml, wwwroot/pages/{preferences,combine,recommendations}/*.js.
+- Remove the <script> for ~/assets/rooms-store.js and ~/assets/providers-data.js from these three views where the page no longer needs them (search first; providers-store.js now loads /api/providers). Keep the files themselves: vote, final, archive, gallery, profile, the partner hub and admin still use them.
+- RoomsController-style 404: PreferencesController.Index and Combine and RecommendationsController.Index take int? room; use my RoomQueryService.FindForMemberAsync; not a joined member -> NotFound(); no room -> redirect to the rooms list.
+- preferences.js: replace GatherPreviewState for the draft. The real draft is now the server draft (PUT with submit false); keep a sessionStorage copy only as an unsent-changes buffer, under a key with the room id, and clear it after a successful save. Replace the sample defaults (SEED text, fixed days 9 and 10, 'Hiking') with neutral ones: empty text, no days chosen, the first option of single-choice questions, budget = the slider's middle value.
+- Room suspension: replace window.GatherRoomStore.suspensionNotice on these pages with the same check on room.adminStatus that room.js uses.
+- combine.js and recommendations.js: remove the rooms.json and recommendations.json reads for real rooms. If something on these pages still needs recommendations.json (vote simulation), say exactly what and leave it for Day 4.
+- Update docs/sample-data-remaining.md: today's date, what Day 3 removed, and every remaining hit of rooms.json, recommendations.json, GatherRoomStore, GatherPreviewState, providers-data.js and "Lina" with the page and the roadmap day that removes it.</script>
+
+  <h3 class="db">Database</h3><p>None. This step only removes fake data from the front end and adds the 404s.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li>Yesterday you protected the room and invite pages with <code>FindForMemberAsync</code>. Today the three planning pages get the same 404. Same rule, reused: that's why you wrote it as a service.</li>
+    <li>The updated <code>sample-data-remaining.md</code> is your to-do list for Days 4–8.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s7-404"><span>As C (not a member): <code>/pages/preferences/preferences.html?room=&lt;id&gt;</code>, <code>/pages/combine/combine.html?room=&lt;id&gt;</code> and <code>/pages/recommendations/recommendations.html?room=&lt;id&gt;</code> all show your designed 404.</span></li>
+    <li><input type="checkbox" data-k="s7-fresh"><span>A brand-new room: the preferences form starts empty (no "Hiking", no fixed days), and no sample person appears anywhere.</span></li>
+    <li><input type="checkbox" data-k="s7-doc"><span><code>docs/sample-data-remaining.md</code> is updated.</span></li>
+    <li><input type="checkbox" data-k="s7-commit"><span>Console clean on all 3 pages. Committed.</span></li>
+  </ul>
+</section>
+
+<!-- ============ TEST ============ -->
+<section class="card" id="test">
+  <h2>Test: "Done when" <span class="who test">Test</span> <span class="time">≈ 45 min</span></h2>
+  <p class="lead">The roadmap's five conditions, turned into exact steps. Use a fresh room so nothing from earlier tests gets in the way: as A, "Day 3 bowling" (activity, Amman, a Friday–Saturday in the next two weeks), B and C join with the link.</p>
+  <table class="t">
+    <tr><th></th><th>Done when…</th><th>How to prove it</th></tr>
+    <tr><td><input type="checkbox" data-k="t1"></td><td><b>Two members submit different budgets; nothing above the lower one is suggested.</b></td><td>A submits 30 JD, B submits 10 JD, C submits 20 JD, all free Friday 17–23. Combine → Find the top 3. SQL: every <code>estimated_spend</code> ÷ 3 ≤ 10. Check one excluded partner in <code>activities.price</code>: it was over 10.</td></tr>
+    <tr><td><input type="checkbox" data-k="t2"></td><td><b>An end hour before the start hour is rejected by the server.</b></td><td>On the Preferences page, F12 → Console: <code>await gatherPut('/api/rooms/&lt;id&gt;/preferences', {budget: 20, submit: true, slots: [{date: '&lt;the Friday&gt;', fromHour: 22, toHour: 18}], optionIds: []})</code> → 400 with your message. SQL: that member's slots didn't change.</td></tr>
+    <tr><td><input type="checkbox" data-k="t3"></td><td><b>Set a subscription end date to yesterday: that partner disappears.</b></td><td>Note the partner at rank 1. <code>UPDATE partner_subscriptions SET ends_on = DATEADD(day, -1, CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'Jordan Standard Time' AS date)) WHERE partner_id = &lt;id&gt;;</code> As A (manager), regenerate (<code>await gatherPost('/api/rooms/&lt;id&gt;/recommendations', {regenerate: true})</code>): it's gone. Also gone from <code>/api/providers</code>. Its rows in <code>partners</code> are still there. Put the date back.</td></tr>
+    <tr><td><input type="checkbox" data-k="t4"></td><td><b>A reload shows the same three options.</b></td><td>F5 on Recommendations three times, and open it as B too: same names, same order, same scores. SQL: <code>created_at</code> didn't change.</td></tr>
+    <tr><td><input type="checkbox" data-k="t5"></td><td><b>No matches shows a clear message.</b></td><td>In another room, everyone submits a 1 JD budget. Find the top 3 → the page says why (budget), using the existing design. SQL: 0 <code>recommendations</code> rows for that room. No error in the console.</td></tr>
+  </table>
+  <h3>Extra checks worth 10 minutes</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="t6"><span><b>Only mine:</b> as B, the PUT has no member id. Edit the request body in dev tools to add <code>"memberId": &lt;A's member id&gt;</code>: A's answers don't change.</span></li>
+    <li><input type="checkbox" data-k="t7"><span><b>No private budgets:</b> as B, F12 → Network → <code>/api/rooms</code> → Response: no other member's budget, slots or "anything else" text. Only the group's lowest.</span></li>
+    <li><input type="checkbox" data-k="t8"><span><b>Closed after the top 3:</b> once stage is <code>recs</code>, saving preferences gives "Preferences are closed for this room."</span></li>
+    <li><input type="checkbox" data-k="t9"><span><b>Not yet:</b> with C still unsubmitted, "Find the top 3" gives "Waiting for everyone's preferences."</span></li>
+    <li><input type="checkbox" data-k="t10"><span><b>Importer twice:</b> run it again; the import counts don't change.</span></li>
+    <li><input type="checkbox" data-k="t11"><span><b>Tests:</b> <code>dotnet test</code> green, about 15 tests.</span></li>
+    <li><input type="checkbox" data-k="t12"><span><b>Design:</b> the 3 pages at 375 px and 1440 px match the before-screenshots (only the data differs). Animations still run.</span></li>
+  </ul>
+  <details><summary>SQL to reset a test room's preferences and picks (optional)</summary>
+<script type="text/plain" class="code" data-lang="SQL">USE Gather;
+DECLARE @room int = 12;
+-- children first (slots and choices cascade from preferences)
+DELETE FROM recommendations WHERE room_id = @room;
+DELETE p FROM preferences p JOIN room_members m ON m.id = p.member_id WHERE m.room_id = @room;
+UPDATE rooms SET stage = 'setup' WHERE id = @room;</script>
+  </details>
+</section>
+
+<!-- ============ WRAP ============ -->
+<section class="card" id="wrap">
+  <h2>Wrap: review, explain, merge, tag <span class="who you">You</span> <span class="time">≈ 15 min</span></h2>
+  <h3>Review the AI code (the roadmap's two questions)</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="w1"><span><b>Can a member edit someone else's preferences by changing an id?</b> Search <b>Ctrl+Shift+F</b> for <code>Preferences</code> in <code>Services</code> and <code>Controllers/Api</code>. The member always comes from <code>User.UserId()</code> + the room id, and the <code>PreferencesViewModel</code> has no member id.</span></li>
+    <li><input type="checkbox" data-k="w2"><span><b>Does an unsubscribed partner ever appear?</b> Search for <code>db.Partners</code> and <code>Partners.</code>: every query that shows partners to members uses <code>PartnerVisibility.IsVisible</code>. The only exception is the importer.</span></li>
+  </ul>
+  <h3>Explain-back before you commit</h3>
+  <div class="note gold"><b>"Why does the score run in C# and not in plan-context.js?"</b>Say it out loud in under a minute, naming the real files.</div>
+  <details><summary>Check your answer</summary>
+    <p>Browser code belongs to the user: anyone can change <code>plan-context.js</code> in F12, so a member could push their favourite to #1, and the browser would need every partner's data, hidden ones included. On the server, <code>CandidateService</code> applies the hard rules in SQL (only <code>PartnerVisibility</code> partners, nothing above the lowest budget, enough seats), and my <code>RuleScorer</code> ranks what's left. It's a pure function, so it's unit-tested and gives the same answer for everyone. <code>RecommendationService</code> saves the result, so every member and every reload sees the same three, and Day 4's votes point at fixed rows. On Day 5, the AI can only re-score what my scorer already approved.</p>
+  </details>
+  <h3>Commit on dev, merge into main, tag</h3>
+<script type="text/plain" class="code" data-lang="PowerShell">dotnet test                                   # green before merging
+git status                                    # anything left?
+git add .
+git commit -m "Day 3: real preferences and rule-based top 3"
+git switch main
+git merge dev
+git tag day3
+git switch dev                                # tomorrow starts here
+git log --oneline --decorate -5               # main, dev and day3 on the same commit
+# If you use GitHub:  git push origin main dev --tags</script>
+  <ul class="checks"><li><input type="checkbox" data-k="w3"><span>Merged into <code>main</code> and tagged <code>day3</code>. You're back on <code>dev</code>. Day 3 done.</span></li></ul>
+  <h3>If you're ahead (optional)</h3>
+  <ul class="clean"><li>The room's <b>Nudge</b> button ("Coming soon" since Day 2) creates a <code>notifications</code> row for members who haven't submitted.</li><li>Port the "anything else?" parser (<code>parseText</code> in <code>preferences.js</code>) to C#, so <code>limits</code> is computed on the server.</li></ul>
+  <div class="note warn"><b>Fallback if the day goes badly</b>The minimum that's still real: <b>restaurants and activities only</b>. Trips can wait for Day 9. Commit what works and <code>git restore .</code> the rest. Don't carry half-working code into Day 4: voting needs saved recommendations.</div>
+</section>
+
+<!-- ============ STUCK ============ -->
+<section class="card" id="stuck">
+  <h2>If you get stuck</h2>
+  <table class="t">
+    <tr><th>Symptom</th><th>Cause → fix</th></tr>
+    <tr><td>SqlException: <b>CK_preference_slots_hours</b></td><td>A slot outside 9–24 or with end ≤ start reached SQL. Your Exercise 6 rule is missing or <code>Validate</code> wasn't called. Check that the PUT binds <code>PreferencesViewModel</code>.</td></tr>
+    <tr><td>SqlException 2601 on <b>UQ_preference_slots_preference_id_available_on</b></td><td>The same day twice. Exercise 6's duplicate rule, or the page sends two entries for one day.</td></tr>
+    <tr><td>SqlException: <b>CK_preferences_limits_json</b></td><td><code>limits</code> was <code>""</code>. Save <code>NULL</code> or a JSON array like <code>["QUIET"]</code>.</td></tr>
+    <tr><td>Importer fails on <b>CK_partner_applications_decided</b> or <b>…_reviewed</b></td><td>An approved application or active subscription needs <code>reviewed_by</code> and <code>reviewed_at</code>. Use the admin's user id.</td></tr>
+    <tr><td>Importer fails on <b>CK_partner_subscriptions_payment</b></td><td>Monthly and yearly need <code>price &gt; 0</code> and a <code>payment_reference</code>. A trial must have price 0.</td></tr>
+    <tr><td>Importer fails on <b>CK_partners_publish_ready</b> or <b>CK_partners_seats</b></td><td>Set <code>setup_done_at</code> when publishing, and <code>total_seats ≥ max_group</code> (or leave both null).</td></tr>
+    <tr><td>Importer fails on <b>CK_partner_applications_business_location</b></td><td>Non-guides need <code>area</code> and <code>map_url</code>. Build a Google Maps search URL from the name and city.</td></tr>
+    <tr><td>Every partner disappeared</td><td>Check the subscription dates against <b>Amman</b> today, and <code>is_published</code>. Run the "Visible partners today" SQL from <a href="#database">Today's database</a>.</td></tr>
+    <tr><td>"No session fits" for every activity</td><td>Session dates are outside the room's dates (the importer moves them into the next 21 days) or nobody's slots cover the session time. Check both in SQL.</td></tr>
+    <tr><td>PUT returns <b>400</b> with no message</td><td>The antiforgery token is missing. <code>gatherPut</code> must send the same header as <code>gatherPost</code>.</td></tr>
+    <tr><td>Combine says nobody has submitted</td><td><code>/api/rooms</code> still sends <code>prefs: false</code>. It must come from <code>submitted_at IS NOT NULL</code>.</td></tr>
+    <tr><td>Regenerate fails with <b>UQ_recommendations_room_id_rank</b></td><td>The new rows were inserted before the old ones were deleted. Delete first, inside the same transaction.</td></tr>
+    <tr><td><code>dotnet test</code>: "project not found" or framework errors</td><td>Run it in the folder with the <code>.sln</code>. Make the test project's <code>TargetFramework</code> match the web project's (<code>net10.0</code>).</td></tr>
+    <tr><td>A test calls <code>Validate</code> but attributes are ignored</td><td>That's expected: calling <code>Validate()</code> directly tests your rules only. <code>Validator.TryValidateObject(model, ctx, results, true)</code> runs attributes first.</td></tr>
+    <tr><td>Past 45 minutes on an exercise</td><td>Roadmap rule: let AI finish it, then make it explain every line back to you.</td></tr>
+  </table>
+</section>
+
+<!-- ============ FILES ============ -->
+<section class="card" id="files">
+  <h2>File map for Day 3</h2>
+  <p class="lead">The roadmap lists the services flat in <code>Services/</code>. Your project uses folders (<code>Services/Rooms</code>, <code>Services/Accounts</code>), so this guide keeps that. Trust the AI's "files created / modified" list and compare.</p>
+  <table class="t">
+    <tr><th>File</th><th>Change</th><th>Step</th></tr>
+    <tr><td><code>MasterpieceMVC.Tests/</code></td><td><span class="tag new">new</span> xUnit project, in the <code>.sln</code></td><td>1</td></tr>
+    <tr><td><code>Data/DemoProviderImporter.cs</code></td><td><span class="tag new">new</span> Development-only import</td><td>2</td></tr>
+    <tr><td><code>Services/Partners/PartnerVisibility.cs</code></td><td><span class="tag new">new</span> the one visibility rule</td><td>2</td></tr>
+    <tr><td><code>Controllers/Api/ProvidersApiController.cs</code></td><td><span class="tag new">new</span> <code>GET /api/providers</code></td><td>2</td></tr>
+    <tr><td><code>wwwroot/assets/providers-store.js</code></td><td><span class="tag mod">modified</span> loads <code>/api/providers</code></td><td>2</td></tr>
+    <tr><td><code>Models/ViewModels/Rooms/PreferencesViewModel.cs</code></td><td><span class="tag new">new</span> AI skeleton, <b>your</b> rules</td><td>3, 4</td></tr>
+    <tr><td><code>Services/Rooms/PreferenceService.cs</code></td><td><span class="tag new">new</span> load and save mine</td><td>3</td></tr>
+    <tr><td><code>Controllers/Api/RoomsApiController.cs</code></td><td><span class="tag mod">modified</span> preferences + recommendations endpoints</td><td>3, 6</td></tr>
+    <tr><td><code>Services/Rooms/RoomQueryService.cs</code>, <code>Models/Dtos/Rooms/*</code></td><td><span class="tag mod">modified</span> real <code>prefs</code>, group summary, new DTOs</td><td>3, 6</td></tr>
+    <tr><td><code>wwwroot/assets/api.js</code></td><td><span class="tag mod">modified</span> <code>gatherPut</code></td><td>3</td></tr>
+    <tr><td><code>Services/Matching/RuleScorer.cs</code></td><td><span class="tag new">new</span> <b>yours</b></td><td>5</td></tr>
+    <tr><td><code>MasterpieceMVC.Tests/PreferencesViewModelTests.cs</code>, <code>RuleScorerTests.cs</code></td><td><span class="tag new">new</span> <b>yours</b></td><td>4, 5</td></tr>
+    <tr><td><code>Services/Matching/CandidateService.cs</code>, <code>RecommendationService.cs</code></td><td><span class="tag new">new</span> candidates + saving the top 3</td><td>6</td></tr>
+    <tr><td><code>Program.cs</code></td><td><span class="tag mod">modified</span> import switch, <code>AddScoped</code> for the new services</td><td>2, 3, 6</td></tr>
+    <tr><td><code>wwwroot/pages/{preferences,combine,recommendations}/*.js</code></td><td><span class="tag mod">modified</span> API load, PUT, saved top 3, no samples</td><td>3, 6, 7</td></tr>
+    <tr><td><code>Controllers/PreferencesController.cs</code>, <code>RecommendationsController.cs</code></td><td><span class="tag mod">modified</span> members-only 404</td><td>7</td></tr>
+    <tr><td><code>Views/Preferences/{Index,Combine}.cshtml</code>, <code>Views/Recommendations/Index.cshtml</code></td><td><span class="tag mod">modified</span> no <code>rooms-store.js</code> / <code>providers-data.js</code></td><td>7</td></tr>
+    <tr><td><code>docs/sample-data-remaining.md</code></td><td><span class="tag mod">modified</span> Day 3 removals</td><td>7</td></tr>
+    <tr><td><code>wwwroot/rooms.json</code>, <code>recommendations.json</code>, <code>assets/rooms-store.js</code>, <code>assets/providers-data.js</code>, <code>assets/plan-context.js</code></td><td><span class="tag keep">kept</span> vote, final, hub, admin still need them</td><td></td></tr>
+    <tr><td><code>docs/screenshots/day3-before/*</code></td><td><span class="tag new">new</span></td><td>1</td></tr>
+    <tr><td>Database</td><td>No migration. Rows only: imported partners and places, <code>preferences</code> + children, <code>recommendations</code>, <code>rooms.stage</code>.</td><td></td></tr>
+  </table>
+</section>
+
+<!-- ============ GLOSSARY ============ -->
+<section class="card" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="term">
+    <dt>Pure function</dt><dd>Output depends only on input: no database, clock or random. Easy to test.</dd>
+    <dt>Unit test</dt><dd>A small automatic check of one piece of code. Arrange, Act, Assert.</dd>
+    <dt>[Fact] / [Theory]</dt><dd>xUnit's marks for one test, and one test run with several <code>[InlineData]</code> inputs.</dd>
+    <dt>IValidatableObject</dt><dd>An interface for rules that compare several properties. <code>Validate()</code> yields one <code>ValidationResult</code> per problem.</dd>
+    <dt>Hard filter</dt><dd>A rule that removes a candidate completely, applied in SQL. Budget, visibility, seats.</dd>
+    <dt>Soft score</dt><dd>Points that rank what's left. City, interests, setting.</dd>
+    <dt>Candidate</dt><dd>One option that passed every hard filter and is waiting to be scored.</dd>
+    <dt>Expression tree</dt><dd><code>Expression&lt;Func&lt;T,bool&gt;&gt;</code>: code EF can read and translate into SQL, unlike a normal method.</dd>
+    <dt>PUT</dt><dd>"Replace this resource with what I send." Sending it twice gives the same result.</dd>
+    <dt>Idempotent</dt><dd>Doing it again changes nothing more. The importer, PUT, and loading the saved top 3 all are.</dd>
+    <dt>Snapshot column</dt><dd>A copy of a value at the time (<code>title</code>, <code>area</code>), so later edits don't rewrite history.</dd>
+    <dt>ISJSON</dt><dd>SQL Server function used in a CHECK, so a column can only hold valid JSON (or NULL).</dd>
+    <dt>PartnerVisibility</dt><dd>The one rule for who members may see: approved, active, published, and paid up for today.</dd>
+  </dl>
+</section>
+
+<p class="foot">Gather · Day 3 companion · built from your project and gather-roadmap.html on 5 Dec 2026 · ticks are saved in this browser only</p>
+</main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'gather.day3.guide.v1';
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { state = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  // Render code blocks from <script type="text/plain"> so code needs no HTML escaping.
+  function highlight(text, lang) {
+    var esc = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    if (/^Prompt/.test(lang) || /^JSON/.test(lang)) return esc;
+    var isSql = lang === 'SQL', isPs = /PowerShell/.test(lang);
+    return esc.split('\n').map(function (line) {
+      var cm = isSql ? line.indexOf('--') : (isPs ? line.indexOf('#') : line.indexOf('//'));
+      if (cm >= 0 && !isSql && !isPs && line.slice(0, cm).split('"').length % 2 === 0) cm = -1;
+      var head = cm >= 0 ? line.slice(0, cm) : line, tail = cm >= 0 ? '<span class="c">' + line.slice(cm) + '</span>' : '';
+      var kw = isPs ? null : /\b(public|private|readonly|static|class|record|async|await|return|if|else|var|const|let|new|string|bool|int|decimal|byte|short|double|using|namespace|null|is|not|true|false|function|foreach|yield|break|throw|in|SELECT|FROM|WHERE|JOIN|LEFT|ON|AS|AND|OR|UPDATE|SET|INSERT|INTO|VALUES|DELETE|DECLARE|TOP|ORDER|BY|DESC|USE|UNION|ALL|BETWEEN|COUNT)\b/;
+      var re = new RegExp("(\"[^\"]*\"|'[^']*')" + (kw ? '|' + kw.source : ''), 'g');
+      head = head.replace(re, function (m, str) { return str ? '<span class="s">' + str + '</span>' : '<span class="k">' + m + '</span>'; });
+      return head + tail;
+    }).join('\n');
+  }
+  document.querySelectorAll('script.code').forEach(function (src) {
+    var lang = src.getAttribute('data-lang') || '';
+    var raw = src.textContent.replace(/^\n+|\s+$/g, '');
+    var wrap = document.createElement('div');
+    wrap.className = 'codewrap' + (src.classList.contains('prompt') ? ' prompt' : '');
+    var head = document.createElement('div'); head.className = 'codehead';
+    var label = document.createElement('span'); label.textContent = lang;
+    var btn = document.createElement('button'); btn.className = 'copy'; btn.type = 'button'; btn.textContent = 'Copy';
+    btn.addEventListener('click', function () {
+      var done = function () { btn.textContent = 'Copied ✓'; setTimeout(function () { btn.textContent = 'Copy'; }, 1400); };
+      function fallback() {
+        var ta = document.createElement('textarea'); ta.value = raw; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { btn.textContent = 'Select manually'; }
+        ta.remove();
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(raw).then(done, fallback);
+      else fallback();
+    });
+    head.appendChild(label); head.appendChild(btn);
+    var pre = document.createElement('pre'); pre.innerHTML = highlight(raw, lang);
+    wrap.appendChild(head); wrap.appendChild(pre);
+    src.replaceWith(wrap);
+  });
+
+  // Checkboxes + progress
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input[type=checkbox][data-k]'));
+  function refresh() {
+    var n = 0;
+    boxes.forEach(function (b) { var li = b.closest('li'); if (li) li.classList.toggle('done', b.checked); if (b.checked) n++; });
+    document.getElementById('meterBar').style.width = (boxes.length ? (n / boxes.length * 100) : 0) + '%';
+    document.getElementById('meterLabel').textContent = n + ' of ' + boxes.length + ' checked';
+    document.querySelectorAll('#toc a').forEach(function (a) {
+      var sec = document.querySelector(a.getAttribute('href'));
+      if (!sec) return;
+      var bs = sec.querySelectorAll('input[type=checkbox][data-k]');
+      var all = bs.length > 0 && Array.prototype.every.call(bs, function (x) { return x.checked; });
+      a.classList.toggle('done', all);
+    });
+  }
+  boxes.forEach(function (b) {
+    b.checked = !!state[b.dataset.k];
+    b.addEventListener('change', function () { state[b.dataset.k] = b.checked; save(); refresh(); });
+  });
+  refresh();
+
+  // Active section in the sidebar
+  var links = Array.prototype.slice.call(document.querySelectorAll('#toc a'));
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) links.forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id); });
+      });
+    }, { rootMargin: '-30% 0px -60% 0px' });
+    document.querySelectorAll('main section[id]').forEach(function (s) { io.observe(s); });
+  }
+
+  // Mobile menu
+  var side = document.getElementById('side'), mb = document.getElementById('menuBtn');
+  mb.addEventListener('click', function () { var o = side.classList.toggle('open'); mb.setAttribute('aria-expanded', o); });
+  links.forEach(function (a) { a.addEventListener('click', function () { side.classList.remove('open'); mb.setAttribute('aria-expanded', 'false'); }); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gather · Day 4 guide: Voting and final plan</title>
+<style>
+/* VOICE: the Day 3 companion, same layout, red this time.
+   IDEA: a workbook page per step. PICTURE: flows, the voting schema, and what the seal hides.
+   COLOUR: deep maroon sidebar, blush ground, crimson accent, teal for the database, gold for learning.
+   TYPE: system sans + mono. LAYOUT: sticky table of contents, cards per step. */
+:root{
+  --bg:#fdf3f2; --paper:#fff; --ink:#2b1515; --mut:#7a5856; --line:#f1d8d5;
+  --sun:#c62a2f; --sun-soft:#fde3e1; --plum:#a01d24; --plum-soft:#fcebea;
+  --teal:#1f7a6d; --teal-soft:#e3f3ef; --gold:#a87a08; --gold-soft:#fbf3dc;
+  --warn:#8e1b1b; --warn-soft:#fbe2e2; --code:#211416; --codeink:#f6e9e8;
+  --tint:#fff9f8; --tint2:#fcefed;
+  --r:14px; --mono:ui-monospace,SFMono-Regular,Consolas,"Cascadia Code",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--plum)}
+code{font-family:var(--mono);font-size:.88em;background:#fbe8e6;padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:100vh}
+aside{position:sticky;top:0;height:100vh;overflow:auto;background:#2a0e11;color:#fbe7e6;padding:22px 16px}
+aside .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;margin-bottom:4px}
+aside .brand i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sun);margin-right:2px}
+aside .brand i:nth-child(2){background:#f07a74} aside .brand i:nth-child(3){background:#f9c4c0}
+aside .sub{color:#d9a8a6;font-size:13px;margin-bottom:16px}
+.meter{height:8px;background:#4a1c20;border-radius:99px;overflow:hidden}
+.meter b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sun),#f59b94);transition:width .3s}
+.meter-label{font-size:12px;color:#ecc6c3;margin:6px 0 16px}
+aside nav a{display:flex;gap:8px;align-items:center;color:#f5dcda;text-decoration:none;padding:6px 10px;border-radius:9px;font-size:14px}
+aside nav a:hover,aside nav a.on{background:#4b1a1f;color:#fff}
+aside nav .grp{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#c98f8d;margin:14px 10px 4px}
+aside nav .dot{width:8px;height:8px;border-radius:50%;background:#6e2b30;flex:none}
+aside nav a.done .dot{background:#5fd1a8}
+.menu-btn{display:none}
+main{padding:36px clamp(16px,4vw,56px) 80px;max-width:1060px;min-width:0}
+.hero{background:linear-gradient(135deg,#2a0e11,#b3202a 55%,#f3857d);color:#fff;border-radius:22px;padding:30px 32px;margin-bottom:28px}
+.hero .eyebrow{font-size:13px;letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+.hero h1{margin:6px 0 8px;font-size:clamp(26px,4vw,38px);line-height:1.15}
+.hero p{margin:0;max-width:62ch;opacity:.95}
+.hero code{background:rgba(255,255,255,.2);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:4px 12px;font-size:13px}
+section.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:24px 26px;margin:0 0 22px;box-shadow:0 1px 0 rgba(160,30,36,.05)}
+section.card > h2{margin:0 0 4px;font-size:24px;overflow-wrap:anywhere;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--sun);color:#fff;font-size:15px;flex:none}
+.who{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:99px;padding:3px 10px}
+.who.you{background:var(--sun-soft);color:#8f1a20}
+.who.ai{background:#e4e8fb;color:#33489c}
+.who.pair{background:#fff;color:var(--ink);border:1px dashed var(--mut)}
+.who.test{background:var(--teal-soft);color:var(--teal)}
+.who.learn{background:var(--gold-soft);color:#7d5c06}
+.time{font-size:13px;color:var(--mut);font-weight:400}
+.lead{color:var(--mut);margin:2px 0 14px}
+h3{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:22px 0 8px;display:flex;align-items:center;gap:8px}
+h3::before{content:"";width:14px;height:3px;border-radius:2px;background:var(--sun)}
+h3.db::before{background:var(--teal)} h3.ai::before{background:#4b62c4} h3.know::before{background:var(--gold)} h3.chk::before{background:var(--teal)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.box{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--tint);min-width:0}
+.box h4{margin:0 0 6px;font-size:15px}
+.box.before{border-left:4px solid var(--warn)} .box.after{border-left:4px solid var(--teal)}
+.note{border-radius:12px;padding:12px 16px;margin:12px 0;font-size:15px}
+.note.warn{background:var(--warn-soft);border:1px solid #efc3c3;border-left:4px solid var(--warn)}
+.note.tip{background:var(--teal-soft);border:1px solid #c5e6dd}
+.note.gold{background:var(--gold-soft);border:1px solid #efdfae}
+.note.pink{background:var(--sun-soft);border:1px solid #f4c3bf}
+.note b:first-child{display:block;margin-bottom:2px}
+ul.clean,ol.clean{padding-left:22px;margin:6px 0} ul.clean li,ol.clean li{margin:4px 0}
+ol.req{counter-reset:r;list-style:none;padding:0;margin:8px 0}
+ol.req li{counter-increment:r;position:relative;padding:8px 12px 8px 46px;margin:6px 0;background:var(--tint);border:1px solid var(--line);border-radius:10px}
+ol.req li::before{content:counter(r);position:absolute;left:10px;top:8px;width:26px;height:26px;border-radius:8px;background:var(--sun-soft);color:#8f1a20;font-weight:700;display:grid;place-items:center;font-size:13px}
+table.t{width:100%;border-collapse:collapse;font-size:14.5px;margin:6px 0}
+table.t th,table.t td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);background:var(--tint2)}
+table.t td code{white-space:nowrap}
+.codewrap{position:relative;margin:10px 0;border-radius:12px;overflow:hidden;background:var(--code)}
+.codehead{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:7px 12px;background:#3d1d21;color:#f0cfcc;font-size:12px;font-family:var(--mono)}
+.codewrap pre{margin:0;padding:14px 16px;overflow:auto;color:var(--codeink);font:13.5px/1.55 var(--mono);tab-size:4}
+.codewrap pre .c{color:#b49491;font-style:italic}
+.codewrap pre .k{color:#ff9d92}
+.codewrap pre .s{color:#a6e3a1}
+.codehead span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.copy{flex:none;background:#5c2a2f;color:#fff;border:0;border-radius:7px;padding:3px 10px;font-size:12px;cursor:pointer}
+.copy:hover{background:var(--sun)}
+.prompt .codehead{background:#8a1c24;color:#ffeceb}
+.prompt pre{background:#2c1215;white-space:pre-wrap}
+details{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0;background:var(--tint)}
+details summary{cursor:pointer;font-weight:600}
+details[open] summary{margin-bottom:8px}
+details.try{border-color:#f0b9b4;background:#fff4f3}
+details.try summary{color:#8f1a20}
+.checks{list-style:none;padding:0;margin:8px 0}
+.checks li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px}
+.checks li:hover{background:var(--tint2)}
+.checks input,table.t input{width:18px;height:18px;margin-top:3px;accent-color:var(--sun);flex:none}
+.checks li.done span{color:var(--mut);text-decoration:line-through}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:10px 0}
+.flow .st{flex:1 1 130px;background:var(--tint);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px;min-width:0}
+.flow .st b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--plum);margin-bottom:3px}
+.flow .st.db{border-color:#bfe2d9;background:var(--teal-soft)} .flow .st.db b{color:var(--teal)}
+.flow .st.hot{border-color:#f0a8a2;background:var(--sun-soft)}
+.flow .ar{align-self:center;color:var(--sun);font-weight:700}
+.stages{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
+.stages span.s{font-family:var(--mono);font-size:13px;padding:5px 12px;border-radius:99px;background:var(--tint2);border:1px solid var(--line)}
+.stages span.s.today{background:var(--sun);color:#fff;border-color:var(--sun)}
+.stages span.a{color:var(--sun);font-weight:700}
+.erd{width:100%;max-width:100%;height:auto;background:var(--tint);border:1px solid var(--line);border-radius:12px;margin:8px 0}
+.erd .tb rect.h{fill:#3a1216} .erd .tb rect.b{fill:#fff;stroke:#efcdca}
+.erd .tb text{font:12px var(--mono);fill:#2f1a1a} .erd .tb text.t{fill:#fff;font-weight:700;font-size:13px}
+.erd .tb text.pk{fill:#b3202a;font-weight:700} .erd .tb text.fk{fill:var(--teal);font-weight:700} .erd .tb text.hl{fill:#c62a2f;font-weight:700}
+.erd .tb.ref rect.h{fill:#9a7b79}
+.erd line,.erd path{stroke:#d79a95;stroke-width:1.6;fill:none}
+.erd .lbl{font:11px system-ui;fill:#7a5856}
+.erd .card{font:12px system-ui;font-weight:700;fill:var(--sun)}
+.term{display:grid;grid-template-columns:200px minmax(0,1fr);gap:4px 16px;font-size:15px}
+.term dt{font-weight:700} .term dd{margin:0 0 10px;color:#45302f}
+.tag{font-size:11px;font-weight:700;border-radius:6px;padding:1px 7px;background:#f6e6e4;color:#6b4c4a;text-transform:uppercase;letter-spacing:.04em}
+.tag.new{background:var(--teal-soft);color:var(--teal)} .tag.mod{background:var(--gold-soft);color:#7d5c06} .tag.del{background:var(--warn-soft);color:var(--warn)} .tag.keep{background:var(--sun-soft);color:#8f1a20}
+.seal{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:10px 0}
+.seal .side{border-radius:12px;padding:12px 14px;border:1px solid var(--line);background:var(--tint);min-width:0}
+.seal .side h4{margin:0 0 6px;font-size:14px}
+.seal .side.locked h4::before{content:"🔒 "} .seal .side.open h4::before{content:"🔓 "}
+.foot{color:var(--mut);font-size:13px;text-align:center;margin-top:30px}
+@media (max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  table.t{display:block;overflow-x:auto}
+  table.t td code{white-space:normal;overflow-wrap:anywhere}
+  section.card{padding:20px 16px}
+  aside{position:fixed;inset:0 auto 0 0;width:280px;z-index:20;transform:translateX(-100%);transition:transform .25s}
+  aside.open{transform:none}
+  .menu-btn{display:block;position:fixed;right:14px;bottom:14px;z-index:30;background:var(--sun);color:#fff;border:0;border-radius:99px;padding:10px 16px;font-weight:600}
+  .grid2,.seal{grid-template-columns:minmax(0,1fr)}
+  .term{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media print{aside,.menu-btn,.copy{display:none}.layout{display:block}section.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside id="side">
+  <div class="brand"><span><i></i><i></i><i></i></span>Gather · Day 4</div>
+  <div class="sub">Voting and final plan: first full journey</div>
+  <div class="meter"><b id="meterBar"></b></div>
+  <div class="meter-label" id="meterLabel">0 of 0 checked</div>
+  <nav id="toc">
+    <div class="grp">Understand</div>
+    <a href="#overview"><span class="dot"></span>Today in one picture</a>
+    <a href="#before"><span class="dot"></span>Before you start</a>
+    <a href="#learn"><span class="dot"></span>Learn: 8 ideas (20 min)</a>
+    <a href="#database"><span class="dot"></span>Today's database</a>
+    <div class="grp">Build</div>
+    <a href="#s1"><span class="dot"></span>1 · Safety net</a>
+    <a href="#s2"><span class="dot"></span>2 · Exercise 8: VoteTally</a>
+    <a href="#s3"><span class="dot"></span>3 · AI: stage guard</a>
+    <a href="#s4"><span class="dot"></span>4 · AI: sealed voting (server)</a>
+    <a href="#s5"><span class="dot"></span>5 · AI: voting page reads it</a>
+    <a href="#s6"><span class="dot"></span>6 · Exercise 9: lock the plan</a>
+    <a href="#s7"><span class="dot"></span>7 · AI: final plan + complete</a>
+    <a href="#s8"><span class="dot"></span>8 · AI: decision-engine tests</a>
+    <a href="#s9"><span class="dot"></span>9 · AI: remove sample data</a>
+    <div class="grp">Finish</div>
+    <a href="#test"><span class="dot"></span>Milestone: four accounts</a>
+    <a href="#wrap"><span class="dot"></span>Wrap: review, merge, tag</a>
+    <a href="#stuck"><span class="dot"></span>If you get stuck</a>
+    <a href="#files"><span class="dot"></span>File map</a>
+    <a href="#glossary"><span class="dot"></span>Glossary</a>
+  </nav>
+</aside>
+<button class="menu-btn" id="menuBtn" aria-controls="side" aria-expanded="false">Steps</button>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">Core journey · Day 4 of 10</div>
+  <h1>Voting and final plan: first full journey</h1>
+  <p>By tonight the group votes on the saved top 3, the server keeps every vote sealed until the last one lands, a tie opens a revote, and the manager locks the plan and later completes it. Four real accounts go from "create room" to "plan locked" with nothing simulated. You tag <code>v0.5</code>.</p>
+  <div class="chips"><span class="chip">Learn 20 min</span><span class="chip">Build 130 min</span><span class="chip">Test 75 min</span><span class="chip">Wrap 15 min</span><span class="chip">You type: Exercises 8, 9</span><span class="chip">No migration today</span></div>
+</header>
+
+<!-- ============ OVERVIEW ============ -->
+<section class="card" id="overview">
+  <h2>Today in one picture</h2>
+  <p class="lead">The voting tables have been waiting since the first migration. The vote page still counts votes in the browser. Today the counting moves to C#, and the browser only draws what the server allows.</p>
+  <div class="grid2">
+    <div class="box before"><h4>Right now</h4>
+      <ul class="clean">
+        <li><code>vote.js</code> and <code>final.js</code> still read <code>rooms.json</code> and <code>recommendations.json</code>, and merge sample friends through <code>GatherRoomStore</code>.</li>
+        <li><code>getVotingStatus()</code> counts <code>room.votes</code> <b>in the browser</b>. Every vote of every member is in memory, so anyone could read it in F12.</li>
+        <li>"Add sample friends' votes" (<code>simvotes</code>) and the tie demo (<code>simtie</code>) fill in fake votes.</li>
+        <li>"Start voting" on Recommendations only changes the page. No <code>vote_rounds</code> row is created.</li>
+        <li>Locking the plan and "Mark as completed" change memory only. A reload forgets them.</li>
+        <li><code>VotingController</code> and <code>FinalPlanController</code> return the view for anyone signed in, member or not.</li>
+      </ul></div>
+    <div class="box after"><h4>Tonight</h4>
+      <ul class="clean">
+        <li><code>VotingService</code> opens rounds, saves one vote per member per round, and closes the round when the last joined member votes.</li>
+        <li>Your <code>VoteTally</code> decides: winner, tie, or not yet.</li>
+        <li><b>The seal:</b> until a round closes, the API sends only who voted, how many, and your own choice.</li>
+        <li>A tie opens a revote between the leaders. A second tie: the leader with the best match score wins. If their match scores are equal too, the manager picks. Everyone sees which one decided.</li>
+        <li>Your <code>LockAsync</code> writes the final plan in one save. A second click changes nothing.</li>
+        <li>Completing sets <code>done</code>, <code>completed_at</code> and creates the room's album.</li>
+        <li><code>RoomStageGuard</code> is the only way a room's stage can change.</li>
+      </ul></div>
+  </div>
+
+  <h3>The room's stages (today adds the last three moves)</h3>
+  <div class="stages">
+    <span class="s">setup</span><span class="a">→</span><span class="s">prefs</span><span class="a">→</span><span class="s">recs</span><span class="a">→</span><span class="s today">vote</span><span class="a">→</span><span class="s today">final</span><span class="a">→</span><span class="s today">done</span>
+  </div>
+
+  <h3>How a vote travels (after today)</h3>
+  <div class="flow">
+    <div class="st"><b>vote.js</b><code>gatherPost('/api/rooms/7/voting/cast', { recommendationId: 41 })</code></div><span class="ar">→</span>
+    <div class="st"><b>RoomsApiController</b>Joined member? Your user id comes from the cookie, never the body</div><span class="ar">→</span>
+    <div class="st hot"><b>VotingService.CastAsync</b>Transaction. Lock the open round row first, then insert or change <i>my</i> vote</div><span class="ar">→</span>
+    <div class="st db"><b>votes</b>One row per member per round. Composite keys check that the room, round and option belong together</div><span class="ar">→</span>
+    <div class="st"><b>Last vote?</b><code>VoteTally.Count</code> → round <code>decided</code> or <code>tied</code>. Otherwise it stays sealed</div>
+  </div>
+  <h3>How a plan gets locked</h3>
+  <div class="flow">
+    <div class="st"><b>Round decided</b>Or a tied revote: best match wins; equal matches, the manager picks</div><span class="ar">→</span>
+    <div class="st hot"><b>Your LockAsync</b>Manager only. Date and time from the session, or from the manager inside the room dates</div><span class="ar">→</span>
+    <div class="st db"><b>recommendations + rooms</b><code>is_final</code>, <code>planned_date</code>, <code>planned_time</code>, <code>locked_by</code>, <code>locked_at</code> + <code>stage = final</code> in <b>one</b> save</div><span class="ar">→</span>
+    <div class="st"><b>Final page</b>The ticket shows the real date, time and place</div><span class="ar">→</span>
+    <div class="st db"><b>Complete</b>On or after the date: <code>done</code>, <code>completed_at</code> and one <code>albums</code> row</div>
+  </div>
+</section>
+
+<!-- ============ BEFORE ============ -->
+<section class="card" id="before">
+  <h2>Before you start <span class="who learn">5 min</span></h2>
+  <p class="lead">Day 4 builds directly on Day 3's saved top 3. Check these first.</p>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="pre-day3"><span><b>Day 3 is merged and tagged.</b> When this guide was made, your repository had the tags <code>day1</code> and <code>day2</code>, and <code>dev</code> was ahead of <code>main</code>. If <code>git tag</code> doesn't list <code>day3</code>, finish Day 3's wrap (merge into <code>main</code>, tag) before you start.</span></li>
+    <li><input type="checkbox" data-k="pre-dev"><span>You're on <code>dev</code>: <code>git switch dev</code>, then <code>git status</code> says "nothing to commit".</span></li>
+    <li><input type="checkbox" data-k="pre-test"><span><code>dotnet test</code> is green (your <code>RuleScorerTests</code> and <code>PreferencesViewModelTests</code>).</span></li>
+    <li><input type="checkbox" data-k="pre-room"><span>One test room is at stage <code>recs</code> with saved recommendations. Run "Rooms ready to vote" from <a href="#database">Today's database</a>. If there's none, do Day 3's two-member test again.</span></li>
+    <li><input type="checkbox" data-k="pre-accounts"><span>You can sign in as all four test accounts in <code>docs/test-accounts.md</code> (Sami, Rana, Omar, Dana). Today's milestone needs four browsers at once: a normal window, an InPrivate window, a second browser, and its private window.</span></li>
+  </ul>
+  <div class="note gold"><b>How to read each step below</b>Same sections as Days 1 to 3: <b>Current code</b>, <b>What to add</b>, <b>Ask AI</b> (copy-ready prompt), <b>Database</b>, <b>Know this</b> and <b>Check</b>. Your ticks are saved in this browser.</div>
+</section>
+
+<!-- ============ LEARN ============ -->
+<section class="card" id="learn">
+  <h2>Learn: 8 ideas you'll use today <span class="who learn">20 min</span></h2>
+  <p class="lead">Day 4 is about <b>trust</b>: who may see what, and what happens when two people click at the same moment.</p>
+  <dl class="term">
+    <dt>The seal</dt><dd>Anything the server sends to the browser is readable by the person using it: F12 → Network shows every JSON answer. So "hide the result until everyone has voted" can't be a CSS trick. The server must simply <b>not send</b> other members' choices or any per-option count until the round closes. The browser can't leak what it never received.</dd>
+    <dt>Vote round</dt><dd>One row in <code>vote_rounds</code>: which room, round number, and status <code>open</code> → <code>decided</code> or <code>tied</code> (or <code>reset</code>). Its options are rows in <code>vote_round_options</code>, so a revote can allow only the tied leaders.</dd>
+    <dt>Pure function</dt><dd>Same input → same output, no database, no clock. Your <code>VoteTally</code> is one, like Day 3's <code>RuleScorer</code>. That's why you can unit-test a 2–2 tie in milliseconds.</dd>
+    <dt>Transaction</dt><dd>Several changes that succeed or fail together. One <code>SaveChangesAsync</code> is already a transaction. When you need reads <i>and</i> writes to be one unit (count the votes, then close the round), you use <code>BeginTransactionAsync</code> + <code>CommitAsync</code>.</dd>
+    <dt>Race condition</dt><dd>Two requests run at the same moment and both act on stale information. Today's: the last two voters click together, each sees "3 of 4", and nobody closes the round. Or both see "4 of 4" and both close it.</dd>
+    <dt>Row lock</dt><dd>The fix for that race: inside the transaction, first <b>lock the round row</b>. The second request waits until the first commits, then sees its vote. Your <code>PreferenceService</code> already uses a close cousin, a conditional update (<code>Where(r =&gt; r.Stage == "setup").ExecuteUpdateAsync(...)</code>), which only one request can win.</dd>
+    <dt>State machine</dt><dd>A fixed list of allowed moves between stages. <code>RoomStageGuard.CanMove("vote", "final")</code> is true; <code>CanMove("final", "vote")</code> is false. Checked on the server, so a hand-made request can't jump a room back to voting.</dd>
+    <dt>Idempotent</dt><dd>Doing it twice is the same as doing it once. "Lock the plan" double-clicked, or "Complete" sent twice, must leave exactly one final plan and one album, and answer OK both times.</dd>
+  </dl>
+  <div class="note tip"><b>Your database already protects you</b>Every voting table carries <code>room_id</code>, and the foreign keys are <b>composite</b>: a vote's (round, room), (member, room) and (round, option) pairs must all exist together. Even buggy C# can't save a vote for another room's option. A foreign-key error on <code>votes</code> today means "the database caught a bug": read it, don't work around it.</div>
+</section>
+
+<!-- ============ DATABASE ============ -->
+<section class="card" id="database">
+  <h2>Today's database <span class="who test">no migration</span></h2>
+  <p class="lead">All seven tables exist since <code>InitialCreate</code>. Today you only write rows. The rules below come from <code>Data/Configurations/MatchingConfiguration.cs</code>, <code>RoomsConfiguration.cs</code> and <code>MemoriesConfiguration.cs</code>.</p>
+
+  <svg class="erd" viewBox="0 0 1000 600" role="img" aria-label="Diagram of the voting tables: rooms linked to room_members, recommendations, vote_rounds and albums; vote_round_options join vote_rounds and recommendations; votes link to room_members and vote_round_options">
+    <!-- relationship lines -->
+    <line x1="240" y1="80" x2="390" y2="80"/><text class="card" x="246" y="74">1</text><text class="card" x="376" y="74">∞</text>
+    <line x1="130" y1="170" x2="130" y2="290"/><text class="card" x="136" y="186">1</text><text class="card" x="136" y="284">∞</text>
+    <path d="M20 150 C -2 150, -2 520, 20 520"/><text class="card" x="6" y="166">1</text><text class="card" x="6" y="514">1</text>
+    <path d="M200 20 C 260 2, 700 2, 760 30"/><text class="card" x="206" y="16">1</text><text class="card" x="744" y="20">∞</text>
+    <line x1="630" y1="200" x2="760" y2="300"/><text class="card" x="636" y="214">1</text><text class="card" x="744" y="292">∞</text>
+    <line x1="870" y1="170" x2="870" y2="250"/><text class="card" x="876" y="186">1</text><text class="card" x="876" y="244">∞</text>
+    <line x1="760" y1="330" x2="630" y2="400"/><text class="card" x="740" y="346">1</text><text class="card" x="636" y="394">∞</text>
+    <line x1="240" y1="380" x2="390" y2="400"/><text class="card" x="246" y="374">1</text><text class="card" x="376" y="394">∞</text>
+
+    <!-- rooms -->
+    <g class="tb"><rect class="h" x="20" y="20" width="220" height="26" rx="6"/><text class="t" x="32" y="38">rooms</text>
+      <rect class="b" x="20" y="46" width="220" height="124"/>
+      <text class="pk" x="32" y="66">🔑 id</text>
+      <text class="hl" x="32" y="84">stage  <tspan class="lbl">recs→vote→final→done</tspan></text>
+      <text x="32" y="102">moderation</text>
+      <text x="32" y="120">start_date / end_date</text>
+      <text class="hl" x="32" y="138">completed_at</text>
+      <text x="32" y="156">row_version</text></g>
+    <!-- room_members -->
+    <g class="tb"><rect class="h" x="20" y="290" width="220" height="26" rx="6"/><text class="t" x="32" y="308">room_members</text>
+      <rect class="b" x="20" y="316" width="220" height="106"/>
+      <text class="pk" x="32" y="336">🔑 id  <tspan class="lbl">= votes.member_id</tspan></text>
+      <text class="fk" x="32" y="354">room_id → rooms</text>
+      <text class="fk" x="32" y="372">user_id → users</text>
+      <text x="32" y="390">role  <tspan class="lbl">manager|member</tspan></text>
+      <text x="32" y="408">status  <tspan class="lbl">only "joined" vote</tspan></text></g>
+    <!-- albums -->
+    <g class="tb"><rect class="h" x="20" y="470" width="220" height="26" rx="6"/><text class="t" x="32" y="488">albums  (one per room)</text>
+      <rect class="b" x="20" y="496" width="220" height="70"/>
+      <text class="pk" x="32" y="516">🔑 id</text>
+      <text class="fk" x="32" y="534">room_id → rooms  <tspan class="lbl">unique</tspan></text>
+      <text class="hl" x="32" y="552">title + style defaults</text></g>
+    <!-- recommendations -->
+    <g class="tb"><rect class="h" x="390" y="20" width="240" height="26" rx="6"/><text class="t" x="402" y="38">recommendations</text>
+      <rect class="b" x="390" y="46" width="240" height="196"/>
+      <text class="pk" x="402" y="66">🔑 id</text>
+      <text class="fk" x="402" y="84">room_id → rooms</text>
+      <text x="402" y="102">rank  <tspan class="lbl">1..3 (page index = rank-1)</tspan></text>
+      <text class="fk" x="402" y="120">session_id → activity_sessions</text>
+      <text x="402" y="138">title, area, match_score</text>
+      <text class="hl" x="402" y="156">is_final</text>
+      <text class="hl" x="402" y="174">planned_date</text>
+      <text class="hl" x="402" y="192">planned_time</text>
+      <text class="hl" x="402" y="210">locked_by → users</text>
+      <text class="hl" x="402" y="228">locked_at</text></g>
+    <!-- vote_rounds -->
+    <g class="tb"><rect class="h" x="760" y="30" width="220" height="26" rx="6"/><text class="t" x="772" y="48">vote_rounds</text>
+      <rect class="b" x="760" y="56" width="220" height="114"/>
+      <text class="pk" x="772" y="76">🔑 id</text>
+      <text class="fk" x="772" y="94">room_id → rooms</text>
+      <text class="hl" x="772" y="112">round_no  <tspan class="lbl">1, 2, 3…</tspan></text>
+      <text class="hl" x="772" y="130">status  <tspan class="lbl">open|tied|decided|reset</tspan></text>
+      <text x="772" y="148">opened_at</text>
+      <text class="hl" x="772" y="164">closed_at</text></g>
+    <!-- vote_round_options -->
+    <g class="tb"><rect class="h" x="760" y="250" width="220" height="26" rx="6"/><text class="t" x="772" y="268">vote_round_options</text>
+      <rect class="b" x="760" y="276" width="220" height="70"/>
+      <text class="pk" x="772" y="296">🔑 vote_round_id</text>
+      <text class="pk" x="772" y="314">🔑 recommendation_id</text>
+      <text class="fk" x="772" y="332">room_id</text></g>
+    <!-- votes -->
+    <g class="tb"><rect class="h" x="390" y="330" width="240" height="26" rx="6"/><text class="t" x="402" y="348">votes  (sealed)</text>
+      <rect class="b" x="390" y="356" width="240" height="124"/>
+      <text class="pk" x="402" y="376">🔑 id</text>
+      <text class="fk" x="402" y="394">vote_round_id  ┐ must be an</text>
+      <text class="fk" x="402" y="412">recommendation_id ┘ option</text>
+      <text class="fk" x="402" y="430">member_id → room_members</text>
+      <text class="fk" x="402" y="448">room_id</text>
+      <text class="hl" x="402" y="466">cast_at</text></g>
+    <text class="lbl" x="300" y="520">Unique: (vote_round_id, member_id), one vote per member per round. Changing a vote = UPDATE, not a second row.</text>
+    <text class="lbl" x="300" y="540">Filtered unique: one OPEN round per room · one is_final = 1 recommendation per room.</text>
+    <text class="lbl" x="300" y="560">Composite FKs: a vote's round, member and option must all carry the same room_id.</text>
+    <text class="lbl" x="300" y="588">Red = columns you'll see change today · Teal = foreign key</text>
+  </svg>
+
+  <h3 class="db">The rules that guard today</h3>
+  <table class="t">
+    <tr><th>Rule (name in the database)</th><th>What it stops</th></tr>
+    <tr><td><code>UQ_votes_vote_round_id_member_id</code></td><td>A second vote by the same member in the same round. Changing your mind updates your row.</td></tr>
+    <tr><td><code>FK_votes_vote_round_id_recommendation_id</code></td><td>A vote for an option that isn't in that round, for example the third option during a two-option revote.</td></tr>
+    <tr><td><code>FK_votes_member_id_room_id</code>, <code>FK_votes_vote_round_id_room_id</code></td><td>A vote by a member of another room, or in another room's round.</td></tr>
+    <tr><td><code>UX_vote_rounds_one_open</code> (filtered: <code>status = 'open'</code>)</td><td>Two open rounds in one room, for example "Start voting" double-clicked.</td></tr>
+    <tr><td><code>UQ_vote_rounds_room_id_round_no</code></td><td>Two rounds with the same number. A revote or a reset takes the next number.</td></tr>
+    <tr><td><code>CK_vote_rounds_status</code></td><td>Any status other than <code>open</code>, <code>tied</code>, <code>decided</code>, <code>reset</code>.</td></tr>
+    <tr><td><code>UX_recommendations_one_final</code> (filtered: <code>is_final = 1</code>)</td><td>Two final plans in one room. Exercise 9's safety net.</td></tr>
+    <tr><td><code>CK_recommendations_final</code></td><td>A half-locked plan: <code>is_final</code>, <code>planned_date</code>, <code>planned_time</code>, <code>locked_by</code> and <code>locked_at</code> are all set, or all empty.</td></tr>
+    <tr><td><code>CK_rooms_stage</code>, <code>CK_rooms_done</code></td><td>An unknown stage, and <code>done</code> without <code>completed_at</code>.</td></tr>
+    <tr><td><code>albums.room_id</code> unique (one-to-one)</td><td>A second album when "Complete" is clicked twice.</td></tr>
+  </table>
+
+  <h3 class="know">Know this about these tables</h3>
+  <ul class="clean">
+    <li><b>The winner isn't a column.</b> A <code>decided</code> round's winner is whoever has the most votes in it. That's why <code>VoteTally</code> exists. The <b>chosen</b> plan is stored once, as <code>recommendations.is_final = 1</code>.</li>
+    <li><b>A second tie is broken by match score, not stored.</b> If a revote also ties, the round stays <code>tied</code> and the leader with the highest <code>match_score</code> wins; it's worked out from saved data, so no column is needed. Only when those scores are equal too does the manager lock one of the leaders, and the final page says "picked by the manager".</li>
+    <li><b><code>member_id</code> is <code>room_members.id</code>, not the user id.</b> Map the user from the cookie to their member row in this room. Never take a member id from the browser.</li>
+    <li><b>Stage stays <code>vote</code> while rounds come and go.</b> Only locking moves it to <code>final</code>.</li>
+    <li><b>Reset rounds keep their votes</b> as history, and nobody ever sees them.</li>
+    <li><b><code>planned_date</code> is a calendar date in Amman</b> (<code>date</code> column), and <code>locked_at</code> is UTC, as everywhere else.</li>
+  </ul>
+
+  <details><summary>Useful SQL for today (right-click Gather → New Query)</summary>
+<script type="text/plain" class="code" data-lang="SQL">-- Rooms ready to vote (stage recs, with saved options)
+SELECT r.id, r.name, r.stage,
+       (SELECT COUNT(*) FROM recommendations x WHERE x.room_id = r.id) AS options,
+       (SELECT COUNT(*) FROM room_members m WHERE m.room_id = r.id AND m.status = 'joined') AS joined
+FROM rooms r
+WHERE r.stage IN ('recs', 'vote', 'final', 'done');
+
+DECLARE @room int = 1;   -- change me
+
+-- The rounds of one room
+SELECT id, round_no, status, opened_at, closed_at
+FROM vote_rounds WHERE room_id = @room ORDER BY round_no;
+
+-- Votes per option per round (admin view: the page must never show this before a round closes)
+SELECT vr.round_no, vr.status, x.[rank], x.title, COUNT(v.id) AS votes
+FROM vote_round_options o
+JOIN vote_rounds vr   ON vr.id = o.vote_round_id
+JOIN recommendations x ON x.id = o.recommendation_id
+LEFT JOIN votes v ON v.vote_round_id = o.vote_round_id AND v.recommendation_id = o.recommendation_id
+WHERE o.room_id = @room
+GROUP BY vr.round_no, vr.status, x.[rank], x.title
+ORDER BY vr.round_no, x.[rank];
+
+-- The locked plan and the room's stage
+SELECT x.title, x.is_final, x.planned_date, x.planned_time, x.locked_by, x.locked_at,
+       r.stage, r.completed_at, a.id AS album_id
+FROM rooms r
+LEFT JOIN recommendations x ON x.room_id = r.id AND x.is_final = 1
+LEFT JOIN albums a ON a.room_id = r.id
+WHERE r.id = @room;</script>
+  </details>
+  <details class="try"><summary>Development only: put a test room back to "ready to vote"</summary>
+    <p>You'll run the journey more than once today. This undoes voting and locking for <b>one</b> room in your local database. Never run it anywhere else.</p>
+<script type="text/plain" class="code" data-lang="SQL">DECLARE @room int = 1;   -- change me
+BEGIN TRANSACTION;
+DELETE FROM votes              WHERE room_id = @room;
+DELETE FROM vote_round_options WHERE room_id = @room;
+DELETE FROM vote_rounds        WHERE room_id = @room;
+UPDATE recommendations
+   SET is_final = 0, planned_date = NULL, planned_time = NULL, locked_by = NULL, locked_at = NULL
+ WHERE room_id = @room;
+DELETE FROM albums WHERE room_id = @room;      -- only while it has no photos
+UPDATE rooms SET stage = 'recs', completed_at = NULL WHERE id = @room;
+COMMIT;</script>
+  </details>
+</section>
+
+<!-- ============ STEP 1 ============ -->
+<section class="card" id="s1">
+  <h2><span class="num">1</span>Safety net: screenshots <span class="who you">You write</span> <span class="time">≈ 5 min</span></h2>
+  <p class="lead">The vote and final pages have the most animation in Gather: seals, the reveal, confetti, the ticket. Save how they look before anything touches them.</p>
+  <h3>What to do</h3>
+  <p>Sign in as A. <b>F12</b> → device toolbar (<b>Ctrl+Shift+M</b>). Save <b>375 px</b> and <b>1440 px</b> screenshots to <code>docs/screenshots/day4-before/</code>:</p>
+  <ul class="clean">
+    <li><code>/pages/vote/vote.html?room=r2</code>: before voting, then click "Add sample friends' votes" and capture the <b>reveal</b> (bars, crown sticker, winner card).</li>
+    <li>The tie card: click the tie demo if your copy shows it.</li>
+    <li><code>/pages/final/final.html?room=r4</code>: the hero, the ticket and "Who's coming".</li>
+    <li>The "Lock the final plan" dialog.</li>
+  </ul>
+  <p>They still show sample data (<code>r2</code> and <code>r4</code> are in <code>rooms.json</code>). That's fine: you're saving the <b>design</b>, and this is your last chance to see the reveal before real votes exist.</p>
+  <h3 class="db">Database</h3><p>None.</p>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s1-shots"><span>Before-screenshots saved: vote (sealed + revealed), final, lock dialog, at 2 widths.</span></li>
+    <li><input type="checkbox" data-k="s1-clean"><span><code>git status</code> is clean on <code>dev</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 2 ============ -->
+<section class="card" id="s2">
+  <h2><span class="num">2</span>Exercise 8: <code>VoteTally</code> <span class="who you">You write</span> <span class="time">≈ 25 min</span></h2>
+  <p class="lead">The heart of the vote, written by you, before any AI code needs it. Same idea as Day 3's <code>RuleScorer</code>: pure C#, tested first.</p>
+
+  <h3>Spec (from the roadmap)</h3>
+  <ul class="clean">
+    <li><b>Input:</b> the votes, the eligible members, the allowed options.</li>
+    <li><b>Output:</b> incomplete, a winner, or tied leaders.</li>
+    <li>Ignore votes by non-members or for other options.</li>
+    <li>Hint: write the 2–2 tie test first.</li>
+  </ul>
+
+  <h3>Current code: the browser version you're replacing</h3>
+  <p>This is the active <code>getVotingStatus</code> in <code>vote.js</code> (installed by <code>configureFinalPlanFeatures</code>, around line 1063). Your C# does the same job, with ids instead of array positions.</p>
+<script type="text/plain" class="code" data-lang="JavaScript · wwwroot/pages/vote/vote.js (now)">getVotingStatus = (room2) => {
+    const recommendations = getRoomRecommendations(room2),
+        allowed = room2.revote || recommendations.map((_,index)=>index),
+        getJoinedMembers2 = room2.members.filter((member) => member.joined),
+        recordIds = new Set(getJoinedMembers2.map((member) => member.id));
+    const entries = Object.entries(room2.votes || {}).filter(
+        ([id, value]) => recordIds.has(id) && allowed.includes(value)
+    );
+    const total = getJoinedMembers2.length,
+        voted = entries.length,
+        complete = total > 0 && voted === total,
+        counts = [0, 0, 0];
+    entries.forEach(([, value]) => counts[value]++);
+    const maximumVisible = Math.max(...allowed.map((index) => counts[index])),
+        leadingOptions = allowed.filter((index) => counts[index] === maximumVisible),
+        isTie = complete && leadingOptions.length > 1,
+        winner = complete && !isTie ? leadingOptions[0] : null;
+    return { R: recommendations, allowed, total, voted, complete, counts, max: maximumVisible, top: leadingOptions, tie: isTie, winner };
+};</script>
+
+  <h3>a) Tests first: <code>MasterpieceMVC.Tests/VoteTallyTests.cs</code> <span class="tag new">new</span></h3>
+  <p>Type these yourself. They won't compile until (b) exists. That's the point: the tests describe the behaviour before the code does.</p>
+<script type="text/plain" class="code" data-lang="C# · MasterpieceMVC.Tests/VoteTallyTests.cs">using MasterpieceMVC.Services.Matching;
+
+namespace MasterpieceMVC.Tests;
+
+/// <summary>Exercise 8: a round is incomplete, has one winner, or ties between leaders.</summary>
+public class VoteTallyTests
+{
+    // room_members.id 1-4 are the joined members; recommendation ids 10, 20, 30 are the options.
+    private static readonly int[] Members = [1, 2, 3, 4];
+    private static readonly int[] Options = [10, 20, 30];
+
+    private static BallotVote V(int member, int option) => new(member, option);
+
+    [Fact]
+    public void TwoTwo_IsATie_BetweenTheTwoLeaders()
+    {
+        var result = VoteTally.Count([V(1, 10), V(2, 10), V(3, 20), V(4, 20)], Members, Options);
+
+        Assert.Equal(TallyOutcome.Tied, result.Outcome);
+        Assert.Null(result.WinnerId);
+        Assert.Equal(new[] { 10, 20 }, result.Leaders);
+    }
+
+    [Fact]
+    public void ThreeOne_HasAWinner()
+    {
+        var result = VoteTally.Count([V(1, 10), V(2, 10), V(3, 10), V(4, 20)], Members, Options);
+
+        Assert.Equal(TallyOutcome.Winner, result.Outcome);
+        Assert.Equal(10, result.WinnerId);
+        Assert.Equal(3, result.Counts[10]);
+        Assert.Equal(0, result.Counts[30]);      // every allowed option is counted, even with 0
+    }
+
+    [Fact]
+    public void ThreeOfFour_IsIncomplete()
+    {
+        var result = VoteTally.Count([V(1, 10), V(2, 20), V(3, 10)], Members, Options);
+
+        Assert.Equal(TallyOutcome.Incomplete, result.Outcome);
+        Assert.Equal(3, result.Voted);
+        Assert.Equal(4, result.Total);
+        Assert.Empty(result.Leaders);
+    }
+
+    [Fact]
+    public void VoteByANonMember_IsIgnored()
+    {
+        var result = VoteTally.Count([V(1, 10), V(2, 10), V(3, 20), V(4, 30), V(99, 20)], Members, Options);
+
+        Assert.Equal(4, result.Voted);
+        Assert.Equal(1, result.Counts[20]);
+        Assert.Equal(10, result.WinnerId);
+    }
+
+    [Fact]
+    public void VoteForAnOptionOutsideTheRound_IsIgnored()
+    {
+        // A revote between 10 and 20: member 4's vote for 30 doesn't count, so the round isn't complete.
+        var result = VoteTally.Count([V(1, 10), V(2, 20), V(3, 10), V(4, 30)], Members, [10, 20]);
+
+        Assert.Equal(TallyOutcome.Incomplete, result.Outcome);
+        Assert.False(result.Counts.ContainsKey(30));
+    }
+
+    [Fact]
+    public void NoMembers_IsIncomplete_AndDoesNotThrow()
+    {
+        var result = VoteTally.Count([], [], Options);
+
+        Assert.Equal(TallyOutcome.Incomplete, result.Outcome);
+    }
+}</script>
+
+  <h3>b) The tally: <code>MasterpieceMVC/Services/Matching/VoteTally.cs</code> <span class="tag new">new</span></h3>
+  <p>Next to <code>RuleScorer.cs</code>. The records are given. You write the body of <code>Count</code>.</p>
+<script type="text/plain" class="code" data-lang="C# · Services/Matching/VoteTally.cs (skeleton)">namespace MasterpieceMVC.Services.Matching;
+
+/// <summary>One saved vote: who (room_members.id) chose what (recommendations.id).</summary>
+public sealed record BallotVote(int MemberId, int RecommendationId);
+
+public enum TallyOutcome { Incomplete, Winner, Tied }
+
+/// <summary>What a round adds up to. Leaders holds one id for a winner, several for a tie, none while incomplete.</summary>
+public sealed record TallyResult(
+    TallyOutcome Outcome,
+    int? WinnerId,
+    IReadOnlyList<int> Leaders,
+    IReadOnlyDictionary<int, int> Counts,
+    int Voted,
+    int Total);
+
+/// <summary>Exercise 8. Pure: no database, no clock. VotingService calls it when the last member votes.</summary>
+public static class VoteTally
+{
+    public static TallyResult Count(
+        IEnumerable<BallotVote> votes,
+        IReadOnlyCollection<int> eligibleMemberIds,
+        IReadOnlyCollection<int> allowedOptionIds)
+    {
+        // TODO 1: turn the members and options into HashSets (fast Contains)
+        // TODO 2: keep only votes by an eligible member for an allowed option; one per member
+        // TODO 3: counts: every allowed option → how many valid votes (0 included)
+        // TODO 4: nobody eligible, no options, or fewer valid votes than members → Incomplete
+        // TODO 5: the highest count → its option(s) are the leaders → one = Winner, more = Tied
+    }
+}</script>
+  <details class="try"><summary>Reveal a reference answer (try first, at least 15 minutes)</summary>
+<script type="text/plain" class="code" data-lang="C#">public static TallyResult Count(
+    IEnumerable<BallotVote> votes,
+    IReadOnlyCollection<int> eligibleMemberIds,
+    IReadOnlyCollection<int> allowedOptionIds)
+{
+    var eligible = eligibleMemberIds.ToHashSet();
+    var allowed = allowedOptionIds.ToHashSet();
+
+    // Only members of this round, only options of this round, and one vote each.
+    var valid = votes
+        .Where(v => eligible.Contains(v.MemberId) && allowed.Contains(v.RecommendationId))
+        .GroupBy(v => v.MemberId)
+        .Select(g => g.Last())
+        .ToList();
+
+    var counts = allowed.ToDictionary(id => id, id => valid.Count(v => v.RecommendationId == id));
+    var total = eligible.Count;
+
+    if (total == 0 || allowed.Count == 0 || valid.Count < total)
+        return new TallyResult(TallyOutcome.Incomplete, null, [], counts, valid.Count, total);
+
+    var max = counts.Values.Max();
+    var leaders = counts.Where(c => c.Value == max).Select(c => c.Key).OrderBy(id => id).ToList();
+
+    return leaders.Count == 1
+        ? new TallyResult(TallyOutcome.Winner, leaders[0], leaders, counts, valid.Count, total)
+        : new TallyResult(TallyOutcome.Tied, null, leaders, counts, valid.Count, total);
+}</script>
+  </details>
+
+  <h3 class="db">Database</h3>
+  <p>None. <code>VotingService</code> (Step 4) loads the round's votes, the joined members and the round's options, and passes plain ids in.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>Why ids, not 0/1/2?</b> The browser's index is "position in the list". A row id never changes meaning. The service turns ids into indexes (<code>rank - 1</code>) only when it builds JSON for the page.</li>
+    <li><b>Why the <code>allowed.Count == 0</code> guard?</b> <code>Max()</code> on an empty sequence throws. A tally must never crash a vote.</li>
+    <li><b>The tally computes counts even while incomplete.</b> That's fine: it's a C# object on the server. The <b>service</b> decides not to send them. Keep "compute" and "reveal" separate.</li>
+    <li><b>Ignoring bad votes is a second line of defence.</b> The database already refuses them (composite FKs). <code>VoteTally</code> stays correct even when handed bad data, which is what a good pure function does.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s2-red"><span>Typed the tests first and saw them fail (red) because <code>VoteTally</code> didn't exist.</span></li>
+    <li><input type="checkbox" data-k="s2-green"><span><code>dotnet test</code>: all 6 new tests pass, and Day 3's still pass.</span></li>
+    <li><input type="checkbox" data-k="s2-review"><span>Asked AI to review it with the "Review my code, do not rewrite it" prompt from the roadmap. Can explain every line. Committed: <code>"Exercise 8: VoteTally"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 3 ============ -->
+<section class="card" id="s3">
+  <h2><span class="num">3</span>The stage guard <span class="who ai">AI drafts</span> <span class="time">≈ 10 min</span></h2>
+  <p class="lead">The roadmap lists it after the lock. It comes first here because Steps 4, 6 and 7 all call it.</p>
+  <h3>Current code: where the stage changes today</h3>
+<script type="text/plain" class="code" data-lang="C# · the two places that change rooms.stage now">// Services/Rooms/PreferenceService.cs, line ~150: first save moves setup → prefs
+await db.Rooms.Where(r => r.Id == roomId && r.Stage == "setup")
+    .ExecuteUpdateAsync(s => s.SetProperty(r => r.Stage, "prefs"), cancellationToken);
+
+// Services/Matching/RecommendationService.cs, line ~113: the top 3 is saved
+room.Stage = "recs";</script>
+  <p>Each place checks its own list of stages (<code>OpenStages</code>, <code>GenerateStages</code>). There's no single answer to "may a room go from X to Y?". Today adds three more moves, so it's time for one.</p>
+  <h3>What good output looks like</h3>
+<script type="text/plain" class="code" data-lang="C# · Services/Rooms/RoomStageGuard.cs">namespace MasterpieceMVC.Services.Rooms;
+
+/// <summary>The only allowed moves of rooms.stage. Forward only; recs → recs is "find new matches".</summary>
+public static class RoomStageGuard
+{
+    private static readonly Dictionary<string, string[]> Next = new()
+    {
+        ["setup"] = ["prefs", "recs"],
+        ["prefs"] = ["recs"],
+        ["recs"]  = ["recs", "vote"],
+        ["vote"]  = ["final"],
+        ["final"] = ["done"],
+        ["done"]  = []
+    };
+
+    public static bool CanMove(string from, string to) =>
+        Next.TryGetValue(from, out var allowed) && allowed.Contains(to);
+}</script>
+  <h3 class="ai">Ask AI: copy this whole prompt</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Room stage guard">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Add Services/Rooms/RoomStageGuard.cs: a static class with bool CanMove(string from, string to) holding the only allowed moves of rooms.stage: setup→prefs, setup→recs, prefs→recs, recs→recs (find new matches), recs→vote, vote→final, final→done. Everything else is refused, including every move backwards and unknown stage names.
+Search the project for every place that changes rooms.stage ("Stage =" and SetProperty(r => r.Stage ...)). Today that is PreferenceService and RecommendationService. Check RoomStageGuard.CanMove before each change, without changing what already works. List each place and the move it checks.
+Add MasterpieceMVC.Tests/RoomStageGuardTests.cs: every allowed move is true (one [InlineData] each); final→vote, done→final, vote→recs, setup→vote and "banana"→prefs are false.
+No migration: CK_rooms_stage already lists the six stages.</script>
+  <h3 class="db">Database</h3><p>None. The guard decides <i>moves</i>. <code>CK_rooms_stage</code> only checks that the name is one of the six.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>CHECK vs guard:</b> the database can check that a value is valid, but not that a <i>change</i> is valid. It doesn't know the old value. That rule lives in C#.</li>
+    <li><b>Why "no moves backwards"?</b> Once votes exist, going back to <code>recs</code> would let the manager regenerate the options people voted on. Day 3 already refuses that with <code>VoteRounds.AnyAsync</code>. Now the guard says it once, for everyone.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s3-tests"><span><code>RoomStageGuardTests</code> pass.</span></li>
+    <li><input type="checkbox" data-k="s3-diff"><span><code>git diff</code>: PreferenceService and RecommendationService only gained a guard check, with no other behaviour change.</span></li>
+    <li><input type="checkbox" data-k="s3-commit"><span>Committed: <code>"RoomStageGuard"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 4 ============ -->
+<section class="card" id="s4">
+  <h2><span class="num">4</span>Sealed voting on the server <span class="who ai">AI drafts</span> <span class="time">≈ 30 min incl. reading</span></h2>
+  <p class="lead">The big step. AI writes <code>VotingService</code> and the endpoints. <b>Only the server today:</b> the page comes in Step 5, so you review one half at a time.</p>
+
+  <h3>Current code</h3>
+<script type="text/plain" class="code" data-lang="C# · Controllers/VotingController.cs (now)">[Authorize]
+public class VotingController : Controller
+{
+    [HttpGet("/pages/vote/vote.html")]
+    public IActionResult Index() => View();      // any signed-in user, any room
+}</script>
+  <p>And <code>RoomQueryService.GetForUserAsync</code> sends <code>Votes: new Dictionary&lt;string, string&gt;()</code>, <code>Winner: null</code> and <code>Voted: false</code> for every member. The DTOs already have the places today fills in.</p>
+
+  <h3>The endpoints</h3>
+  <table class="t">
+    <tr><th>Endpoint</th><th>Who</th><th>Does</th></tr>
+    <tr><td><code>GET /api/rooms/{id}/voting</code></td><td>Joined member</td><td>The voting status for the page. Sealed while open.</td></tr>
+    <tr><td><code>POST …/voting/open</code></td><td>Manager</td><td>Stage <code>recs</code> → <code>vote</code>. Round 1 with every saved recommendation. <code>vote_open</code> notifications.</td></tr>
+    <tr><td><code>POST …/voting/cast</code> <code>{ recommendationId }</code></td><td>Joined member</td><td>Inserts or changes <b>my</b> vote. The last vote closes the round with <code>VoteTally</code>.</td></tr>
+    <tr><td><code>POST …/voting/revote</code></td><td>Manager</td><td>After a tie: the next round with only the leaders.</td></tr>
+    <tr><td><code>POST …/voting/reset</code></td><td>Manager</td><td>Before locking: the current round becomes <code>reset</code>, and a fresh round opens with every option.</td></tr>
+  </table>
+
+  <h3>What the seal means in JSON: what member B receives</h3>
+  <div class="seal">
+    <div class="side locked"><h4>Round open (2 of 4 voted)</h4>
+<script type="text/plain" class="code" data-lang="JSON · GET /voting as B">{ "round": 1, "status": "open", "revote": false,
+  "allowed": [0, 1, 2],
+  "total": 4, "voted": 2, "votedBy": ["u3", "me"],
+  "mine": 1,
+  "complete": false, "counts": null,
+  "top": [], "tie": false, "winner": null,
+  "managerPicks": false,
+  "votes": { "me": 1 } }</script>
+    </div>
+    <div class="side open"><h4>Round closed (4 of 4, decided)</h4>
+<script type="text/plain" class="code" data-lang="JSON · GET /voting as B">{ "round": 1, "status": "decided", "revote": false,
+  "allowed": [0, 1, 2],
+  "total": 4, "voted": 4, "votedBy": ["u3", "me", "u5", "u6"],
+  "mine": 1,
+  "complete": true, "counts": [3, 1, 0],
+  "top": [0], "tie": false, "winner": 0,
+  "managerPicks": false,
+  "votes": { "u3": 0, "me": 1, "u5": 0, "u6": 0 } }</script>
+    </div>
+  </div>
+  <p>The names match what <code>vote.js</code> already reads from <code>getVotingStatus()</code> (<code>allowed</code>, <code>total</code>, <code>voted</code>, <code>complete</code>, <code>counts</code>, <code>top</code>, <code>tie</code>, <code>winner</code>), so Step 5 changes very little markup. Indexes are <code>rank - 1</code>.</p>
+
+  <h3 class="ai">Ask AI: copy this whole prompt</h3>
+  <p>This is the roadmap's "Sealed voting" prompt, split in two (server now, page in Step 5), with <b>two adjustments</b>. Your <code>VoteTally</code> already exists. And a tie <b>closes</b> the round and waits for the manager's "Revote" button (already in your design), instead of opening round 2 at once, so everyone gets to see the tie card.</p>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Sealed voting: the server">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Make sealed voting real on the SERVER only (no page script changes yet). Read vote.js first (the active getVotingStatus is the later one, installed by configureFinalPlanFeatures) and list every property the voting page reads.
+My Services/Matching/VoteTally.cs (BallotVote, TallyOutcome, TallyResult, VoteTally.Count) and Services/Rooms/RoomStageGuard.cs exist: use them, do not change them.
+Create Services/Rooms/VotingService.cs (registered in Program.cs) and add endpoints to RoomsApiController with its existing Answer()/RoomResult pattern. Joined members only; anyone else gets 404. The member is always the signed-in user's room_members row in this room, never an id from the body.
+- GET /api/rooms/{id}/voting: the status below.
+- POST /api/rooms/{id}/voting/open: manager only; RoomStageGuard recs→vote; every joined member has submitted preferences; at least one saved recommendation. One transaction: round 1 (status open) with every recommendation as a vote_round_options row, rooms.stage = vote, one notification (kind vote_open) for each other joined member.
+- POST /api/rooms/{id}/voting/cast { recommendationId }: the round must be open and the option one of its options. Insert my vote, or update my existing row in this round (one row per member per round). If every joined member has now voted: VoteTally.Count, then status decided or tied, and closed_at.
+- POST /api/rooms/{id}/voting/revote: manager only; the latest round is tied and is not itself a revote. Opens round_no + 1 with only the tied leaders.
+- POST /api/rooms/{id}/voting/reset: manager only; stage vote. The open or tied round becomes reset (closed_at set) and round_no + 1 opens with every recommendation. Old votes stay and are never shown.
+- public Task<int?> FindWinnerAsync(int roomId, int? managerPick): the winner of the latest round if it is decided; if the latest round is a tied revote, the leader with the highest recommendations.match_score; if several leaders share that highest score, managerPick when it is one of them; otherwise null. Nothing new is stored: match_score is already saved, so the answer is the same every time. My Exercise 9 calls it.
+THE SEAL: until a round is closed (decided or tied), no JSON, HTML or log line may contain another member's choice or any per-option count. While open: who has voted, voted/total, and my own choice only. Revote and reset rounds never reveal earlier rounds' votes.
+RACES: two last votes must not both close the round, and must not both see "not complete". Inside the cast transaction FIRST lock the round row (for example SELECT ... WITH (UPDLOCK, ROWLOCK) via FromSql, or an ExecuteUpdate on vote_rounds WHERE id = @id AND status = 'open' that rewrites status to itself and returns 1). If no open round was locked, answer 409 "Voting has closed." Then save the vote, count with VoteTally, close if complete, commit. Always lock the round before touching votes, so there is one lock order.
+GET /voting JSON (indexes = recommendations.rank - 1, the order vote.js uses; member keys like /api/rooms: "me", "u" + user id):
+{ "round": 1, "status": "open", "revote": false, "allowed": [0,1,2], "total": 4, "voted": 2, "votedBy": ["u3","me"], "mine": 1, "complete": false, "counts": null, "top": [], "tie": false, "winner": null, "managerPicks": false, "votes": { "me": 1 } }
+After closing: counts = votes per index (0 for options outside the round), top = leader indexes, tie/winner set, votes = the full member→index map (the page shows who chose what after the reveal). tieBreak = "match" when a revote round ended tied and one leader has the highest match_score (winner = that index, matchScores = the leaders' scores, e.g. [86, 79]); managerPicks = true (and tieBreak = "manager") only when the leaders' highest match scores are equal too; otherwise tieBreak = null. Before any round exists: status null and empty lists.
+Also in GET /api/rooms: MemberDto.Voted is true when that member has a vote in the room's current open round (who voted is public; what they chose is not). Room.Votes stays an empty object.
+Suspended rooms (moderation <> 'active') are read-only. Turn DbUpdateConcurrencyException and UX_vote_rounds_one_open / UQ_votes_vote_round_id_member_id violations into friendly 409 messages.
+Test it without the page: in the browser console on any signed-in page, await gatherPost('/api/rooms/ID/voting/open', {}) and the other POSTs, then fetch('/api/rooms/ID/voting') as two different members. Show me both JSON answers.</script>
+
+  <h3>What good output looks like: the heart of <code>CastAsync</code></h3>
+<script type="text/plain" class="code" data-lang="C# · VotingService.CastAsync (the idea; names may differ)">await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+// 1. Lock the open round. A second voter waits here until we commit.
+var locked = await db.VoteRounds
+    .Where(v => v.RoomId == roomId && v.Status == "open")
+    .ExecuteUpdateAsync(s => s.SetProperty(v => v.Status, v => v.Status), ct);
+if (locked == 0) return RoomResult.Conflict("Voting has closed.");
+
+var round = await db.VoteRounds.Include(v => v.VoteRoundOptions)
+    .FirstAsync(v => v.RoomId == roomId && v.Status == "open", ct);
+if (!round.VoteRoundOptions.Any(o => o.RecommendationId == recommendationId))
+    return RoomResult.Invalid("Choose one of this round's options.");
+
+// 2. Insert or change MY vote (member comes from the cookie, not the body).
+var mine = await db.Votes.FirstOrDefaultAsync(v => v.VoteRoundId == round.Id && v.MemberId == memberId, ct);
+if (mine is null) db.Votes.Add(new Vote { VoteRoundId = round.Id, MemberId = memberId, RecommendationId = recommendationId, RoomId = roomId });
+else { mine.RecommendationId = recommendationId; mine.CastAt = DateTime.UtcNow; }
+await db.SaveChangesAsync(ct);
+
+// 3. Count with YOUR tally. Close only when complete.
+var tally = VoteTally.Count(ballots, joinedMemberIds, round.VoteRoundOptions.Select(o => o.RecommendationId).ToList());
+if (tally.Outcome != TallyOutcome.Incomplete)
+{
+    round.Status = tally.Outcome == TallyOutcome.Winner ? "decided" : "tied";
+    round.ClosedAt = DateTime.UtcNow;
+    await db.SaveChangesAsync(ct);
+}
+await tx.CommitAsync(ct);</script>
+
+  <h3 class="db">Database</h3>
+  <ul class="clean">
+    <li><b>Open:</b> <code>INSERT vote_rounds</code> (round 1, open) + 1–3 <code>vote_round_options</code> + <code>UPDATE rooms SET stage = 'vote'</code> + <code>notifications</code>.</li>
+    <li><b>Cast:</b> <code>INSERT</code> or <code>UPDATE votes</code>. The last one also sets <code>vote_rounds.status</code> + <code>closed_at</code>.</li>
+    <li><b>Revote / reset:</b> new <code>vote_rounds</code> row with <code>round_no + 1</code> and its options. Reset also closes the old round as <code>reset</code>.</li>
+    <li><b>GET:</b> reads only. The per-option counts are computed but not <b>sent</b> while the round is open.</li>
+  </ul>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>Where exactly is the seal?</b> In the method that builds the GET answer: <code>if (round.Status == "open") { counts = null; votes = only mine; }</code>. Point at that line in your viva.</li>
+    <li><b>Why lock the round and not the room?</b> The room has a <code>RowVersion</code>, but voting doesn't change the room row, so its version wouldn't catch this race. The round row is what every vote of this round shares.</li>
+    <li><b>Why "who voted" is fine to show:</b> it's the progress bar ("2 of 4 voted") and the chips. It says nothing about <i>what</i> anyone chose.</li>
+    <li><b>Changing your vote</b> is allowed until the round closes. After that, <code>cast</code> answers 409.</li>
+    <li><b>Read every changed file before accepting.</b> Search the diff for <code>counts</code> and <code>Votes</code>: anything that sends them must sit behind the "closed" check.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s4-build"><span><code>dotnet build</code> 0 errors, <code>dotnet test</code> green.</span></li>
+    <li><input type="checkbox" data-k="s4-open"><span>Console <code>gatherPost(…/voting/open)</code> as the manager: SQL shows round 1 <code>open</code> and the room at <code>vote</code>. As a non-manager: 403.</span></li>
+    <li><input type="checkbox" data-k="s4-seal"><span>After 1 vote, <code>/voting</code> as another member: <code>counts</code> is <code>null</code>, <code>votes</code> has only <code>"me"</code> (or is empty).</span></li>
+    <li><input type="checkbox" data-k="s4-close"><span>The last vote: SQL shows <code>decided</code> or <code>tied</code> with <code>closed_at</code>. Now <code>counts</code> appears for everyone.</span></li>
+    <li><input type="checkbox" data-k="s4-outsider"><span>An outsider's <code>fetch('/api/rooms/ID/voting')</code> gets 404.</span></li>
+    <li><input type="checkbox" data-k="s4-commit"><span>Committed: <code>"Sealed voting: server"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 5 ============ -->
+<section class="card" id="s5">
+  <h2><span class="num">5</span>The voting page reads the server <span class="who ai">AI drafts</span> <span class="time">≈ 20 min</span></h2>
+  <p class="lead">Same pattern as Day 3's <code>recommendations.js</code>: change the data source and the actions, keep every pixel and animation.</p>
+  <div class="note warn"><b><code>vote.js</code> and <code>final.js</code> are twins</b>The two 80 KB files differ in exactly one line, line 4: <code>const pageMode = 'vote';</code> vs <code>'final'</code>. Every change today must go into <b>both</b>, or the final page breaks in ways that look unrelated. The check below proves they're still twins. (Merging them is optional on Day 9.)</div>
+
+  <h3>Current code: what must change</h3>
+  <table class="t">
+    <tr><th>Piece (in both files)</th><th>Now</th><th>Becomes</th></tr>
+    <tr><td><code>repository.load()</code></td><td><code>store.merge(await this.json('../../rooms.json'))</code></td><td><code>/api/rooms</code>, copied from <code>recommendations.js</code> (401 → login)</td></tr>
+    <tr><td><code>initializePage()</code></td><td><code>repository.json('../../recommendations.json')</code></td><td><code>repository.recommendations(room)</code> from <code>recommendations.js</code> + <code>GET /voting</code></td></tr>
+    <tr><td><code>getVotingStatus</code> (two versions)</td><td>Counts <code>room2.votes</code> in the browser</td><td>Returns the server's object</td></tr>
+    <tr><td><code>openGroupVoting2</code>, <code>castMemberVote2</code>, <code>restartTiedVote2</code>, <code>resetRoomVotes2</code></td><td>Edit memory via <code>change()</code></td><td><code>gatherPost</code>, then reload the status</td></tr>
+    <tr><td><code>simulateRemainingVotes(2)</code>, <code>simulateVotingTie(2)</code> + the "Group preview" block</td><td>Fake votes</td><td><span class="tag del">deleted</span></td></tr>
+    <tr><td>Voted chips in <code>renderVotingPage</code></td><td><code>member.id in room2.votes</code></td><td><code>member.voted</code> from <code>/api/rooms</code></td></tr>
+    <tr><td><code>GatherRoomStore.suspensionNotice</code></td><td>From <code>rooms-store.js</code></td><td>The <code>room.adminStatus</code> check from <code>recommendations.js</code></td></tr>
+    <tr><td><code>Views/Voting/Index</code>, <code>Views/FinalPlan/Index</code></td><td>Load <code>rooms-store.js</code> and <code>providers-data.js</code></td><td>Both script tags removed</td></tr>
+    <tr><td><code>recommendations.js</code>: <code>openvote</code></td><td>Only sets <code>stage = 'vote'</code> in memory</td><td><code>gatherPost(…/voting/open)</code>, then go to the vote page</td></tr>
+  </table>
+  <p>The lock dialog (<code>schedule()</code>) and "Mark as completed" stay as they are for now. Steps 6 and 7 make them real.</p>
+
+  <h3 class="ai">Ask AI: copy this whole prompt</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Sealed voting: the page">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Point the voting page at the server endpoints added in the last step (GET /api/rooms/{id}/voting; POST voting/open, cast, revote, reset).
+Files: wwwroot/pages/vote/vote.js AND wwwroot/pages/final/final.js (identical except line 4, pageMode: make every change in both and keep them identical apart from that line), wwwroot/pages/recommendations/recommendations.js (only its openvote handlers), Views/Voting/Index.cshtml, Views/FinalPlan/Index.cshtml, Controllers/VotingController.cs.
+- VotingController.Index takes int? room exactly like RecommendationsController: no room → Rooms index; not a joined member → 404.
+- repository.load(): /api/rooms exactly as recommendations.js does it (X-Requested-With header, 401 → login with returnUrl). repository.recommendations(room): copy from recommendations.js. Add repository.voting(room) for GET /voting and keep the result on the room. No rooms.json, no recommendations.json, no GatherRoomStore.merge/update.
+- Several functions exist twice (getVotingStatus, openGroupVoting, castMemberVote, restartTiedVote, resetRoomVotes, lockFinalPlan, completeGather); configureFinalPlanFeatures() installs the later versions. Change the active later ones; delete an earlier version only when nothing calls it any more.
+- getVotingStatus(room) returns the server's voting object as { R, allowed, total, voted, complete, counts, max, top, tie, winner }. With counts null, the cards keep showing "?? · ??%" and the sealed bar.
+- openvote, castvote, revote and resetvotes call window.gatherPost, then reload /voting (and /api/rooms for the chips) and re-render. On GatherApiError show err.message with showToast. Confetti only when the server says the round just closed.
+- The voted chips use member.voted from /api/rooms.
+- Remove simvotes, simtie, the "Group preview / Add sample friends' votes" markup and their handlers.
+- tieBreak "match": show the winner like any decided round, with one line under it: "Tie broken by best match: A (86) over B (79)."
+- managerPicks (equal match scores too): the manager sees the existing tie card with one "Lock this one" button per leader (data-act="lockplan" data-w="index"); everyone else sees "Still tied, same match score: the manager is choosing between A and B." Reuse existing classes only.
+- Replace GatherRoomStore.suspensionNotice with the room.adminStatus check used in recommendations.js. Remove the rooms-store.js and providers-data.js script tags from both views.
+- Keep cards, seals, the reveal animation, crown sticker, confetti and all CSS. Leave schedule() (the lock dialog) and completeGather as they are: the next steps replace them.
+Finally run in PowerShell: Compare-Object (Get-Content wwwroot\pages\vote\vote.js) (Get-Content wwwroot\pages\final\final.js) and show me that only the pageMode line differs.</script>
+  <h3 class="db">Database</h3><p>None new. The page only calls Step 4's endpoints.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>The page doesn't decide anything any more.</b> It draws what <code>/voting</code> says. If two browsers disagree, reload. The server is the truth.</li>
+    <li><b>A member sees the result only after a reload or a click</b> when someone else casts the last vote. That's expected: live updates are on the "does not fit" list. (Optional: refresh <code>/voting</code> every 10 seconds while the round is open.)</li>
+    <li><b>The "?? · ??%" and the sealed bar are your design's seal.</b> Now they're honest: there's no number hidden behind them in memory.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s5-twins"><span><code>Compare-Object</code> shows only the <code>pageMode</code> line.</span></li>
+    <li><input type="checkbox" data-k="s5-sample"><span>No "Add sample friends' votes" button. A vote survives a reload.</span></li>
+    <li><input type="checkbox" data-k="s5-network"><span>As B before the last vote: F12 → Network → <code>voting</code> → Response contains no other member's choice.</span></li>
+    <li><input type="checkbox" data-k="s5-look"><span>Sealed and revealed pages match the before-screenshots at 375 and 1440 px. Console is clean.</span></li>
+    <li><input type="checkbox" data-k="s5-404"><span>An outsider at <code>/pages/vote/vote.html?room=ID</code> gets your 404 page.</span></li>
+    <li><input type="checkbox" data-k="s5-commit"><span>Committed: <code>"Sealed voting: page"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 6 ============ -->
+<section class="card" id="s6">
+  <h2><span class="num">6</span>Exercise 9: lock the plan <span class="who you">You write</span> <span class="time">≈ 20 min</span></h2>
+  <p class="lead">One method that turns "we voted" into "we're going". It's short, but every line is a rule an examiner can ask about.</p>
+  <h3>Spec (from the roadmap)</h3>
+  <ul class="clean">
+    <li>Manager only, decided round only (or the manager's pick after a tied revote).</li>
+    <li>Set the final columns and the stage together.</li>
+    <li>A second click changes nothing.</li>
+    <li>Date and time come from the session, or else from the manager, inside the room's dates.</li>
+  </ul>
+  <h3>Current code: what the lock does now</h3>
+<script type="text/plain" class="code" data-lang="JavaScript · vote.js schedule() (now, shortened)">const updated = await change((room2) => {
+    requireRoomManager(room2);                        // a browser check: anyone can skip it
+    const state = getVotingStatus(room2);
+    if (state.winner === null) throw Error('Everyone must vote and the tie must be resolved first');
+    room2.winner = state.winner;
+    room2.stage = 'final';                            // memory only: gone after a reload
+    room2.finalPlan = { name: winner.name, dateISO, time24, … };
+});</script>
+
+  <h3>a) Plumbing (copy as is)</h3>
+<script type="text/plain" class="code" data-lang="C# · add to Models/Dtos/Rooms/RoomActionDtos.cs">/// <summary>Lock the plan. RecommendationId is needed only when the manager breaks a tie (equal match scores); Date and Time only without a session.</summary>
+public record LockPlanRequest(int? RecommendationId, DateOnly? Date, TimeOnly? Time);</script>
+<script type="text/plain" class="code" data-lang="C# · RoomsApiController.cs: add FinalPlanService finalPlans to the primary constructor, then">[HttpPost("{id:int}/final/lock")]
+public async Task<IActionResult> LockPlan(int id, LockPlanRequest request) =>
+    Answer(await finalPlans.LockAsync(id, User.UserId(), request));</script>
+<script type="text/plain" class="code" data-lang="C# · Program.cs, next to the other AddScoped lines">builder.Services.AddScoped<VotingService>();       // if Step 4 hasn't already
+builder.Services.AddScoped<FinalPlanService>();</script>
+
+  <h3>b) Your method: <code>Services/Rooms/FinalPlanService.cs</code> <span class="tag new">new</span></h3>
+<script type="text/plain" class="code" data-lang="C# · skeleton">using MasterpieceMVC.Data;
+using MasterpieceMVC.Models.Dtos.Rooms;
+using Microsoft.EntityFrameworkCore;
+
+namespace MasterpieceMVC.Services.Rooms;
+
+/// <summary>Locking and completing a room's plan.</summary>
+public class FinalPlanService(GatherDbContext db, RoomQueryService rooms, VotingService voting)
+{
+    /// <summary>Exercise 9.</summary>
+    public async Task<RoomResult> LockAsync(int roomId, int userId, LockPlanRequest request)
+    {
+        // 1. rooms.FindForMemberAsync: not joined → NotFound; not manager → Forbidden
+        // 2. load the room; suspended → Invalid
+        // 3. already final or done → Ok (a second click changes nothing)
+        // 4. RoomStageGuard.CanMove(room.Stage, "final")? otherwise Invalid("Finish voting first.")
+        // 5. var winnerId = await voting.FindWinnerAsync(roomId, request.RecommendationId); null → Invalid
+        // 6. load that recommendation (same room!) with its Session
+        // 7. date/time: the session's if it has one, else the request's; inside room.StartDate..EndDate
+        // 8. set is_final, planned_date, planned_time, locked_by, locked_at AND room.Stage = "final"
+        // 9. one SaveChangesAsync; a race → reload and answer Ok if the room is now final
+    }
+}</script>
+  <details class="try"><summary>Reveal a reference answer (try first)</summary>
+<script type="text/plain" class="code" data-lang="C#">public async Task<RoomResult> LockAsync(int roomId, int userId, LockPlanRequest request)
+{
+    var access = await rooms.FindForMemberAsync(roomId, userId);
+    if (access is null || access.MyStatus != "joined") return RoomResult.NotFound;
+    if (!access.IsManager) return RoomResult.Forbidden("Only the room manager can lock the plan.");
+
+    var room = await db.Rooms.FirstAsync(r => r.Id == roomId);
+    if (room.Moderation != "active") return RoomResult.Invalid("This room is suspended.");
+
+    // A second click, or a second tab: nothing more to do.
+    if (room.Stage is "final" or "done") return RoomResult.Ok;
+    if (!RoomStageGuard.CanMove(room.Stage, "final")) return RoomResult.Invalid("Finish voting first.");
+
+    // Only the decided winner, or the manager's pick among the leaders of a tied revote.
+    var winnerId = await voting.FindWinnerAsync(roomId, request.RecommendationId);
+    if (winnerId is null) return RoomResult.Invalid("Everyone must vote, and any tie must be settled first.");
+
+    var plan = await db.Recommendations
+        .Include(r => r.Session)
+        .FirstAsync(r => r.Id == winnerId && r.RoomId == roomId);
+
+    // A session has its own date and time: the browser can't change them.
+    var date = plan.Session?.SessionDate ?? request.Date;
+    var time = plan.Session?.StartTime ?? request.Time;
+    if (date is null || time is null) return RoomResult.Invalid("Pick a date and a time.");
+    if (date < room.StartDate || date > room.EndDate) return RoomResult.Invalid("Pick a day inside the room's dates.");
+
+    // CK_recommendations_final: all five together. Same save = same transaction as the stage.
+    plan.IsFinal = true;
+    plan.PlannedDate = date;
+    plan.PlannedTime = time;
+    plan.LockedBy = userId;
+    plan.LockedAt = DateTime.UtcNow;
+    room.Stage = "final";
+
+    try
+    {
+        await db.SaveChangesAsync();
+        return RoomResult.Ok;
+    }
+    catch (DbUpdateException)   // also catches DbUpdateConcurrencyException
+    {
+        // Two clicks raced: RowVersion or UX_recommendations_one_final stopped the second one.
+        db.ChangeTracker.Clear();
+        return await db.Rooms.AnyAsync(r => r.Id == roomId && r.Stage == "final")
+            ? RoomResult.Ok
+            : RoomResult.Conflict("Someone else changed this room. Reload and try again.");
+    }
+}</script>
+  </details>
+  <h3 class="db">Database</h3>
+  <ul class="clean">
+    <li><b>One UPDATE on <code>recommendations</code></b> (the five final columns) and <b>one UPDATE on <code>rooms</code></b> (<code>stage</code>, checked against <code>row_version</code>), in one transaction.</li>
+    <li><b><code>UX_recommendations_one_final</code></b> refuses a second final row. <b><code>CK_recommendations_final</code></b> refuses a half-filled one.</li>
+  </ul>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>Why does the date come from the session?</b> If the winner is "Pottery, Friday 19:00", locking it for Saturday would be a plan the partner can't honour. The browser's inputs are read-only for sessions, but only the <b>server</b> can make that a rule.</li>
+    <li><b>Why <code>r.RoomId == roomId</code> on the recommendation?</b> Without it, a hand-made request could lock another room's option into this room. The composite keys would catch it in the database, but the service should never try.</li>
+    <li><b>Why answer <code>Ok</code> to a second click?</b> The user's wish ("this plan is locked") is true. An error would confuse them. That's idempotency.</li>
+    <li><b>Bonus:</b> add one <code>plan_locked</code> notification per other joined member before the save. Step 7's prompt adds it if you don't.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s6-build"><span>Builds. In the console as the manager, after a decided round: <code>await gatherPost('/api/rooms/ID/final/lock', { date: '2026-12-18', time: '19:00:00' })</code> → no error, and SQL "locked plan" shows all five columns + <code>stage = final</code>.</span></li>
+    <li><input type="checkbox" data-k="s6-twice"><span>The same call again: no error, and still exactly one <code>is_final = 1</code> row.</span></li>
+    <li><input type="checkbox" data-k="s6-member"><span>The same call as a non-manager: <code>GatherApiError</code> 403.</span></li>
+    <li><input type="checkbox" data-k="s6-commit"><span>AI reviewed it, and committed: <code>"Exercise 9: lock the plan"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 7 ============ -->
+<section class="card" id="s7">
+  <h2><span class="num">7</span>Final plan page and completing <span class="who ai">AI drafts</span> <span class="time">≈ 20 min</span></h2>
+  <p class="lead">Connect the lock dialog to your <code>LockAsync</code>, show the real plan on the ticket, and make "Mark as completed" real.</p>
+  <h3>Current code</h3>
+<script type="text/plain" class="code" data-lang="JavaScript · final.js completeGather2 (now, shortened)">room2.stage = 'done';
+room2.completedAt = new Date().toISOString();
+room2.archive = { id: 'a-' + room2.id, name: room2.name, place: room2.finalPlan?.name, photos: [] };
+navigateToPage('gallery/a-' + currentRoom.id);    // memory only</script>
+  <p>And the hero on the final page reads <code>room2.winner</code>, <code>room2.date</code> and <code>room2.time</code>. <code>RoomDto</code> already has <code>Winner</code>, <code>Date</code> and <code>Time</code>. Today they get real values for locked rooms.</p>
+  <h3 class="ai">Ask AI: copy this whole prompt</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Final plan">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Make FinalPlan/Index real. My Services/Rooms/FinalPlanService.LockAsync and POST /api/rooms/{id}/final/lock exist (Exercise 9): do not change their rules; you may only add plan_locked notifications (one per other joined member, in the same save) if they are missing.
+- FinalPlanController.Index takes int? room like RecommendationsController: no room → Rooms index; not a joined member → 404.
+- vote.js AND final.js (keep them identical except line 4): schedule() posts { recommendationId, date, time } to /final/lock with gatherPost (time as "HH:mm:00"; recommendationId is the chosen leader when managerPicks, else the winner's id), then opens the final page. Show the server's message in #lockError. When the winner has a session, the date and time inputs stay read-only, as now. lockplan buttons from the managerPicks tie card open the same dialog for that leader.
+- GET /api/rooms: for a room in stage final or done, Date and Time come from the locked recommendation (planned_date, planned_time; same formats as now, e.g. "Fri 18 Dec" and "7:00 PM"), and Winner is that recommendation's index (rank - 1) so final.js shows the right card. Add DecidedBy = "vote" or "manager" so the hero can say "Picked by the manager" after a tied revote (reuse the existing chip). Other rooms keep today's values.
+- Add FinalPlanService.CompleteAsync + POST /api/rooms/{id}/final/complete: manager only; RoomStageGuard final→done; only on or after planned_date (today in Asia/Amman), otherwise "You can complete it after the day." One SaveChanges: stage done, completed_at = now (UTC), and one albums row (title = room name, every style column at its default). A second call changes nothing and answers OK. completeGather2 calls it and then goes to the gallery as now (the gallery itself is Day 8).
+- Remove every room2.finalPlan and room2.archive write; read the server fields instead. Keep the hero, ticket, map card, "Who's coming" and the completed card exactly as designed.</script>
+  <h3 class="db">Database</h3>
+  <ul class="clean">
+    <li><b>Lock</b> (your Exercise 9) + <code>INSERT notifications</code> (<code>plan_locked</code>).</li>
+    <li><b>Complete:</b> <code>UPDATE rooms</code> (<code>stage = 'done'</code>, <code>completed_at</code>; <code>CK_rooms_done</code> needs both) + <code>INSERT albums</code> (one per room).</li>
+  </ul>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>"After the date" uses Amman's today</b>, not UTC's. At 01:00 in Amman it's still yesterday in UTC. Same rule as Day 3's subscription dates.</li>
+    <li><b>To test "complete" today</b>, move the plan's date in your local database: <code>UPDATE recommendations SET planned_date = CAST(SYSDATETIME() AS date) WHERE room_id = @room AND is_final = 1;</code></li>
+    <li><b>The album is empty on purpose.</b> Uploading photos is Day 8. Today only proves the row exists and appears once.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s7-lock"><span>The lock dialog locks the plan. A reload shows the final page with the real date, time and place.</span></li>
+    <li><input type="checkbox" data-k="s7-bell"><span>B's bell shows "plan locked".</span></li>
+    <li><input type="checkbox" data-k="s7-early"><span>"Mark as completed" before the date shows the server's message. After moving the date, it works once: one <code>albums</code> row, stage <code>done</code>.</span></li>
+    <li><input type="checkbox" data-k="s7-look"><span>Final page matches the before-screenshots. <code>Compare-Object</code> still shows only line 4.</span></li>
+    <li><input type="checkbox" data-k="s7-commit"><span>Committed: <code>"Final plan: lock and complete"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 8 ============ -->
+<section class="card" id="s8">
+  <h2><span class="num">8</span>Tests for the decision engine <span class="who ai">AI drafts</span> <span class="time">≈ 15 min</span></h2>
+  <p class="lead">The roadmap's third prompt, adjusted: you already have <code>RuleScorerTests</code>, <code>VoteTallyTests</code> and <code>RoomStageGuardTests</code>. What's missing is proof that <b>the database</b> enforces its rules, and that the seal holds.</p>
+  <h3>Current code</h3>
+  <p><code>MasterpieceMVC.Tests</code> has <code>PreferencesViewModelTests.cs</code>, <code>RuleScorerTests.cs</code>, and since today <code>VoteTallyTests.cs</code> and <code>RoomStageGuardTests.cs</code>. All are pure unit tests. None touches SQL Server.</p>
+  <h3 class="ai">Ask AI: copy this whole prompt</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Tests for the decision engine">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK
+Add tests to MasterpieceMVC.Tests. RuleScorerTests, PreferencesViewModelTests, VoteTallyTests and RoomStageGuardTests exist: keep them; add only what is missing.
+1. Unit (no database): PartnerVisibility. On an in-memory list, a partner is visible only when approved, active, published and with a subscription active today (Amman); each missing condition hides it.
+2. SQL Server LocalDB (never the EF in-memory provider): a separate database Gather_Tests on (localdb)\MSSQLLocalDB, created from the migrations once per run (EnsureDeleted, then Migrate) in a shared xUnit collection fixture; each test builds its own small room, members and recommendations, and runs in a transaction that is rolled back. Prove:
+   - one vote per member per round (UQ_votes_vote_round_id_member_id);
+   - a vote for an option outside its round fails (FK_votes_vote_round_id_recommendation_id);
+   - a vote by a member of another room fails (FK_votes_member_id_room_id);
+   - one open round per room (UX_vote_rounds_one_open);
+   - one final plan per room (UX_recommendations_one_final), and is_final without planned_date fails (CK_recommendations_final);
+   - no vote leak: through VotingService, after 2 of 3 votes, member B's status has counts null and votes containing only B's own choice; after the 3rd vote, counts appear;
+   - the race: two last votes cast in parallel with two separate DbContexts close the round exactly once, and both votes are saved.
+Add a package reference only if the test project needs it directly. dotnet test must pass twice in a row, and must not touch the Gather database.</script>
+  <h3 class="db">Database</h3>
+  <p>A second database, <code>Gather_Tests</code>, built from <b>your migrations</b>. That's also proof the migrations work from zero. Your real <code>Gather</code> database is never touched.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>Why not the in-memory provider?</b> It has no CHECK constraints, no filtered indexes, no composite foreign keys and no transactions. Every rule you want to prove would "pass" there.</li>
+    <li><b>The race test is the one that matters.</b> If it fails sometimes, the lock in <code>CastAsync</code> is missing or happens after the vote is saved.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s8-green"><span><code>dotnet test</code> passes twice in a row.</span></li>
+    <li><input type="checkbox" data-k="s8-db"><span>SQL Server Object Explorer shows <code>Gather_Tests</code>, and <code>Gather</code>'s row counts didn't change.</span></li>
+    <li><input type="checkbox" data-k="s8-break"><span>Proved one test is real: comment out the round lock in <code>CastAsync</code>, run the race test a few times (it should fail), then restore it.</span></li>
+    <li><input type="checkbox" data-k="s8-commit"><span>Committed: <code>"Decision engine tests"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 9 ============ -->
+<section class="card" id="s9">
+  <h2><span class="num">9</span>Remove the voting sample data <span class="who ai">AI drafts</span> <span class="time">≈ 5 min</span></h2>
+  <p class="lead">Your <code>docs/sample-data-remaining.md</code> says <code>recommendations.json</code>, the <code>GatherRoomStore</code> use in <code>vote.js</code>/<code>final.js</code>, and <code>providers-data.js</code> on these two views go on Day 4. Step 5 removed most of it. This step catches the rest and updates the doc.</p>
+  <h3 class="ai">Ask AI</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Remove voting sample data">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- Reuse my existing designed Razor views, CSS, JavaScript and animations. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Work on this slice only: the vote and final pages and their data files.
+- Finish with: files modified or deleted, what you tested, and what is incomplete or unverified.
+
+TASK
+Search MasterpieceMVC/Views and MasterpieceMVC/wwwroot (skip wwwroot/lib) for: recommendations.json, rooms.json, GatherRoomStore, rooms-store.js, providers-data.js, simvotes, simtie, "sample friends", "Group preview", "Prototype". For each hit, say whether the vote or final page still uses it.
+- Delete wwwroot/recommendations.json if nothing reads it any more (one commit).
+- Do not touch archive.js, gallery.js, profile.js, rooms.json or rooms-store.js: their last readers are connected on Day 8.
+- The "Prototype — use the venue's own website" toast for reservations stays until Day 7 (requests); say so.
+Then update docs/sample-data-remaining.md: title "after Day 4", a "What Day 4 removed" table, and the "What is left" table with the day each item goes.</script>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s9-search"><span><b>Ctrl+Shift+F</b> for <code>recommendations.json</code> finds no reader.</span></li>
+    <li><input type="checkbox" data-k="s9-doc"><span><code>docs/sample-data-remaining.md</code> says "after Day 4".</span></li>
+    <li><input type="checkbox" data-k="s9-commit"><span>Committed: <code>"Remove voting sample data"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ TEST ============ -->
+<section class="card" id="test">
+  <h2>Milestone: the first full journey <span class="who pair">Pair</span> <span class="time">≈ 75 min</span></h2>
+  <p class="lead">The roadmap's Day 4 milestone: four real accounts, a fresh room, nothing from <code>rooms.json</code>. Do it slowly and write down every bug. Fixing them is part of today.</p>
+  <h3>Set up four browsers</h3>
+  <table class="t">
+    <tr><th>Who</th><th>Account</th><th>Where</th></tr>
+    <tr><td>A, manager</td><td>Sami (<code>sami.test@gather.test</code>)</td><td>Edge, normal window</td></tr>
+    <tr><td>B</td><td>Rana</td><td>Edge, InPrivate</td></tr>
+    <tr><td>C</td><td>Omar</td><td>Chrome, normal</td></tr>
+    <tr><td>D</td><td>Dana</td><td>Chrome, Incognito</td></tr>
+    <tr><td>E, outsider</td><td>Any fifth account (register one)</td><td>Firefox, or later in any window</td></tr>
+  </table>
+
+  <h3>The script</h3>
+  <ol class="req">
+    <li>A creates a restaurant room "Day 4 journey" with dates covering next weekend, and copies the join link.</li>
+    <li>B, C and D join through the link. All four appear on the room page.</li>
+    <li>All four submit preferences with <b>different budgets</b> (for example 30, 25, 40, 18) and overlapping hours.</li>
+    <li>A opens Recommendations: three options, none above 18 JD per person. A clicks <b>Start voting</b>.</li>
+    <li>A and B vote. In B's browser: <b>F12 → Network → voting → Response</b>. Only B's own choice, <code>counts: null</code>.</li>
+    <li>C votes. As C, try to vote for an option id that isn't in the round from the console: refused.</li>
+    <li>D votes last. Everyone reloads: the reveal plays, with bars, counts and the crown on the winner.</li>
+    <li>A clicks <b>Lock the final plan</b>. Everyone sees the final page with the same date, time and place.</li>
+    <li>C (not manager) sends the lock by hand in the console: 403.</li>
+    <li>E opens <code>/pages/vote/vote.html?room=ID</code> and <code>/pages/final/final.html?room=ID</code>: 404 both.</li>
+    <li>Move the plan's date to today in SQL. A clicks <b>Mark as completed</b> twice: one album, stage <code>done</code>.</li>
+    <li>Stop and restart the app. Everything is still there.</li>
+  </ol>
+  <h3>The tie path</h3>
+  <p>Use the Development reset SQL from <a href="#database">Today's database</a> on the same room (or make a second room), then:</p>
+  <ol class="req">
+    <li>A and B vote option 1. C and D vote option 2. <b>Tie card</b> for everyone: "each have 2 votes".</li>
+    <li>A clicks <b>Revote between tied options</b>. Round 2 shows <b>two</b> options. The third card is greyed out.</li>
+    <li>2–2 again. A sees "Lock this one" per leader. B sees "the manager is choosing". A locks one, and the final page says the manager picked it.</li>
+  </ol>
+
+  <h3>Done when… (the roadmap's five)</h3>
+  <table class="t">
+    <tr><th></th><th>Done when…</th><th>How to prove it</th></tr>
+    <tr><td><input type="checkbox" data-k="t1"></td><td><b>Four accounts complete the whole journey.</b></td><td>Script steps 1–12, with no sample data on any page.</td></tr>
+    <tr><td><input type="checkbox" data-k="t2"></td><td>No vote is visible before the last one.</td><td>Step 5: B's Network tab. Also search the page source (<b>Ctrl+U</b>) for another member's name next to an option: nothing.</td></tr>
+    <tr><td><input type="checkbox" data-k="t3"></td><td>A 2–2 tie opens round 2 with two options.</td><td>Tie path. SQL: round 1 <code>tied</code>, round 2 with 2 <code>vote_round_options</code>.</td></tr>
+    <tr><td><input type="checkbox" data-k="t4"></td><td>A non-manager cannot lock the plan with a hand-made request.</td><td>Script step 9: <code>GatherApiError</code> 403, and SQL still shows no <code>is_final = 1</code> row.</td></tr>
+    <tr><td><input type="checkbox" data-k="t5"></td><td>All tests pass.</td><td><code>dotnet test</code>: unit + LocalDB, twice.</td></tr>
+  </table>
+  <h3>Extra checks worth 5 minutes</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="t6"><span><b>Double click on "Vote"</b> (the roadmap's review question): still one <code>votes</code> row for that member and round.</span></li>
+    <li><input type="checkbox" data-k="t7"><span>Changing your vote before the round closes updates your row. After closing: "Voting has closed."</span></li>
+    <li><input type="checkbox" data-k="t8"><span>A member who joins <b>after</b> voting starts is refused. Day 2's rule: joining only before voting.</span></li>
+    <li><input type="checkbox" data-k="t9"><span>An admin suspends the room (SQL <code>moderation = 'suspended'</code>): voting buttons answer with the suspended message.</span></li>
+    <li><input type="checkbox" data-k="t10"><span>Vote and final pages at 375 px match the before-screenshots, confetti and reveal still play, console clean.</span></li>
+  </ul>
+  <h3>Tag the milestone</h3>
+<script type="text/plain" class="code" data-lang="PowerShell">git add .
+git commit -m "Day 4 milestone: four accounts, full journey"
+git tag v0.5</script>
+  <ul class="checks"><li><input type="checkbox" data-k="t11"><span>Tagged <code>v0.5</code>: the first version of Gather that works end to end.</span></li></ul>
+</section>
+
+<!-- ============ WRAP ============ -->
+<section class="card" id="wrap">
+  <h2>Wrap: review, explain, merge, tag <span class="who you">You</span> <span class="time">≈ 15 min</span></h2>
+  <h3>Review the AI code (the roadmap's two questions)</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="w1"><span><b>As member B, search the JSON for A's vote.</b> Before the last vote, copy B's <code>/voting</code> and <code>/api/rooms</code> responses into a text file and look for anything that tells you A's choice. Then open <code>VotingService</code> and find the one <code>if</code> that keeps counts and other votes out while the round is open.</span></li>
+    <li><input type="checkbox" data-k="w2"><span><b>What happens on a double click on "Vote"?</b> Two requests, one member, one round: the round lock makes them run one after the other, and the second updates the same row (<code>UQ_votes_vote_round_id_member_id</code>). Proved by extra check 6.</span></li>
+  </ul>
+  <h3>Explain-back before you commit</h3>
+  <div class="note gold"><b>"Where exactly is the vote sealed, and how would you prove it?"</b>Say it out loud in under a minute, naming the real files.</div>
+  <details><summary>Check your answer</summary>
+    <p>The seal is on the <b>server</b>, in <code>VotingService</code>, where the GET <code>/api/rooms/{id}/voting</code> answer is built: while the round's status is <code>open</code>, it sends only who has voted, the totals, and my own choice. <code>counts</code> is <code>null</code> and <code>votes</code> holds only "me". The browser can't leak what it never receives, so hiding it with CSS would be no seal at all. My <code>VoteTally</code> computes the result only when every joined member has voted, and the cast transaction locks the round row first, so the last two votes can't both miss or both close it. I prove it three ways: B's Network tab before the last vote, the LocalDB test that reads B's status after 2 of 3 votes, and the race test with two parallel last votes.</p>
+  </details>
+  <h3>Commit on dev, merge into main, tag</h3>
+<script type="text/plain" class="code" data-lang="PowerShell">dotnet test                                   # green before merging
+git status                                    # anything left?
+git add .
+git commit -m "Day 4: sealed voting, ties, final plan"
+git switch main
+git merge dev
+git tag day4
+git switch dev                                # tomorrow starts here
+git log --oneline --decorate -5               # main, dev, day4 and v0.5 together
+# If you use GitHub:  git push origin main dev --tags</script>
+  <ul class="checks"><li><input type="checkbox" data-k="w3"><span>Merged into <code>main</code> and tagged <code>day4</code>. You're back on <code>dev</code>. Day 4 done.</span></li></ul>
+  <h3>If you're ahead (optional)</h3>
+  <ul class="clean"><li><b>Add-to-calendar file:</b> a small <code>GET /api/rooms/{id}/final/calendar.ics</code> built from <code>planned_date</code>/<code>planned_time</code> (joined members only), linked from the ticket.</li><li><b>Refresh vote progress every 10 seconds</b> while the round is open (<code>setInterval</code> on <code>/voting</code>, cleared when it closes or the page hides).</li></ul>
+  <div class="note warn"><b>Fallback if the day goes badly</b>The minimum that's still real: <b>one round, and the manager breaks a tie</b> (no revote). Sealed voting and the lock must be real, because they're on the "never reduce" list. Commit what works and <code>git restore .</code> the rest. Don't start Day 5 without the milestone: the AI re-scores the rule top 8 and picks the options this journey votes on.</div>
+</section>
+
+<!-- ============ STUCK ============ -->
+<section class="card" id="stuck">
+  <h2>If you get stuck</h2>
+  <table class="t">
+    <tr><th>Symptom</th><th>Cause → fix</th></tr>
+    <tr><td><b>Foreign key error on <code>votes</code></b></td><td>The room, round, member and option don't belong together. The database is protecting you. Usually the member id is the <b>user</b> id instead of the <code>room_members.id</code>, or the option isn't in this round.</td></tr>
+    <tr><td>The round never closes</td><td><code>total</code> counts someone who can't vote: an <code>invited</code> member, or a member who left. Only <code>status = 'joined'</code> members are eligible. Compare with the "joined" column of the first SQL query.</td></tr>
+    <tr><td>Two last votes: round stays open, or closes twice</td><td>The round lock is missing, or happens <i>after</i> saving the vote. Lock first, then everything else, in one transaction.</td></tr>
+    <tr><td>Deadlock error in the race test</td><td>Two code paths lock in different orders (votes first in one, round first in the other). Always the round first.</td></tr>
+    <tr><td>Insert into <code>vote_rounds</code> fails on <code>UX_vote_rounds_one_open</code></td><td>"Start voting" ran twice, or reset/revote opened a new round before closing the old one. Close (or mark <code>reset</code>) first, in the same transaction.</td></tr>
+    <tr><td>CHECK <code>CK_recommendations_final</code></td><td>Some of <code>is_final</code>, <code>planned_date</code>, <code>planned_time</code>, <code>locked_by</code>, <code>locked_at</code> were set and others weren't. Set all five together.</td></tr>
+    <tr><td>CHECK <code>CK_rooms_done</code></td><td>Stage <code>done</code> without <code>completed_at</code>. Set both in the same save.</td></tr>
+    <tr><td>Lock answers 400 "time" / model binding error</td><td><code>TimeOnly</code> wants <code>"19:00:00"</code>. Send <code>time24 + ':00'</code>.</td></tr>
+    <tr><td>Page says "We couldn't load this plan"</td><td>The JSON shape differs from what <code>vote.js</code> reads. Open the console error and the Network response side by side. Often <code>winner</code> or <code>allowed</code> holds ids instead of <code>rank - 1</code> indexes.</td></tr>
+    <tr><td>Vote page fine, final page broken (or the reverse)</td><td><code>vote.js</code> and <code>final.js</code> drifted apart. Run <code>Compare-Object</code> and copy the missing change across.</td></tr>
+    <tr><td>Lock button never appears</td><td><code>winner</code> is <code>null</code> because the round is still <code>open</code> or <code>tied</code>, or the manager check reads the wrong member key. Check <code>/voting</code>.</td></tr>
+    <tr><td>Past 45 minutes on an exercise</td><td>Roadmap rule: let AI finish it, then make it explain every line back to you.</td></tr>
+  </table>
+</section>
+
+<!-- ============ FILES ============ -->
+<section class="card" id="files">
+  <h2>File map for Day 4</h2>
+  <table class="t">
+    <tr><th>File</th><th>Change</th><th>Step</th></tr>
+    <tr><td><code>Services/Matching/VoteTally.cs</code></td><td><span class="tag new">new</span> Exercise 8</td><td>2</td></tr>
+    <tr><td><code>MasterpieceMVC.Tests/VoteTallyTests.cs</code></td><td><span class="tag new">new</span> Exercise 8</td><td>2</td></tr>
+    <tr><td><code>Services/Rooms/RoomStageGuard.cs</code> + <code>RoomStageGuardTests.cs</code></td><td><span class="tag new">new</span></td><td>3</td></tr>
+    <tr><td><code>Services/Rooms/PreferenceService.cs</code>, <code>Services/Matching/RecommendationService.cs</code></td><td><span class="tag mod">modified</span> guard check</td><td>3</td></tr>
+    <tr><td><code>Services/Rooms/VotingService.cs</code></td><td><span class="tag new">new</span> open, cast, revote, reset, status, FindWinnerAsync</td><td>4</td></tr>
+    <tr><td><code>Controllers/Api/RoomsApiController.cs</code></td><td><span class="tag mod">modified</span> voting + final endpoints</td><td>4, 6, 7</td></tr>
+    <tr><td><code>Models/Dtos/Rooms/*</code></td><td><span class="tag mod">modified</span> voting DTOs, <code>LockPlanRequest</code></td><td>4, 6</td></tr>
+    <tr><td><code>Services/Rooms/RoomQueryService.cs</code></td><td><span class="tag mod">modified</span> <code>Voted</code>, final <code>Date</code>/<code>Time</code>/<code>Winner</code></td><td>4, 7</td></tr>
+    <tr><td><code>Services/Rooms/FinalPlanService.cs</code></td><td><span class="tag new">new</span> Exercise 9 + CompleteAsync</td><td>6, 7</td></tr>
+    <tr><td><code>Program.cs</code></td><td><span class="tag mod">modified</span> two <code>AddScoped</code></td><td>4, 6</td></tr>
+    <tr><td><code>Controllers/VotingController.cs</code>, <code>FinalPlanController.cs</code></td><td><span class="tag mod">modified</span> <code>int? room</code> + 404</td><td>5, 7</td></tr>
+    <tr><td><code>wwwroot/pages/vote/vote.js</code> + <code>final/final.js</code> (twins)</td><td><span class="tag mod">modified</span> server data, real actions, no simulation</td><td>5, 7</td></tr>
+    <tr><td><code>wwwroot/pages/recommendations/recommendations.js</code></td><td><span class="tag mod">modified</span> "Start voting" posts</td><td>5</td></tr>
+    <tr><td><code>Views/Voting/Index.cshtml</code>, <code>Views/FinalPlan/Index.cshtml</code></td><td><span class="tag mod">modified</span> two script tags removed</td><td>5</td></tr>
+    <tr><td><code>MasterpieceMVC.Tests/*</code> (LocalDB fixture, constraint and race tests)</td><td><span class="tag new">new</span></td><td>8</td></tr>
+    <tr><td><code>wwwroot/recommendations.json</code></td><td><span class="tag del">deleted</span></td><td>9</td></tr>
+    <tr><td><code>docs/sample-data-remaining.md</code></td><td><span class="tag mod">modified</span> "after Day 4"</td><td>9</td></tr>
+    <tr><td>Database</td><td>No migration. Rows only, plus the <code>Gather_Tests</code> test database.</td><td></td></tr>
+  </table>
+</section>
+
+<!-- ============ GLOSSARY ============ -->
+<section class="card" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="term">
+    <dt>Sealed vote</dt><dd>Choices exist only on the server until everyone has voted. The browser receives progress, never results.</dd>
+    <dt>Round / revote</dt><dd>A <code>vote_rounds</code> row with its own options. A revote is the round after a tie, limited to the leaders.</dd>
+    <dt>Tie-break</dt><dd>When a revote also ties, the leader with the best match score wins. If the match scores are equal too, the manager picks one of the leaders by locking it.</dd>
+    <dt>Tally</dt><dd>Counting valid votes and deciding: incomplete, winner, or tied. Your <code>VoteTally</code>.</dd>
+    <dt>Race condition</dt><dd>Two requests at once, each acting on what it read before the other wrote.</dd>
+    <dt>Row lock</dt><dd>A database lock on one row, held until the transaction ends. Others wait their turn.</dd>
+    <dt>Conditional update</dt><dd><code>UPDATE … WHERE status = 'open'</code>: only one request can change the row, and the "rows affected" count tells you if it was yours.</dd>
+    <dt>Composite foreign key</dt><dd>A foreign key on two columns, such as (round, room), so related rows must share the same room.</dd>
+    <dt>Filtered unique index</dt><dd>A unique rule on some rows only, such as "one row per room <i>where</i> <code>is_final = 1</code>".</dd>
+    <dt>State machine</dt><dd>A fixed set of states and allowed moves between them. <code>RoomStageGuard</code>.</dd>
+    <dt>Idempotent</dt><dd>Doing it again changes nothing more. Lock twice, complete twice: one plan, one album.</dd>
+    <dt>Test fixture</dt><dd>Setup shared by many tests, here the <code>Gather_Tests</code> database built once from the migrations.</dd>
+  </dl>
+</section>
+
+<p class="foot">Gather · Day 4 companion · built from your project and gather-roadmap.html on 6 Dec 2026 · ticks are saved in this browser only</p>
+</main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'gather.day4.guide.v1';
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { state = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  // Render code blocks from <script type="text/plain"> so code needs no HTML escaping.
+  function highlight(text, lang) {
+    var esc = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    if (/^Prompt/.test(lang) || /^JSON/.test(lang)) return esc;
+    var isSql = lang === 'SQL', isPs = /PowerShell/.test(lang);
+    return esc.split('\n').map(function (line) {
+      var cm = isSql ? line.indexOf('--') : (isPs ? line.indexOf('#') : line.indexOf('//'));
+      if (cm >= 0 && !isSql && !isPs && line.slice(0, cm).split('"').length % 2 === 0) cm = -1;
+      var head = cm >= 0 ? line.slice(0, cm) : line, tail = cm >= 0 ? '<span class="c">' + line.slice(cm) + '</span>' : '';
+      var kw = isPs ? null : /\b(public|private|readonly|static|class|record|enum|async|await|return|if|else|var|const|let|new|string|bool|int|decimal|byte|short|double|using|namespace|null|is|not|or|and|true|false|function|foreach|yield|break|throw|try|catch|in|SELECT|FROM|WHERE|JOIN|LEFT|ON|AS|AND|OR|UPDATE|SET|INSERT|INTO|VALUES|DELETE|DECLARE|TOP|ORDER|BY|DESC|USE|UNION|ALL|BETWEEN|COUNT|GROUP|BEGIN|COMMIT|TRANSACTION|IN|NULL|IS)\b/;
+      var re = new RegExp("(\"[^\"]*\"|'[^']*')" + (kw ? '|' + kw.source : ''), 'g');
+      head = head.replace(re, function (m, str) { return str ? '<span class="s">' + str + '</span>' : '<span class="k">' + m + '</span>'; });
+      return head + tail;
+    }).join('\n');
+  }
+  document.querySelectorAll('script.code').forEach(function (src) {
+    var lang = src.getAttribute('data-lang') || '';
+    var raw = src.textContent.replace(/^\n+|\s+$/g, '');
+    var wrap = document.createElement('div');
+    wrap.className = 'codewrap' + (src.classList.contains('prompt') ? ' prompt' : '');
+    var head = document.createElement('div'); head.className = 'codehead';
+    var label = document.createElement('span'); label.textContent = lang;
+    var btn = document.createElement('button'); btn.className = 'copy'; btn.type = 'button'; btn.textContent = 'Copy';
+    btn.addEventListener('click', function () {
+      var done = function () { btn.textContent = 'Copied ✓'; setTimeout(function () { btn.textContent = 'Copy'; }, 1400); };
+      function fallback() {
+        var ta = document.createElement('textarea'); ta.value = raw; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { btn.textContent = 'Select manually'; }
+        ta.remove();
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(raw).then(done, fallback);
+      else fallback();
+    });
+    head.appendChild(label); head.appendChild(btn);
+    var pre = document.createElement('pre'); pre.innerHTML = highlight(raw, lang);
+    wrap.appendChild(head); wrap.appendChild(pre);
+    src.replaceWith(wrap);
+  });
+
+  // Checkboxes + progress
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input[type=checkbox][data-k]'));
+  function refresh() {
+    var n = 0;
+    boxes.forEach(function (b) { var li = b.closest('li'); if (li) li.classList.toggle('done', b.checked); if (b.checked) n++; });
+    document.getElementById('meterBar').style.width = (boxes.length ? (n / boxes.length * 100) : 0) + '%';
+    document.getElementById('meterLabel').textContent = n + ' of ' + boxes.length + ' checked';
+    document.querySelectorAll('#toc a').forEach(function (a) {
+      var sec = document.querySelector(a.getAttribute('href'));
+      if (!sec) return;
+      var bs = sec.querySelectorAll('input[type=checkbox][data-k]');
+      var all = bs.length > 0 && Array.prototype.every.call(bs, function (x) { return x.checked; });
+      a.classList.toggle('done', all);
+    });
+  }
+  boxes.forEach(function (b) {
+    b.checked = !!state[b.dataset.k];
+    b.addEventListener('change', function () { state[b.dataset.k] = b.checked; save(); refresh(); });
+  });
+  refresh();
+
+  // Active section in the sidebar
+  var links = Array.prototype.slice.call(document.querySelectorAll('#toc a'));
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) links.forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id); });
+      });
+    }, { rootMargin: '-30% 0px -60% 0px' });
+    document.querySelectorAll('main section[id]').forEach(function (s) { io.observe(s); });
+  }
+
+  // Mobile menu
+  var side = document.getElementById('side'), mb = document.getElementById('menuBtn');
+  mb.addEventListener('click', function () { var o = side.classList.toggle('open'); mb.setAttribute('aria-expanded', o); });
+  links.forEach(function (a) { a.addEventListener('click', function () { side.classList.remove('open'); mb.setAttribute('aria-expanded', 'false'); }); });
+})();
+</script>
+</body>
+</html>

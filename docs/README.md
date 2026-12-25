@@ -26,4 +26,6 @@ Dated evidence. They describe the project on the day they were written.
 | [browser-regression.md](reports/browser-regression.md) | Browser checks of all business cycles before that conversion |
 | [security-audit.md](reports/security-audit.md) | The early security review that led to today's rules |
 
+The plans, design audit, study guides and earlier reports are in [history/](history/README.md).
+
 To check the table data after a schema change: `node docs/database-viewer/validate.js`.

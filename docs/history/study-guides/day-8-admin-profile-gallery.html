@@ -1,0 +1,1332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gather · Day 8 guide: Admin, profile, gallery and cleanup</title>
+<meta name="claude:search" content="A step-by-step workbook for day 8 of a ten-day ASP.NET Core MVC build: connecting admin pages, a member profile and a photo gallery to SQL Server, then deleting sample data. Each step has code snippets, copy-ready AI prompts, schema diagrams and checkboxes that track progress. Styled like a study guide with a sticky table of contents in raspberry tones.">
+<style>
+/* VOICE: the Day 3 companion, same layout, raspberry this time.
+   IDEA: a workbook page per step. PICTURE: three flows and two schema diagrams.
+   COLOUR: deep wine sidebar, blush ground, raspberry accent, teal for the database, gold for learning.
+   TYPE: system sans + mono. LAYOUT: sticky table of contents, cards per step. */
+:root{
+  --bg:#fcf4f7; --paper:#fff; --ink:#2a1622; --mut:#7a5f6c; --line:#f1d6e1;
+  --sun:#c2306a; --sun-soft:#fbe3ec; --plum:#9c1f52; --plum-soft:#fbe8ef;
+  --teal:#1f7a6d; --teal-soft:#e3f3ef; --gold:#a87a08; --gold-soft:#fbf3dc;
+  --red:#b23a3a; --red-soft:#fbe9e9; --code:#2b1220; --codeink:#fbe6ee;
+  --tint:#fff8fb; --tint2:#f9eaf0;
+  --r:14px; --mono:ui-monospace,SFMono-Regular,Consolas,"Cascadia Code",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--plum)}
+code{font-family:var(--mono);font-size:.88em;background:#f9e1ea;padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:100vh}
+aside{position:sticky;top:0;height:100vh;overflow:auto;background:#3a0f22;color:#fbe3ec;padding:22px 16px}
+aside .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;margin-bottom:4px}
+aside .brand i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sun);margin-right:2px}
+aside .brand i:nth-child(2){background:#ec7ea6} aside .brand i:nth-child(3){background:#f8c9da}
+aside .sub{color:#e0a9bf;font-size:13px;margin-bottom:16px}
+.meter{height:8px;background:#5a2138;border-radius:99px;overflow:hidden}
+.meter b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sun),#f4a9c5);transition:width .3s}
+.meter-label{font-size:12px;color:#f0c5d5;margin:6px 0 16px}
+aside nav a{display:flex;gap:8px;align-items:center;color:#f6dbe5;text-decoration:none;padding:6px 10px;border-radius:9px;font-size:14px}
+aside nav a:hover,aside nav a.on{background:#5a2138;color:#fff}
+aside nav .grp{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#c98aa4;margin:14px 10px 4px}
+aside nav .dot{width:8px;height:8px;border-radius:50%;background:#7a3a55;flex:none}
+aside nav a.done .dot{background:#5fd1a8}
+.menu-btn{display:none}
+main{padding:36px clamp(16px,4vw,56px) 80px;max-width:1060px;min-width:0}
+.hero{background:linear-gradient(135deg,#3a0f22,#c2306a 55%,#f4b3cb);color:#fff;border-radius:22px;padding:30px 32px;margin-bottom:28px}
+.hero .eyebrow{font-size:13px;letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+.hero h1{margin:6px 0 8px;font-size:clamp(26px,4vw,38px);line-height:1.15}
+.hero p{margin:0;max-width:62ch;opacity:.95}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:4px 12px;font-size:13px}
+section.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:24px 26px;margin:0 0 22px;box-shadow:0 1px 0 rgba(160,30,80,.05)}
+section.card > h2{margin:0 0 4px;font-size:24px;overflow-wrap:anywhere;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--sun);color:#fff;font-size:15px;flex:none}
+.who{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:99px;padding:3px 10px}
+.who.you{background:var(--sun-soft);color:#8a1c48}
+.who.ai{background:#e4e8fb;color:#33489c}
+.who.pair{background:#fff;color:#5b4d6a;border:1px dashed #a993b0}
+.who.test{background:var(--teal-soft);color:var(--teal)}
+.who.learn{background:var(--gold-soft);color:#7d5c06}
+.time{font-size:13px;color:var(--mut);font-weight:400}
+.lead{color:var(--mut);margin:2px 0 14px}
+h3{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:22px 0 8px;display:flex;align-items:center;gap:8px}
+h3::before{content:"";width:14px;height:3px;border-radius:2px;background:var(--sun)}
+h3.db::before{background:var(--teal)} h3.ai::before{background:#4b62c4} h3.know::before{background:var(--gold)} h3.chk::before{background:var(--teal)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.box{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--tint)}
+.box h4{margin:0 0 6px;font-size:15px}
+.box.before{border-left:4px solid var(--red)} .box.after{border-left:4px solid var(--teal)}
+.note{border-radius:12px;padding:12px 16px;margin:12px 0;font-size:15px}
+.note.warn{background:var(--red-soft);border:1px solid #efc9c9}
+.note.tip{background:var(--teal-soft);border:1px solid #c5e6dd}
+.note.gold{background:var(--gold-soft);border:1px solid #efdfae}
+.note.pink{background:var(--sun-soft);border:1px solid #f0c4d5}
+.note b:first-child{display:block;margin-bottom:2px}
+ul.clean,ol.clean{padding-left:22px;margin:6px 0} ul.clean li,ol.clean li{margin:4px 0}
+ol.req{counter-reset:r;list-style:none;padding:0;margin:8px 0}
+ol.req li{counter-increment:r;position:relative;padding:8px 12px 8px 46px;margin:6px 0;background:var(--tint);border:1px solid var(--line);border-radius:10px}
+ol.req li::before{content:counter(r);position:absolute;left:10px;top:8px;width:26px;height:26px;border-radius:8px;background:var(--sun-soft);color:#8a1c48;font-weight:700;display:grid;place-items:center;font-size:13px}
+table.t{width:100%;border-collapse:collapse;font-size:14.5px;margin:6px 0}
+table.t th,table.t td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);background:var(--tint2)}
+table.t td code{white-space:nowrap}
+.codewrap{position:relative;margin:10px 0;border-radius:12px;overflow:hidden;background:var(--code)}
+.codehead{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:7px 12px;background:#4a1c32;color:#f3cddb;font-size:12px;font-family:var(--mono)}
+.codewrap pre{margin:0;padding:14px 16px;overflow:auto;color:var(--codeink);font:13.5px/1.55 var(--mono);tab-size:4}
+.codewrap pre .c{color:#c49aad;font-style:italic}
+.codewrap pre .k{color:#ff9cc3}
+.codewrap pre .s{color:#a6e3a1}
+.codehead span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.copy{flex:none;background:#6b2a48;color:#fff;border:0;border-radius:7px;padding:3px 10px;font-size:12px;cursor:pointer}
+.copy:hover{background:var(--sun)}
+.prompt .codehead{background:#7e1d48;color:#fde8f0}
+.prompt pre{background:#33121f;white-space:pre-wrap}
+details{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0;background:var(--tint)}
+details summary{cursor:pointer;font-weight:600}
+details[open] summary{margin-bottom:8px}
+details.try{border-color:#ecbcd0;background:#fdf1f6}
+details.try summary{color:#8a1c48}
+.checks{list-style:none;padding:0;margin:8px 0}
+.checks li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px}
+.checks li:hover{background:var(--tint2)}
+.checks input,table.t input{width:18px;height:18px;margin-top:3px;accent-color:var(--sun);flex:none}
+.checks li.done span{color:var(--mut);text-decoration:line-through}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:10px 0}
+.flow .st{flex:1 1 140px;background:var(--tint);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px}
+.flow .st b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--plum);margin-bottom:3px}
+.flow .st.db{border-color:#bfe2d9;background:var(--teal-soft)} .flow .st.db b{color:var(--teal)}
+.flow .st.no{border-color:#efc9c9;background:var(--red-soft)} .flow .st.no b{color:var(--red)}
+.flow .ar{align-self:center;color:var(--sun);font-weight:700}
+.erd{width:100%;max-width:100%;height:auto;background:var(--tint);border:1px solid var(--line);border-radius:12px;margin:8px 0}
+.erd .tb rect.h{fill:#3a1020} .erd .tb rect.b{fill:#fff;stroke:#f0cfdc}
+.erd .tb text{font:12px var(--mono);fill:#2c1a24} .erd .tb text.t{fill:#fff;font-weight:700;font-size:13px}
+.erd .tb text.pk{fill:#b0285e;font-weight:700} .erd .tb text.fk{fill:var(--teal);font-weight:700} .erd .tb text.hl{fill:#5b3bc4;font-weight:700} .erd .tb text.nw{fill:#c2306a;font-weight:700}
+.erd .tb.ref rect.h{fill:#9a7a88}
+.erd line,.erd path{stroke:#dba0b8;stroke-width:1.6;fill:none}
+.erd .lbl{font:11px system-ui;fill:#7a5f6c}
+.erd .card{font:12px system-ui;font-weight:700;fill:var(--sun)}
+.term{display:grid;grid-template-columns:210px 1fr;gap:4px 16px;font-size:15px}
+.term dt{font-weight:700} .term dd{margin:0 0 10px;color:#43303a}
+.tag{font-size:11px;font-weight:700;border-radius:6px;padding:1px 7px;background:#f3e6ec;color:#6b4d5a;text-transform:uppercase;letter-spacing:.04em}
+.tag.new{background:var(--teal-soft);color:var(--teal)} .tag.mod{background:var(--gold-soft);color:#7d5c06} .tag.del{background:var(--red-soft);color:var(--red)} .tag.keep{background:var(--sun-soft);color:#8a1c48}
+.foot{color:var(--mut);font-size:13px;text-align:center;margin-top:30px}
+@media (max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  table.t{display:block;overflow-x:auto}
+  table.t td code{white-space:normal;overflow-wrap:anywhere}
+  section.card{padding:20px 16px}
+  aside{position:fixed;inset:0 auto 0 0;width:280px;z-index:20;transform:translateX(-100%);transition:transform .25s}
+  aside.open{transform:none}
+  .menu-btn{display:block;position:fixed;right:14px;bottom:14px;z-index:30;background:var(--sun);color:#fff;border:0;border-radius:99px;padding:10px 16px;font-weight:600}
+  .grid2{grid-template-columns:1fr}
+  .term{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media print{aside,.menu-btn,.copy{display:none}.layout{display:block}section.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside id="side">
+  <div class="brand"><span><i></i><i></i><i></i></span>Gather · Day 8</div>
+  <div class="sub">Admin, profile, gallery and cleanup</div>
+  <div class="meter"><b id="meterBar"></b></div>
+  <div class="meter-label" id="meterLabel">0 of 0 checked</div>
+  <nav id="toc">
+    <div class="grp">Understand</div>
+    <a href="#overview"><span class="dot"></span>Today in one picture</a>
+    <a href="#before"><span class="dot"></span>Before you start</a>
+    <a href="#learn"><span class="dot"></span>Learn: 8 ideas (15 min)</a>
+    <a href="#database"><span class="dot"></span>Today's database</a>
+    <div class="grp">Build</div>
+    <a href="#s1"><span class="dot"></span>1 · Safety net + a finished room</a>
+    <a href="#s2"><span class="dot"></span>2 · AI: admin users and rooms</a>
+    <a href="#s3"><span class="dot"></span>3 · AI: places, reports, settings</a>
+    <a href="#s4"><span class="dot"></span>4 · You: subscriptions per plan</a>
+    <a href="#s5"><span class="dot"></span>5 · AI: profile</a>
+    <a href="#s6"><span class="dot"></span>6 · AI: archive and gallery</a>
+    <a href="#s7"><span class="dot"></span>7 · Pair: delete the static data</a>
+    <div class="grp">Finish</div>
+    <a href="#test"><span class="dot"></span>Test: done when</a>
+    <a href="#wrap"><span class="dot"></span>Wrap: review, merge, tag</a>
+    <a href="#stuck"><span class="dot"></span>If you get stuck</a>
+    <a href="#files"><span class="dot"></span>File map</a>
+    <a href="#glossary"><span class="dot"></span>Glossary</a>
+  </nav>
+</aside>
+<button class="menu-btn" id="menuBtn" aria-controls="side" aria-expanded="false">Steps</button>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">Two sides · Day 8 of 10</div>
+  <h1>Admin, profile, gallery and cleanup</h1>
+  <p>By tonight, every admin page reads and changes real rows, a suspended user is signed out within a minute, members edit their own profile and share photos in their room's real album, and the last sample rooms and accounts are deleted from the project. This is the last day of new features: Day 9 only tests and fixes.</p>
+  <div class="chips"><span class="chip">Learn 15 min</span><span class="chip">Build 165 min</span><span class="chip">Test 45 min</span><span class="chip">Wrap 15 min</span><span class="chip">You type: one LINQ query + tests</span><span class="chip">One small migration</span><span class="chip">First file uploads to members</span></div>
+</header>
+
+<!-- ============ OVERVIEW ============ -->
+<section class="card" id="overview">
+  <h2>Today in one picture</h2>
+  <p class="lead">The planning journey, the partner hub and the requests are real since Day 7. What is left is the outside ring: the admin pages, the profile and the memories. They still draw sample people from files and save clicks in the browser.</p>
+  <div class="grid2">
+    <div class="box before"><h4>Right now (checked in your code on 8 Dec)</h4>
+      <ul class="clean">
+        <li>In <code>Areas/Admin/Controllers</code>, <code>Users</code>, <code>Rooms</code>, <code>Places</code>, <code>Reports</code>, <code>Statistics</code>, <code>Dashboard</code> and <code>Gallery</code> only <code>return View()</code>. Partner applications, subscriptions and prices are already real (Days 5–6).</li>
+        <li>Every admin view loads <code>providers-data.js</code>, <code>prototype.js</code> (210 KB) and <code>admin-state.js</code>. Tables are drawn from globals in <code>prototype.js</code>: <code>let USERS=[{id:1,n:'Lina Haddad',e:'lina@example.com',…}]</code> (10 people), <code>ROOMS</code> (4), <code>ARCHIVE</code> (5 albums), <code>REPORTS</code>, <code>APLACES</code>.</li>
+        <li><code>admin-state.js</code> saves every admin click in <code>GatherPreviewState</code> under <code>gather.admin.v1</code>, gives every third user a <code>'Plus'</code> subscription that no longer exists, and keeps <code>demoSession={role:'admin'}</code>.</li>
+        <li>Suspending a user in <code>users.js</code> only sets <code>user.s = status</code>. No reason, no server: the user keeps signing in.</li>
+        <li>The <b>gallery-demo</b> admin page exists only to try photo reports.</li>
+        <li><code>ProfileController</code> and <code>MemoriesController</code> only return views. <code>profile.js</code>, <code>archive.js</code> and <code>gallery.js</code> fetch <code>rooms.json</code>, <code>archive.json</code> and <code>profile.json</code> and call <code>GatherRoomStore.merge</code>. A new avatar is a <code>FileReader</code> result that lives in memory.</li>
+        <li><code>profile.json</code> is Lina Haddad, and her "saved places" are photo keys (<code>"terrace"</code>, <code>"castle"</code>), not <code>places</code> ids.</li>
+        <li><code>users</code> has a <code>status</code> but no column for <b>why</b>. Neither has <code>rooms.moderation</code>.</li>
+      </ul></div>
+    <div class="box after"><h4>Tonight</h4>
+      <ul class="clean">
+        <li>One migration adds the reasons: <code>users.status_reason</code>, <code>users.status_changed_at</code>, <code>rooms.moderation_reason</code>.</li>
+        <li>Admin endpoints under <code>/admin/api/*</code>: users and rooms with server paging and search, suspend and restore with a reason, places, reports and dashboard counts. The page fills its globals from them <b>before</b> the first render.</li>
+        <li>Suspending a user changes their security stamp, so your <code>GatherSignInManager</code> signs them out at its next check.</li>
+        <li>Your LINQ query counts active subscriptions per plan on the admin dashboard, with unit tests.</li>
+        <li><code>/api/me</code>: your profile, handle, avatar, interests, saved places and photo posts.</li>
+        <li><code>/api/albums</code>: the archive of your finished rooms, and a gallery where members upload, caption, tag, like, reorder, style and report. Photos are served by an action that checks membership.</li>
+        <li><code>archive.json</code>, <code>profile.json</code>, <code>rooms.json</code> and <code>rooms-store.js</code> deleted, one per commit.</li>
+      </ul></div>
+  </div>
+
+  <h3>How a suspension signs someone out</h3>
+  <div class="flow">
+    <div class="st"><b>Admin Users</b>"Suspend" asks for a reason in the existing modal</div><span class="ar">→</span>
+    <div class="st"><b>POST</b><code>/admin/api/users/7/status</code> <code>{status, reason}</code></div><span class="ar">→</span>
+    <div class="st"><b>AdminUserService</b>Not yourself, not the last admin, reason required</div><span class="ar">→</span>
+    <div class="st db"><b>users</b><code>status</code>, <code>status_reason</code>, new <code>security_stamp</code></div><span class="ar">→</span>
+    <div class="st no"><b>≤ 1 minute later</b><code>GatherSignInManager</code> rejects the cookie → login page</div>
+  </div>
+  <h3>How a photo reaches every member</h3>
+  <div class="flow">
+    <div class="st"><b>gallery.js</b>Upload: <code>FormData</code> + antiforgery header</div><span class="ar">→</span>
+    <div class="st"><b>PhotoService</b>Joined member, room <code>done</code>, ≤ 5 MB, real JPG/PNG/WebP bytes</div><span class="ar">→</span>
+    <div class="st db"><b>File + row</b><code>App_Data/photos/…/&lt;guid&gt;.jpg</code> and a <code>photos</code> row</div><span class="ar">→</span>
+    <div class="st"><b>GET</b><code>/media/photos/42</code> checks membership and <code>removed_at</code></div><span class="ar">→</span>
+    <div class="st"><b>Every member</b>sees it after a refresh. Outsiders get 404</div>
+  </div>
+  <h3>How a report is resolved</h3>
+  <div class="flow">
+    <div class="st"><b>Member</b>Reports a photo: reason from the list</div><span class="ar">→</span>
+    <div class="st db"><b>reports</b>One <code>open</code> row, one target</div><span class="ar">→</span>
+    <div class="st"><b>Admin Reports</b>Dismiss, or remove</div><span class="ar">→</span>
+    <div class="st db"><b>One transaction</b><code>photos.removed_at</code> + every open report on it → <code>removed</code>, reviewer and time</div><span class="ar">→</span>
+    <div class="st no"><b>Result</b>The photo answers 404 for everyone. Nothing is deleted</div>
+  </div>
+</section>
+
+<!-- ============ BEFORE ============ -->
+<section class="card" id="before">
+  <h2>Before you start <span class="who learn">5 min</span></h2>
+  <p class="lead">Quick checks, so nothing blocks you halfway through.</p>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="pre-branch"><span>You're on <code>dev</code>, and it's clean: <code>git switch dev</code>, <code>git status</code> says "nothing to commit", and <code>git log --oneline --decorate -3</code> shows the <code>day7</code> tag.</span></li>
+    <li><input type="checkbox" data-k="pre-build"><span>Visual Studio builds with <b>0 errors</b>, and <code>dotnet test</code> is green. If the .exe is locked, stop the app with <b>Shift+F5</b> first.</span></li>
+    <li><input type="checkbox" data-k="pre-run"><span><b>F5</b> runs the app at <code>http://localhost:5224</code>.</span></li>
+    <li><input type="checkbox" data-k="pre-sql"><span>SQL works: <i>View → SQL Server Object Explorer → (localdb)\MSSQLLocalDB → Databases → Gather</i>, right-click → <b>New Query</b>. Always start with <code>USE Gather;</code></span></li>
+    <li><input type="checkbox" data-k="pre-users"><span>Your accounts from <code>docs/test-accounts.md</code>: <b>A</b> Sami (manager), <b>B</b> Rana (friend), <b>C</b> Omar (outsider), <b>D</b> Dana (no rooms), and the <b>admin</b> from user-secrets.</span></li>
+    <li><input type="checkbox" data-k="pre-browsers"><span>Four logins at once today. <b>A</b>: normal Edge. <b>B</b>: Edge InPrivate. <b>C</b> or <b>D</b>: Chrome. <b>Admin</b>: a second Chrome profile (or Firefox).</span></li>
+    <li><input type="checkbox" data-k="pre-images"><span>Three small test images on your desktop: a JPG under 1 MB, a PNG, and one photo <b>over 5 MB</b>. Also a text file renamed to <code>fake.jpg</code>.</span></li>
+  </ul>
+  <div class="note warn"><b>You need a finished room</b>The archive and the gallery only show rooms in stage <code>done</code>, and the album row is created by your Day 4 <code>FinalPlanService.CompleteAsync</code>. Step 1 shows how to get one in two minutes.</div>
+  <div class="note gold"><b>How to read each step below</b>Same sections as Days 3–7: <b>Current code</b> (real snippets from your project), <b>What to add</b>, <b>Ask AI</b> (copy-ready prompt for Claude Code), <b>Database</b>, <b>Know this</b> and <b>Check</b>. Your ticks are saved in this browser.</div>
+</section>
+
+<!-- ============ LEARN ============ -->
+<section class="card" id="learn">
+  <h2>Learn: 8 ideas you'll use today <span class="who learn">15 min</span></h2>
+  <p class="lead">Read once. Come back when a word in a step confuses you.</p>
+  <dl class="term">
+    <dt>1 · Security stamp</dt><dd>A random value in <code>users.security_stamp</code>, copied into the sign-in cookie. <code>UserManager.UpdateSecurityStampAsync(user)</code> changes it, so every old cookie stops matching. Your <code>GatherSignInManager.ValidateSecurityStampAsync</code> also checks <code>Status</code>, and <code>Program.cs</code> runs that check every minute. That is how you sign someone out without touching their browser.</dd>
+    <dt>2 · Rules admins can't break</dt><dd>Some actions must be refused even for an admin: suspending yourself (you'd lock yourself out mid-click) or the last active admin (nobody could ever undo it). These checks live in the service, before <code>SaveChangesAsync</code>, and answer 400 with a clear message.</dd>
+    <dt>3 · Server-side paging and search</dt><dd>Build an <code>IQueryable</code>: <code>Where</code> (search and filter) → <code>CountAsync</code> (the total) → <code>OrderBy</code> → <code>Skip((page - 1) * size).Take(size)</code>. SQL does the work and the browser gets 20 rows plus the total, never the whole table. Always order before <code>Skip</code>, or the pages can overlap.</dd>
+    <dt>4 · Hide, don't delete</dt><dd>A removed photo gets <code>removed_at</code>, a hidden place gets <code>status = 'hidden'</code>, a suspended room gets <code>moderation = 'suspended'</code>. Reports, likes and history still point at a real row, an admin can undo it, and every query just filters it out.</dd>
+    <dt>5 · Uploads you can trust</dt><dd>The file name and <code>Content-Type</code> come from the browser, so they prove nothing. Check the size, read the first bytes (<b>signature</b>: <code>FF D8 FF</code> = JPG, <code>89 50 4E 47</code> = PNG, <code>RIFF….WEBP</code> = WebP), make your own name (<code>Guid</code>), store it <b>outside</b> <code>wwwroot</code>, and serve it through an action that checks who is asking.</dd>
+    <dt>6 · Fill the globals first</dt><dd>The admin pages draw from <code>USERS</code>, <code>ROOMS</code>, <code>REPORTS</code>, <code>APLACES</code>. The seam is: fetch → assign the globals → render. If the page renders first, it shows an empty table and never redraws. Your Day 6 <code>refreshSubscriptions()</code> in <code>admin-workspace.js</code> already does this for one tab.</dd>
+    <dt>7 · GroupBy runs in SQL</dt><dd><code>.GroupBy(s =&gt; s.PlanCode).Select(g =&gt; new { g.Key, Count = g.Count() })</code> on an <code>IQueryable</code> becomes <code>GROUP BY plan_code</code>: SQL Server returns three rows. On a <code>List</code> the same code runs in memory, which is why you can unit-test it without a database.</dd>
+    <dt>8 · Delete in small, undoable steps</dt><dd>One file per commit, the app tested between commits. If a page breaks, <code>git revert &lt;commit&gt;</code> brings exactly that file back, and you know which page still needed it.</dd>
+  </dl>
+  <h3>What already works for you (from earlier days)</h3>
+<script type="text/plain" class="code" data-lang="C# · Services/Accounts/GatherSignInManager.cs (Day 1)">public override async Task<bool> CanSignInAsync(ApplicationUser user) =>
+    IsActive(user) && await base.CanSignInAsync(user);
+
+public override async Task<bool> ValidateSecurityStampAsync(ApplicationUser? user, string? securityStamp) =>
+    user is not null && IsActive(user) && await base.ValidateSecurityStampAsync(user, securityStamp);
+
+private static bool IsActive(ApplicationUser user) => user.Status == UserStatuses.Active;
+
+// Program.cs
+// Re-check the signed-in user (security stamp and Status) every minute, so a suspended user's session ends.
+builder.Services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.FromMinutes(1));</script>
+  <div class="note tip"><b>So today's suspension is mostly one line</b>The sign-out logic was written on Day 1. Today the admin page finally changes <code>Status</code> on the server and calls <code>UpdateSecurityStampAsync</code>. Changing the status alone already works at the next check; changing the stamp makes it certain, and it's what an examiner expects to see.</div>
+</section>
+
+<!-- ============ DATABASE ============ -->
+<section class="card" id="database">
+  <h2>Today's database <span class="who test">one small migration</span></h2>
+  <p class="lead">Every table already exists. Today you add three columns for reasons, and you write <code>photos</code>, <code>photo_tags</code>, <code>photo_likes</code>, <code>reports</code> and <code>saved_places</code> rows for the first time.</p>
+
+  <h3 class="db">The memories</h3>
+  <svg class="erd" viewBox="0 0 1040 470" role="img" aria-label="Diagram: rooms has one album; an album has many photos; photos have tags, likes and reports; users own photos and saved places, which point to places">
+    <line x1="400" y1="140" x2="400" y2="180"/><text class="card" x="406" y="164">1 → 1</text><text class="lbl" x="440" y="164">room_id (unique)</text>
+    <path d="M500 240 C 540 240, 540 120, 580 120"/><text class="card" x="508" y="234">1</text><text class="card" x="566" y="114">∞</text>
+    <path d="M240 60 C 330 0, 520 0, 580 60" stroke-dasharray="5 4"/><text class="lbl" x="250" y="14">user_id: who added it</text>
+    <line x1="810" y1="64" x2="840" y2="64"/><text class="card" x="812" y="58">1→∞</text>
+    <line x1="810" y1="164" x2="840" y2="164"/><text class="card" x="812" y="158">1→∞</text>
+    <line x1="810" y1="284" x2="840" y2="284"/><text class="card" x="812" y="278">1→∞</text>
+    <line x1="130" y1="180" x2="130" y2="214"/><text class="card" x="136" y="202">1 → ∞</text>
+    <line x1="130" y1="290" x2="130" y2="320"/><text class="card" x="136" y="310">∞ → 1</text>
+
+    <g class="tb ref"><rect class="h" x="20" y="20" width="220" height="26" rx="6"/><text class="t" x="32" y="38">users  (profile)</text>
+      <rect class="b" x="20" y="46" width="220" height="134"/>
+      <text class="pk" x="32" y="66">🔑 id</text>
+      <text x="32" y="84">full_name</text>
+      <text class="hl" x="32" y="102">handle  <tspan class="lbl">unique if set</tspan></text>
+      <text class="hl" x="32" y="120">avatar_url, bio</text>
+      <text class="hl" x="32" y="138">interests  <tspan class="lbl">JSON, ≤ 10</tspan></text>
+      <text class="fk" x="32" y="156">city_id → cities</text>
+      <text class="lbl" x="32" y="172">email: read only here</text></g>
+
+    <g class="tb"><rect class="h" x="20" y="214" width="220" height="26" rx="6"/><text class="t" x="32" y="232">saved_places</text>
+      <rect class="b" x="20" y="240" width="220" height="50"/>
+      <text class="pk" x="32" y="260">🔑 user_id + place_id</text>
+      <text class="lbl" x="32" y="280">saving twice = same row</text></g>
+
+    <g class="tb ref"><rect class="h" x="20" y="320" width="220" height="26" rx="6"/><text class="t" x="32" y="338">places</text>
+      <rect class="b" x="20" y="346" width="220" height="100"/>
+      <text class="pk" x="32" y="366">🔑 id</text><text x="32" y="384">name, kind, category</text>
+      <text class="hl" x="32" y="402">status review|live|hidden</text>
+      <text x="32" y="420">town_section</text>
+      <text class="lbl" x="32" y="438">only live ones can be saved</text></g>
+
+    <g class="tb ref"><rect class="h" x="300" y="20" width="200" height="26" rx="6"/><text class="t" x="312" y="38">rooms</text>
+      <rect class="b" x="300" y="46" width="200" height="94"/>
+      <text class="pk" x="312" y="66">🔑 id</text>
+      <text class="hl" x="312" y="84">stage = 'done'</text>
+      <text x="312" y="102">completed_at</text>
+      <text class="hl" x="312" y="120">moderation</text>
+      <text class="lbl" x="312" y="134">room_members: who may see</text></g>
+
+    <g class="tb"><rect class="h" x="300" y="180" width="200" height="26" rx="6"/><text class="t" x="312" y="198">albums</text>
+      <rect class="b" x="300" y="206" width="200" height="186"/>
+      <text class="pk" x="312" y="226">🔑 id</text>
+      <text class="fk" x="312" y="244">room_id → rooms</text>
+      <text x="312" y="262">title, sticky_note</text>
+      <text class="hl" x="312" y="280">theme, layout</text>
+      <text class="hl" x="312" y="298">background, accent</text>
+      <text class="hl" x="312" y="316">texture, frame</text>
+      <text x="312" y="334">show_tape, show_pins…</text>
+      <text class="lbl" x="312" y="356">created by CompleteAsync</text>
+      <text class="lbl" x="312" y="372">CKs: allowed theme, layout…</text></g>
+
+    <g class="tb"><rect class="h" x="580" y="20" width="230" height="26" rx="6"/><text class="t" x="592" y="38">photos</text>
+      <rect class="b" x="580" y="46" width="230" height="330"/>
+      <text class="pk" x="592" y="66">🔑 id</text>
+      <text class="fk" x="592" y="84">user_id → users</text>
+      <text class="fk" x="592" y="102">album_id  <tspan class="lbl">NULL = profile post</tspan></text>
+      <text class="fk" x="592" y="120">source_photo_id  <tspan class="lbl">shared</tspan></text>
+      <text class="hl" x="592" y="138">url  <tspan class="lbl">nvarchar(500)</tspan></text>
+      <text class="hl" x="592" y="156">caption  <tspan class="lbl">≤ 60</tspan></text>
+      <text x="592" y="174">location, aspect_ratio</text>
+      <text class="hl" x="592" y="192">rotation  <tspan class="lbl">-14…14</tspan></text>
+      <text class="hl" x="592" y="210">size s|m|l, look</text>
+      <text class="hl" x="592" y="228">sort_order</text>
+      <text class="hl" x="592" y="246">removed_at  <tspan class="lbl">after a report</tspan></text>
+      <text x="592" y="264">created_at  <tspan class="lbl">(UTC)</tspan></text>
+      <text class="lbl" x="592" y="292">CK_photos_tilt, _size, _look</text>
+      <text class="lbl" x="592" y="308">CK_photos_shared</text>
+      <text class="lbl" x="592" y="324">UX_photos_shared_once</text>
+      <text class="lbl" x="592" y="340">(album, source): share once</text></g>
+
+    <g class="tb"><rect class="h" x="840" y="40" width="180" height="26" rx="6"/><text class="t" x="852" y="58">photo_tags</text>
+      <rect class="b" x="840" y="66" width="180" height="46"/>
+      <text class="pk" x="852" y="86">🔑 photo_id+user_id</text>
+      <text class="lbl" x="852" y="104">members in the photo</text></g>
+
+    <g class="tb"><rect class="h" x="840" y="140" width="180" height="26" rx="6"/><text class="t" x="852" y="158">photo_likes</text>
+      <rect class="b" x="840" y="166" width="180" height="46"/>
+      <text class="pk" x="852" y="186">🔑 photo_id+user_id</text>
+      <text class="lbl" x="852" y="204">unlike = delete row</text></g>
+
+    <g class="tb"><rect class="h" x="840" y="240" width="180" height="26" rx="6"/><text class="t" x="852" y="258">reports</text>
+      <rect class="b" x="840" y="266" width="180" height="190"/>
+      <text class="fk" x="852" y="286">reporter_id</text>
+      <text class="fk" x="852" y="304">photo_id | room_id</text>
+      <text class="fk" x="852" y="322">| listing_id</text>
+      <text class="hl" x="852" y="340">reason</text>
+      <text x="852" y="358">context  <tspan class="lbl">≤ 300</tspan></text>
+      <text class="hl" x="852" y="376">status open|</text>
+      <text class="hl" x="852" y="394">  dismissed|removed</text>
+      <text x="852" y="412">reviewed_by, _at</text>
+      <text class="lbl" x="852" y="432">CK one_target,</text><text class="lbl" x="852" y="448">CK reviewed</text></g>
+    <text class="lbl" x="300" y="420">Raspberry = primary key · Teal = foreign key</text>
+    <text class="lbl" x="300" y="436">Violet = columns you'll see change today</text>
+    <text class="lbl" x="300" y="452">Grey header = read here, written elsewhere</text>
+  </svg>
+
+  <h3 class="db">The admin side</h3>
+  <svg class="erd" viewBox="0 0 1040 400" role="img" aria-label="Diagram: users, rooms, places and reports with their status columns; site_settings is a single row; partner_subscriptions feeds the dashboard query. New columns are users.status_reason, users.status_changed_at and rooms.moderation_reason">
+        <g class="tb"><rect class="h" x="20" y="20" width="230" height="26" rx="6"/><text class="t" x="32" y="38">users</text>
+      <rect class="b" x="20" y="46" width="230" height="150"/>
+      <text class="pk" x="32" y="66">🔑 id</text>
+      <text class="hl" x="32" y="84">status  <tspan class="lbl">active|inactive|</tspan></text>
+      <text class="lbl" x="32" y="100">        suspended</text>
+      <text class="nw" x="32" y="118">status_reason  NEW</text>
+      <text class="nw" x="32" y="136">status_changed_at  NEW</text>
+      <text class="hl" x="32" y="154">security_stamp</text>
+      <text x="32" y="172">email_confirmed</text>
+      <text class="lbl" x="32" y="188">user_roles → Admin</text></g>
+
+    <g class="tb"><rect class="h" x="280" y="20" width="230" height="26" rx="6"/><text class="t" x="292" y="38">rooms</text>
+      <rect class="b" x="280" y="46" width="230" height="114"/>
+      <text class="pk" x="292" y="66">🔑 id</text>
+      <text class="fk" x="292" y="84">created_by → users</text>
+      <text class="hl" x="292" y="102">moderation  <tspan class="lbl">active|suspended</tspan></text>
+      <text class="nw" x="292" y="120">moderation_reason  NEW</text>
+      <text x="292" y="138">stage, created_at</text>
+      <text class="lbl" x="292" y="154">suspended = read only (Day 2)</text></g>
+
+    <g class="tb"><rect class="h" x="540" y="20" width="220" height="26" rx="6"/><text class="t" x="552" y="38">places</text>
+      <rect class="b" x="540" y="46" width="220" height="114"/>
+      <text class="pk" x="552" y="66">🔑 id</text>
+      <text x="552" y="84">name, kind, category</text>
+      <text x="552" y="102">city_id, area, price_from</text>
+      <text class="hl" x="552" y="120">status review|live|hidden</text>
+      <text class="fk" x="552" y="138">added_by → users</text>
+      <text class="lbl" x="552" y="154">live = shown to members</text></g>
+
+    <g class="tb"><rect class="h" x="790" y="20" width="230" height="26" rx="6"/><text class="t" x="802" y="38">reports</text>
+      <rect class="b" x="790" y="46" width="230" height="114"/>
+      <text class="hl" x="802" y="66">status open → dismissed</text>
+      <text class="hl" x="802" y="84">         or removed</text>
+      <text class="hl" x="802" y="102">reviewed_by, reviewed_at</text>
+      <text x="802" y="120">reason, context</text>
+      <text class="lbl" x="802" y="138">IX (status, created_at):</text>
+      <text class="lbl" x="802" y="154">"open, newest first" is fast</text></g>
+
+    <g class="tb ref"><rect class="h" x="20" y="230" width="330" height="26" rx="6"/><text class="t" x="32" y="248">site_settings  (one row, id = 1)</text>
+      <rect class="b" x="20" y="256" width="330" height="128"/>
+      <text x="32" y="276">site_name, contact_email, colours, hero…</text>
+      <text class="hl" x="32" y="294">galleries_on, photo_reporting_on</text>
+      <text class="hl" x="32" y="312">signups_open, review_new_places</text>
+      <text x="32" y="330">partner_monthly/yearly_price  <tspan class="lbl">Day 6</tspan></text>
+      <text x="32" y="348">updated_by, updated_at</text>
+      <text class="lbl" x="32" y="372">CK single_row, CK prices &gt; 0</text></g>
+
+    <g class="tb ref"><rect class="h" x="380" y="230" width="330" height="26" rx="6"/><text class="t" x="392" y="248">partner_subscriptions  (Day 6)</text>
+      <rect class="b" x="380" y="256" width="330" height="128"/>
+      <text class="hl" x="392" y="276">plan_code  <tspan class="lbl">trial|monthly|yearly</tspan></text>
+      <text class="hl" x="392" y="294">status  <tspan class="lbl">pending|active|rejected</tspan></text>
+      <text class="hl" x="392" y="312">starts_on, ends_on  <tspan class="lbl">DateOnly</tspan></text>
+      <text x="392" y="330">price, payment_reference</text>
+      <text class="lbl" x="392" y="356">→ your step 4 query: active today,</text>
+      <text class="lbl" x="392" y="372">   counted per plan</text></g>
+
+    <text class="lbl" x="740" y="262">Pink "NEW" = added by today's</text>
+    <text class="lbl" x="740" y="278">migration AdminModerationReasons.</text>
+    <text class="lbl" x="740" y="302">Nothing is deleted from any table</text>
+    <text class="lbl" x="740" y="318">today: suspend, hide and remove</text>
+    <text class="lbl" x="740" y="334">all change a status column.</text>
+  </svg>
+
+  <h3 class="db">What each table holds, and what changes today</h3>
+  <table class="t">
+    <tr><th>Table</th><th>Holds</th><th>After today</th></tr>
+    <tr><td><code>users</code></td><td>Everyone who signs in. Profile columns since <code>InitialCreate</code>.</td><td>Two new columns. Profiles edited; test user B suspended and restored, with a reason.</td></tr>
+    <tr><td><code>rooms</code></td><td>From Day 2.</td><td>One new column. A test room suspended and restored by the admin.</td></tr>
+    <tr><td><code>albums</code></td><td>One per finished room, created on Day 4's "Complete".</td><td>Styled from the gallery page.</td></tr>
+    <tr><td><code>photos</code>, <code>photo_tags</code>, <code>photo_likes</code></td><td>Gallery photos (with <code>album_id</code>) and profile posts (without).</td><td>First real rows, and the first files in <code>App_Data/photos</code>.</td></tr>
+    <tr><td><code>reports</code></td><td>One report about one photo, room or listing.</td><td>First rows; one resolved as <code>removed</code>, one as <code>dismissed</code>.</td></tr>
+    <tr><td><code>places</code></td><td>Admin-managed destinations (14 imported on Day 3).</td><td>Created, edited, published and hidden from the admin page.</td></tr>
+    <tr><td><code>saved_places</code></td><td>Places a user keeps on their profile.</td><td>First rows.</td></tr>
+    <tr><td><code>site_settings</code></td><td>One row. Prices saved since Day 6.</td><td>All the other settings save too.</td></tr>
+  </table>
+  <h3 class="know">Database rules that will protect you today</h3>
+  <ul class="clean">
+    <li><code>CK_users_status</code>: only <code>active</code>, <code>inactive</code>, <code>suspended</code>. Today's migration adds <code>CK_users_status_reason</code>: a suspended user must have a reason. Same for rooms: <code>CK_rooms_moderation_reason</code>.</li>
+    <li><code>UQ_users_handle</code>: two people can't take the same handle (filtered: many users may have none).</li>
+    <li><code>CK_users_interests_json</code>: <code>interests</code> is valid JSON or NULL. Never <code>""</code>.</li>
+    <li><code>CK_photos_tilt</code> (rotation −14 to 14), <code>CK_photos_size</code>, <code>CK_photos_look</code>, and on albums <code>CK_albums_theme</code>, <code>_layout</code>, <code>_texture</code>, <code>_frame</code>: the gallery's style controls can only save known values.</li>
+    <li><code>CK_photos_shared</code> + <code>UX_photos_shared_once</code>: a profile post can be shared into an album once.</li>
+    <li><code>CK_reports_one_target</code>: a report points at exactly one photo, room or listing. <code>CK_reports_reviewed</code>: once not <code>open</code>, a reviewer and a time are required.</li>
+    <li><code>CK_site_settings_single_row</code>: there is only ever settings row 1. Update it; never insert.</li>
+  </ul>
+  <details><summary>Useful SQL for today (VS: right-click Gather → New Query)</summary>
+<script type="text/plain" class="code" data-lang="SQL">USE Gather;
+DECLARE @room int = 12;   -- your finished test room
+
+-- Accounts and why they are not active
+SELECT id, full_name, email, status, status_reason, status_changed_at, security_stamp
+FROM users ORDER BY id;
+
+-- Who is an admin (the "last admin" rule)
+SELECT u.id, u.email, u.status
+FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id
+WHERE r.name = 'Admin';
+
+-- The album of a room and its photos
+SELECT a.id AS album_id, a.title, a.theme, a.layout, p.id AS photo_id, p.user_id, p.url,
+       p.caption, p.sort_order, p.removed_at,
+       (SELECT COUNT(*) FROM photo_likes l WHERE l.photo_id = p.id) AS likes,
+       (SELECT COUNT(*) FROM photo_tags t  WHERE t.photo_id = p.id) AS tags
+FROM albums a LEFT JOIN photos p ON p.album_id = a.id
+WHERE a.room_id = @room ORDER BY p.sort_order, p.id;
+
+-- Reports, newest open first
+SELECT id, reporter_id, photo_id, room_id, listing_id, reason, status, reviewed_by, reviewed_at, created_at
+FROM reports ORDER BY CASE status WHEN 'open' THEN 0 ELSE 1 END, created_at DESC;
+
+-- Your step 4 query, written in SQL to compare
+DECLARE @today date = CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'Jordan Standard Time' AS date);
+SELECT plan_code, COUNT(*) AS active_now
+FROM partner_subscriptions
+WHERE status = 'active' AND @today BETWEEN starts_on AND ends_on
+GROUP BY plan_code;
+
+-- Profile rows
+SELECT id, full_name, handle, bio, avatar_url, interests, city_id FROM users WHERE email = 'rana.test@gather.test';
+SELECT s.user_id, p.name, p.status FROM saved_places s JOIN places p ON p.id = s.place_id;</script>
+  </details>
+</section>
+
+<!-- ============ STEP 1 ============ -->
+<section class="card" id="s1">
+  <h2><span class="num">1</span>Safety net and a finished room <span class="who you">You write</span> <span class="time">≈ 10 min</span></h2>
+  <p class="lead">Screenshots first, because today you touch 12 designed pages. Then one room in stage <code>done</code>, so the archive and the gallery have something real to show.</p>
+
+  <h3>What to do</h3>
+  <p><b>a) Screenshots before any change.</b> F12 → device toolbar (<b>Ctrl+Shift+M</b>), <b>375 px</b> and <b>1440 px</b>, into <code>docs/screenshots/day8-before/</code>:</p>
+  <ul class="clean">
+    <li>As <b>admin</b>: <code>/pages/admin/dashboard/dashboard.html</code>, <code>users</code>, <code>rooms</code>, <code>places</code>, <code>reports</code>, <code>statistics</code>, <code>settings</code> (and open one "Details" modal on users and reports).</li>
+    <li>As <b>A</b>: <code>/pages/profile/profile.html</code> (every tab), <code>/pages/archive/archive.html</code>, <code>/pages/gallery/gallery.html</code> (one album open, the style panel open).</li>
+  </ul>
+  <p>They show sample people. That's fine: you're saving the <b>design</b>.</p>
+  <p><b>b) A finished room.</b> Use a Day 4 room where A and B are joined and the plan is locked (stage <code>final</code>). Move its planned date to today, then complete it on the Final page:</p>
+<script type="text/plain" class="code" data-lang="SQL">USE Gather;
+DECLARE @room int = 12;  -- a room in stage 'final' with A and B joined
+UPDATE recommendations
+SET planned_date = CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'Jordan Standard Time' AS date)
+WHERE room_id = @room AND is_final = 1;
+-- Now, as A, press "Complete" on /pages/final/final.html?room=12
+SELECT id, stage, completed_at FROM rooms WHERE id = @room;   -- done
+SELECT * FROM albums WHERE room_id = @room;                   -- one row</script>
+  <div class="note tip"><b>Why not just UPDATE rooms SET stage = 'done'?</b>Because <code>CompleteAsync</code> also creates the <code>albums</code> row. Going through your real method tests it, and the data looks exactly like a member's.</div>
+  <h3 class="db">Database</h3><p>One <code>recommendations.planned_date</code> changed, then <code>rooms.stage = 'done'</code>, <code>completed_at</code>, and one <code>albums</code> row, all written by <code>FinalPlanService</code>.</p>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s1-shots"><span>Before-screenshots saved (7 admin pages + 3 member pages, 2 widths).</span></li>
+    <li><input type="checkbox" data-k="s1-room"><span>One room in stage <code>done</code> with an <code>albums</code> row. Write its id down: <b>@room</b> in every query today.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 2 ============ -->
+<section class="card" id="s2">
+  <h2><span class="num">2</span>Admin users and rooms, with reasons <span class="who ai">AI drafts</span> <span class="time">≈ 35 min incl. reading</span></h2>
+  <p class="lead">The migration, the two admin pages that change people, and the pattern every other admin page will copy in step 3.</p>
+
+  <h3>Current code</h3>
+<script type="text/plain" class="code" data-lang="JavaScript · wwwroot/pages/admin/users/users.js (the status change)">ACT.auserstatus=element=>{const user=USERS.find(user=>user.id===Number(element.dataset.id)),status=element.dataset.status;
+confirmAdmin('Change account status',`Set ${user.n}'s account to ${status}?`,()=>{user.s=status;
+saveAdminState();          // browser memory only
+rerender();
+toast('Account updated');
+});
+};</script>
+<script type="text/plain" class="code" data-lang="JavaScript · wwwroot/pages/admin/shared/admin-state.js (top, shortened)">let demoSession={role:'admin'};
+const adminFilters={users:{query:'',status:'',page:1},rooms:{query:'',status:'',date:'',page:1},places:{…},reports:{…}};
+USERS.forEach((user,index)=>user.subscription=index%3===0?'Plus':'Free');   // "Plus" no longer exists
+ROOMS.forEach((room,index)=>{room.createdDate='2026-10-'+…;room.adminStatus='Active';});
+const ADMIN_STATE_KEY = 'gather.admin.v1';
+function loadAdminState() { const saved = readAdminState(); if (saved?.version === 1) { USERS = saved.users || USERS; ROOMS = saved.rooms || ROOMS; … } }</script>
+  <p>A user row in <code>USERS</code> is <code>{id, n: name, e: email, c: colour 0–5, j: 'Aug 2026', g: rooms created, s: 'Active'|'Inactive'|'Suspended'|'Unverified'}</code>. The rooms page reads <code>name</code>, <code>members</code>, <code>createdDate</code>, <code>adminStatus</code> and the host through <code>hostOf(room)</code>. The admin views have no <code>&lt;script&gt;</code> of their own for data: <code>Areas/Admin/Views/Users/Index.cshtml</code> loads <code>providers-data.js</code>, <code>prototype.js</code>, <code>admin-state.js</code>, <code>users.js</code>, <code>admin-workspace.js</code>.</p>
+
+  <h3>What the AI should add</h3>
+  <table class="t">
+    <tr><th>File / endpoint</th><th>What</th></tr>
+    <tr><td>Migration <code>AdminModerationReasons</code> <span class="tag new">new</span></td><td><code>users.status_reason</code>, <code>users.status_changed_at</code>, <code>rooms.moderation_reason</code> + two CHECKs. Docs updated.</td></tr>
+    <tr><td><code>Services/Admin/AdminUserService.cs</code>, <code>AdminRoomService.cs</code> <span class="tag new">new</span></td><td>Paged search, details, status change with the rules.</td></tr>
+    <tr><td><code>Areas/Admin/Controllers/AdminUsersApiController.cs</code>, <code>AdminRoomsApiController.cs</code> <span class="tag new">new</span></td><td>Inherit <code>AdminControllerBase</code>, so they're Admin-only with no extra code.</td></tr>
+    <tr><td><code>wwwroot/pages/admin/shared/admin-data.js</code> <span class="tag new">new</span></td><td>Loads the page's data, fills the globals, then lets the prototype render.</td></tr>
+    <tr><td><code>users.js</code>, <code>rooms.js</code>, <code>admin-state.js</code> <span class="tag mod">modified</span></td><td>Actions call the server; no more <code>saveAdminState</code> for these.</td></tr>
+  </table>
+  <table class="t">
+    <tr><th>Endpoint</th><th>What it returns or does</th></tr>
+    <tr><td><code>GET /admin/api/users?q=&amp;status=&amp;page=1&amp;size=20</code></td><td><code>{ total, page, size, rows }</code>, rows in the <code>USERS</code> shape.</td></tr>
+    <tr><td><code>GET /admin/api/users/{id}</code></td><td>Details for the modal: email, joined, rooms created, status and reason. No preferences, messages or votes.</td></tr>
+    <tr><td><code>POST /admin/api/users/{id}/status</code></td><td><code>{ status, reason }</code>. 204, or 400 with the rule that failed.</td></tr>
+    <tr><td><code>GET /admin/api/rooms?q=&amp;status=&amp;from=&amp;page=</code></td><td>Metadata only, in the <code>ROOMS</code> shape <code>rooms.js</code> draws.</td></tr>
+    <tr><td><code>POST /admin/api/rooms/{id}/moderation</code></td><td><code>{ status: 'active'|'suspended', reason }</code>.</td></tr>
+  </table>
+
+  <h3 class="ai">Ask AI (Claude Code)</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Claude Code · step 2">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK (Day 8, step 2: admin users and rooms on real data)
+Read FIRST and list what they read and how the first render starts: wwwroot/pages/admin/shared/prototype.js (USERS, ROOMS, hostOf, admShell, pageRows, pagination, confirmAdmin, modal, rerender, and the code that renders the first page), admin-state.js, admin-workspace.js (refreshSubscriptions is the pattern to copy), users/users.js, rooms/rooms.js and Areas/Admin/Views/Users/Index.cshtml and Rooms/Index.cshtml.
+
+1) Migration AdminModerationReasons: users.status_reason nvarchar(300) NULL, users.status_changed_at datetime2(0) NULL, rooms.moderation_reason nvarchar(300) NULL. CHECKs: CK_users_status_reason (status <> 'suspended' OR status_reason IS NOT NULL) and CK_rooms_moderation_reason (moderation <> 'suspended' OR moderation_reason IS NOT NULL). If any row already breaks them, backfill 'Set before Day 8' in the migration first. Show me the SQL before applying. Update docs/claudeDatabase/database-data.js and run node docs/validate-claudeDatabase.js.
+
+2) Services/Admin/AdminUserService.cs (AddScoped), Areas/Admin/Controllers/AdminUsersApiController.cs ([Route("admin/api/users")], inherits AdminControllerBase, [ResponseCache(NoStore = true)] like SubscriptionsController):
+- GET list: q searches full name and email, status filter (Active, Inactive, Suspended, Unverified = email not confirmed), server-side paging: Where -> CountAsync -> OrderBy(created_at desc, id) -> Skip/Take, size max 50. AsNoTracking, projection. Answer { total, page, size, rows } with rows in the USERS shape: id, n, e, c (id % 6), j ('Aug 2026'), g (rooms created), s, subscription. Users are free now: subscription = 'Partner' if the user owns a partners row, otherwise 'Member'. Never send password hashes, security stamps or phone numbers.
+- GET {id}: the detail modal's data plus status_reason. No preferences, messages, votes or photos.
+- POST {id}/status { status: active|inactive|suspended, reason }: reason required (3-300 chars) for inactive and suspended, cleared on active. Refuse: changing yourself ("You can't change your own account."), and making the last active Admin anything but active ("Gather needs at least one active admin."). Set status, status_reason, status_changed_at (UTC), then UserManager.UpdateSecurityStampAsync so the GatherSignInManager check signs them out within a minute. 204.
+
+3) Services/Admin/AdminRoomService.cs, Areas/Admin/Controllers/AdminRoomsApiController.cs ([Route("admin/api/rooms")]):
+- GET list: q searches room name and the creator's name, status Active | Suspended | Flagged (= has an open report), from = created on or after (yyyy-MM-dd), server-side paging as above. Rows in the ROOMS shape rooms.js draws (id, name, createdDate, adminStatus 'Active'|'Suspended', a members array with only what hostOf and the member count need). Metadata only: no preferences, votes, messages or event brief.
+- POST {id}/moderation { status: active|suspended, reason }: reason required to suspend; moderation_reason cleared on restore. Suspended rooms are already read-only in RoomService and FinalPlanService (they check Moderation); do not duplicate that.
+
+4) Front end. Create wwwroot/pages/admin/shared/admin-data.js and include it in every admin view after admin-state.js and before the page script. It exposes window.GatherAdminData.load(page) and makes the first render wait for it (find how prototype.js starts rendering and hook there; do not rewrite the prototype). For data-admin-page users and rooms: fetch with X-Requested-With: XMLHttpRequest, assign USERS / ROOMS, and keep adminFilters as the query (search, status, page). Replace client-side pageRows/pagination for these two pages with the server's page and total, keeping the same markup.
+- ACT.auserstatus and ACT.aroomstatus: ask for a reason inside the existing confirmAdmin/modal (a textarea with existing classes), call gatherPost, show the server's 400 message with toast, then reload the page data. Remove their saveAdminState calls.
+- admin-state.js: stop the 'Plus' subscriptions and the room createdDate/adminStatus inventions for users and rooms. Leave places, reports and settings for step 3 and tell me what still uses saveAdminState.
+Test: as admin, suspend B with a reason while B is signed in elsewhere; show me the users row before and after, and how long until B was sent to the login page.</script>
+
+  <h3 class="db">Database</h3>
+  <p>The migration adds 3 columns and 2 CHECKs. Then: an <code>UPDATE users</code> per status change (with a new <code>security_stamp</code>), an <code>UPDATE rooms</code> per moderation change. Reads use <code>OFFSET … FETCH</code>, which is what <code>Skip</code>/<code>Take</code> become.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>Why a reason column?</b> A suspended person will ask why, and another admin needs to know before restoring. A reason in the browser's memory disappears on reload; the CHECK makes it impossible to forget.</li>
+    <li><b>Why no new <code>[Authorize]</code>?</b> <code>AdminControllerBase</code> already has <code>[Authorize(Roles = AppRoles.Admin)]</code>. Inheriting it is the rule from the roadmap: "Every admin controller inherits AdminControllerBase."</li>
+    <li><b>Metadata only</b>: an admin moderates rooms but doesn't read the group's private plans. That's a privacy promise already written on the page ("Private messages, preferences, and planning details are excluded"). The API keeps it.</li>
+    <li><b>Up to one minute</b> between "Suspend" and the sign-out is normal: that's the <code>ValidationInterval</code>. Sign-in is refused immediately.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s2-read"><span>The AI listed what the scripts read and how the first render starts <b>before</b> coding, and showed the migration SQL.</span></li>
+    <li><input type="checkbox" data-k="s2-mig"><span>Migration applied. Docs validator passes.</span></li>
+    <li><input type="checkbox" data-k="s2-users"><span>Admin Users shows your real accounts (Sami, Rana, Omar, Dana, the admin, the imported partner owners). No Lina. Search "rana" finds one. Page 2 works.</span></li>
+    <li><input type="checkbox" data-k="s2-suspend"><span>Suspend B with a reason: B is on the login page within a minute and can't sign in. Restore: B signs in.</span></li>
+    <li><input type="checkbox" data-k="s2-self"><span>The admin can't suspend themselves (400 with the message).</span></li>
+    <li><input type="checkbox" data-k="s2-rooms"><span>Admin Rooms lists real rooms. Suspend your test room with a reason: A sees the room as suspended and can't change it. Restore it.</span></li>
+    <li><input type="checkbox" data-k="s2-commit"><span>Console clean on Users and Rooms. Committed: <code>"Day 8: admin users and rooms"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 3 ============ -->
+<section class="card" id="s3">
+  <h2><span class="num">3</span>Places, reports, settings and real counts <span class="who ai">AI drafts</span> <span class="time">≈ 30 min incl. reading</span></h2>
+  <p class="lead">The same pattern for the rest of the admin area, then the demo pieces go: the gallery-demo page, the demo session and the browser save.</p>
+
+  <h3>Current code</h3>
+<script type="text/plain" class="code" data-lang="JavaScript · wwwroot/pages/admin/reports/reports.js (resolving, shortened)">ACT.amoderate=element=>{ … confirmAdmin('Resolve report', …, ()=>{ report.st=status;
+  if(status==='Removed'){
+    if(report.t==='Photo'){ const gallery=arch(report.galleryId), picture=gallery.photos.find(…); if(picture) picture.removed=true; }
+    else { const room=ROOMS.find(room=>room.id===report.roomId); if(room) room.adminStatus='Suspended'; }
+    REPORTS.filter(item=>item.st==='Open' && /* same target */ …).forEach(item=>item.st='Removed');
+  }
+  saveAdminState(); rerender(); toast('Report '+status.toLowerCase());
+});};</script>
+<script type="text/plain" class="code" data-lang="JavaScript · wwwroot/pages/admin/gallery-demo/gallery-demo.js (the whole file)">/* Submit a photo report here, then review it on the admin Reports page. */
+const originalGalleryDemo = V.gallery;
+V.gallery = function (...args) {
+    return originalGalleryDemo(...args) + '<div class="wrap" style="padding:24px"><a class="btn" href="../reports/reports.html">Back to admin reports</a></div>';
+};</script>
+  <p>The good news: the resolve logic above is already the right <b>idea</b> (remove the photo, close every open report on the same target). It just has to run on the server, in one transaction. And <code>settings.js</code> already calls <code>gatherPost('/admin/api/settings/prices', …)</code> since Day 6: today the other settings join that save.</p>
+
+  <h3>What the AI should add</h3>
+  <table class="t">
+    <tr><th>Endpoint</th><th>What</th></tr>
+    <tr><td><code>GET/POST /admin/api/places</code>, <code>PUT /admin/api/places/{id}</code>, <code>POST …/{id}/status</code></td><td>List (paged), create, edit, publish (<code>live</code>) and hide. <code>added_by</code> = you.</td></tr>
+    <tr><td><code>GET /admin/api/reports?status=&amp;page=</code></td><td>Photo, room and listing reports with what the card needs (a photo thumbnail URL through <code>/media</code>).</td></tr>
+    <tr><td><code>POST /admin/api/reports/{id}/resolve</code></td><td><code>{ action: 'dismiss'|'remove' }</code>. Remove = photo <code>removed_at</code>, room suspended or listing hidden, and every open report on the same target closed. One transaction.</td></tr>
+    <tr><td><code>GET/PUT /admin/api/settings</code></td><td>All of <code>site_settings</code> (prices keep their Day 6 endpoint and rules).</td></tr>
+    <tr><td><code>GET /admin/api/dashboard</code></td><td>Real counts, plus your step 4 numbers.</td></tr>
+  </table>
+
+  <h3 class="ai">Ask AI (Claude Code)</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Claude Code · step 3">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK (Day 8, step 3: admin places, reports, settings, dashboard; remove the admin demo)
+Use the admin-data.js pattern from step 2. Read places/places.js, reports/reports.js, settings/settings.js, statistics/statistics.js, shared/partners-summary.js, shared/gallery-reporting.js and the dashboard render in prototype.js first, and list the fields each one reads.
+
+- Places (Services/Admin/AdminPlaceService.cs, [Route("admin/api/places")]): paged list with search on name, area and category and a status filter (Live, Review, Hidden) in the APLACES shape places.js draws; create and edit with a PlaceInput ViewModel (name 120, kind destination|venue, category, city, area, price_from >= 0, website and reservation URLs must be http(s), notes, town_section from its allowed list); POST {id}/status live|hidden|review. added_by = the admin. Hidden places disappear from /api/providers, Home/Town and new recommendations (check ProviderQueryService and CandidateService already filter status = 'live'; tell me if not).
+- Reports (Services/Admin/ReportService.cs, [Route("admin/api/reports")]): paged list (open first, newest first; IX_reports_status_created_at) in the REPORTS shape reports.js draws, including photo, room and listing reports. A photo thumbnail uses the /media/photos/{id} URL from step 6 (admins may view removed photos there). POST {id}/resolve { action: dismiss|remove }: dismiss sets status dismissed; remove sets photos.removed_at, or rooms.moderation = suspended with moderation_reason = the report reason, or the listing hidden (the same way the Day 6 hub hides one). In both cases every OTHER open report on the same target gets the same status. reviewed_by and reviewed_at always set (CK_reports_reviewed). One transaction. Resolving a closed report is 409.
+- Settings: GET/PUT /admin/api/settings for every site_settings column the page shows except the two prices, which keep SubscriptionService.SavePricesAsync and its endpoint. Validate colours (#RRGGBB), lengths from AdministrationConfiguration, max_participants >= 2. Update row 1 only; set updated_by and updated_at. Members' pages must respect galleries_on and photo_reporting_on (step 6 will read them; add a small SiteSettingsService with a cached GetAsync and clear the cache on save).
+- Dashboard: GET /admin/api/dashboard with real counts: users by status, rooms by stage, open reports, pending partner applications, pending subscriptions, and activePerPlan. For activePerPlan create Services/Admin/SubscriptionStats.cs with these two EMPTY methods and call them; I write them in Exercise step 4:
+    public static IQueryable<PlanCount> ActivePerPlan(IQueryable<PartnerSubscription> subscriptions, DateOnly today) => subscriptions.Take(0).Select(s => new PlanCount(s.PlanCode, 0));
+    public static IReadOnlyDictionary<string, int> WithAllPlans(IEnumerable<PlanCount> counts) => new Dictionary<string, int>();
+    public record PlanCount(string Plan, int Count);
+  Call them with PartnerVisibility.AmmanToday(). The statistics page shows only numbers that come from this endpoint; hide charts that would need invented data (partner_daily_stats is not filled), using the page's existing empty-state classes.
+- Remove the admin demo: demoSession, the gatherPreviewState save of users/rooms/archive/reports/places/settings (gather.admin.v1), the sample globals' use on these pages, Areas/Admin/Controllers/GalleryController.cs, Areas/Admin/Views/Gallery, wwwroot/pages/admin/gallery-demo and its link in admin-navigation.js. Stop loading providers-data.js in admin views that no longer read it; tell me which still do and why.
+Test: create a place, publish it, hide it; check /api/providers each time. File a report from SQL (see my guide) and resolve it as remove; show the photos and reports rows.</script>
+
+  <h3 class="db">Database</h3>
+  <p>Writes: <code>places</code> (insert, update, status), <code>reports</code> (status, reviewer), <code>photos.removed_at</code> or <code>rooms.moderation</code> or the listing's visibility, <code>site_settings</code> row 1. Reads: counts from <code>users</code>, <code>rooms</code>, <code>reports</code>, <code>partner_applications</code>, <code>partner_subscriptions</code>.</p>
+  <details><summary>SQL: a test photo and an open report, before step 6 exists</summary>
+<script type="text/plain" class="code" data-lang="SQL">USE Gather;
+DECLARE @room int = 12;
+DECLARE @album int = (SELECT id FROM albums WHERE room_id = @room);
+DECLARE @a int = (SELECT id FROM users WHERE email = 'sami.test@gather.test');
+DECLARE @b int = (SELECT id FROM users WHERE email = 'rana.test@gather.test');
+INSERT INTO photos (user_id, album_id, url, caption) VALUES (@a, @album, '/media/photos/test', 'Test photo');
+DECLARE @photo int = SCOPE_IDENTITY();
+INSERT INTO reports (reporter_id, photo_id, reason, context) VALUES (@b, @photo, 'no_permission', 'I did not agree to this one');
+SELECT * FROM reports WHERE photo_id = @photo;</script>
+  </details>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>Why close the other open reports too?</b> If three people reported the same photo, the admin decides once. Leaving two "open" reports about an already-removed photo would fill the queue with ghosts.</li>
+    <li><b>Why does the price keep its own endpoint?</b> Day 6 put its rules in <code>SubscriptionService</code> (prices are what partners pay). One rule, one place, like <code>PartnerVisibility</code>.</li>
+    <li><b>Why cache settings?</b> <code>galleries_on</code> is read on every gallery request. A one-row cache with a clear on save avoids a query each time and can never be stale for more than one request after an admin saves.</li>
+    <li><b>Hide invented charts</b>: a chart drawn from made-up numbers is worse than no chart in a viva. Real counts are enough (roadmap: "Statistics → counts stay").</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s3-places"><span>Create a place as <code>review</code> → not in <code>/api/providers</code>. Publish → there. Hide → gone, row still in <code>places</code>.</span></li>
+    <li><input type="checkbox" data-k="s3-reports"><span>With the SQL report above: Admin Reports shows it. Remove → <code>photos.removed_at</code> set, report <code>removed</code> with your id and time. Resolving it again → 409.</span></li>
+    <li><input type="checkbox" data-k="s3-settings"><span>Change the site name and turn photo reporting off → saved in <code>site_settings</code>; reload shows it. Turn it back on.</span></li>
+    <li><input type="checkbox" data-k="s3-dash"><span>The dashboard shows real counts (your users, your rooms). The subscriptions-per-plan number is 0 for now: step 4.</span></li>
+    <li><input type="checkbox" data-k="s3-demo"><span><code>/pages/admin/gallery-demo/gallery-demo.html</code> → 404. Application tab in F12: no <code>gather.admin.v1</code> after using the admin pages.</span></li>
+    <li><input type="checkbox" data-k="s3-commit"><span>Console clean on all admin pages. Committed: <code>"Day 8: admin places, reports, settings"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 4 ============ -->
+<section class="card" id="s4">
+  <h2><span class="num">4</span>Your LINQ query: active subscriptions per plan <span class="who you">You write</span> <span class="time">≈ 20 min</span></h2>
+  <p class="lead">Roadmap: "Write one LINQ query yourself." It's small, but it's exactly what an examiner asks you to write on the whiteboard: filter by dates, group, count.</p>
+
+  <h3>What you're expected to do</h3>
+  <ol class="req">
+    <li>Open <code>Services/Admin/SubscriptionStats.cs</code>. Find the two empty methods the AI left.</li>
+    <li><code>ActivePerPlan</code>: keep only subscriptions with <code>Status == "active"</code> whose <code>StartsOn</code> is on or before <code>today</code> and <code>EndsOn</code> on or after it. The same date rule as <code>PartnerVisibility</code>.</li>
+    <li>Group by <code>PlanCode</code> and select a <code>PlanCount(plan, count)</code>. Return the <b>query</b> (<code>IQueryable</code>), not a list: the service awaits it with <code>ToListAsync</code>.</li>
+    <li><code>WithAllPlans</code>: turn the counts into a dictionary that always has <code>trial</code>, <code>monthly</code> and <code>yearly</code>, with 0 for a missing plan, so the dashboard never shows a hole.</li>
+    <li>In the test project add <code>SubscriptionStatsTests.cs</code>: build a <code>List&lt;PartnerSubscription&gt;</code>, call <code>.AsQueryable()</code>, and prove each rule (at least 5 tests).</li>
+    <li>Run <code>dotnet test</code>, then open the admin dashboard: the numbers match the SQL in <a href="#database">Today's database</a>.</li>
+  </ol>
+  <h3>Current code (left by the AI in step 3)</h3>
+<script type="text/plain" class="code" data-lang="C# · Services/Admin/SubscriptionStats.cs">using MasterpieceMVC.Models.Entities;
+
+namespace MasterpieceMVC.Services.Admin;
+
+public record PlanCount(string Plan, int Count);
+
+public static class SubscriptionStats
+{
+    public static readonly string[] Plans = ["trial", "monthly", "yearly"];
+
+    public static IQueryable<PlanCount> ActivePerPlan(IQueryable<PartnerSubscription> subscriptions, DateOnly today) =>
+        subscriptions.Take(0).Select(s => new PlanCount(s.PlanCode, 0));      // TODO: you
+
+    public static IReadOnlyDictionary<string, int> WithAllPlans(IEnumerable<PlanCount> counts) =>
+        new Dictionary<string, int>();                                          // TODO: you
+}
+
+// In the dashboard service (AI):
+// var counts = await SubscriptionStats.ActivePerPlan(db.PartnerSubscriptions, PartnerVisibility.AmmanToday()).ToListAsync(token);
+// var activePerPlan = SubscriptionStats.WithAllPlans(counts);</script>
+  <h3>What to add (skeleton: you fill the TODOs)</h3>
+<script type="text/plain" class="code" data-lang="C# · the two methods">public static IQueryable<PlanCount> ActivePerPlan(IQueryable<PartnerSubscription> subscriptions, DateOnly today) =>
+    subscriptions
+        // TODO 1: Where status is "active" and today is between StartsOn and EndsOn
+        // TODO 2: GroupBy PlanCode
+        // TODO 3: Select new PlanCount(group key, group count)
+        ;
+
+public static IReadOnlyDictionary<string, int> WithAllPlans(IEnumerable<PlanCount> counts)
+{
+    // TODO 4: start with every plan at 0, then copy the counts in
+}</script>
+<script type="text/plain" class="code" data-lang="C# · MasterpieceMVC.Tests/SubscriptionStatsTests.cs (start)">using MasterpieceMVC.Models.Entities;
+using MasterpieceMVC.Services.Admin;
+
+namespace MasterpieceMVC.Tests;
+
+public class SubscriptionStatsTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 15);
+
+    private static PartnerSubscription Sub(string plan, string status = "active", int startOffset = -10, int endOffset = 20) => new()
+    {
+        PlanCode = plan, Status = status,
+        StartsOn = Today.AddDays(startOffset), EndsOn = Today.AddDays(endOffset)
+    };
+
+    private static IReadOnlyDictionary<string, int> Run(params PartnerSubscription[] subs) =>
+        SubscriptionStats.WithAllPlans(SubscriptionStats.ActivePerPlan(subs.AsQueryable(), Today).ToList());
+
+    [Fact]
+    public void Counts_active_subscriptions_per_plan()
+    {
+        var result = Run(Sub("yearly"), Sub("yearly"), Sub("monthly"));
+        Assert.Equal(2, result["yearly"]);
+        Assert.Equal(1, result["monthly"]);
+    }
+
+    // TODO: Pending_and_rejected_are_not_counted, An_ended_subscription_is_not_counted (endOffset: -1),
+    //       A_future_subscription_is_not_counted (startOffset: 1), The_last_day_still_counts (endOffset: 0),
+    //       Missing_plans_are_zero
+}</script>
+  <details><summary>Hints (open one at a time)</summary>
+    <ul class="clean">
+      <li><b>Nullable dates</b>: <code>StartsOn</code> and <code>EndsOn</code> are <code>DateOnly?</code>. <code>s.StartsOn &lt;= today</code> is false when it's null, in C# and in SQL. Active subscriptions always have both (<code>CK_partner_subscriptions_period</code>).</li>
+      <li><b>Group</b>: <code>.GroupBy(s =&gt; s.PlanCode).Select(g =&gt; new PlanCount(g.Key, g.Count()))</code>.</li>
+      <li><b>All plans</b>: <code>Plans.ToDictionary(p =&gt; p, p =&gt; 0)</code>, then a <code>foreach</code> over the counts.</li>
+      <li><b>See the SQL</b>: in the dashboard service, put <code>.ToQueryString()</code> on the query once and read it in the debugger. You'll see <code>GROUP BY [p].[plan_code]</code>.</li>
+    </ul>
+  </details>
+  <details class="try"><summary>Reveal a reference answer (try first, at least 15 minutes)</summary>
+<script type="text/plain" class="code" data-lang="C# · SubscriptionStats">public static IQueryable<PlanCount> ActivePerPlan(IQueryable<PartnerSubscription> subscriptions, DateOnly today) =>
+    subscriptions
+        .Where(s => s.Status == "active" && s.StartsOn <= today && s.EndsOn >= today)
+        .GroupBy(s => s.PlanCode)
+        .Select(g => new PlanCount(g.Key, g.Count()));
+
+public static IReadOnlyDictionary<string, int> WithAllPlans(IEnumerable<PlanCount> counts)
+{
+    var result = Plans.ToDictionary(plan => plan, _ => 0);
+    foreach (var count in counts)
+        result[count.Plan] = count.Count;
+    return result;
+}</script>
+<script type="text/plain" class="code" data-lang="C# · the remaining tests">[Fact]
+public void Pending_and_rejected_are_not_counted()
+{
+    var result = Run(Sub("monthly", "pending"), Sub("monthly", "rejected"));
+    Assert.Equal(0, result["monthly"]);
+}
+
+[Fact]
+public void An_ended_subscription_is_not_counted() =>
+    Assert.Equal(0, Run(Sub("yearly", endOffset: -1))["yearly"]);
+
+[Fact]
+public void A_future_subscription_is_not_counted() =>
+    Assert.Equal(0, Run(Sub("monthly", startOffset: 1))["monthly"]);
+
+[Fact]
+public void The_last_day_still_counts() =>
+    Assert.Equal(1, Run(Sub("trial", endOffset: 0))["trial"]);
+
+[Fact]
+public void Missing_plans_are_zero()
+{
+    var result = Run(Sub("yearly"));
+    Assert.Equal(3, result.Count);
+    Assert.Equal(0, result["trial"]);
+    Assert.Equal(0, result["monthly"]);
+}</script>
+  </details>
+  <h3 class="db">Database</h3><p>Read only: one <code>SELECT plan_code, COUNT(*) … GROUP BY plan_code</code> on <code>partner_subscriptions</code>. Compare it with the SQL version in <a href="#database">Today's database</a>.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>Why return <code>IQueryable</code>?</b> The method only <i>describes</i> the query. EF runs it when the service calls <code>ToListAsync</code>, as SQL. Your test runs the same description on a list, in memory. One piece of code, two ways to run it.</li>
+    <li><b>Why not use <code>PartnerVisibility</code> here?</b> Visibility also needs an approved application and a published partner. This number is about <b>money</b>: a paid, active period counts even if the partner paused its profile.</li>
+    <li><b>Why is "the last day still counts" a test?</b> <code>ends_on</code> is the last day covered (Day 6). Off-by-one at the end date is the classic subscription bug.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s4-tests"><span><code>dotnet test</code>: all green, at least 5 new tests.</span></li>
+    <li><input type="checkbox" data-k="s4-match"><span>The dashboard's per-plan numbers equal the SQL query's.</span></li>
+    <li><input type="checkbox" data-k="s4-review"><span>Asked AI to review it ("Review my code, do not rewrite it"). Committed: <code>"Day 8: subscriptions per plan"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 5 ============ -->
+<section class="card" id="s5">
+  <h2><span class="num">5</span>Profile: you, your handle, your places <span class="who ai">AI drafts</span> <span class="time">≈ 25 min incl. reading</span></h2>
+  <p class="lead">The profile page stops being Lina. It shows the signed-in member and saves only them.</p>
+
+  <h3>Current code</h3>
+<script type="text/plain" class="code" data-lang="JavaScript · wwwroot/pages/profile/profile.js (load, shortened)">// All edits exist only in this page preview.
+const repository = { async json(relative) { const response = await fetch(new URL(relative, scriptURL), …); return response.json(); } };
+…
+([roomsData, archiveData, profileData] = await Promise.all([
+    repository.json('../../rooms.json'),
+    repository.json('../../archive.json'),
+    repository.json('../../profile.json')
+]));
+roomData = window.GatherRoomStore.merge(roomsData);
+profileState.savedPlaces = profileData.savedPlaces;      // ["terrace", "castle", "falafel", "deadsea"]
+…
+profileState.me.avatar = await readImage(files[0]);      // FileReader → data URL, memory only</script>
+<script type="text/plain" class="code" data-lang="JSON · wwwroot/profile.json (the whole file)">{ "schemaVersion": 1,
+  "profile": { "name": "Lina Haddad", "user": "lina.haddad", "email": "lina@example.com",
+               "bio": "Amman-based, always the one making the group chat decide. …", "city": "Amman" },
+  "savedPlaces": ["terrace", "castle", "falafel", "deadsea"] }</script>
+  <p><code>ApplicationUser</code> already has every column: <code>FullName</code>, <code>Handle</code> ("Chosen later, on the profile page"), <code>Bio</code>, <code>AvatarUrl</code>, <code>Interests</code> ("JSON list, up to ten"), <code>CityId</code>, <code>PushEnabled</code>, <code>EmailMyTurn</code>, <code>ShowInSuggestions</code>. <code>saved_places</code> links users to <code>places</code>. Photo posts are <code>photos</code> rows with <code>album_id</code> NULL.</p>
+
+  <h3>What the AI should add</h3>
+  <table class="t">
+    <tr><th>Endpoint</th><th>What</th></tr>
+    <tr><td><code>GET /api/me</code></td><td>My profile in the page's shape, my saved places, my posts, my interests, my settings.</td></tr>
+    <tr><td><code>PUT /api/me</code></td><td><code>ProfileInput</code>: name, handle, bio, city, interests, the three switches. Email is read only.</td></tr>
+    <tr><td><code>POST /api/me/avatar</code>, <code>DELETE /api/me/avatar</code></td><td>Upload with the step 6 rules (<code>PhotoService</code>), set or clear <code>avatar_url</code>.</td></tr>
+    <tr><td><code>POST</code>/<code>DELETE /api/me/saved-places/{placeId}</code></td><td>Only <code>live</code> places. Saving twice is fine.</td></tr>
+    <tr><td><code>POST /api/me/posts</code>, <code>DELETE /api/me/posts/{id}</code></td><td>Profile photo posts (mine only).</td></tr>
+  </table>
+
+  <h3 class="ai">Ask AI (Claude Code)</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Claude Code · step 5">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK (Day 8, step 5: Profile/Index on real data)
+Do step 6's PhotoService first if it does not exist yet (the upload rules are shared), or build it now exactly as step 6 describes and tell me.
+Read wwwroot/pages/profile/profile.js (repository, initializePage, profileState, every render function and action handler: pavatar, saved places, posts, settings toggles) and wwwroot/profile.json FIRST, and list every field the page reads from profileState.me, savedPlaces and posts.
+
+- Services/Accounts/ProfileService.cs (AddScoped) and Controllers/Api/MeApiController.cs ([Authorize], [Route("api/me")]). The user always comes from User.UserId(); there is no user id in any URL or body.
+- GET /api/me -> { profile: { name, user (handle or null), email, bio, city, avatar }, interests, settings: { pushEnabled, emailMyTurn, showInSuggestions }, savedPlaces, posts }. savedPlaces: live places only, each with id, name, area and the art key the page uses for its picture (the page draws PH keys like 'castle'; derive one from the place's category or tags with a small map and a fallback, and tell me the map). posts: my photos with album_id NULL and removed_at NULL, newest first, with url = /media/photos/{id}.
+- PUT /api/me with Models/ViewModels/Account/ProfileInput.cs: FullName (2-100), Handle (3-30, lower-case letters, digits, dot and underscore, may be null), Bio (lengths from AccountsConfiguration), CityId (must exist), Interests (max 10, each max 40, stored as a JSON array or NULL, never ""), PushEnabled, EmailMyTurn, ShowInSuggestions. A taken handle (UQ_users_handle) -> 400 "That username is taken." Email cannot change here.
+- POST /api/me/avatar (multipart, one file) uses PhotoService's checks and storage, sets avatar_url to /media/avatars/{userId}?v={ticks}; DELETE clears it and removes the file. Avatars are visible to any signed-in user (they appear in rooms), not to anonymous visitors.
+- POST /api/me/saved-places/{placeId} (live places only, 404 otherwise; already saved = 204) and DELETE.
+- POST /api/me/posts (multipart: file, caption 60, location 140) creates a photos row with album_id NULL; DELETE /api/me/posts/{id} only for my own posts: set removed_at, keep the row.
+- profile.js: load from GET /api/me and the people/rooms it needs from /api/rooms (as Day 2 pages do). Remove the rooms.json, archive.json and profile.json reads and GatherRoomStore. Save through gatherPut/gatherPost; uploads through a new gatherUpload(url, formData) in wwwroot/assets/api.js that sends the same antiforgery header as gatherPost and does NOT set Content-Type. Replace the FileReader avatar with the server URL after upload. Remove the "All edits exist only in this page preview." comment and any "Prototype" text on this page. The navbar avatar (_DashboardNavbar and the page scripts that print initials) shows avatar_url when there is one.
+- Remove the rooms-store.js script tag from Views/Profile/Index.cshtml.
+Test: as B change name, handle, bio and avatar; save two places; add a post. Show me the users, saved_places and photos rows, and the files on disk.</script>
+
+  <h3 class="db">Database</h3>
+  <p><code>UPDATE users</code> (one row: yours), <code>saved_places</code> insert/delete, <code>photos</code> rows with <code>album_id</code> NULL. Files: <code>App_Data/avatars/{userId}.jpg</code> and <code>App_Data/photos/posts/…</code>. No migration.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>No user id anywhere</b>: the same IDOR rule as Day 3's preferences. <code>/api/me</code> means "the cookie's user", so there's nothing to change in dev tools.</li>
+    <li><b>Why can't the email change here?</b> It's the sign-in name (<code>UserName</code> is the email, Day 1). Changing it needs a new verification code; that's an Identity flow, not a profile field.</li>
+    <li><b>Why <code>?v=ticks</code> on the avatar URL?</b> The browser caches images by URL. A new version number after each upload makes it fetch the new picture.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s5-list"><span>The AI listed the fields <b>before</b> coding.</span></li>
+    <li><input type="checkbox" data-k="s5-edit"><span>As B: name, handle, bio saved; F5 keeps them. As A: the handle <code>rana</code> (or whatever B took) → "That username is taken."</span></li>
+    <li><input type="checkbox" data-k="s5-avatar"><span>Avatar upload: shows on the profile and in the navbar. Logged out, the avatar URL → login page.</span></li>
+    <li><input type="checkbox" data-k="s5-places"><span>Save a place → <code>saved_places</code> row. Admin hides that place → gone from the profile, row still there.</span></li>
+    <li><input type="checkbox" data-k="s5-commit"><span>No Lina anywhere on the profile. Console clean. Committed: <code>"Day 8: real profile"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 6 ============ -->
+<section class="card" id="s6">
+  <h2><span class="num">6</span>Archive and gallery: real albums, real photos <span class="who ai">AI drafts</span> <span class="time">≈ 35 min incl. reading</span></h2>
+  <p class="lead">The prize of the whole journey: after a Gather, the group's photos live in one shared album that only they can open.</p>
+
+  <h3>Current code</h3>
+<script type="text/plain" class="code" data-lang="JavaScript · wwwroot/pages/gallery/gallery.js (initializePage, shortened; archive.js is the same)">([roomsData, archiveData, profileData] = await Promise.all([
+    repository.json('../../rooms.json'),
+    repository.json('../../archive.json'),
+    repository.json('../../profile.json')
+]));
+projectData = window.GatherRoomStore.merge(roomsData);
+map = new Map((saved?.albums || archiveData.albums).map((album) => [album.id, album]));
+for (const room of projectData.rooms.filter((room) => room.stage === 'done')) {
+    const id = room.archive?.id || 'a-' + room.id;
+    if (map.has(id)) continue;
+    map.set(id, { id, name: room.name, type: room.type, place: room.finalPlan?.name || …, date: text, … });
+}
+…
+pageState.me.avatar = URL.createObjectURL(files[0]);    // uploads exist only in this tab</script>
+<script type="text/plain" class="code" data-lang="JSON · wwwroot/archive.json (one album, shortened)">{ "id": "a1", "name": "Strike Night", "type": "activity", "place": "Strike Bowling Lounge",
+  "location": "Abdoun, Amman", "date": "19 Sep 2026", "mon": "Sep 2026", "ph": "bowl1",
+  "members": ["omar", "dana", "tarek", "me"], "note": "Tarek bowled a 41 and still claimed victory.",
+  "photos": [ { "id": "p1", "k": "bowl1", "cap": "Opening frame", "people": ["Omar Khalil", "Tarek Nabil"],
+                "loc": "Abdoun", "lay": "t" }, … ] }</script>
+  <p>That album shape is your contract: the endpoint returns the same fields, with <code>url</code> for real photos next to <code>k</code> for the design art. <code>Album</code> and <code>Photo</code> already have every style column the page's panel edits (theme, layout, background, accent, texture, frame, tape, pins, doodles; rotation, size, look, sort order).</p>
+
+  <h3>What the AI should add</h3>
+  <table class="t">
+    <tr><th>File / endpoint</th><th>What</th></tr>
+    <tr><td><code>Services/Memories/PhotoService.cs</code> <span class="tag new">new</span></td><td>The one upload rule: size, signature, generated name, folder outside <code>wwwroot</code>. Used by profile and gallery.</td></tr>
+    <tr><td><code>Services/Memories/AlbumService.cs</code> <span class="tag new">new</span></td><td>Membership, list, details, every photo and style action.</td></tr>
+    <tr><td><code>GET /api/albums</code></td><td>Archive: my finished rooms' albums, newest first, in the <code>archive.json</code> album shape.</td></tr>
+    <tr><td><code>GET /api/albums/{id}</code></td><td>One album with its photos (removed ones left out), tags and like counts.</td></tr>
+    <tr><td><code>POST /api/albums/{id}/photos</code></td><td>Upload (multipart). Also "share a profile post" (<code>source_photo_id</code>).</td></tr>
+    <tr><td><code>PUT /api/photos/{id}</code>, <code>DELETE /api/photos/{id}</code></td><td>Caption, location, look, size, rotation: the uploader only.</td></tr>
+    <tr><td><code>PUT /api/photos/{id}/tags</code>, <code>POST /api/photos/{id}/like</code></td><td>Tags: joined members of that room only. Like toggles.</td></tr>
+    <tr><td><code>PUT /api/albums/{id}/order</code>, <code>PUT /api/albums/{id}/style</code></td><td>Any joined member (it's a shared scrapbook).</td></tr>
+    <tr><td><code>POST /api/photos/{id}/report</code></td><td>A <code>reports</code> row; one open report per person per photo.</td></tr>
+    <tr><td><code>GET /media/photos/{id}</code>, <code>/media/avatars/{userId}</code></td><td><code>Controllers/MediaController.cs</code>: streams the file after the checks.</td></tr>
+  </table>
+
+  <h3 class="ai">Ask AI (Claude Code)</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Claude Code · step 6">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK (Day 8, step 6: Memories/Archive and Memories/Gallery on real data)
+Read wwwroot/pages/archive/archive.js and wwwroot/pages/gallery/gallery.js (repository, initializePage, the album map, every action handler: upload, caption, tag, like, reorder, the style panel, report, lightbox) and wwwroot/archive.json FIRST. List every album and photo field they read, and every action with what it changes.
+
+- Services/Memories/PhotoService.cs (AddScoped): JPG, PNG or WebP up to 5 MB. Check the length first, then the signature from the first bytes (FF D8 FF; 89 50 4E 47 0D 0A 1A 0A; "RIFF" + 4 bytes + "WEBP"); ignore the file name and Content-Type. Generate the name (Guid + the extension of the detected type). Store under App_Data/photos/{albumId or "posts"}/ (git-ignored, like App_Data/mail), never in wwwroot. Read the aspect ratio if it is easy without a new package; otherwise leave it null and tell me. Answer friendly 400s: "Photos can be JPG, PNG or WebP." and "Photos can be up to 5 MB."
+- Services/Memories/AlbumService.cs + Controllers/Api/MemoriesApiController.cs ([Authorize]). Access rule for everything: the album's room has stage done and I am a joined member of it; otherwise 404 (like RoomQueryService.FindForMemberAsync). A suspended room is read only (400 on writes). galleries_on false in site_settings -> uploads refused with a message; photo_reporting_on false -> reports refused.
+  GET /api/albums: my albums, newest completed first, in the archive.json album shape (id, name, type, place = the final recommendation's title, location = its area, date, mon, ph = a cover art key, members as the page's member ids with "me" for me, note = sticky_note, photos with id, url = /media/photos/{id}, k only when there is no url, cap, people (tagged names), loc, lay from aspect ratio, plus likes, likedByMe, mine, size, look, rotation, sortOrder) and the album style fields.
+  GET /api/albums/{id}: the same for one album. Removed photos are not returned.
+  POST /api/albums/{id}/photos: multipart file + caption (60) + location (140); or JSON { sourcePhotoId } to share one of MY profile posts (CK_photos_shared, UX_photos_shared_once -> "Already in this album.").
+  PUT /api/photos/{id} (uploader only): caption, location, look (none|warm|fade|bw|pop), size (s|m|l), rotation (-14..14). DELETE (uploader only): removed_at, keep the row and the file.
+  PUT /api/photos/{id}/tags { userIds }: each must be a joined member of that room; replace in one transaction.
+  POST /api/photos/{id}/like: toggles my photo_likes row; returns { liked, count }.
+  PUT /api/albums/{id}/order { photoIds }: exactly the album's non-removed photo ids, sets sort_order 0..n in one transaction.
+  PUT /api/albums/{id}/style: title, sticky_note (70) and the style columns, each validated against its CK list; colours #RRGGBB.
+  POST /api/photos/{id}/report { reason: no_permission|inappropriate|harassment|spam|other, context (300) }: one open report per reporter per photo ("You already reported this photo."). Members only.
+- Controllers/MediaController.cs: GET /media/photos/{id}: [Authorize]; joined member of the album's room (or the uploader for a profile post, or any signed-in user for a profile post of an active user), and removed_at NULL; admins may also view removed photos (for the Reports page). Otherwise 404 (not 403: don't confirm it exists). PhysicalFile with the right content type and Cache-Control: private. GET /media/avatars/{userId}: any signed-in user.
+- archive.js and gallery.js: load from /api/albums and /api/rooms, remove the rooms.json, archive.json and profile.json reads and GatherRoomStore, and the "saved" preview merge. Every action calls its endpoint (gatherPost/gatherPut, uploads with gatherUpload from step 5), then updates the page from the server's answer. Draw real photos from url; keep the design art (k) only for album covers without photos. Remove any fixed sample album and any "Prototype" text on these pages. Keep the lightbox, layouts, tape, doodles and animations.
+- Remove the rooms-store.js script tag from Views/Memories/Archive.cshtml and Gallery.cshtml.
+Test with my finished room: A uploads 2 photos, B uploads 1 and tags A, A likes B's photo, B reorders, A changes the theme, B reports one of A's photos. Show me the albums, photos, photo_tags, photo_likes and reports rows, and the files in App_Data/photos.</script>
+
+  <h3 class="db">Database</h3>
+  <p>Per upload: one file and one <code>photos</code> row. Tags replaced in one transaction; a like is one row in or out; reorder updates <code>sort_order</code> for every photo in one transaction; style updates the one <code>albums</code> row; a report inserts one <code>reports</code> row. Nothing is ever deleted: removal sets <code>removed_at</code>.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>Why not <code>wwwroot/uploads</code>?</b> Everything in <code>wwwroot</code> is served to anyone who guesses the URL, logged in or not, member or not, removed or not. <code>App_Data</code> is served only through <code>MediaController</code>, which runs your rules on every request.</li>
+    <li><b>Why 404 instead of 403 for outsiders?</b> 403 says "this photo exists, you just can't see it". 404 gives nothing away. Same rule as rooms on Day 2.</li>
+    <li><b>Why check the bytes?</b> A file named <code>cat.jpg</code> can be an HTML page with a script. If the server ever served it as HTML, that script would run on your domain (stored XSS). The signature check and your own content type stop that. That's the Day 5 rule for partner documents, reused.</li>
+    <li><b>A "people" list of names</b> in <code>archive.json</code> becomes <code>photo_tags</code> rows pointing at real users. Only members of that room can be tagged, so you can't tag a stranger into a private album.</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s6-list"><span>The AI listed the fields and actions <b>before</b> coding.</span></li>
+    <li><input type="checkbox" data-k="s6-archive"><span>As A: the archive shows exactly your finished rooms. As D: a friendly empty archive.</span></li>
+    <li><input type="checkbox" data-k="s6-upload"><span>A and B upload; after F5 both see all three photos. Files are in <code>App_Data/photos/&lt;album&gt;/</code> with GUID names, nothing new in <code>wwwroot</code>.</span></li>
+    <li><input type="checkbox" data-k="s6-reject"><span><code>fake.jpg</code> (a renamed text file) → "Photos can be JPG, PNG or WebP." The 6 MB photo → "up to 5 MB."</span></li>
+    <li><input type="checkbox" data-k="s6-actions"><span>Caption, tag, like, reorder and theme all survive F5 and show for the other member.</span></li>
+    <li><input type="checkbox" data-k="s6-commit"><span>Console clean on Archive and Gallery. Committed: <code>"Day 8: real archive and gallery"</code>.</span></li>
+  </ul>
+</section>
+
+<!-- ============ STEP 7 ============ -->
+<section class="card" id="s7">
+  <h2><span class="num">7</span>Delete the static data, one file per commit <span class="who pair">Pair</span> <span class="time">≈ 20 min</span></h2>
+  <p class="lead">The roadmap's "final static data deletion". AI finds every hit; you decide, delete, test and commit one file at a time.</p>
+
+  <h3>Current code (what's left, per <code>docs/sample-data-remaining.md</code>)</h3>
+  <ul class="clean">
+    <li><code>rooms.json</code> and <code>GatherRoomStore</code>: archive, gallery, profile ("Day 8"). After steps 5–6 nothing should read them.</li>
+    <li><code>rooms-store.js</code> script tags in <code>Views/Memories/Archive</code>, <code>Gallery</code>, <code>Views/Profile/Index</code>.</li>
+    <li><code>archive.json</code>, <code>profile.json</code> and the sample people in memories and profile ("Day 8").</li>
+    <li><code>providers-data.js</code> tags on some public pages and <code>Views/Rooms/Create</code> ("Day 8 for Create and removal of the file after its last reader").</li>
+    <li><code>simvotes</code>, <code>simtie</code> and "Group preview" left in <code>recommendations.js</code> and <code>combine.js</code> ("Day 8 cleanup for fake-vote handlers").</li>
+    <li>Admin sample globals in <code>prototype.js</code>: <code>USERS</code>, <code>ROOMS</code>, <code>ARCHIVE</code>, <code>REPORTS</code> (Lina, Omar Khalil, Karim Z.…).</li>
+    <li><code>GatherPreviewState</code> (<code>app-state.js</code>): roadmap "Delete on Day 8, when only drafts remain."</li>
+  </ul>
+  <div class="note pink"><b>Keep, don't delete</b>People on <b>Home, How and Features</b> are marketing illustration (roadmap: "Never"). Design data the pages still need (types, stages, the photo art keys in <code>PH</code>) stays. The create-room draft in <code>sessionStorage</code> is a real draft, not sample data.</div>
+
+  <h3 class="ai">Ask AI (Claude Code)</h3>
+<script type="text/plain" class="code prompt" data-lang="Prompt · Claude Code · step 7">PROJECT RULES (Gather, ASP.NET Core MVC, net10.0, namespace MasterpieceMVC)
+- First inspect the project: the relevant Views/*.cshtml, wwwroot/pages/* scripts, controllers, Models/Entities, Data/Configurations and GatherDbContext. Use only names that exist in the code.
+- Reuse my existing designed Razor views, CSS, JavaScript, components and animations. Do NOT create a duplicate or simplified replacement page.
+- Change only data sources, form submission and permissions. Do not restyle, rename CSS classes, or change layout, colours, animation or navigation.
+- Keep the existing public URLs (for example /pages/room/room.html?room=12).
+- Replace mock data with real database data. An endpoint must return the JSON shape the page script already reads.
+- Use MVC properly: thin controllers, ViewModels or DTOs, services for rules. Never bind or return entities directly.
+- Never accept a whole room object from the browser. Each action gets its own small POST with its own checks.
+- Validate and authorize on the server. Non-members get 404. Every POST needs the antiforgery token.
+- Work on this slice only. Keep app-state.js and sample data that unfinished pages still use.
+- If the schema must change: new migration, show me its SQL, and update docs/claudeDatabase.
+- At the end: run dotnet build and the tests, start the app, and confirm the saved rows with a SQL query.
+- Check for frontend regressions: compare the page before and after, and read the browser console.
+- Finish with: files created, files modified, what you tested, and what is incomplete or unverified.
+
+TASK (Day 8, step 7: delete the remaining sample rooms and accounts)
+Search MasterpieceMVC/Views and MasterpieceMVC/wwwroot (not wwwroot/lib) for: rooms.json, users.json, archive.json, profile.json, recommendations.json, providers-data.js, GatherPreviewState, rooms-store.js, GatherRoomStore, sampleSubscription, simvotes, simtie, "Group preview", "sample friends", Lina Haddad, lina@example.com, Yasmeen, Karim, 482915, gatherdemo, GATHER-SAMPLE, Prototype, example.com.
+For each hit give: file and line, fake application data or marketing illustration or design data, which page reads it, and your proposal (delete, keep, or move to design data). Do NOT change anything yet. Wait for my OK.
+
+After my OK, delete in this order, ONE file or one concern per step. After each step: dotnet build, open the pages that used it, read the console, and stop so I can commit:
+1. wwwroot/archive.json   2. wwwroot/profile.json   3. wwwroot/rooms.json (if a page still needs types, stages or photo keys, they belong in the existing design data, not here)   4. wwwroot/assets/rooms-store.js and every remaining script tag for it   5. the simvotes / simtie / Group preview handlers left in recommendations.js and combine.js   6. the sample USERS, ROOMS, ARCHIVE, REPORTS and the fixed S.me person in pages/admin/shared/prototype.js (empty arrays and the signed-in admin instead; keep every function, icon and style)   7. wwwroot/assets/providers-data.js, only if no page reads it any more; otherwise list the readers and stop   8. app-state.js: if only drafts remain (the create-room draft), keep it and rename its comment to say so; if nothing uses GatherPreviewState, delete it and its script tags.
+Keep illustration on Home, How and Features. Finish by rewriting docs/sample-data-remaining.md with today's date, what Day 8 removed (with the commit for each), and every remaining hit with why it stays.</script>
+  <h3>The rhythm, per file</h3>
+<script type="text/plain" class="code" data-lang="PowerShell">git rm MasterpieceMVC\wwwroot\archive.json
+dotnet build
+# F5: open Archive, Gallery, Profile. F12 → Console and Network: no 404 for archive.json, no errors.
+git commit -m "Day 8: delete archive.json (last reader connected)"
+# … next file. If a page breaks after a commit:
+git revert HEAD          # the file is back, as a new commit; finish that page first</script>
+  <h3 class="db">Database</h3><p>None. This step only deletes front-end files. The data they imitated now lives in SQL.</p>
+  <h3 class="know">Know this</h3>
+  <ul class="clean">
+    <li><b>Why one file per commit?</b> If something breaks tomorrow, <code>git log --oneline</code> tells you exactly which deletion did it, and <code>git revert</code> undoes only that one.</li>
+    <li><b>Why does AI list first and wait?</b> "Lina" on the Home page is a marketing story; "Lina" in <code>USERS</code> is a fake account. Only you should decide which is which.</li>
+    <li>The rewritten <code>sample-data-remaining.md</code> becomes Day 9's evidence: "this is everything that is not from the database, and why".</li>
+  </ul>
+  <h3 class="chk">Check</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="s7-list"><span>The AI's list was reviewed by you before anything was deleted.</span></li>
+    <li><input type="checkbox" data-k="s7-json"><span><code>archive.json</code>, <code>profile.json</code>, <code>rooms.json</code> and <code>rooms-store.js</code> are gone, one commit each.</span></li>
+    <li><input type="checkbox" data-k="s7-admin"><span>No Lina, Omar Khalil or Karim Z. in the admin pages.</span></li>
+    <li><input type="checkbox" data-k="s7-doc"><span><code>docs/sample-data-remaining.md</code> rewritten for Day 8.</span></li>
+  </ul>
+</section>
+
+<!-- ============ TEST ============ -->
+<section class="card" id="test">
+  <h2>Test: "Done when" <span class="who test">Test</span> <span class="time">≈ 45 min</span></h2>
+  <p class="lead">The roadmap's five conditions, turned into exact steps. Four browsers: A, B, D and the admin.</p>
+  <table class="t">
+    <tr><th></th><th>Done when…</th><th>How to prove it</th></tr>
+    <tr><td><input type="checkbox" data-k="t1"></td><td><b>A suspended user is logged out.</b></td><td>B is signed in on the dashboard. Admin → Users → Rana → Suspend, reason "Day 8 test". Within a minute B's next click lands on the login page, and signing in again fails. SQL: <code>status = 'suspended'</code>, <code>status_reason</code> set, <code>security_stamp</code> changed. Restore B: B signs in.</td></tr>
+    <tr><td><input type="checkbox" data-k="t2"></td><td><b>A new account shows friendly empty pages; no sample person.</b></td><td>Register a brand-new account (or use D). Open dashboard, rooms, profile, archive, gallery. Ctrl+F on each for <code>Lina</code>, <code>Haddad</code>, <code>example.com</code>: nothing. Empty states use your existing designs. F12 → Network: no <code>.json</code> file requests.</td></tr>
+    <tr><td><input type="checkbox" data-k="t3"></td><td><b>A photo appears for all members of the room.</b></td><td>B uploads a photo to the finished room. A refreshes: it's there with B's caption. Copy its <code>/media/photos/&lt;id&gt;</code> URL: as C → 404; logged out → login page.</td></tr>
+    <tr><td><input type="checkbox" data-k="t4"></td><td><b>No application page reads <code>rooms.json</code>.</b></td><td>Visual Studio <b>Ctrl+Shift+F</b> for <code>rooms.json</code> in <code>MasterpieceMVC</code>: only docs, if anything. <code>http://localhost:5224/rooms.json</code> → 404.</td></tr>
+    <tr><td><input type="checkbox" data-k="t5"></td><td><b><code>app-state.js</code> is used only for drafts, or deleted.</b></td><td>Search for <code>GatherPreviewState</code>: every hit is a draft (create room) with a comment saying so, or there are no hits and the file is gone.</td></tr>
+  </table>
+  <h3>Extra checks worth 10 minutes</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="t6"><span><b>Admin only:</b> as B, open <code>/admin/api/users</code> and <code>/pages/admin/users/users.html</code> → 403 page. As admin → data.</span></li>
+    <li><input type="checkbox" data-k="t7"><span><b>Last admin:</b> as the only admin, try to suspend yourself → refused with the message. Nothing changed in SQL.</span></li>
+    <li><input type="checkbox" data-k="t8"><span><b>Report → remove:</b> B reports A's photo; admin removes it. A, B and the admin's Reports card: the photo URL gives 404 to members; <code>reports</code> row <code>removed</code> with reviewer and time; the <code>photos</code> row and file still exist.</span></li>
+    <li><input type="checkbox" data-k="t9"><span><b>Tag strangers:</b> F12 Console, as B: <code>await gatherPut('/api/photos/&lt;id&gt;/tags', {userIds: [&lt;D's id&gt;]})</code> → 400. D isn't in that room.</span></li>
+    <li><input type="checkbox" data-k="t10"><span><b>Someone else's photo:</b> as B, <code>await gatherPut('/api/photos/&lt;A's photo id&gt;', {caption: 'hacked'})</code> → refused. Caption unchanged.</span></li>
+    <li><input type="checkbox" data-k="t11"><span><b>Galleries off:</b> admin turns galleries off → upload refused with a message. Turn it back on.</span></li>
+    <li><input type="checkbox" data-k="t12"><span><b>Paging:</b> Admin Users with <code>size=2</code> in the request: page 1 and page 2 never repeat a user.</span></li>
+    <li><input type="checkbox" data-k="t13"><span><b>Tests and design:</b> <code>dotnet test</code> green. The 10 pages at 375 px and 1440 px match the before-screenshots, only the data differs. Animations still run.</span></li>
+  </ul>
+  <details><summary>SQL to undo today's test changes (optional)</summary>
+<script type="text/plain" class="code" data-lang="SQL">USE Gather;
+-- Restore a user (prefer the admin page: it also changes the security stamp)
+UPDATE users SET status = 'active', status_reason = NULL, status_changed_at = SYSUTCDATETIME()
+WHERE email = 'rana.test@gather.test';
+-- Bring a removed photo back and reopen its reports
+DECLARE @photo int = 1;
+UPDATE photos SET removed_at = NULL WHERE id = @photo;
+UPDATE reports SET status = 'open', reviewed_by = NULL, reviewed_at = NULL WHERE photo_id = @photo;</script>
+  </details>
+</section>
+
+<!-- ============ WRAP ============ -->
+<section class="card" id="wrap">
+  <h2>Wrap: review, explain, merge, tag <span class="who you">You</span> <span class="time">≈ 15 min</span></h2>
+  <h3>Review the AI code (the roadmap's two questions)</h3>
+  <ul class="checks">
+    <li><input type="checkbox" data-k="w1"><span><b>Try an admin endpoint as a normal user.</b> Every class in <code>Areas/Admin/Controllers</code> inherits <code>AdminControllerBase</code> (Ctrl+Shift+F <code>: Controller</code> in that folder: no hits). As B, every <code>/admin/api/*</code> URL is 403.</span></li>
+    <li><input type="checkbox" data-k="w2"><span><b>Open a gallery image URL logged out.</b> → login page. Search for <code>App_Data</code> and <code>wwwroot</code> in <code>PhotoService</code>: files are only written under <code>App_Data</code>, only read through <code>MediaController</code>.</span></li>
+  </ul>
+  <h3>Explain-back before you commit</h3>
+  <div class="note gold"><b>"Which pages read the database now, and which do not?"</b>Say it out loud in under a minute, naming the real endpoints.</div>
+  <details><summary>Check your answer</summary>
+    <p>Every signed-in page reads SQL now: dashboard, rooms, create, invite, room, preferences, combine, recommendations, vote and final through <code>/api/rooms</code> and its sub-routes; messages and the bell through the request and notification APIs; the partner hub, application and subscription pages through the hub and subscription APIs; profile through <code>/api/me</code>; archive and gallery through <code>/api/albums</code>, with images through <code>/media</code>; and all admin pages through <code>/admin/api/*</code>. The pages that don't read the database are Home, How and Features, whose people are marketing illustration, and the error page. The only thing left in the browser is the create-room draft, which is a real unsent draft. <code>sample-data-remaining.md</code> lists anything else, with the reason it stays.</p>
+  </details>
+  <h3>Commit on dev, merge into main, tag</h3>
+<script type="text/plain" class="code" data-lang="PowerShell">dotnet test                                   # green before merging
+node docs\validate-claudeDatabase.js          # docs match the new migration
+git status                                    # anything left? (App_Data/photos must be ignored)
+git add .
+git commit -m "Day 8: admin, profile, gallery on real data; static data removed"
+git switch main
+git merge dev
+git tag day8
+git switch dev                                # tomorrow starts here
+git log --oneline --decorate -5
+# If you use GitHub:  git push origin main dev --tags</script>
+  <ul class="checks"><li><input type="checkbox" data-k="w3"><span>Merged into <code>main</code> and tagged <code>day8</code>. <code>App_Data/photos</code> and <code>App_Data/avatars</code> are not in Git. You're back on <code>dev</code>. Day 8 done.</span></li></ul>
+  <h3>If you're ahead (optional)</h3>
+  <ul class="clean"><li>Admin statistics charts drawn from real counts (rooms per week, completed Gathers), using the page's existing chart styles.</li><li>A notification to the uploader when their photo is removed (needs a new <code>notifications.kind</code>: migration).</li></ul>
+  <div class="note warn"><b>Fallback if the day goes badly</b>The minimum that's still real: <b>admin users, partners and reports; profile edit; gallery upload.</b> Places, settings, tags, likes, reorder and styling can wait for Day 9's "finish essential items". Commit what works and <code>git restore .</code> the rest. Tomorrow adds no features, so stop at something that works.</div>
+</section>
+
+<!-- ============ STUCK ============ -->
+<section class="card" id="stuck">
+  <h2>If you get stuck</h2>
+  <table class="t">
+    <tr><th>Symptom</th><th>Cause → fix</th></tr>
+    <tr><td>Admin page shows an empty table, then nothing</td><td>The prototype rendered before <code>admin-data.js</code> filled the globals. The first render must wait for <code>GatherAdminData.load</code>, or call <code>rerender()</code> after assigning.</td></tr>
+    <tr><td>Migration fails on <b>CK_users_status_reason</b></td><td>A user was already <code>suspended</code> with no reason. Backfill a reason in the migration <i>before</i> adding the CHECK.</td></tr>
+    <tr><td>The suspended user is still in</td><td>Up to one minute is normal (<code>ValidationInterval</code>). Longer: <code>UpdateSecurityStampAsync</code> wasn't called, or the status was changed in SQL only.</td></tr>
+    <tr><td>403 on <code>/admin/api/*</code> as the admin</td><td>Your cookie was made before the Admin role was given. Log out and in. Also check the controller inherits <code>AdminControllerBase</code>, not <code>Controller</code>.</td></tr>
+    <tr><td>Two pages show the same user</td><td><code>Skip</code>/<code>Take</code> without a stable <code>OrderBy</code>. Order by <code>created_at</code> <b>and</b> <code>id</code>.</td></tr>
+    <tr><td>Upload: <b>400</b> with no message</td><td>The antiforgery token is missing. <code>gatherUpload</code> must send the same header as <code>gatherPost</code>, and must <b>not</b> set <code>Content-Type</code> (the browser adds the multipart boundary).</td></tr>
+    <tr><td>Upload: model binding gives <code>null</code> for the file</td><td>The form field name doesn't match the parameter name (<code>IFormFile file</code> ↔ <code>formData.append('file', …)</code>).</td></tr>
+    <tr><td>Image is broken after upload</td><td>The URL points into <code>wwwroot</code>. It must be <code>/media/photos/{id}</code>, served by <code>MediaController</code>.</td></tr>
+    <tr><td>SqlException: <b>UQ_users_handle</b></td><td>The handle is taken. Catch <code>DbUpdateException</code> and answer "That username is taken."</td></tr>
+    <tr><td>SqlException: <b>CK_users_interests_json</b></td><td><code>interests</code> was <code>""</code>. Save <code>NULL</code> or a JSON array.</td></tr>
+    <tr><td>SqlException: <b>CK_photos_tilt</b>, <b>_size</b>, <b>_look</b> or an <b>albums</b> CK</td><td>The style panel sent a value the database doesn't allow. Validate against the same lists in the ViewModel.</td></tr>
+    <tr><td>SqlException: <b>CK_reports_one_target</b> or <b>CK_reports_reviewed</b></td><td>A report with two targets (or none), or closed without <code>reviewed_by</code> and <code>reviewed_at</code>.</td></tr>
+    <tr><td>Archive is empty for A</td><td>No room in stage <code>done</code>, or no <code>albums</code> row. Redo step 1b through <code>CompleteAsync</code>.</td></tr>
+    <tr><td>A page breaks after a deletion</td><td><code>git revert</code> that commit and finish connecting that page first.</td></tr>
+    <tr><td>Past 45 minutes on step 4</td><td>Roadmap rule: let AI finish it, then make it explain every line back to you.</td></tr>
+  </table>
+</section>
+
+<!-- ============ FILES ============ -->
+<section class="card" id="files">
+  <h2>File map for Day 8</h2>
+  <p class="lead">Your project uses folders under <code>Services/</code> (<code>Accounts</code>, <code>Rooms</code>, <code>Partners</code>, <code>Requests</code>), so today adds <code>Services/Admin</code> and <code>Services/Memories</code>. Trust the AI's "files created / modified" list and compare.</p>
+  <table class="t">
+    <tr><th>File</th><th>Change</th><th>Step</th></tr>
+    <tr><td><code>Data/Migrations/*_AdminModerationReasons.cs</code></td><td><span class="tag new">new</span> 3 columns, 2 CHECKs</td><td>2</td></tr>
+    <tr><td><code>Models/Entities/Accounts/ApplicationUser.cs</code>, <code>Rooms/Room.cs</code>, their configurations</td><td><span class="tag mod">modified</span> reason columns</td><td>2</td></tr>
+    <tr><td><code>Services/Admin/AdminUserService.cs</code>, <code>AdminRoomService.cs</code>, <code>AdminPlaceService.cs</code>, <code>ReportService.cs</code>, <code>SiteSettingsService.cs</code></td><td><span class="tag new">new</span></td><td>2, 3</td></tr>
+    <tr><td><code>Services/Admin/SubscriptionStats.cs</code></td><td><span class="tag new">new</span> AI skeleton, <b>your</b> query</td><td>3, 4</td></tr>
+    <tr><td><code>MasterpieceMVC.Tests/SubscriptionStatsTests.cs</code></td><td><span class="tag new">new</span> <b>yours</b></td><td>4</td></tr>
+    <tr><td><code>Areas/Admin/Controllers/Admin*ApiController.cs</code></td><td><span class="tag new">new</span> users, rooms, places, reports, settings, dashboard</td><td>2, 3</td></tr>
+    <tr><td><code>Areas/Admin/Controllers/GalleryController.cs</code>, <code>Areas/Admin/Views/Gallery</code>, <code>pages/admin/gallery-demo</code></td><td><span class="tag del">deleted</span></td><td>3</td></tr>
+    <tr><td><code>pages/admin/shared/admin-data.js</code></td><td><span class="tag new">new</span> fills the globals</td><td>2, 3</td></tr>
+    <tr><td><code>pages/admin/shared/admin-state.js</code>, <code>prototype.js</code>, <code>admin-navigation.js</code>, <code>users.js</code>, <code>rooms.js</code>, <code>places.js</code>, <code>reports.js</code>, <code>settings.js</code>, <code>statistics.js</code></td><td><span class="tag mod">modified</span> server calls, no demo state</td><td>2, 3, 7</td></tr>
+    <tr><td><code>Services/Accounts/ProfileService.cs</code>, <code>Controllers/Api/MeApiController.cs</code>, <code>Models/ViewModels/Account/ProfileInput.cs</code></td><td><span class="tag new">new</span></td><td>5</td></tr>
+    <tr><td><code>Services/Memories/PhotoService.cs</code>, <code>AlbumService.cs</code>, <code>Controllers/Api/MemoriesApiController.cs</code>, <code>Controllers/MediaController.cs</code></td><td><span class="tag new">new</span></td><td>5, 6</td></tr>
+    <tr><td><code>wwwroot/assets/api.js</code></td><td><span class="tag mod">modified</span> <code>gatherUpload</code></td><td>5</td></tr>
+    <tr><td><code>pages/profile/profile.js</code>, <code>pages/archive/archive.js</code>, <code>pages/gallery/gallery.js</code></td><td><span class="tag mod">modified</span> API load and actions</td><td>5, 6</td></tr>
+    <tr><td><code>Views/Profile/Index</code>, <code>Views/Memories/Archive</code>, <code>Gallery</code>, admin views</td><td><span class="tag mod">modified</span> script tags only</td><td>3, 5, 6</td></tr>
+    <tr><td><code>Program.cs</code></td><td><span class="tag mod">modified</span> <code>AddScoped</code> for the new services</td><td>2–6</td></tr>
+    <tr><td><code>.gitignore</code></td><td><span class="tag mod">modified</span> <code>App_Data/photos/</code>, <code>App_Data/avatars/</code></td><td>5, 6</td></tr>
+    <tr><td><code>wwwroot/archive.json</code>, <code>profile.json</code>, <code>rooms.json</code>, <code>assets/rooms-store.js</code></td><td><span class="tag del">deleted</span> one commit each</td><td>7</td></tr>
+    <tr><td><code>assets/providers-data.js</code>, <code>assets/app-state.js</code></td><td><span class="tag del">deleted</span> or <span class="tag keep">kept</span> with the reason in the docs</td><td>7</td></tr>
+    <tr><td><code>docs/sample-data-remaining.md</code>, <code>docs/claudeDatabase/database-data.js</code></td><td><span class="tag mod">modified</span></td><td>2, 7</td></tr>
+    <tr><td><code>docs/screenshots/day8-before/*</code></td><td><span class="tag new">new</span></td><td>1</td></tr>
+    <tr><td>Database</td><td>Migration <code>AdminModerationReasons</code>. Rows: user and room statuses, <code>places</code>, <code>reports</code>, <code>site_settings</code>, <code>saved_places</code>, <code>photos</code> + tags and likes, <code>albums</code> style.</td><td></td></tr>
+  </table>
+</section>
+
+<!-- ============ GLOSSARY ============ -->
+<section class="card" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="term">
+    <dt>Security stamp</dt><dd>A random value per user, copied into the cookie. Changing it makes old cookies invalid at the next check.</dd>
+    <dt>Moderation</dt><dd>An admin's decision about content or people: suspend, restore, hide, remove. Always a status change, always with a reason.</dd>
+    <dt>Server-side paging</dt><dd>SQL returns one page (<code>OFFSET … FETCH</code>) and the total count; the browser never gets the whole table.</dd>
+    <dt>Soft delete</dt><dd>Marking a row as removed (<code>removed_at</code>, <code>status = 'hidden'</code>) instead of deleting it.</dd>
+    <dt>File signature</dt><dd>The first bytes of a file that tell its real type ("magic numbers"), whatever its name says.</dd>
+    <dt>multipart/form-data</dt><dd>The request format for uploading files. Built in JavaScript with <code>FormData</code>, read in C# as <code>IFormFile</code>.</dd>
+    <dt>App_Data</dt><dd>A folder ASP.NET Core never serves directly. Files there are reachable only through your own actions.</dd>
+    <dt>IDOR</dt><dd>Insecure Direct Object Reference: changing an id in a request to reach someone else's data. Prevented by never taking "who am I" from the request.</dd>
+    <dt>Stored XSS</dt><dd>A script saved in your data (a message, a caption, a fake image) that later runs in another user's browser.</dd>
+    <dt>GroupBy</dt><dd>LINQ's grouping; on an <code>IQueryable</code>, EF turns it into SQL <code>GROUP BY</code>.</dd>
+    <dt>Invariant</dt><dd>A rule that must always hold ("at least one active admin"). Checked before saving.</dd>
+    <dt>git revert</dt><dd>A new commit that undoes one earlier commit, without rewriting history.</dd>
+  </dl>
+</section>
+
+<p class="foot">Gather · Day 8 companion · built from your project (as of the Day 7 commit) and gather-roadmap.html on 8 Dec 2026 · ticks are saved in this browser only</p>
+</main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'gather.day8.guide.v1';
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { state = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  // Render code blocks from <script type="text/plain"> so code needs no HTML escaping.
+  function highlight(text, lang) {
+    var esc = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    if (/^Prompt/.test(lang) || /^JSON/.test(lang)) return esc;
+    var isSql = lang === 'SQL', isPs = /PowerShell/.test(lang);
+    return esc.split('\n').map(function (line) {
+      var cm = isSql ? line.indexOf('--') : (isPs ? line.indexOf('#') : line.indexOf('//'));
+      if (cm >= 0 && !isSql && !isPs && line.slice(0, cm).split('"').length % 2 === 0) cm = -1;
+      var head = cm >= 0 ? line.slice(0, cm) : line, tail = cm >= 0 ? '<span class="c">' + line.slice(cm) + '</span>' : '';
+      var kw = isPs ? null : /\b(public|private|readonly|static|class|record|async|await|return|if|else|var|const|let|new|string|bool|int|decimal|byte|short|double|using|namespace|null|is|not|true|false|function|foreach|yield|break|throw|in|override|SELECT|FROM|WHERE|JOIN|LEFT|ON|AS|AND|OR|UPDATE|SET|INSERT|INTO|VALUES|DELETE|DECLARE|TOP|ORDER|BY|DESC|USE|UNION|ALL|BETWEEN|COUNT|GROUP|CASE|WHEN|THEN|ELSE|END)\b/;
+      var re = new RegExp("(\"[^\"]*\"|'[^']*')" + (kw ? '|' + kw.source : ''), 'g');
+      head = head.replace(re, function (m, str) { return str ? '<span class="s">' + str + '</span>' : '<span class="k">' + m + '</span>'; });
+      return head + tail;
+    }).join('\n');
+  }
+  document.querySelectorAll('script.code').forEach(function (src) {
+    var lang = src.getAttribute('data-lang') || '';
+    var raw = src.textContent.replace(/^\n+|\s+$/g, '');
+    var wrap = document.createElement('div');
+    wrap.className = 'codewrap' + (src.classList.contains('prompt') ? ' prompt' : '');
+    var head = document.createElement('div'); head.className = 'codehead';
+    var label = document.createElement('span'); label.textContent = lang;
+    var btn = document.createElement('button'); btn.className = 'copy'; btn.type = 'button'; btn.textContent = 'Copy';
+    btn.addEventListener('click', function () {
+      var done = function () { btn.textContent = 'Copied ✓'; setTimeout(function () { btn.textContent = 'Copy'; }, 1400); };
+      function fallback() {
+        var ta = document.createElement('textarea'); ta.value = raw; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { btn.textContent = 'Select manually'; }
+        ta.remove();
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(raw).then(done, fallback);
+      else fallback();
+    });
+    head.appendChild(label); head.appendChild(btn);
+    var pre = document.createElement('pre'); pre.innerHTML = highlight(raw, lang);
+    wrap.appendChild(head); wrap.appendChild(pre);
+    src.replaceWith(wrap);
+  });
+
+  // Checkboxes + progress
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input[type=checkbox][data-k]'));
+  function refresh() {
+    var n = 0;
+    boxes.forEach(function (b) { var li = b.closest('li'); if (li) li.classList.toggle('done', b.checked); if (b.checked) n++; });
+    document.getElementById('meterBar').style.width = (boxes.length ? (n / boxes.length * 100) : 0) + '%';
+    document.getElementById('meterLabel').textContent = n + ' of ' + boxes.length + ' checked';
+    document.querySelectorAll('#toc a').forEach(function (a) {
+      var sec = document.querySelector(a.getAttribute('href'));
+      if (!sec) return;
+      var bs = sec.querySelectorAll('input[type=checkbox][data-k]');
+      var all = bs.length > 0 && Array.prototype.every.call(bs, function (x) { return x.checked; });
+      a.classList.toggle('done', all);
+    });
+  }
+  boxes.forEach(function (b) {
+    b.checked = !!state[b.dataset.k];
+    b.addEventListener('change', function () { state[b.dataset.k] = b.checked; save(); refresh(); });
+  });
+  refresh();
+
+  // Active section in the sidebar
+  var links = Array.prototype.slice.call(document.querySelectorAll('#toc a'));
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) links.forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id); });
+      });
+    }, { rootMargin: '-30% 0px -60% 0px' });
+    document.querySelectorAll('main section[id]').forEach(function (s) { io.observe(s); });
+  }
+
+  // Mobile menu
+  var side = document.getElementById('side'), mb = document.getElementById('menuBtn');
+  mb.addEventListener('click', function () { var o = side.classList.toggle('open'); mb.setAttribute('aria-expanded', o); });
+  links.forEach(function (a) { a.addEventListener('click', function () { side.classList.remove('open'); mb.setAttribute('aria-expanded', 'false'); }); });
+})();
+</script>
+</body>
+</html>
