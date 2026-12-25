@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace MasterpieceMVC.Controllers;
 
-/// <summary>What the partner offers: menu, offers, activities with their sessions, and the places of a guide.</summary>
+/// <summary>What the partner offers: menu, offers, and activities with their sessions.</summary>
 public partial class WorkspaceController
 {
     /// <summary>Asks Gather to look again at something it hid.</summary>
@@ -198,26 +198,8 @@ public partial class WorkspaceController
     public Task<IActionResult> FreeSeats(int id, short seats, CancellationToken token) =>
         SaveAsync(partner => sessions.FreeUnnamedSeatsAsync(partner, id, seats, token), "Seats freed.", token);
 
-    // ---------- the places and the service of a guide ----------
-
-    [HttpGet]
-    public Task<IActionResult> Services(CancellationToken token) => ShowAsync(nameof(Services), token);
-
+    /// <summary>What the guide says about their way of guiding.</summary>
     [HttpPost]
-    public Task<IActionResult> Services(HubGuideServiceInput input, CancellationToken token) =>
+    public Task<IActionResult> GuideService(HubGuideServiceInput input, CancellationToken token) =>
         SaveAsync(partner => listings.GuideServiceAsync(partner, input, token), null, token);
-
-    /// <summary>id: a place that is already listed. placeId: a destination the guide wants to add.</summary>
-    [HttpGet]
-    public Task<IActionResult> GuidePlace(int? id, int? placeId, CancellationToken token) => DialogAsync("_GuidePlace", model =>
-        model.Listings.Places.FirstOrDefault(row => row.Id == id) is var place && id.HasValue && place is null ? null
-            : new GuidePlaceDialog(place, placeId, model.Listings.Destinations), token);
-
-    [HttpPost]
-    public Task<IActionResult> GuidePlace(int? id, HubGuidePlaceInput input, CancellationToken token) =>
-        SaveAsync(partner => listings.GuidePlaceAsync(partner, id, input, token), "Place saved to your public guide listing.", token);
-
-    [HttpPost]
-    public Task<IActionResult> RemoveGuidePlace(int id, CancellationToken token) =>
-        SaveAsync(partner => listings.RemoveAsync(partner, id, "guide_place", token), null, token);
 }

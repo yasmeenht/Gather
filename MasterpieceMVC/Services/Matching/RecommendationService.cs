@@ -6,6 +6,7 @@ using MasterpieceMVC.Models.Dtos.Rooms;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Services.Accounts;
 using MasterpieceMVC.Services.Rooms;
+using MasterpieceMVC.Services.Tours;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -127,7 +128,7 @@ public class RecommendationService(
             set = await candidates.FindAsync(roomId, cancellationToken);
             if (set is null) return (null, RoomResult.NotFound);
             if (set.Candidates.Count == 0)
-                return (new RecommendationsPayloadDto([], FewMessage(set, 0), 0, "noCandidates"), null);
+                return (new RecommendationsPayloadDto([], FewMessage(set, 0), 0, Nothing(set)), null);
 
             var ranking = OptionRanking.Rank(set.Group.Facts, set.Candidates, settings?.Value.Scoring ?? 2);
             for (var index = 0; index < ranking.Picks.Count; index++)
@@ -150,6 +151,8 @@ public class RecommendationService(
                     PartnerId = candidate.PartnerId,
                     PlaceId = candidate.PlaceId,
                     SessionId = candidate.SessionId,
+                    TourId = candidate.TourId,
+                    DepartureId = candidate.DepartureId,
                     Title = Cut(candidate.Title, 120),
                     Area = candidate.Area is null ? null : Cut(candidate.Area, 140),
                     MatchScore = (byte)score.Score,
@@ -207,7 +210,7 @@ public class RecommendationService(
         var room = await db.Rooms.AsNoTracking().Where(r => r.Id == roomId)
             .Select(r => new
             {
-                r.GatherType, r.Stage, r.StartDate, r.EndDate,
+                r.GatherType, r.Stage, r.StartDate, r.EndDate, r.SelfGuidedAt,
                 Joined = r.RoomMembers.Count(m => m.Status == "joined")
             })
             .FirstAsync(cancellationToken);
@@ -219,11 +222,12 @@ public class RecommendationService(
             .OrderBy(r => r.Rank)
             .Select(r => new
             {
-                r.Id, r.Rank, r.PartnerId, r.PlaceId, r.SessionId, r.Title, r.Area,
+                r.Id, r.Rank, r.PartnerId, r.PlaceId, r.SessionId, r.TourId, r.DepartureId, r.Title, r.Area,
                 r.EstimatedSpend, r.RankedBy, r.RuleScores,
                 PartnerCategory = r.Partner != null ? r.Partner.Category : null,
                 PartnerType = r.Partner != null ? r.Partner.PartnerType : null,
                 PlaceCategory = r.Place != null ? r.Place.Category : null,
+                PlaceOpens = r.Place != null ? r.Place.OpensAt : null, PlaceCloses = r.Place != null ? r.Place.ClosesAt : null, PlaceClosed = r.Place != null ? r.Place.ClosedWeekdays : (byte)0,
                 FreePriceLabel = r.Place != null ? r.Place.PriceLabel : null,
                 ActivityCategory = r.Session != null ? r.Session.Activity.Category : null,
                 City = r.Partner != null ? r.Partner.City.Name : r.Place != null && r.Place.City != null ? r.Place.City.Name : null,
@@ -246,6 +250,8 @@ public class RecommendationService(
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
 
+        var tourIds = rows.Where(r => r.TourId != null).Select(r => r.TourId!.Value).ToList();
+        var tours = tourIds.Count == 0 ? [] : (await TourFacts.LoadAsync(db.TourPackages.Where(t => tourIds.Contains(t.ListingId)), cancellationToken)).ToDictionary(t => t.Id);
         var currentIds = rows.Count > 0 && room.Stage is "recs" or "vote"
             ? await candidates.EligibleSavedIdsAsync(roomId, cancellationToken) : null;
         var groupSize = Math.Max(1, room.Joined);
@@ -257,16 +263,18 @@ public class RecommendationService(
             var perPerson = rule?.UnitPrice ?? (r.EstimatedSpend is { } spend ? Math.Round(spend / groupSize, 2) : (decimal?)null);
             if (perPerson == 0 && r.PlaceId is not null && rule?.ConfirmedFree != true && !CataloguePrice.IsExplicitlyFree(r.FreePriceLabel))
                 perPerson = null;
-            var cat = r.ActivityCategory ?? r.PartnerCategory ?? r.PlaceCategory ?? "";
-            var kind = r.PartnerType == "restaurant" ? "Restaurant" : r.PartnerType == "activity" ? "Activity" : "Destination";
+            var tour = tours.GetValueOrDefault(r.TourId ?? 0);
+            var cat = tour is not null ? "" : r.ActivityCategory ?? r.PartnerCategory ?? r.PlaceCategory ?? "";
+            var kind = r.PartnerType == "restaurant" ? "Restaurant" : r.PartnerType == "activity" ? "Activity" : tour is not null ? "Guided tour" : room.SelfGuidedAt is not null ? "Without a guide" : "Destination";
             var hours = r.SessionId != null && (rule?.SuggestedDate ?? r.SessionDate) is { } date &&
                 (rule?.SuggestedTime ?? r.StartTime) is { } time
                 ? $"{Day(date)} · {time.ToString("HH:mm", CultureInfo.InvariantCulture)}" + ((rule?.DurationMinutes ?? r.Duration) is { } d ? $" ({Duration(d)})" : "")
                 : r.SessionId is null && rule?.SuggestedDate is { } matched
-                    ? $"{Day(matched)}" + (rule.SuggestedTime is { } at ? $" · {at.ToString("HH:mm", CultureInfo.InvariantCulture)}" : "") + " · everyone is free"
+                    ? $"{Day(matched)}" + (rule.SuggestedTime is { } at ? $" · {at.ToString("HH:mm", CultureInfo.InvariantCulture)}" : "") + (r.DepartureId is null ? " · everyone is free" : " · fixed date")
                     : window;
             var currentPrice = r.PartnerType == "restaurant" && rule is { SuggestedDate: { } mealDate, SuggestedTime: { } mealTime }
                 ? (await RestaurantPrice.CurrentAsync(db, r.PartnerId!.Value, mealDate, mealTime, groupSize, cancellationToken))?.PerPerson
+                : tour is not null ? tour.Price?.PerPerson(groupSize)
                 : await CataloguePrice.CurrentAsync(db, r.PartnerId, r.PlaceId, r.SessionId, cancellationToken);
             if (currentPrice.HasValue) currentPrice = Math.Round(currentPrice.Value, 2);
             bool priceChanged = currentPrice.HasValue && perPerson.HasValue && currentPrice != perPerson;
@@ -275,7 +283,7 @@ public class RecommendationService(
                 r.Id, r.Rank,
                 r.PartnerId is { } partnerId ? $"partner-{partnerId}" : $"place-{r.PlaceId}",
                 r.Title,
-                PhotoKey(r.PartnerPhoto ?? r.PlacePhoto),
+                tour is not null ? null : PhotoKey(r.PartnerPhoto ?? r.PlacePhoto),
                 CategoryLabel(cat, kind),
                 r.Area ?? r.City ?? "",
                 "",
@@ -284,7 +292,7 @@ public class RecommendationService(
                 hours,
                 r.Rating,
                 r.Reviews,
-                (r.Tags.Count > 0 ? r.Tags : r.PlaceTags).Take(4).ToList(),
+                (tour is not null ? tour.Tags : r.Tags.Count > 0 ? r.Tags : r.PlaceTags).Take(4).ToList(),
                 perPerson is null ? null : r.EstimatedSpend,
                 r.SessionId,
                 r.SessionId is int sessionId && (rule?.SuggestedDate ?? r.SessionDate) is DateOnly sessionDate &&
@@ -293,15 +301,18 @@ public class RecommendationService(
                     : null, r.RankedBy,
                 null,
                 rule?.SuggestedDate ?? r.SessionDate, rule?.SuggestedTime ?? r.StartTime,
-                rule?.DurationMinutes ?? r.Duration, r.City, currentIds?.Contains(r.Id),
+                rule?.DurationMinutes ?? r.Duration, tour is not null ? tour.Places.Select(p => p.City).FirstOrDefault() : r.City, currentIds?.Contains(r.Id),
                 currentIds != null && !currentIds.Contains(r.Id)
                     ? "This option no longer meets the group’s availability or eligibility requirements." : null,
                 currentPrice, priceChanged, r.ActivityCategory is not null
                     ? OptionFacts.StatedByActivity(WishCatalogue.ActivityWords(r.Tags, r.ListingTags, r.ActivityCategory), r.MinAge ?? 0)
+                    : tour is not null ? OptionFacts.StatedByTour(tour)
+                    : r.PlaceId is not null ? OptionFacts.StatedByPlace(r.PlaceTags, TourPlace.PlaceHoursText(r.PlaceOpens, r.PlaceCloses, r.PlaceClosed))
                     : OptionFacts.Stated(room.GatherType, r.Tags.Concat(r.PlaceTags).ToList()),
-                rule?.Version ?? 1, rule?.Offer));
+                rule?.Version ?? 1, rule?.Offer, tour, r.DepartureId));
         }
 
+        var alone = room.SelfGuidedAt is not null;
         string? message = null;
         if (items.Count < OptionRanking.Keep)
         {
@@ -311,11 +322,14 @@ public class RecommendationService(
         }
         if (items.Count == 0)
         {
-            if (candidateCount == 0) return new RecommendationsPayloadDto([], message, 0, "noCandidates");
-            return new RecommendationsPayloadDto([], "The manager can now find the top 3.", null, "ready");
+            if (candidateCount == 0) return new RecommendationsPayloadDto([], message, 0, set is null ? "noCandidates" : Nothing(set), WithoutGuide: alone);
+            return new RecommendationsPayloadDto([], "The manager can now find the top 3.", null, "ready", WithoutGuide: alone);
         }
-        return new RecommendationsPayloadDto(items, message, null);
+        return new RecommendationsPayloadDto(items, message, null, WithoutGuide: alone);
     }
+
+    /// <summary>"noTours" lets the manager choose places without a guide. Every other plan can only wait or change.</summary>
+    private static string Nothing(CandidateSet set) => set.Group.Guided ? "noTours" : "noCandidates";
 
     // Build public explanations from saved group-level facts. Never parse old prose, scores, private
     // wishes or personal locations into an API response.

@@ -16,7 +16,6 @@ public sealed record SessionChoice(int Id, string Text);
 /// <summary>Everyone who holds seats on a session. Unnamed = seats counted before bookings had names.</summary>
 public sealed record SessionBookingsDialog(int Id, string Activity, string When, short Capacity, short Booked, int Unnamed, bool CanChange, IReadOnlyList<BookedSeats> Rows);
 public sealed record BookedSeats(int Id, int? RequestId, string Name, short Seats, DateTime CreatedAt, DateTime? ReleasedAt);
-public sealed record GuidePlaceDialog(WorkspaceGuidePlace? Place, int? PlaceId, IReadOnlyList<WorkspaceDestination> Destinations);
 public sealed record EventPhotoDialog(EventPhotoDto Photo, EventPhotoOwner Owner, int OwnerId);
 
 /// <summary>One line of a price offer: the package, or an extra feature.</summary>

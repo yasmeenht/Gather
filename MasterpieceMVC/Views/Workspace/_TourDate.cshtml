@@ -1,0 +1,11 @@
+@model TourDateDialog
+@{ var row = Model.Row; }
+<form novalidate method="post" asp-action="TourDate" asp-route-id="@row?.Id" data-swap="#hub"><partial name="_DialogHead" model='(row is null ? "" : $"{PageText.ShortDay(row.Date)} · {PartnerText.Clock(row.Start)}", row is null ? "Add a date" : "Change the seats")' />
+    <div class="h-modal-body">@if (row is not null)
+        {<p><b>@row.Tour</b></p><p class="mut">@(row.Gather > 0 ? $"Gather groups hold {row.Gather} seats." : "No Gather group holds seats yet.") The day and time cannot move. Cancel this date and add another one instead, so everyone is told.</p>}
+        else
+        {<label class="field"><span>Tour</span><select class="in" name="TourId">@foreach (var (id, name) in Model.Tours) {<option value="@id" selected="@(id == Model.TourId)">@name</option>}</select></label>
+        <div class="h-pair"><label class="field"><span>Date</span><input class="in" type="date" name="Date" value="@PartnerText.Day(Model.Tomorrow)" min="@PartnerText.Day(Model.Tomorrow.AddDays(-1))" required><em>Required</em></label><label class="field"><span>Starts at</span><input class="in" type="time" name="Time" value="09:00" required><em>Required</em></label></div>}
+        <div class="h-pair"><label class="field"><span>Seats in total</span><input class="in" type="number" name="Seats" min="1" max="500" value="@(row?.Seats ?? 12)" required><em>At least 1</em></label><label class="field"><span>Already sold outside Gather</span><input class="in" type="number" name="OtherSeats" min="0" max="500" value="@(row?.OtherSeats ?? 0)" required><em>0 or more</em></label></div>
+        @if (row is null) {<label class="field"><span>Repeat every week: number of dates</span><input class="in" type="number" name="Repeat" min="1" max="12" value="1" required><em>1 to 12</em></label>}
+        <partial name="_DialogActions" model='row is null ? "Add date" : "Save seats"' /></div></form>

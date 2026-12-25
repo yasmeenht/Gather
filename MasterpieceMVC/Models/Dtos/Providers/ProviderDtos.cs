@@ -96,7 +96,11 @@ public record ProviderServiceDto(
     IReadOnlyList<string> Occasions,
     IReadOnlyList<string> Services,
     bool Active,
-    IReadOnlyList<ProviderGuidePlaceDto> Places);
+    IReadOnlyList<ProviderGuidePlaceDto> Places)
+{
+    /// <summary>The tours a group can book with this guide</summary>
+    public IReadOnlyList<MasterpieceMVC.Services.Tours.TourFacts> Tours { get; init; } = [];
+}
 
 public record ProviderGuidePlaceDto(int Id, string Name, decimal Price, string RateUnit, decimal? Duration,
     string? Notes, string? Offer);

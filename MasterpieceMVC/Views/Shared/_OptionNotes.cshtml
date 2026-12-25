@@ -12,8 +12,12 @@
 {
     <p class="optionPriceNote"><b>The price has changed.</b> It is now @Model.NewPrice per person.</p>
 }
+@if (Model.Tour is { } tour)
+{
+    <p class="optionGuide">@Html.Icon("user") <span>With <b>@tour.Guide</b>@(tour.Languages.Count > 0 ? " · " + string.Join(", ", tour.Languages) : "")</span></p>
+}
 @if (Model.ProviderId is not null)
 {
-    <button type="button" class="provider-open" data-provider-open="@Url.Action("Details", "Providers", new { id = Model.ProviderId, room = Model.RoomId })">@(Model.IsRestaurant ? "Photos & menu" : "Photos & details") <span aria-hidden="true">↗</span></button>@if (Model.Session is not null)
+    <button type="button" class="provider-open" data-provider-open="@Url.Action("Details", "Providers", new { id = Model.ProviderId, room = Model.RoomId, tour = Model.Tour?.Id })">@(Model.Tour is not null ? "Tour & guide" : Model.IsRestaurant ? "Photos & menu" : "Photos & details") <span aria-hidden="true">↗</span></button>@if (Model.Session is not null)
     {<span class="chip sm mint" style="margin:8px 0;color:var(--ink)">Session: @Model.Session</span>}
 }

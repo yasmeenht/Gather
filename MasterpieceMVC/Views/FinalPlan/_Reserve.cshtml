@@ -9,10 +9,13 @@ else
 {
     <form id="reserveForm" method="post" asp-controller="FinalPlan" asp-action="Reserve" asp-route-id="@Model.RoomId" data-swap="#reserveForm">
         <input type="hidden" asp-for="PartnerId">
-        <input type="hidden" asp-for="Language">
+        @if (Model.Tour is null)
+        {
+            <input type="hidden" asp-for="Language">
+        }
         <div class="provider-plan-brief">
             <span class="provider-eyebrow">Your reservation details</span><h3>@Model.RoomName</h3>
-            <dl><div><dt>@(Model.IsGuide ? "Route / destination" : "Place")</dt><dd>@Model.Place</dd></div><div><dt>When</dt><dd>@Model.When</dd></div><div><dt>Your group</dt><dd>@Model.GroupSize @(Model.GroupSize == 1 ? "person" : "people") · @Model.Occasion</dd></div></dl>
+            <dl><div><dt>@(Model.IsGuide ? (Model.Tour is null ? "Route / destination" : "Tour") : "Place")</dt><dd>@Model.Place</dd></div><div><dt>When</dt><dd>@Model.When</dd></div><div><dt>Your group</dt><dd>@Model.GroupSize @(Model.GroupSize == 1 ? "person" : "people") · @Model.Occasion</dd></div></dl>
             @if (Model.UsesLockedTime)
             {
                 <p class="provider-session-difference">The date and time come from your locked plan and can’t be changed here.</p>
@@ -26,13 +29,21 @@ else
         {
             <p class="provider-request-note"><b>@Model.MealPrice.</b> @Model.MealOffer</p>
         }
+        @if (Model.Tour is { Price: { } price } tour)
+        {
+            <p class="provider-request-note"><b>@PageText.Money(price.Total(Model.GroupSize)) for your group, @PageText.Money(price.PerPerson(Model.GroupSize)) per person.</b> @price.Text(tour.EntryIncluded). This price stays yours once the request is sent.</p>
+        }
         @if (Model.GuideRate is not null)
         {
             <p class="provider-request-note">@Model.GuideRate</p>
         }
+        @if (Model.Tour is { Languages.Count: > 0 } spoken)
+        {
+            <div class="provider-request-fields"><label class="provider-wide-field">Language of the tour<select name="Language"><option value="">Any of them</option>@foreach (var language in spoken.Languages) {<option selected="@(language == Model.Language)">@language</option>}</select></label></div>
+        }
         <div class="provider-request-fields"><label class="provider-wide-field">Anything the provider should know? <small>Optional</small><textarea name="Note" rows="3" maxlength="2000" placeholder="Accessibility, setup, arrival details…">@Model.Note</textarea></label></div>
         <p class="provider-request-note">@Model.ManagerName is sending this plan to the provider’s inbox. They will confirm availability and a quote. A request is not a confirmed booking; no payment is taken.</p>
         <p role="alert">@ViewData.ModelState.Values.SelectMany(value => value.Errors).FirstOrDefault()?.ErrorMessage</p>
-        <button class="btn" type="submit">@(Model.IsGuide ? "Send guide request" : "Reserve") →</button>
+        <button class="btn" type="submit">@(Model.IsGuide ? "Send request to the guide" : "Reserve") →</button>
     </form>
 }

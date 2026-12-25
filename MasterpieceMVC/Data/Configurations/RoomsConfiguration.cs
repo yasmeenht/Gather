@@ -23,6 +23,7 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
             table.HasCheckConstraint("CK_rooms_meeting", "(meeting_at IS NULL AND meeting_link IS NULL AND meeting_by IS NULL) OR (meeting_at IS NOT NULL AND meeting_by IS NOT NULL AND meeting_link IS NOT NULL AND meeting_link LIKE 'https://%')");
             table.HasCheckConstraint("CK_rooms_dates", "end_date >= start_date");
             table.HasCheckConstraint("CK_rooms_youngest_age", "youngest_age IS NULL OR (gather_type = 'activity' AND youngest_age <= 99)");
+            table.HasCheckConstraint("CK_rooms_self_guided", "(self_guided_by IS NULL AND self_guided_at IS NULL) OR (self_guided_by IS NOT NULL AND self_guided_at IS NOT NULL AND gather_type = 'tourism' AND wants_guide = 0)");
             table.HasCheckConstraint("CK_rooms_replaces", "replaces_room_id <> id");
             table.HasCheckConstraint("CK_rooms_done", "stage <> 'done' OR completed_at IS NOT NULL");
         });
@@ -44,6 +45,8 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
         builder.Property(x => x.Moderation).HasMaxLength(20).HasColumnType("varchar(20)").HasDefaultValue("active");
         builder.Property(x => x.ModerationReason).HasMaxLength(300).HasColumnType("nvarchar(300)");
         builder.Property(x => x.WantsGuide).HasColumnType("bit").HasDefaultValue(false);
+        builder.Property(x => x.SelfGuidedBy).HasColumnType("int");
+        builder.Property(x => x.SelfGuidedAt).HasColumnType("datetime2(0)");
         builder.Property(x => x.YoungestAge).HasColumnType("tinyint");
         builder.Property(x => x.ReplacesRoomId).HasColumnType("int");
         builder.Property(x => x.OccasionId).HasColumnType("int");
@@ -63,6 +66,7 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
         builder.HasOne(x => x.Occasion).WithMany().HasForeignKey(x => x.OccasionId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_rooms_occasion_id");
         builder.HasOne(x => x.MeetingByUser).WithMany().HasForeignKey(x => x.MeetingBy).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_rooms_meeting_by");
 
+        builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.SelfGuidedBy).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_rooms_self_guided_by");
         builder.HasOne(x => x.ReplacesRoom).WithMany().HasForeignKey(x => x.ReplacesRoomId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_rooms_replaces_room_id");
 
         // A cancelled plan is planned again once.
@@ -139,7 +143,6 @@ public class PreferenceConfiguration : IEntityTypeConfiguration<Preference>
         builder.Property(x => x.DistanceUnit).HasMaxLength(20).HasColumnType("varchar(20)").HasDefaultValue("km");
         builder.Property(x => x.Details).HasMaxLength(1500).HasColumnType("nvarchar(1500)");
         builder.Property(x => x.Limits).HasMaxLength(1000).HasColumnType("nvarchar(1000)");
-        builder.Property(x => x.WantsGuide).HasColumnType("bit").HasDefaultValue(false);
         builder.Property(x => x.NeedsStepFree).HasColumnType("bit").HasDefaultValue(false);
         builder.Property(x => x.WishChecked).HasColumnType("bit").HasDefaultValue(false);
         builder.Property(x => x.Wishes).HasMaxLength(300).HasColumnType("nvarchar(300)");

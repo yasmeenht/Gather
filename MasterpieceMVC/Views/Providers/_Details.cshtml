@@ -5,12 +5,15 @@
     var isGuide = provider.Type == "guide";
 
     // The tabs this provider has. The first one is open.
-    var tabs = new List<(string Key, string Label)> { ("photos", "Photos") };
+    var tabs = new List<(string Key, string Label)>();
+    if (Model.Tour is not null) tabs.Add(("tour", "Your tour"));
+    if (Model.Tours.Count > 0) tabs.Add(("tours", Model.Tour is null ? "Tours" : "Other tours"));
+    if (!isGuide || provider.Photos.Count > 0) tabs.Add(("photos", "Photos"));
     if (Model.ShowMenu) tabs.Add(("menu", "Menu"));
     if (provider.Workspace.Offers.Count > 0) tabs.Add(("offers", "Offers"));
     if (Model.ShowSessions) tabs.Add(("sessions", "Suggested session"));
     if (Model.Guides is not null) tabs.Add(("guides", "Local guides"));
-    tabs.Add(("about", service is null ? "About" : "Services"));
+    tabs.Add(("about", isGuide ? "About the guide" : service is null ? "About" : "Services"));
 }
 <header class="provider-dialog-heading">
     <div><span class="provider-eyebrow">@Model.Category</span><h2 id="providerTitle">@provider.Name</h2><p>@Model.Location</p></div>
@@ -19,7 +22,15 @@
 <div class="provider-detail-tabs" role="tablist" aria-label="Provider details">@for (var i = 0; i < tabs.Count; i++)
     {<button type="button" role="tab" id="providerTab-@tabs[i].Key" aria-controls="providerPanel-@tabs[i].Key" aria-selected="@(i == 0 ? "true" : "false")" tabindex="@(i == 0 ? 0 : -1)">@tabs[i].Label</button>}</div>
 
-<section role="tabpanel" id="providerPanel-photos" aria-labelledby="providerTab-photos" class="provider-gallery">
+@if (Model.Tour is not null)
+{
+    <section role="tabpanel" id="providerPanel-tour" aria-labelledby="providerTab-tour"><partial name="_TourCard" model="Model.Tour" view-data='new ViewDataDictionary(ViewData) { ["People"] = Math.Max(Model.GroupSize, 1) }' /></section>
+}
+@if (Model.Tours.Count > 0)
+{
+    <section role="tabpanel" id="providerPanel-tours" aria-labelledby="providerTab-tours" hidden="@(Model.Tour is not null)">@foreach (var tour in Model.Tours) {<partial name="_TourCard" model="tour" />}</section>
+}
+<section role="tabpanel" id="providerPanel-photos" aria-labelledby="providerTab-photos" class="provider-gallery" hidden="@(tabs[0].Key != "photos")">
     @foreach (var photo in provider.Photos)
     {
         <partial name="_ProviderPhoto" model="(photo.Url, photo.Caption ?? provider.Name)" />
@@ -99,8 +110,8 @@
     @if (service is not null)
     {
         <div class="provider-facts">
-            <div><span>Group pricing</span><b>@(isGuide ? "See prices for each listed place" : service.Pricing)</b></div>
-            <div><span>Explore with us</span><b>@(isGuide ? string.Join(" · ", service.Places.Select(place => place.Name)) : service.Area)</b></div>
+            <div><span>Group pricing</span><b>@(isGuide ? provider.Workspace.Profile.Price ?? "Not stated" : service.Pricing)</b></div>
+            <div><span>Explore with us</span><b>@(isGuide ? string.Join(" · ", service.Tours.SelectMany(tour => tour.Places).Select(place => place.Name).Concat(service.Places.Select(place => place.Name)).Distinct()) : service.Area)</b></div>
             @if (isGuide)
             {
                 <div><span>Languages</span><b>@string.Join(" · ", provider.Workspace.Profile.Languages)</b></div>
@@ -115,7 +126,6 @@
     {
         <div class="guide-place-list">@foreach (var place in service.Places) {<partial name="_GuidePlace" model="place" />}</div>
     }
-    <p>Contact:  · </p>
 </section>
 
 <footer class="provider-dialog-footer">@if (Model.Reservation is not null)

@@ -1,5 +1,6 @@
 @model CalendarViewModel
 @{
+    var (one, many) = Model.Tours ? ("tour date", "tour dates") : ("session", "sessions");
     Layout = "~/Views/Partners/_PortalLayout.cshtml";
     ViewData["Title"] = "Calendar | Gather Partners";
     var english = System.Globalization.CultureInfo.InvariantCulture;
@@ -19,8 +20,8 @@
             @foreach (var item in Model.Days)
             {
                 <a class="calDay @(item.InMonth ? null : "out") @(item.Date < Model.Today ? "gone" : null) @(item.Blocked ? "blocked" : null) @(item.Date == Model.Today ? "today" : null)" aria-current="@(item.Date == Model.Selected ? "date" : null)" asp-action="Calendar" asp-route-id="" asp-route-day="@Iso(item.Date)">
-                    <b aria-hidden="true">@item.Date.Day</b><span class="sr">@PageText.FullDay(item.Date)@(item.Blocked ? ", blocked" : "")@(item.Bookings > 0 ? $", {item.Bookings} booked" : "")@(item.Waiting > 0 ? $", {item.Waiting} waiting" : "")@(item.Sessions > 0 ? $", {item.Sessions} sessions" : "")</span>
-                    <span class="calMarks" aria-hidden="true">@if (item.Bookings > 0) {<i class="good">@item.People<u> people</u></i>}@if (item.Waiting > 0) {<i class="new">@item.Waiting<u> waiting</u></i>}@if (item.Sessions > 0) {<i class="plain">@item.Sessions<u> @(item.Sessions == 1 ? "session" : "sessions")</u></i>}</span></a>
+                    <b aria-hidden="true">@item.Date.Day</b><span class="sr">@PageText.FullDay(item.Date)@(item.Blocked ? ", blocked" : "")@(item.Bookings > 0 ? $", {item.Bookings} booked" : "")@(item.Waiting > 0 ? $", {item.Waiting} waiting" : "")@(item.Sessions > 0 ? $", {item.Sessions} {(item.Sessions == 1 ? one : many)}" : "")</span>
+                    <span class="calMarks" aria-hidden="true">@if (item.Bookings > 0) {<i class="good">@item.People<u> people</u></i>}@if (item.Waiting > 0) {<i class="new">@item.Waiting<u> waiting</u></i>}@if (item.Sessions > 0) {<i class="plain">@item.Sessions<u> @(item.Sessions == 1 ? one : many)</u></i>}</span></a>
             }
         </div>
         <section class="calSide" aria-live="polite"><h2>@PageText.FullDay(day.Date)</h2>
@@ -32,7 +33,7 @@
                     {<li class="@entry.Kind"><time>@(entry.Time is null ? "Any time" : PartnerText.Clock(entry.Time))</time><div>@if (entry.RequestId is int id) {<a asp-action="Conversation" asp-route-id="@id"><b>@entry.Title</b></a>} else {<b>@entry.Title</b>}<span>@entry.Text@(entry.Kind == "waiting" ? " · waiting for you" : "")</span></div></li>}</ol>
             }
             @if (Model.Seats is not null) {<p class="calNote">@Model.Seats <a asp-action="Seats" asp-route-id="">Seats for groups</a></p>}
-            @if (Model.HasSessions && future) {<a class="calMore" asp-action="Sessions" asp-route-id="">Manage sessions</a>}
+            @if (Model.HasSessions && future) {<a class="calMore" asp-action="@(Model.Tours ? "TourDates" : "Sessions")" asp-route-id="">@(Model.Tours ? "Manage tour dates" : "Manage sessions")</a>}
             @if (!Model.ReadOnly && future)
             {
                 if (day.Blocked)

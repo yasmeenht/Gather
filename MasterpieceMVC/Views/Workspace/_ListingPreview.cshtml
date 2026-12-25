@@ -9,8 +9,11 @@
 <div class="h-pv-bar"><a class="btn ghost small" asp-action="Setup" asp-route-review="true">Review setup</a><span>@(p.IsPublished ? "Live on Gather" : "Draft — visible only to you")</span><partial name="_PublishButton" model="Model" /></div>
 <article class="public-card">@if (photo is not null) {<partial name="~/Views/Partners/_Art.cshtml" model="PhotoTileViewModel.For(photo.Url, photo.Scene, photo.Palette)" />}<div class="public-card-body"><span class="chip sm">@Model.Type.Short</span><h2>@p.Name</h2><p>@p.Tagline</p><p class="mut">@(guide ? Model.City : Model.Address)</p><p>@p.Description</p><div class="h-tags">@foreach (var tag in shownKinds.SelectMany(kind => Model.Tags[kind]).Distinct()) {<span class="chip">@tag</span>}</div>@if (guide)
     {
-        <h3>Service</h3><p>@Model.Listings.Service.Scope</p><h3>Places I guide</h3>@foreach (var place in Model.Listings.Places)
-        {<div class="public-line"><div><b>@place.Name</b><p>@(place.Offer != "" ? place.Offer : place.Notes)</p></div><b>@place.Rate</b></div>}<p>@Model.Listings.Service.Pricing</p><p>@Model.Listings.Service.Availability</p><p class="mut">Groups can request a guide for their chosen itinerary.</p>
+        if (!string.IsNullOrWhiteSpace(Model.Listings.Service.Scope)) {<h3>What it is like</h3><p>@Model.Listings.Service.Scope</p>}
+        <h3>Tours</h3>
+        @foreach (var item in Model.Listings.Tours.Where(item => !item.Paused && !item.Moderation.Hidden))
+        {<div class="public-line"><div><b>@item.Facts.Name</b><p>@item.Facts.Route</p><small>@(item.Facts.FixedDates ? "Fixed dates" : "Private, on request") · @item.Facts.MinGroup to @item.Facts.MaxGroup people</small></div><b>@(item.Facts.Price is { } price ? $"From {PageText.Money(price.PerPerson(item.Facts.MaxGroup))} per person" : "Price not known")</b></div>}
+        if (Model.ActiveTours == 0) {<p class="mut">No tour yet. Groups find you when you add one.</p>}
     }
     else if (Model.Type.Id == "restaurant")
     {

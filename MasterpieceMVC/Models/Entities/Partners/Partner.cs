@@ -42,6 +42,10 @@ public class Partner
     public short? GatherSeats { get; set; }
     /// <summary>Restaurant: how long a group usually stays</summary>
     public short VisitMinutes { get; set; } = 120;
+    /// <summary>Guide: the shortest time between a request and a private tour, in hours</summary>
+    public short TourNoticeHours { get; set; } = 24;
+    /// <summary>Guide: how many tours they lead on one day</summary>
+    public byte ToursPerDay { get; set; } = 1;
     public bool EmailAlerts { get; set; } = true;
     public bool AutoReply { get; set; }
     public bool ShowPrices { get; set; } = true;
@@ -68,6 +72,7 @@ public class Partner
     public ICollection<MenuItem> MenuItems { get; set; } = [];
     public ICollection<GroupOffer> GroupOffers { get; set; } = [];
     public ICollection<GuidePlace> GuidePlaces { get; set; } = [];
+    public ICollection<TourPackage> Tours { get; set; } = [];
     public PartnerService? PartnerService { get; set; }
     public ICollection<PartnerRequest> PartnerRequests { get; set; } = [];
 }

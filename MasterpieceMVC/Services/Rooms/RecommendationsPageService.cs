@@ -33,6 +33,7 @@ public class RecommendationsPageService(PlanPageService plans)
 
         model.CompareRows = OptionFacts.Table(shortlist.Items);
         model.Summary = Summary(room);
+        if (shortlist.WithoutGuide) model.Summary.Insert(1, "Without a guide");
         return model;
     }
 
@@ -61,7 +62,7 @@ public class RecommendationsPageService(PlanPageService plans)
         {
             RoomId = room.Id,
             RoomName = room.Name,
-            Message = shortlist.Message,
+            Message = shortlist.WithoutGuide ? "You visit these places without a guide. " + shortlist.Message : shortlist.Message,
             Options = options,
             CanStartVoting = canVote && PlanPageService.IsManager(room),
             ManagerStartsVoting = canVote && !PlanPageService.IsManager(room)

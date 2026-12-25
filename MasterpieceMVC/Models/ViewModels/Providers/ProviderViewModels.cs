@@ -1,3 +1,4 @@
+using MasterpieceMVC.Services.Tours;
 using MasterpieceMVC.Models.Dtos.Providers;
 using MasterpieceMVC.Models.ViewModels.FinalPlan;
 using MasterpieceMVC.Models.ViewModels.Shared;
@@ -21,6 +22,9 @@ public class ProviderDetailsViewModel
     public bool PlanIsLocked { get; set; }
     /// <summary>Only for a destination.</summary>
     public GuideListViewModel? Guides { get; set; }
+    /// <summary>The tour in the group's plan, and the other tours of this guide.</summary>
+    public TourFacts? Tour { get; set; }
+    public List<TourFacts> Tours { get; set; } = [];
     /// <summary>Only when the locked plan includes this provider.</summary>
     public ReservationStateViewModel? Reservation { get; set; }
 }
@@ -48,5 +52,6 @@ public class GuideCardViewModel
     public string Languages { get; set; } = "";
     public ProviderPhotoDto? Photo { get; set; }
     public List<ProviderGuidePlaceDto> Places { get; set; } = [];
+    public List<TourFacts> Tours { get; set; } = [];
     public ReservationStateViewModel? Reservation { get; set; }
 }

@@ -5,7 +5,7 @@ public class Listing
 {
     public int Id { get; set; }
     public int PartnerId { get; set; }
-    /// <summary>One of: menu_item, activity, offer, guide_place, service.</summary>
+    /// <summary>One of: menu_item, activity, offer, guide_place, tour, service.</summary>
     public string Kind { get; set; } = "";
     /// <summary>One of: visible, hidden.</summary>
     public string Moderation { get; set; } = "visible";
@@ -23,6 +23,7 @@ public class Listing
     public Activity? Activity { get; set; }
     public GroupOffer? GroupOffer { get; set; }
     public GuidePlace? GuidePlace { get; set; }
+    public TourPackage? Tour { get; set; }
     public PartnerService? PartnerService { get; set; }
     public ICollection<Promotion> Promotions { get; set; } = [];
     public ICollection<Report> Reports { get; set; } = [];

@@ -95,6 +95,7 @@ public class PartnerConfiguration : IEntityTypeConfiguration<Partner>
             table.HasCheckConstraint("CK_partners_seats", "total_seats >= max_group");
             table.HasCheckConstraint("CK_partners_gather_seats", "gather_seats >= 1");
             table.HasCheckConstraint("CK_partners_visit", "visit_minutes BETWEEN 30 AND 480");
+            table.HasCheckConstraint("CK_partners_tours", "tour_notice_hours BETWEEN 0 AND 720 AND tours_per_day BETWEEN 1 AND 5");
             table.HasCheckConstraint("CK_partners_pin", "latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180");
             table.HasCheckConstraint("CK_partners_suspended_hidden", "status = 'active' OR is_published = 0");
             table.HasCheckConstraint("CK_partners_suspended_reason", "status = 'active' OR suspension_reason IS NOT NULL");
@@ -134,6 +135,8 @@ public class PartnerConfiguration : IEntityTypeConfiguration<Partner>
         builder.Property(x => x.TotalSeats).HasColumnType("smallint");
         builder.Property(x => x.GatherSeats).HasColumnType("smallint");
         builder.Property(x => x.VisitMinutes).HasColumnType("smallint").HasDefaultValue((short)120);
+        builder.Property(x => x.TourNoticeHours).HasColumnType("smallint").HasDefaultValue((short)24);
+        builder.Property(x => x.ToursPerDay).HasColumnType("tinyint").HasDefaultValue((byte)1);
         builder.Property(x => x.EmailAlerts).HasColumnType("bit").HasDefaultValue(true);
         builder.Property(x => x.AutoReply).HasColumnType("bit").HasDefaultValue(false);
         builder.Property(x => x.ShowPrices).HasColumnType("bit").HasDefaultValue(true);

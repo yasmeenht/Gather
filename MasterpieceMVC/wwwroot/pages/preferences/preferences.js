@@ -228,7 +228,6 @@
             fields: Object.fromEntries(singleFields.filter(name => form[name]).map(name => [name, form[name].value])),
             days: dayCards().map(card => [card.dataset.freeDay, hoursOf(card)]),
             choices: all('[name="OptionIds"]:checked').map(box => box.value),
-            guide: form.WantsGuide?.checked,
             stepFree: form.NeedsStepFree.checked,
             matters: all('[name="Matters"]:checked').map(box => box.value),
             words: all('.wishWord').filter(word => word.dataset.state).map(word => [word.dataset.trait, word.dataset.state])
@@ -253,7 +252,6 @@
         chosenOrder = [];
         saved.days.forEach(([date, hours]) => addDay(date, hours));
         all('[name="OptionIds"]').forEach(box => { box.checked = saved.choices.includes(box.value); });
-        if (form.WantsGuide) form.WantsGuide.checked = saved.guide;
         form.NeedsStepFree.checked = saved.stepFree;
         all('[name="Matters"]').forEach(box => { box.checked = saved.matters.includes(box.value); });
         const words = Object.fromEntries(saved.words);

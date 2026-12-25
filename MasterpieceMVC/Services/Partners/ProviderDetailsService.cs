@@ -28,6 +28,8 @@ public class ProviderDetailsService(ProviderCatalog catalog)
                 : string.Join(" · ", new[] { profile.Area, profile.City }.Where(text => !string.IsNullOrEmpty(text))),
             Story = FirstText(provider.Workspace.Service?.Scope, profile.Description, ""),
             Facts = Facts(provider),
+            Tour = option?.Tour,
+            Tours = (provider.Workspace.Service?.Tours ?? []).Where(tour => tour.Id != option?.Tour?.Id).ToList(),
             ShowMenu = provider.Type == "restaurant",
             ShowSessions = provider.Type == "activity" && !provider.Destination && provider.PlanType != "other",
             Session = option?.Session is null ? null : $"{PageText.ShortDay(option.Session.Date)} · {option.Session.Time}",
@@ -47,8 +49,8 @@ public class ProviderDetailsService(ProviderCatalog catalog)
         var wanted = string.IsNullOrEmpty(place) ? chosenPlace : place;
 
         var matches = guides.Where(guide =>
-            (string.IsNullOrEmpty(wanted) || PlacesOf(guide).Any(entry => SamePlace(entry.Name, wanted))) &&
-            (string.IsNullOrEmpty(language) || guide.Workspace.Profile.Languages.Contains(language)));
+            (string.IsNullOrEmpty(wanted) || PlaceNames(guide).Any(name => SamePlace(name, wanted))) &&
+            (string.IsNullOrEmpty(language) || LanguagesOf(guide).Contains(language)));
 
         return new GuideListViewModel
         {
@@ -56,8 +58,8 @@ public class ProviderDetailsService(ProviderCatalog catalog)
             Place = place ?? "",
             ChosenPlace = wanted,
             Language = language,
-            Places = guides.SelectMany(PlacesOf).Select(entry => entry.Name).Distinct().Order(StringComparer.Ordinal).ToList(),
-            Languages = guides.SelectMany(guide => guide.Workspace.Profile.Languages).Distinct().Order(StringComparer.Ordinal).ToList(),
+            Places = guides.SelectMany(PlaceNames).Distinct().Order(StringComparer.Ordinal).ToList(),
+            Languages = guides.SelectMany(LanguagesOf).Distinct().Order(StringComparer.Ordinal).ToList(),
             Guides = matches.Select(guide => new GuideCardViewModel
             {
                 Id = guide.Id,
@@ -67,6 +69,7 @@ public class ProviderDetailsService(ProviderCatalog catalog)
                 Languages = string.Join(" · ", guide.Workspace.Profile.Languages),
                 Photo = guide.Photos.FirstOrDefault(),
                 Places = PlacesOf(guide).Where(entry => string.IsNullOrEmpty(wanted) || SamePlace(entry.Name, wanted)).ToList(),
+                Tours = (guide.Workspace.Service?.Tours ?? []).Where(tour => string.IsNullOrEmpty(wanted) || tour.Places.Any(entry => SamePlace(entry.Name, wanted))).ToList(),
                 Reservation = reservations?.For(guide)
             }).ToList()
         };
@@ -130,6 +133,12 @@ public class ProviderDetailsService(ProviderCatalog catalog)
     }
 
     private static IReadOnlyList<ProviderGuidePlaceDto> PlacesOf(ProviderDto guide) => guide.Workspace.Service?.Places ?? [];
+
+    private static IEnumerable<string> PlaceNames(ProviderDto guide) =>
+        PlacesOf(guide).Select(entry => entry.Name).Concat((guide.Workspace.Service?.Tours ?? []).SelectMany(tour => tour.Places).Select(place => place.Name));
+
+    private static IEnumerable<string> LanguagesOf(ProviderDto guide) =>
+        guide.Workspace.Profile.Languages.Concat((guide.Workspace.Service?.Tours ?? []).SelectMany(tour => tour.Languages)).Distinct();
 
     public static bool SamePlace(string first, string second) =>
         string.Equals(first.Trim(), second.Trim(), StringComparison.OrdinalIgnoreCase);

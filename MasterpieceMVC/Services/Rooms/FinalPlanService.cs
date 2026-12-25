@@ -62,7 +62,7 @@ public class FinalPlanService(GatherDbContext db, RoomQueryService rooms, Voting
             if (winnerId is null)
                 return RoomResult.Invalid("Everyone must vote, and any tie must be settled first.");
 
-            var plan = await db.Recommendations.Include(r => r.Session).ThenInclude(s => s!.Activity)
+            var plan = await db.Recommendations.Include(r => r.Departure).Include(r => r.Session).ThenInclude(s => s!.Activity)
                 .FirstOrDefaultAsync(r => r.Id == winnerId && r.RoomId == roomId, cancellationToken);
             if (plan is null) return RoomResult.Conflict("The winning recommendation changed. Reload and try again.");
 
@@ -91,12 +91,14 @@ public class FinalPlanService(GatherDbContext db, RoomQueryService rooms, Voting
 
             var (date, time, error) = ResolveSchedule(request, plan.Session, memberSlots);
             if (error is not null) return RoomResult.Invalid(error);
+            // A fixed date of a tour is not the group's to choose.
+            if (plan.Departure is { } departure) (date, time) = (departure.StartsOn, departure.StartTime);
             if (date is null || time is null) return RoomResult.Invalid("Pick a date and a time.");
             if (date < room.StartDate || date > room.EndDate)
                 return RoomResult.Invalid("Pick a day inside the room's dates.");
 
             if (await new CandidateService(db).LockProblemAsync(roomId, plan.PartnerId, plan.PlaceId,
-                plan.SessionId, date.Value, time.Value, plan.RuleScores, cancellationToken) is { } problem)
+                plan.SessionId, date.Value, time.Value, plan.RuleScores, cancellationToken, plan.TourId, plan.DepartureId) is { } problem)
                 return RoomResult.Invalid(problem);
 
             plan.IsFinal = true;

@@ -3,6 +3,8 @@ using MasterpieceMVC.Services.Requests;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Services.Ai;
 using MasterpieceMVC.Services.Partners;
+using MasterpieceMVC.Services.Tours;
+using MasterpieceMVC.Helpers;
 using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Services.Matching;
@@ -17,7 +19,8 @@ public sealed record GroupContext(
     GroupFacts Facts,
     IReadOnlyCollection<string> DietNeeds,        // dietary tags any member needs: a place must have all of them
     bool NeedsStepFree = false,                   // someone needs step-free access: stairs are out, "not stated" stays
-    byte? YoungestAge = null);                    // activities for older people are out
+    byte? YoungestAge = null,                     // activities for older people are out
+    bool Guided = false);                         // a trip that looks for guided tours, not for places alone
 
 /// <summary>One option that passed every hard filter, with what the pages show about it.</summary>
 public sealed record Candidate(
@@ -28,7 +31,7 @@ public sealed record Candidate(
     string? Area,
     CandidateFacts Facts,
     string Category,
-    string? Description, double? StraightLineKm = null);
+    string? Description, double? StraightLineKm = null, int? TourId = null, int? DepartureId = null);
 
 /// <summary>The group, every candidate that passed the hard filters, and why there are none when there are none.</summary>
 public sealed record CandidateSet(GroupContext Group, IReadOnlyList<Candidate> Candidates, string? EmptyReason);
@@ -54,7 +57,7 @@ public class CandidateService(GatherDbContext db)
         (await FunnelAsync(roomId, cancellationToken))?.Set;
 
     /// <summary>Same filters as FindAsync, keeping what each step removed. Read-only.</summary>
-    public async Task<CandidateFunnel?> FunnelAsync(int roomId, CancellationToken cancellationToken = default, int? specificSession = null)
+    public async Task<CandidateFunnel?> FunnelAsync(int roomId, CancellationToken cancellationToken = default, int? specificSession = null, int? specificDeparture = null)
     {
         var group = await GroupAsync(roomId, cancellationToken);
         if (group is null) return null;
@@ -63,8 +66,10 @@ public class CandidateService(GatherDbContext db)
             return new CandidateFunnel(new CandidateSet(group, [], "Waiting for submitted availability."), [], []);
 
         var today = PartnerVisibility.AmmanToday();
+        var (tours, noTour) = group.Guided ? await TourMatcher.FindAsync(db, group, today, cancellationToken, specificDeparture) : ([], null);
         var (found, kind, empty) = group.GatherType switch
         {
+            "tourism" when group.Guided => (tours, "tour", noTour ?? ""),
             "restaurant" => (await RestaurantsAsync(group, today, cancellationToken), "restaurant",
                 $"No restaurant fits the group and everyone’s price limit."),
             "activity" => (await ActivitiesAsync(group, today, cancellationToken, specificSession), "activity",
@@ -130,7 +135,7 @@ public class CandidateService(GatherDbContext db)
             .Where(r => r.Id == roomId)
             .Select(r => new
             {
-                r.GatherType, r.StartDate, r.EndDate, r.Region, r.YoungestAge,
+                r.GatherType, r.StartDate, r.EndDate, r.Region, r.YoungestAge, r.WantsGuide,
                 City = r.City != null ? r.City.Name : null,
                 Joined = r.RoomMembers.Count(m => m.Status == "joined")
             })
@@ -159,6 +164,9 @@ public class CandidateService(GatherDbContext db)
 
         var choices = answers.SelectMany(a => a.Choices).ToList();
 
+        // A guide says how long a tour is. So on a guided trip the answer to "How long" is a wish and not a guess about the visit.
+        var guided = room.GatherType == "tourism" && room.WantsGuide;
+
         // One entry per member, so the scorer can count who is happy. Diet answers are not interests:
         // they are a must, checked in FindAsync.
         var members = answers.Select(a => new MemberWants(
@@ -171,6 +179,7 @@ public class CandidateService(GatherDbContext db)
             // An answer and a wish for the same thing are one entry, so nothing counts twice.
             Wants: a.Choices.Where(c => c.Question != DietQuestion && !a.Choices.Any(other => other.Question == c.Question && AnythingAnswers.Contains(other.Label)))
                 .SelectMany(c => c.Tags).Select(tag => new Trait(tag.Kind, tag.Name))
+                .Concat(!guided ? [] : a.Choices.Where(c => c.Question == "len").Select(c => new Trait("length", c.Label == "Half day" ? "Half day" : "Full day")))
                 .Concat(a.Wishes.Where(w => w.Wanted).Select(w => new Trait(w.Kind, w.Name))).Distinct().ToList(),
             Avoids: a.Wishes.Where(w => !w.Wanted).Select(w => new Trait(w.Kind, w.Name)).ToList(),
             Matters: WishLabels.Priorities(a.WishFocus), Focus: WishLabels.Parse(a.WishFocus)))
@@ -189,7 +198,7 @@ public class CandidateService(GatherDbContext db)
 
         return new GroupContext(roomId, room.GatherType, room.Region, Math.Max(1, room.Joined),
             TripMinutes(choices.Where(c => c.Question == "len").Select(c => c.Label)), facts, dietNeeds,
-            answers.Any(a => a.NeedsStepFree), room.YoungestAge);
+            answers.Any(a => a.NeedsStepFree), room.YoungestAge, guided);
     }
 
     // ---------- restaurants ----------
@@ -355,13 +364,13 @@ public class CandidateService(GatherDbContext db)
                 p.Id, p.Name, p.Area, p.Category, p.Description, p.PriceLabel, p.Latitude, p.Longitude,
                 City = p.City != null ? p.City.Name : "", Region = p.City != null ? p.City.Region : null,
                 BasePrice = p.PriceFrom!.Value, Price = p.PriceFrom!.Value + p.MandatoryFeePerPerson,
-                Tags = p.PlaceTags.Select(t => t.Tag.Name).ToList()
+                Tags = p.PlaceTags.Select(t => t.Tag.Name).ToList(), p.OpensAt, p.ClosesAt, p.ClosedWeekdays
             })
             .ToListAsync(cancellationToken);
 
-        var (date, start) = CommonSlot(group.Facts, group.TripMinutes, []);
         return rows.Where(p => p.BasePrice > 0 || CataloguePrice.IsExplicitlyFree(p.PriceLabel)).Select(p =>
         {
+            var (date, start) = CommonSlot(group.Facts, group.TripMinutes, PlaceHours(p.OpensAt, p.ClosesAt, p.ClosedWeekdays));
             var facts = new CandidateFacts(p.City, p.Price, date, start, group.TripMinutes,
                 p.Tags.Contains("Outdoor", StringComparer.OrdinalIgnoreCase) || p.Tags.Contains("Nature", StringComparer.OrdinalIgnoreCase),
                 p.Tags, p.Area, Geography.Point(p.Latitude, p.Longitude), p.Region);
@@ -369,9 +378,13 @@ public class CandidateService(GatherDbContext db)
         }).ToList();
     }
 
+    /// <summary>The hours of a destination as one row per weekday; no rows when nobody entered them.</summary>
+    internal static IReadOnlyList<OpeningHours> PlaceHours(TimeOnly? opens, TimeOnly? closes, byte closedDays) =>
+        opens is null && closedDays == 0 ? [] : Enumerable.Range(0, 7).Select(day => new OpeningHours((byte)day, Weekdays.Has(closedDays, (DayOfWeek)day), opens, closes)).ToList();
+
     // ---------- shared helpers ----------
 
-    internal sealed record OpeningHours(byte Weekday, bool IsClosed, TimeOnly? OpensAt, TimeOnly? ClosesAt);
+    public sealed record OpeningHours(byte Weekday, bool IsClosed, TimeOnly? OpensAt, TimeOnly? ClosesAt);
 
     /// <summary>
     /// Earliest common start that fits the entire visit and known opening hours.
@@ -412,6 +425,8 @@ public class CandidateService(GatherDbContext db)
             var match = pool.FirstOrDefault(candidate => Matches(candidate, row));
             if (match is null && row.SessionId.HasValue)
                 match = (await FunnelAsync(roomId, token, row.SessionId))?.Set.Candidates.FirstOrDefault(candidate => Matches(candidate, row));
+            if (match is null && row.DepartureId.HasValue)
+                match = (await FunnelAsync(roomId, token, null, row.DepartureId))?.Set.Candidates.FirstOrDefault(candidate => Matches(candidate, row));
             if (match is null) continue;
             if (row.SessionId.HasValue && (match.Facts.Date is not DateOnly day || match.Facts.Start is not TimeOnly start ||
                 !RecommendationService.MatchesSavedSession(row.RuleScores, day, start, match.Facts.DurationMinutes))) continue;
@@ -421,23 +436,30 @@ public class CandidateService(GatherDbContext db)
 
         static bool Matches(Candidate candidate, Recommendation recommendation) =>
             candidate.PartnerId == recommendation.PartnerId && candidate.PlaceId == recommendation.PlaceId &&
-            candidate.SessionId == recommendation.SessionId;
+            candidate.SessionId == recommendation.SessionId && candidate.TourId == recommendation.TourId &&
+            candidate.DepartureId == recommendation.DepartureId;
     }
 
     /// <summary>Why the group cannot have this option at this time; null when it can.</summary>
     public async Task<string?> LockProblemAsync(int roomId, int? partnerId, int? placeId, int? sessionId,
-        DateOnly date, TimeOnly start, string? savedScores, CancellationToken token)
+        DateOnly date, TimeOnly start, string? savedScores, CancellationToken token, int? tourId = null, int? departureId = null)
     {
         const string gone = "This option is unavailable or the full visit no longer fits everyone’s hours.";
         if (date < PartnerVisibility.AmmanToday()) return gone;
         // Recheck the exact saved session, even if another session now scores higher.
-        var set = (await FunnelAsync(roomId, token, sessionId))?.Set;
+        var set = (await FunnelAsync(roomId, token, sessionId, departureId))?.Set;
         var match = set?.Candidates.FirstOrDefault(c => c.PartnerId == partnerId &&
-            c.PlaceId == placeId && c.SessionId == sessionId);
+            c.PlaceId == placeId && c.SessionId == sessionId && c.TourId == tourId && c.DepartureId == departureId);
         if (set is null || match is null ||
             !SharedAvailability.Covers(set.Group.Facts.MemberSlots, date, start, match.Facts.DurationMinutes)) return gone;
         if (sessionId.HasValue) return match.Facts.Date == date && match.Facts.Start == start ? null : gone;
-        if (partnerId is not int restaurant) return null;
+        if (tourId is int tour && partnerId is int guide)
+            return await TourMatcher.ProblemAsync(db, guide, tour, departureId, date, start, set.Group.GroupSize, set.Group.Facts.LowestBudget, asked: true, token);
+        if (partnerId is not int restaurant)
+        {
+            var open = await db.Places.Where(p => p.Id == placeId).Select(p => new { p.OpensAt, p.ClosesAt, p.ClosedWeekdays }).SingleAsync(token);
+            return IsOpen(PlaceHours(open.OpensAt, open.ClosesAt, open.ClosedWeekdays), date, start, match.Facts.DurationMinutes) ? null : $"{match.Title} is closed for a part of that visit. Choose another time.";
+        }
         if (await db.PartnerClosedDays.AnyAsync(d => d.PartnerId == partnerId && d.ClosedOn == date, token)) return gone;
         var hours = await db.PartnerHours.Where(h => h.PartnerId == partnerId)
             .Select(h => new OpeningHours(h.Weekday, h.IsClosed, h.OpensAt, h.ClosesAt)).ToListAsync(token);
@@ -479,14 +501,15 @@ public class CandidateService(GatherDbContext db)
 
     private const int MinutesInDay = 24 * 60;
 
-    /// <summary>The "len" answer: the most chosen length, the shorter one on a tie. Half day 240, Full day / Weekend 480.</summary>
+    /// <summary>The "len" answer: the most chosen length, the shorter one on a tie. Half day 240, Full day / Weekend 480.
+    /// Nobody answered: half a day, because a long visit nobody asked for would remove times that do work.</summary>
     private static int TripMinutes(IEnumerable<string> lengths)
     {
         static int Minutes(string label) => label == "Half day" ? 240 : 480;
         var chosen = lengths.GroupBy(l => l)
             .OrderByDescending(g => g.Count()).ThenBy(g => Minutes(g.Key))
             .Select(g => g.Key).FirstOrDefault();
-        return chosen is null ? 480 : Minutes(chosen);
+        return chosen is null ? 240 : Minutes(chosen);
     }
 
 }

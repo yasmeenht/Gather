@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using MasterpieceMVC.Helpers;
 using MasterpieceMVC.Models.Dtos.Rooms;
+using MasterpieceMVC.Services.Tours;
 
 namespace MasterpieceMVC.Services.Matching;
 
@@ -87,6 +88,18 @@ public static class OptionFacts
     /// <summary>The same for an activity, with its minimum age. 0 in the database means the provider gave none.</summary>
     public static List<StatedFactDto> StatedByActivity(IReadOnlyCollection<string> words, byte minAge) =>
         [.. Stated("activity", words), new StatedFactDto("Minimum age", minAge == 0 ? null : $"{minAge} and over")];
+
+    /// <summary>The same for a guided tour, with the person who leads it.</summary>
+    public static List<StatedFactDto> StatedByTour(TourFacts tour) =>
+    [
+        new("Guide", tour.Guide), new("Languages", tour.Languages.Count == 0 ? null : string.Join(", ", tour.Languages)),
+        new("Places", tour.Route), new("Entry fees", tour.EntryIncluded || tour.Price is { Entry: > 0 } ? "In the price" : tour.Price is null ? null : "Free entry"),
+        new("Transport", tour.TransportText), .. Stated("tourism", tour.Tags.ToList())
+    ];
+
+    /// <summary>The same for a destination the group visits alone.</summary>
+    public static List<StatedFactDto> StatedByPlace(IReadOnlyCollection<string> tags, string? hours) =>
+        [new("Guide", "No guide"), new("Opening hours", hours), .. Stated("tourism", tags)];
 
     private static string Price(RecommendationItemDto item) =>
         item.PriceChanged ? PageText.Money(item.CurrentPricePerPerson) + " per person now" : item.Price;

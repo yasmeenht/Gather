@@ -1007,7 +1007,7 @@ namespace MasterpieceMVC.Data.Migrations
 
                     b.ToTable("listings", null, t =>
                         {
-                            t.HasCheckConstraint("CK_listings_kind", "[kind] IN ('menu_item', 'activity', 'offer', 'guide_place', 'service')");
+                            t.HasCheckConstraint("CK_listings_kind", "[kind] IN ('menu_item', 'activity', 'offer', 'guide_place', 'tour', 'service')");
 
                             t.HasCheckConstraint("CK_listings_moderation", "[moderation] IN ('visible', 'hidden')");
 
@@ -1783,6 +1783,18 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnType("smallint")
                         .HasColumnName("total_seats");
 
+                    b.Property<short>("TourNoticeHours")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)24)
+                        .HasColumnName("tour_notice_hours");
+
+                    b.Property<byte>("ToursPerDay")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint")
+                        .HasDefaultValue((byte)1)
+                        .HasColumnName("tours_per_day");
+
                     b.Property<short>("VisitMinutes")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("smallint")
@@ -1827,6 +1839,8 @@ namespace MasterpieceMVC.Data.Migrations
                             t.HasCheckConstraint("CK_partners_suspended_hidden", "status = 'active' OR is_published = 0");
 
                             t.HasCheckConstraint("CK_partners_suspended_reason", "status = 'active' OR suspension_reason IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_partners_tours", "tour_notice_hours BETWEEN 0 AND 720 AND tours_per_day BETWEEN 1 AND 5");
 
                             t.HasCheckConstraint("CK_partners_visit", "visit_minutes BETWEEN 30 AND 480");
                         });
@@ -2115,6 +2129,10 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("SYSUTCDATETIME()");
 
+                    b.Property<int?>("DepartureId")
+                        .HasColumnType("int")
+                        .HasColumnName("departure_id");
+
                     b.Property<byte?>("DiscountPercent")
                         .HasColumnType("tinyint")
                         .HasColumnName("discount_percent");
@@ -2206,6 +2224,10 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnType("decimal(10,2)")
                         .HasColumnName("total_budget");
 
+                    b.Property<int?>("TourId")
+                        .HasColumnType("int")
+                        .HasColumnName("tour_id");
+
                     b.Property<decimal?>("UnitPrice")
                         .HasColumnType("decimal(10,2)")
                         .HasColumnName("unit_price");
@@ -2225,6 +2247,8 @@ namespace MasterpieceMVC.Data.Migrations
                     b.HasAlternateKey("Id", "RoomId")
                         .HasName("UQ_partner_requests_id_room_id");
 
+                    b.HasIndex("DepartureId");
+
                     b.HasIndex("GuidePlaceId");
 
                     b.HasIndex("LanguageId");
@@ -2235,6 +2259,8 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasDatabaseName("IX_partner_requests_room_id");
 
                     b.HasIndex("SessionId");
+
+                    b.HasIndex("TourId");
 
                     b.HasIndex("PartnerId", "Status")
                         .HasDatabaseName("IX_partner_requests_partner_id_status");
@@ -2637,6 +2663,16 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnType("int")
                         .HasColumnName("city_id");
 
+                    b.Property<byte>("ClosedWeekdays")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint")
+                        .HasDefaultValue((byte)0)
+                        .HasColumnName("closed_weekdays");
+
+                    b.Property<TimeOnly?>("ClosesAt")
+                        .HasColumnType("time(0)")
+                        .HasColumnName("closes_at");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
@@ -2681,6 +2717,10 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)")
                         .HasColumnName("notes");
+
+                    b.Property<TimeOnly?>("OpensAt")
+                        .HasColumnType("time(0)")
+                        .HasColumnName("opens_at");
 
                     b.Property<decimal?>("PriceFrom")
                         .HasColumnType("decimal(10,2)")
@@ -2733,6 +2773,10 @@ namespace MasterpieceMVC.Data.Migrations
 
                     b.ToTable("places", null, t =>
                         {
+                            t.HasCheckConstraint("CK_places_closed_weekdays", "closed_weekdays <= 126");
+
+                            t.HasCheckConstraint("CK_places_hours", "(opens_at IS NULL AND closes_at IS NULL) OR (opens_at IS NOT NULL AND closes_at IS NOT NULL AND closes_at > opens_at)");
+
                             t.HasCheckConstraint("CK_places_kind", "[kind] IN ('destination', 'venue')");
 
                             t.HasCheckConstraint("CK_places_pin", "latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180");
@@ -2836,12 +2880,6 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("updated_at")
                         .HasDefaultValueSql("SYSUTCDATETIME()");
-
-                    b.Property<bool>("WantsGuide")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(false)
-                        .HasColumnName("wants_guide");
 
                     b.Property<bool>("WishChecked")
                         .ValueGeneratedOnAdd()
@@ -3679,6 +3717,10 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("SYSUTCDATETIME()");
 
+                    b.Property<int?>("DepartureId")
+                        .HasColumnType("int")
+                        .HasColumnName("departure_id");
+
                     b.Property<decimal?>("EstimatedSpend")
                         .HasColumnType("decimal(10,2)")
                         .HasColumnName("estimated_spend");
@@ -3767,10 +3809,16 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnType("nvarchar(120)")
                         .HasColumnName("title");
 
+                    b.Property<int?>("TourId")
+                        .HasColumnType("int")
+                        .HasColumnName("tour_id");
+
                     b.HasKey("Id");
 
                     b.HasAlternateKey("Id", "RoomId")
                         .HasName("UQ_recommendations_id_room_id");
+
+                    b.HasIndex("DepartureId");
 
                     b.HasIndex("LockedBy");
 
@@ -3779,6 +3827,8 @@ namespace MasterpieceMVC.Data.Migrations
                     b.HasIndex("PlaceId");
 
                     b.HasIndex("SessionId");
+
+                    b.HasIndex("TourId");
 
                     b.HasIndex("RequestId", "RoomId");
 
@@ -4141,6 +4191,14 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnType("rowversion")
                         .HasColumnName("row_version");
 
+                    b.Property<DateTime?>("SelfGuidedAt")
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("self_guided_at");
+
+                    b.Property<int?>("SelfGuidedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("self_guided_by");
+
                     b.Property<string>("Stage")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -4187,6 +4245,8 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasDatabaseName("UX_rooms_replaces_room_id")
                         .HasFilter("[replaces_room_id] IS NOT NULL");
 
+                    b.HasIndex("SelfGuidedBy");
+
                     b.HasIndex("Stage", "Moderation")
                         .HasDatabaseName("IX_rooms_stage_moderation");
 
@@ -4213,6 +4273,8 @@ namespace MasterpieceMVC.Data.Migrations
                             t.HasCheckConstraint("CK_rooms_region", "[region] IN ('north', 'central', 'south')");
 
                             t.HasCheckConstraint("CK_rooms_replaces", "replaces_room_id <> id");
+
+                            t.HasCheckConstraint("CK_rooms_self_guided", "(self_guided_by IS NULL AND self_guided_at IS NULL) OR (self_guided_by IS NOT NULL AND self_guided_at IS NOT NULL AND gather_type = 'tourism' AND wants_guide = 0)");
 
                             t.HasCheckConstraint("CK_rooms_stage", "[stage] IN ('setup', 'prefs', 'recs', 'vote', 'final', 'done')");
 
@@ -5100,6 +5162,218 @@ namespace MasterpieceMVC.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.TourDeparture", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("cancel_reason");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("cancelled_at");
+
+                    b.Property<short>("OtherSeats")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)0)
+                        .HasColumnName("other_seats");
+
+                    b.Property<short>("Seats")
+                        .HasColumnType("smallint")
+                        .HasColumnName("seats");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("time(0)")
+                        .HasColumnName("start_time");
+
+                    b.Property<DateOnly>("StartsOn")
+                        .HasColumnType("date")
+                        .HasColumnName("starts_on");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasDefaultValue("open")
+                        .HasColumnName("status");
+
+                    b.Property<int>("TourId")
+                        .HasColumnType("int")
+                        .HasColumnName("tour_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TourId", "StartsOn", "StartTime")
+                        .IsUnique()
+                        .HasDatabaseName("UX_tour_departures_one_open")
+                        .HasFilter("[status] = 'open'");
+
+                    b.ToTable("tour_departures", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_tour_departures_seats", "seats >= 1 AND other_seats BETWEEN 0 AND seats");
+
+                            t.HasCheckConstraint("CK_tour_departures_status", "[status] IN ('open', 'cancelled')");
+                        });
+                });
+
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.TourPackage", b =>
+                {
+                    b.Property<int>("ListingId")
+                        .HasColumnType("int")
+                        .HasColumnName("listing_id");
+
+                    b.Property<short>("DurationMinutes")
+                        .HasColumnType("smallint")
+                        .HasColumnName("duration_minutes");
+
+                    b.Property<bool>("EntryIncluded")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("entry_included");
+
+                    b.Property<bool>("FixedDates")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("fixed_dates");
+
+                    b.Property<decimal>("GroupPrice")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(10,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("group_price");
+
+                    b.Property<string>("Included")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("included");
+
+                    b.Property<short>("MaxGroup")
+                        .HasColumnType("smallint")
+                        .HasColumnName("max_group");
+
+                    b.Property<string>("MeetingPoint")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("meeting_point");
+
+                    b.Property<short>("MinGroup")
+                        .HasColumnType("smallint")
+                        .HasColumnName("min_group");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NotIncluded")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("not_included");
+
+                    b.Property<int>("PartnerId")
+                        .HasColumnType("int")
+                        .HasColumnName("partner_id");
+
+                    b.Property<decimal>("PersonPrice")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(10,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("person_price");
+
+                    b.Property<string>("PhotoUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("photo_url");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasDefaultValue("active")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("summary");
+
+                    b.Property<string>("Transport")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasDefaultValue("unknown")
+                        .HasColumnName("transport");
+
+                    b.HasKey("ListingId");
+
+                    b.HasIndex("PartnerId");
+
+                    b.HasIndex("ListingId", "PartnerId");
+
+                    b.ToTable("tour_packages", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_tour_packages_price", "group_price >= 0 AND person_price >= 0 AND group_price + person_price > 0");
+
+                            t.HasCheckConstraint("CK_tour_packages_status", "[status] IN ('active', 'paused')");
+
+                            t.HasCheckConstraint("CK_tour_packages_transport", "[transport] IN ('included', 'own', 'unknown')");
+
+                            t.HasCheckConstraint("CK_tour_packages_values", "duration_minutes BETWEEN 30 AND 840 AND min_group >= 1 AND max_group >= min_group");
+                        });
+                });
+
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.TourStop", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)")
+                        .HasColumnName("note");
+
+                    b.Property<int>("PlaceId")
+                        .HasColumnType("int")
+                        .HasColumnName("place_id");
+
+                    b.Property<byte>("Position")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("position");
+
+                    b.Property<int>("TourId")
+                        .HasColumnType("int")
+                        .HasColumnName("tour_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlaceId");
+
+                    b.HasIndex("TourId", "PlaceId")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_tour_stops_tour_id_place_id");
+
+                    b.ToTable("tour_stops", (string)null);
+                });
+
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.Vote", b =>
                 {
                     b.Property<int>("Id")
@@ -5889,6 +6163,12 @@ namespace MasterpieceMVC.Data.Migrations
 
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.PartnerRequest", b =>
                 {
+                    b.HasOne("MasterpieceMVC.Models.Entities.TourDeparture", "Departure")
+                        .WithMany()
+                        .HasForeignKey("DepartureId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_partner_requests_departure_id");
+
                     b.HasOne("MasterpieceMVC.Models.Entities.GuidePlace", "GuidePlace")
                         .WithMany("PartnerRequests")
                         .HasForeignKey("GuidePlaceId")
@@ -5928,6 +6208,14 @@ namespace MasterpieceMVC.Data.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .HasConstraintName("FK_partner_requests_session_id");
 
+                    b.HasOne("MasterpieceMVC.Models.Entities.TourPackage", "Tour")
+                        .WithMany()
+                        .HasForeignKey("TourId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_partner_requests_tour_id");
+
+                    b.Navigation("Departure");
+
                     b.Navigation("GuidePlace");
 
                     b.Navigation("Language");
@@ -5939,6 +6227,8 @@ namespace MasterpieceMVC.Data.Migrations
                     b.Navigation("Room");
 
                     b.Navigation("Session");
+
+                    b.Navigation("Tour");
                 });
 
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.PartnerSeatWindow", b =>
@@ -6221,6 +6511,12 @@ namespace MasterpieceMVC.Data.Migrations
 
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.Recommendation", b =>
                 {
+                    b.HasOne("MasterpieceMVC.Models.Entities.TourDeparture", "Departure")
+                        .WithMany()
+                        .HasForeignKey("DepartureId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_recommendations_departure_id");
+
                     b.HasOne("MasterpieceMVC.Models.Entities.ApplicationUser", "LockedByUser")
                         .WithMany()
                         .HasForeignKey("LockedBy")
@@ -6258,12 +6554,20 @@ namespace MasterpieceMVC.Data.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .HasConstraintName("FK_recommendations_session_id");
 
+                    b.HasOne("MasterpieceMVC.Models.Entities.TourPackage", "Tour")
+                        .WithMany()
+                        .HasForeignKey("TourId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_recommendations_tour_id");
+
                     b.HasOne("MasterpieceMVC.Models.Entities.PartnerRequest", null)
                         .WithMany()
                         .HasForeignKey("RequestId", "RoomId")
                         .HasPrincipalKey("Id", "RoomId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .HasConstraintName("FK_recommendations_request_id_room_id");
+
+                    b.Navigation("Departure");
 
                     b.Navigation("LockedByUser");
 
@@ -6276,6 +6580,8 @@ namespace MasterpieceMVC.Data.Migrations
                     b.Navigation("Room");
 
                     b.Navigation("Session");
+
+                    b.Navigation("Tour");
                 });
 
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.Report", b =>
@@ -6396,6 +6702,12 @@ namespace MasterpieceMVC.Data.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .HasConstraintName("FK_rooms_replaces_room_id");
 
+                    b.HasOne("MasterpieceMVC.Models.Entities.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("SelfGuidedBy")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_rooms_self_guided_by");
+
                     b.Navigation("City");
 
                     b.Navigation("CreatedByUser");
@@ -6485,6 +6797,68 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasConstraintName("FK_site_settings_updated_by");
 
                     b.Navigation("UpdatedByUser");
+                });
+
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.TourDeparture", b =>
+                {
+                    b.HasOne("MasterpieceMVC.Models.Entities.TourPackage", "Tour")
+                        .WithMany("Departures")
+                        .HasForeignKey("TourId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_tour_departures_tour_id");
+
+                    b.Navigation("Tour");
+                });
+
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.TourPackage", b =>
+                {
+                    b.HasOne("MasterpieceMVC.Models.Entities.Listing", "Listing")
+                        .WithOne("Tour")
+                        .HasForeignKey("MasterpieceMVC.Models.Entities.TourPackage", "ListingId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_tour_packages_listing_id");
+
+                    b.HasOne("MasterpieceMVC.Models.Entities.Partner", "Partner")
+                        .WithMany("Tours")
+                        .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_tour_packages_partner_id");
+
+                    b.HasOne("MasterpieceMVC.Models.Entities.Listing", null)
+                        .WithMany()
+                        .HasForeignKey("ListingId", "PartnerId")
+                        .HasPrincipalKey("Id", "PartnerId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_tour_packages_listing_id_partner_id");
+
+                    b.Navigation("Listing");
+
+                    b.Navigation("Partner");
+                });
+
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.TourStop", b =>
+                {
+                    b.HasOne("MasterpieceMVC.Models.Entities.Place", "Place")
+                        .WithMany()
+                        .HasForeignKey("PlaceId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_tour_stops_place_id");
+
+                    b.HasOne("MasterpieceMVC.Models.Entities.TourPackage", "Tour")
+                        .WithMany("Stops")
+                        .HasForeignKey("TourId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_tour_stops_tour_id");
+
+                    b.Navigation("Place");
+
+                    b.Navigation("Tour");
                 });
 
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.Vote", b =>
@@ -6704,6 +7078,8 @@ namespace MasterpieceMVC.Data.Migrations
                     b.Navigation("Promotions");
 
                     b.Navigation("Reports");
+
+                    b.Navigation("Tour");
                 });
 
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.MenuCategory", b =>
@@ -6749,6 +7125,8 @@ namespace MasterpieceMVC.Data.Migrations
                     b.Navigation("Recommendations");
 
                     b.Navigation("SeatWindows");
+
+                    b.Navigation("Tours");
                 });
 
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.PartnerApplication", b =>
@@ -6852,6 +7230,13 @@ namespace MasterpieceMVC.Data.Migrations
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.Tag", b =>
                 {
                     b.Navigation("OptionTags");
+                });
+
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.TourPackage", b =>
+                {
+                    b.Navigation("Departures");
+
+                    b.Navigation("Stops");
                 });
 
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.VoteRound", b =>

@@ -17,6 +17,9 @@ public class PartnerRequest
     public decimal TotalBudget { get; set; }
     public int? SessionId { get; set; }
     public int? GuidePlaceId { get; set; }
+    /// <summary>The guided tour, and its fixed date when it has one</summary>
+    public int? TourId { get; set; }
+    public int? DepartureId { get; set; }
     /// <summary>Preferred guide language, a tag</summary>
     public int? LanguageId { get; set; }
     public string? Note { get; set; }
@@ -40,6 +43,8 @@ public class PartnerRequest
     public Partner Partner { get; set; } = null!;
     public ApplicationUser RequestedByUser { get; set; } = null!;
     public ActivitySession? Session { get; set; }
+    public TourPackage? Tour { get; set; }
+    public TourDeparture? Departure { get; set; }
     public GuidePlace? GuidePlace { get; set; }
     public Tag? Language { get; set; }
 

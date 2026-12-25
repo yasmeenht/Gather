@@ -105,7 +105,6 @@
         }
         if (!isTrip() && wasTrip) {
             plan.Area.value = '';
-            plan.WantsGuide.checked = false;
         }
     }
 

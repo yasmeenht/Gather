@@ -20,7 +20,6 @@ public class Preference
     public string? Details { get; set; }
     /// <summary>JSON list of chips read from the sentence, e.g. QUIET</summary>
     public string? Limits { get; set; }
-    public bool WantsGuide { get; set; }
     /// <summary>A must, like a diet: a place that says it has stairs is left out. Never shown to the group.</summary>
     public bool NeedsStepFree { get; set; }
     /// <summary>"What would make it great for you?" Free text. Scoring uses only PreferenceWishes, never this text.</summary>

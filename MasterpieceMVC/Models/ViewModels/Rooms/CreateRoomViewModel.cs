@@ -36,7 +36,6 @@ public class CreateRoomViewModel : IValidatableObject
     [Required(ErrorMessage = "End date is missing.")]
     public DateOnly? EndDate { get; set; }
 
-    public bool WantsGuide { get; set; }
 
     /// <summary>Activities only, optional: activities for older people are then left out.</summary>
     [Range(0, 99, ErrorMessage = "Enter an age from 0 to 99.")]

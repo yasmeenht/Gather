@@ -8,6 +8,8 @@ using MasterpieceMVC.Models.Dtos.Rooms;
 using MasterpieceMVC.Models.ViewModels.FinalPlan;
 using MasterpieceMVC.Services.Partners;
 using MasterpieceMVC.Services.Rooms;
+using MasterpieceMVC.Services.Tours;
+using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Services.Requests;
 
@@ -57,7 +59,8 @@ public class ReservationPageService(RequestService requests, ProviderCatalog cat
         var planWhen = When(model.Date, model.Time);
 
         if (provider.Type == "activity") UseSession(model, plan.Winner, provider);
-        if (provider.Type == "guide") UseGuide(model, provider, language);
+        if (provider.Type == "guide" && plan.Winner.Tour is { } tour) await UseTourAsync(model, plan.Winner, tour, provider, language, token);
+        else if (provider.Type == "guide") UseGuide(model, provider, language);
 
         if (provider.Type == "restaurant" && model.HasTime &&
             await RestaurantPrice.CurrentAsync(db, partnerId, model.Date, model.Time, model.GroupSize, token) is { } price)
@@ -84,6 +87,18 @@ public class ReservationPageService(RequestService requests, ProviderCatalog cat
         var time = model.Time.ToString("HH:mm");
         var match = provider.Workspace.Sessions.FirstOrDefault(session => session.Date == date && session.Time == time);
         if (match is not null) model.SessionId = int.Parse(match.Id.Replace("session-", ""));
+    }
+
+    /// <summary>The tour the group voted for, with the parts of its full price.</summary>
+    private async Task UseTourAsync(ReserveViewModel model, RecommendationItemDto winner, TourFacts tour, ProviderDto provider, string? language, CancellationToken token)
+    {
+        model.Tour = tour;
+        model.IsDeparture = winner.DepartureId.HasValue;
+        model.Place = tour.Name;
+        if (string.IsNullOrEmpty(language)) return;
+        model.LanguageId = await db.Tags.Where(tag => tag.Kind == "language" && tag.Name == language &&
+            (db.ListingTags.Any(link => link.TagId == tag.Id && link.ListingId == tour.Id) || db.PartnerTags.Any(link => link.TagId == tag.Id && link.PartnerId == tour.GuideId))).Select(tag => (int?)tag.Id).FirstOrDefaultAsync(token);
+        if (model.LanguageId.HasValue) model.Language = language;
     }
 
     private static void UseGuide(ReserveViewModel model, ProviderDto provider, string? language)
@@ -113,7 +128,7 @@ public class RoomReservations(RoomDto room, RecommendationItemDto winner, IReadO
 
     /// <summary>A group can ask the place it chose and, on a trip, a guide who knows that place.</summary>
     public bool Includes(ProviderDto provider) => !provider.Destination &&
-        (provider.Id == winner.ProviderId || (room.Type == "tourism" && ProviderDetailsService.GuideCovers(provider, winner.Name)));
+        (provider.Id == winner.ProviderId || (winner.Tour is null && room.Type == "tourism" && ProviderDetailsService.GuideCovers(provider, winner.Name)));
 
     public ReservationStateViewModel? For(ProviderDto provider)
     {

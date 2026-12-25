@@ -19,7 +19,7 @@ public static class SetupSteps
         {
             "restaurant" => new("Build your menu", "Add your first menu item. You will need 5 dishes before you can publish.", "menu"),
             "activity" => new("Describe your activities", "Describe what people can do, how pricing works, and whether booking is needed.", "activities"),
-            "guide" => new("Your guiding service", "Tell groups where you work, what you help with and how you quote.", "services"),
+            "guide" => new("Create your first tour", "Choose the places, the length and the price. Groups see the full price before they vote.", "tours"),
             _ => new("Your planning service", "Tell groups where you work, what you help with and how you quote.", "services")
         },
         new("Review your listing", "Check your details and see what’s needed before publishing.", "review")

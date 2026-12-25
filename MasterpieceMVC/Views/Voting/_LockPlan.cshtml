@@ -4,7 +4,7 @@
 <form id="lockForm" class="mt24" method="post" asp-action="Lock" asp-route-id="@Model.RoomId" data-swap="#lockForm">
     @if (Model.FixedTime && Model.Date is { } day && Model.Time is { } time)
     {
-        <p class="sm mut">This activity runs at a fixed time: @PageText.ShortDay(day) at @time.ToString("HH\\:mm"). The plan is locked for that session.</p>
+        <p class="sm mut">The date and time are fixed: @PageText.ShortDay(day) at @time.ToString("HH\\:mm"). The plan is locked for exactly that time.</p>
     }
     <input type="hidden" asp-for="RecommendationId">
     <input type="hidden" asp-for="FixedTime">

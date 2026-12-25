@@ -28,11 +28,18 @@ public sealed class PartnerCalendarService(GatherDbContext db)
         var requests = (await db.PartnerRequests.AsNoTracking().Where(row => row.PartnerId == partner.Id && RequestStatus.Live.Contains(row.Status) &&
                 row.RequestedDate >= start && row.RequestedDate <= end)
             .Select(row => new { row.Id, row.Status, Date = row.RequestedDate, Time = row.RequestedTime, Room = row.Room.Name, row.GroupSize,
-                Detail = row.Session != null ? row.Session.Activity.Name : row.GuidePlace != null ? row.GuidePlace.Place.Name : null })
+                Detail = row.Session != null ? row.Session.Activity.Name : row.Tour != null ? row.Tour.Name : row.GuidePlace != null ? row.GuidePlace.Place.Name : null })
             .ToListAsync(token)).Where(row => !RequestExpiry.IsOver(row.Status, row.Date, row.Time, now)).ToList();
         var sessions = partner.PartnerType != "activity" ? [] : await db.ActivitySessions.AsNoTracking()
             .Where(row => row.Activity.Listing.PartnerId == partner.Id && row.Status == "open" && row.SessionDate >= start && row.SessionDate <= end)
             .Select(row => new { row.SessionDate, row.StartTime, row.Activity.Name, row.Capacity, row.SeatsBooked }).ToListAsync(token);
+        if (partner.PartnerType == "guide")
+        {
+            var dates = await db.TourDepartures.AsNoTracking().Where(row => row.Tour.PartnerId == partner.Id && row.Status == "open" && row.StartsOn >= start && row.StartsOn <= end)
+                .Select(row => new { row.Id, row.StartsOn, row.StartTime, row.Tour.Name, row.Seats, row.OtherSeats }).ToListAsync(token);
+            var taken = await Tours.GuideDiary.TakenAsync(db, [.. dates.Select(row => row.Id)], token);
+            sessions.AddRange(dates.Select(row => new { SessionDate = row.StartsOn, row.StartTime, row.Name, Capacity = row.Seats, SeatsBooked = (short)(row.OtherSeats + taken.GetValueOrDefault(row.Id)) }));
+        }
         var closed = await db.PartnerClosedDays.AsNoTracking().Where(row => row.PartnerId == partner.Id && row.ClosedOn >= start && row.ClosedOn <= end)
             .ToDictionaryAsync(row => row.ClosedOn, row => row.Note, token);
 
@@ -60,7 +67,7 @@ public sealed class PartnerCalendarService(GatherDbContext db)
         {
             Seats = seats,
             Month = first, Selected = day, Today = today, Days = days, Entries = entries, TakesRequests = partner.AcceptGroups,
-            ReadOnly = partner.Status != "active", HasSessions = partner.PartnerType == "activity"
+            ReadOnly = partner.Status != "active", HasSessions = partner.PartnerType is "activity" or "guide", Tours = partner.PartnerType == "guide"
         };
     }
 

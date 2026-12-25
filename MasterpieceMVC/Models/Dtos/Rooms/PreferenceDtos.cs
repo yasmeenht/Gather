@@ -29,7 +29,6 @@ public record MyPreferencesDto(
     int? Radius,
     string? Text,
     IReadOnlyList<string> Cons,
-    bool Guide,
     bool Submitted,
     string? Wish, IReadOnlyList<string> Matters, IReadOnlyList<int> Wants, IReadOnlyList<int> Avoids, IReadOnlyList<int> FromText, bool NeedsStepFree,
     decimal? OriginLatitude = null, decimal? OriginLongitude = null, string? DistanceUnit = null);

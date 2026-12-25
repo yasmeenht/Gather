@@ -53,11 +53,6 @@ public sealed record HubOfferInput([Required, StringLength(120)] string Title, [
     [Range(1, 100)] byte Percent, int? MenuItemId, DateOnly Start, DateOnly End,
     [Range(1, 1000, ErrorMessage = "The smallest group is 1 or more.")] short? MinGroup, int[]? Days, TimeOnly? From, TimeOnly? To);
 
-public sealed record HubGuidePlaceInput([Range(1, int.MaxValue)] int PlaceId, [Range(0.01, 99999999.99)] decimal Price,
-    [Required, StringLength(20)] string RateUnit, [Range(0.1, 999.9)] decimal? Duration,
-    [StringLength(500)] string? Notes, [StringLength(200)] string? Offer);
-
-public sealed record HubGuideServiceInput([Required, StringLength(2000)] string Scope,
-    [Required, StringLength(300)] string Availability);
+public sealed record HubGuideServiceInput([StringLength(2000)] string? Scope);
 
 public sealed record MenuCategoryInput([Required, StringLength(60)] string Name);

@@ -4,6 +4,7 @@ using MasterpieceMVC.Services.Accounts;
 using MasterpieceMVC.Services.Ai;
 using MasterpieceMVC.Services.Matching;
 using MasterpieceMVC.Services.Rooms;
+using MasterpieceMVC.Services.Tours;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -55,6 +56,22 @@ public class RecommendationsController(PlanPageService plans, RecommendationsPag
         if (result.Outcome == RoomOutcome.NotFound) return NotFound();
         if (result.Outcome == RoomOutcome.Forbidden) return StatusCode(StatusCodes.Status403Forbidden);
         if (result.Outcome != RoomOutcome.Ok) KeepPlanProblem("Invitations weren’t changed", result.Message);
+        return BackTo(from, id);
+    }
+
+    /// <summary>No guided tour fits: the manager chooses places without a guide, or goes back to looking for a tour.</summary>
+    [HttpPost]
+    public Task<IActionResult> WithoutGuide(int id, string? from, [FromServices] GuideChoiceService choice, CancellationToken token) => ChooseGuideAsync(id, from, false, choice, token);
+
+    [HttpPost]
+    public Task<IActionResult> WithGuide(int id, string? from, [FromServices] GuideChoiceService choice, CancellationToken token) => ChooseGuideAsync(id, from, true, choice, token);
+
+    private async Task<IActionResult> ChooseGuideAsync(int id, string? from, bool guided, GuideChoiceService choice, CancellationToken token)
+    {
+        var result = await choice.ChangeAsync(id, User.UserId(), guided, token);
+        if (result.Outcome == RoomOutcome.NotFound) return NotFound();
+        if (result.Outcome == RoomOutcome.Forbidden) return StatusCode(StatusCodes.Status403Forbidden);
+        if (result.Outcome != RoomOutcome.Ok) KeepPlanProblem("Nothing was changed", result.Message);
         return BackTo(from, id);
     }
 

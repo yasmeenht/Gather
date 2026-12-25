@@ -14,6 +14,10 @@ internal static class CataloguePrice
          text.Equals("free admission", StringComparison.OrdinalIgnoreCase) ||
          text.Equals("0 JD", StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>The entry fee of a place per person. Null when Gather does not know it.</summary>
+    public static decimal? Entry(decimal? priceFrom, string? label, decimal mandatoryFee) =>
+        priceFrom is null || priceFrom == 0 && !IsExplicitlyFree(label) ? null : priceFrom + mandatoryFee;
+
     // Current sticker estimate with known mandatory fees. This never updates a saved recommendation.
     internal static async Task<decimal?> CurrentAsync(GatherDbContext db, int? partnerId, int? placeId, int? sessionId,
         CancellationToken token)
@@ -27,8 +31,7 @@ internal static class CataloguePrice
         {
             var row = await db.Places.Where(p => p.Id == place && p.Status == "live")
                 .Select(p => new { p.PriceFrom, p.PriceLabel, p.MandatoryFeePerPerson }).SingleOrDefaultAsync(token);
-            return row is null || row.PriceFrom is null || (row.PriceFrom == 0 && !IsExplicitlyFree(row.PriceLabel))
-                ? null : row.PriceFrom + row.MandatoryFeePerPerson;
+            return row is null ? null : Entry(row.PriceFrom, row.PriceLabel, row.MandatoryFeePerPerson);
         }
         if (partnerId is not int partner) return null;
         return await db.Partners.Where(p => p.Id == partner && p.PartnerType == "restaurant")

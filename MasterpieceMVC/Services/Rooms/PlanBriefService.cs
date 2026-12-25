@@ -50,7 +50,7 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
             .Select(r => new
             {
                 r.PlaceId, FreePriceLabel = r.Place != null ? r.Place.PriceLabel : null,
-                RoomName = r.Room.Name, r.Title, r.Area, r.RuleScores, r.Room.GatherType, r.PlannedDate, r.PlannedTime, r.EstimatedSpend,
+                RoomName = r.Room.Name, r.Title, r.Area, r.RuleScores, r.Room.GatherType, r.PlannedDate, r.PlannedTime, r.EstimatedSpend, IsTour = r.TourId != null, MeetingPoint = r.Tour != null ? r.Tour.MeetingPoint : null,
                 City = r.Partner != null ? r.Partner.City.Name : r.Place != null && r.Place.City != null ? r.Place.City.Name : null,
                 Duration = r.Session != null ? r.Session.Activity.DurationMinutes : (short?)null,
                 Joined = r.Room.RoomMembers.Count(m => m.Status == "joined")
@@ -63,7 +63,9 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
             (plan.EstimatedSpend is { } spend ? Math.Round(spend / Math.Max(1, plan.Joined), 2) : (decimal?)null);
         if (perPerson == 0 && plan.PlaceId is not null && RecommendationService.SavedFree(plan.RuleScores) != true &&
             !CataloguePrice.IsExplicitlyFree(plan.FreePriceLabel)) perPerson = null;
-        var map = "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString(plan.Title + (area is null ? "" : " " + area));
+        var map = "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString(
+            // The name of a tour is not a place on a map.
+            plan.IsTour ? plan.MeetingPoint ?? area ?? plan.Title : plan.Title + (area is null ? "" : " " + area));
         return new PlanFacts(roomId, plan.RoomName, plan.Title, area, plan.PlannedDate!.Value, plan.PlannedTime,
             Matching.RecommendationService.SavedDuration(plan.RuleScores) ?? plan.Duration ??
                 (plan.GatherType == "restaurant" ? 120 : null), perPerson, map, new Uri(links.Origin, $"/pages/final/final.html?room={roomId}").AbsoluteUri);

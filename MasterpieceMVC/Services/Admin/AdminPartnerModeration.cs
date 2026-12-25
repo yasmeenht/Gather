@@ -23,6 +23,7 @@ public sealed class AdminPartnerModeration(GatherDbContext db)
                 .Select(row => new AdminListingRow(row.Id, row.Kind, row.Moderation, row.HiddenReason, row.Moderation == "hidden" && row.ModeratedBy != null,
                     row.ReviewRequestedAt, row.MenuItem != null ? row.MenuItem.Name
                         : row.Activity != null ? row.Activity.Name : row.GroupOffer != null ? row.GroupOffer.Title
+                        : row.Tour != null ? row.Tour.Name
                         : row.GuidePlace != null ? row.GuidePlace.Place.Name : null)).ToListAsync(token);
 
     public async Task<AdminDecision> SetStatusAsync(int actor, int id, AdminStatusInput input, CancellationToken token)

@@ -75,6 +75,8 @@ public sealed class CalendarViewModel
     public required bool TakesRequests { get; init; }
     public required bool ReadOnly { get; init; }
     public required bool HasSessions { get; init; }
+    /// <summary>A guide: the sessions are the fixed dates of tours.</summary>
+    public bool Tours { get; init; }
 
     public CalendarDay Day => Days.First(day => day.Date == Selected);
 }

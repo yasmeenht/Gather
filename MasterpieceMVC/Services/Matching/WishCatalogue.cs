@@ -72,6 +72,30 @@ public static class WishCatalogue
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
 
+    /// <summary>
+    /// The words of a guided tour. What the guide says about a group of words replaces what its places say. Without the guide's word the
+    /// hardest walk counts, one place with stairs is enough for stairs, and only a tour without any other place is step-free.
+    /// </summary>
+    public static List<string> TourWords(IEnumerable<string> tour, IReadOnlyList<IReadOnlyList<string>> places)
+    {
+        var own = tour.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var words = new List<string>(own);
+        foreach (var group in Trip.Where(group => !group.Names.Any(own.Contains)))
+        {
+            var said = group.Names.Where(name => places.Any(place => place.Contains(name, StringComparer.OrdinalIgnoreCase))).ToList();
+            words.AddRange(group.Kind == "walking" ? said.TakeLast(1) : said);
+        }
+        if (!own.Contains(StepFree) && !own.Contains(Stairs))
+        {
+            if (places.Any(place => place.Contains(Stairs, StringComparer.OrdinalIgnoreCase))) words.Add(Stairs);
+            else if (places.Count > 0 && places.All(place => place.Contains(StepFree, StringComparer.OrdinalIgnoreCase))) words.Add(StepFree);
+        }
+        return words;
+    }
+
+    /// <summary>What a guide can say about a tour.</summary>
+    public static readonly IReadOnlySet<string> TourKinds = Trip.Select(group => group.Kind).ToHashSet();
+
     /// <summary>What a member can give extra weight in their own score. The keys are the scoring categories.</summary>
     public static readonly IReadOnlyList<(string Key, string Name)> Priorities =
         [("budget", "A low price"), ("city", "The area"), ("interests", "What we do there"), ("setting", "Indoor or outdoor")];
@@ -79,5 +103,5 @@ public static class WishCatalogue
     public static bool IsPriority(string key) => Priorities.Any(priority => priority.Key == key);
 
     /// <summary>Kinds where a place is one thing: one match is enough. In the other kinds a member can want several things at once.</summary>
-    public static bool OneIsEnough(string kind) => kind is "cuisine" or "activity" or "intensity" or "walking";
+    public static bool OneIsEnough(string kind) => kind is "cuisine" or "activity" or "intensity" or "walking" or "length";
 }

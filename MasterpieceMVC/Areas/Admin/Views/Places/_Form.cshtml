@@ -19,6 +19,10 @@
     {
         <label class="field mt16"><span>@field.Label</span><input class="in" name="@field.Name" value="@field.Value" type="number" min="0" max="99999999.99" step="0.01"></label>
     }
+    <label class="field mt16"><span>Opens at, empty when unknown</span><input class="in" type="time" name="OpensAt" value="@place?.OpensAt?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)"></label>
+    <label class="field mt16"><span>Closes at</span><input class="in" type="time" name="ClosesAt" value="@place?.ClosesAt?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)"></label>
+    <fieldset class="field mt16" style="border:0;padding:0"><legend>Closed on</legend><div class="row g8 w">@for (var day = 0; day < 7; day++)
+        {<label class="row g8"><input type="checkbox" name="ClosedOn" value="@day" checked="@(place?.ClosedOn?.Contains(day) == true)"> <span>@Weekdays.Names[day]</span></label>}</div></fieldset>
     <label class="field mt16"><span>Website URL</span><input class="in" name="Website" value="@place?.Website" maxlength="500" type="url"></label>
     <label class="field mt16"><span>Reservation link</span><input class="in" name="Reservation" value="@place?.Reservation" maxlength="500" type="url"></label>
     <label class="field mt16"><span>Curated notes</span><input class="in" name="Notes" value="@place?.Notes" maxlength="1000"></label>

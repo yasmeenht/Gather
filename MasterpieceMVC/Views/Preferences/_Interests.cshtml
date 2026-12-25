@@ -11,7 +11,6 @@ else
     </div>
     <section id="planningPreferences" role="tabpanel" aria-labelledby="planningPreferencesTab">
         <partial name="_Questions" />
-        <label class="guideToggle mt24 @(Model.WantsGuide ? "on" : "")" for="tourGuideChoice"><span class="guideToggleIcon">@Html.Icon("flag")</span><span class="guideToggleText"><b>Add a local guide</b><small>Someone who knows the place shows the group around. You’ll contact them after the group chooses a destination.</small></span><input type="checkbox" class="sw" role="switch" id="tourGuideChoice" name="WantsGuide" value="true" checked="@Model.WantsGuide"></label>
     </section>
     <section id="planningServices" role="tabpanel" aria-labelledby="planningServicesTab" hidden><h2>Tour guides for your group</h2><div data-guides-here></div></section>
 }

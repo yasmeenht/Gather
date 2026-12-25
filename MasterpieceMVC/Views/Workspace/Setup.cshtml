@@ -15,7 +15,7 @@
                 case "gallery": <partial name="Gallery" model="Model" /> break;
                 case "menu": <partial name="Menu" model="Model" /> break;
                 case "activities": <partial name="Activities" model="Model" /> break;
-                case "services": <partial name="Services" model="Model" /> break;
+                case "tours": <partial name="Tours" model="Model" /> break;
                 default: <partial name="_SetupReview" model="Model" /> break;
             }</div>@if (Model.SetupError is not null) {<p class="setup-error" role="alert">@Model.SetupError</p>}
         <form class="setup-footer" method="post" asp-action="Setup" asp-route-step="@Model.Step" asp-route-review="@Model.Reviewing" data-swap="@(Model.Reviewing ? null : "#hub")"><button class="btn ghost" name="direction" value="back" disabled="@(Model.Step == 0)">← Back</button><small class="mut">Changes are saved to your workspace.</small><button class="btn" name="direction" value="next">@(last ? "Open my profile →" : "Continue →")</button></form></main></div>

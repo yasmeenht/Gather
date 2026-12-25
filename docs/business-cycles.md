@@ -53,13 +53,17 @@ partner), monthly, yearly. No online payment is taken.
 
 | | Restaurant | Activity | Trip | Event |
 |---|---|---|---|---|
-| Options come from | restaurant partners | open sessions | destinations (`places`) | offers |
+| Options come from | restaurant partners | open sessions | tours of guides; destinations (`places`) only if the manager chose to go without a guide | offers |
 | City | must match the room | must match the room | the room's region, if chosen | only organisers who serve the room's city receive the brief |
 | Budget | strict: the lowest budget, required fee included | the same | the same | the event budget guides the offers |
 | Distance | straight line, only with a starting point; checked, never shown | the same | not used by the page | not used |
-| Time | first shared slot inside opening hours | the exact session | first shared slot | the room's start date, no time |
+| Time | first shared slot inside opening hours | the exact session | private tour: the first shared time when the guide is free; fixed date: that date | the room's start date, no time |
 | Voting | yes | yes | yes | no: the manager accepts an offer |
-| After locking | reserve a table | reserve the session | ask a guide | already confirmed |
-| If the partner cancels or refuses | warning on the plan, the manager can plan again | the same | choose another guide | choose another offer |
+| After locking | reserve a table | reserve the session | ask the guide of the tour | already confirmed |
+| If the partner cancels or refuses | warning on the plan, the manager can plan again | the same | the same | choose another offer |
+
+**Guided tours.** The price a group sees before voting is the full price: the guide, the price per person and every entry fee. A tour with an unknown entry fee is
+not suggested. A guide leads one tour at a time. When no tour fits, the page says why, and only the manager can continue without a guide, after a clear question. Every
+member is told, and the choice can be undone until the options are saved. If the guide cancels a date, the plan stays readable with the reason, and the manager can plan again.
 
 Results of the latest browser regression: [browser-regression.md](reports/browser-regression.md).

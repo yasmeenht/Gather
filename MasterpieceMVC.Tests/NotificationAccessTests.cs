@@ -75,7 +75,7 @@ public class PhotoModerationLocalDbTests(VotingLocalDbFixture database)
             Assert.Null(row.PlannedDate);
             Assert.Null(row.PlannedTime);
             Assert.NotNull(RecommendationService.SavedFairness(row.RuleScores));
-            Assert.Equal(480, RecommendationService.SavedDuration(row.RuleScores));
+            Assert.Equal(240, RecommendationService.SavedDuration(row.RuleScores));
         });
     }
 

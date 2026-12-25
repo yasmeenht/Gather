@@ -37,10 +37,11 @@ public sealed record WorkspaceService(string Scope, string Pricing, string Avail
 {
     public static readonly WorkspaceService Empty = new("", "", "");
 }
-public sealed record WorkspaceDestination(int Id, string Name);
 public sealed record WorkspaceListings(WorkspaceMenu Menu, IReadOnlyList<WorkspaceActivity> Activities, IReadOnlyList<WorkspaceSession> Sessions,
-    IReadOnlyList<WorkspaceOffer> Offers, IReadOnlyList<WorkspaceGuidePlace> Places, WorkspaceService Service,
-    IReadOnlyList<WorkspaceDestination> Destinations, int Count);
+    IReadOnlyList<WorkspaceOffer> Offers, IReadOnlyList<WorkspaceGuidePlace> Places, WorkspaceService Service, int Count)
+{
+    public IReadOnlyList<WorkspaceTour> Tours { get; init; } = [];
+}
 public sealed record WorkspacePhoto(int Id, string? Url, string? Scene, string? Palette, string? Caption, bool Cover);
 public sealed record WorkspaceNotice(int Id, string Text);
 
@@ -100,6 +101,8 @@ public sealed class WorkspaceViewModel
     public IReadOnlyList<WorkspaceActivity> ActiveActivities => Listings.Activities.Where(item => item.Status == "active" && !item.Moderation.Hidden).ToList();
     public IReadOnlyList<WorkspaceSession> UpcomingSessions => Listings.Sessions.Where(item => item.Status == "open" && item.Date >= Today).ToList();
 
+    public int ActiveTours => Listings.Tours.Count(item => !item.Paused && !item.Moderation.Hidden);
+
     public string Address => string.Join(", ", new[] { Partner.StreetAddress, Partner.Area, City }.Where(text => !string.IsNullOrEmpty(text)));
 
     public IReadOnlyList<MissingItem> Missing
@@ -113,8 +116,8 @@ public sealed class WorkspaceViewModel
             if (Type.Id == "restaurant" && VisibleDishes.Count < 5)
                 missing.Add(new("Build your menu", $"{VisibleDishes.Count} of 5 dishes added (5 are needed to publish)", "Menu"));
             if (Type.Id == "activity" && ActiveActivities.Count == 0) missing.Add(new("Add an activity", "0 active", "Activities"));
-            if (Type.Id == "guide" && Listings.Places.Count == 0)
-                missing.Add(new("List the places you guide", "Add at least one specific destination", "Services"));
+            if (Type.Id == "guide" && ActiveTours == 0)
+                missing.Add(new("Create a tour", "Groups book a tour, not only a guide", "Tours"));
             return missing;
         }
     }
@@ -145,9 +148,7 @@ public sealed class WorkspaceViewModel
             case 3 when Type.Id == "activity":
                 return Listings.Activities.Any(item => item.Status == "active") ? null : "Add at least one active activity.";
             case 3:
-                return Listings.Places.Count == 0 ? "List at least one specific place you guide."
-                    : string.IsNullOrWhiteSpace(Listings.Service.Scope) || string.IsNullOrWhiteSpace(Listings.Service.Availability)
-                        ? "Describe your service and availability." : null;
+                return ActiveTours == 0 ? "Create your first tour before continuing." : null;
             default: return null;
         }
     }

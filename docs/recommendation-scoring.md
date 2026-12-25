@@ -22,7 +22,7 @@ An option is removed when any of these is true:
 - it lacks a dietary need that **any** member chose;
 - a member needs step-free access and the place says it has stairs. A place that says nothing stays, and the page shows "Not stated".
 
-A visit counts as 2 hours for a restaurant, the session's own length for an activity, and 4 or 8 hours for a trip.
+A visit counts as 2 hours for a restaurant, the session's own length for an activity, the tour's own length for a guided tour, and 4 or 8 hours for a trip without a guide (4 when nobody chose a length).
 A restaurant's price is the average of its visible, available dishes. Travel time is never measured.
 Without a starting point nobody's distance filters anything. The imported demo places have no coordinates.
 

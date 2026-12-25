@@ -13,7 +13,7 @@
         }
         <label>Language<select name="language"><option value="">Any language</option>@foreach (var language in Model.Languages) {<option selected="@(language == Model.Language)">@language</option>}</select></label>
     </form>
-    <p class="provider-service-intro">Compare guides by destination, language, and rate. Send your plan for a personal quote.</p>
+    <p class="provider-service-intro">@(Model.RoomId is null ? "The people behind the tours. Gather suggests a tour with its guide once your group has answered." : "Compare guides by place and language.")</p>
     <div class="provider-service-grid">
         @foreach (var guide in Model.Guides)
         {
@@ -25,9 +25,12 @@
                         <span class="provider-eyebrow">@guide.Years @(guide.Years == 1 ? "year" : "years") of guiding experience</span>
                     }
                     <h3>@guide.Name</h3><p>@guide.Scope</p>
+                    @if (guide.Tours.Count > 0)
+                    {
+                        <ul class="guideTours">@foreach (var tour in guide.Tours) {<li><b>@tour.Name</b><span>@tour.Route</span>@if (tour.Price is { } price) {<small>@(PageText.Money(price.PerPerson(tour.MaxGroup))) to @(PageText.Money(price.PerPerson(tour.MinGroup))) per person, depending on your group</small>}</li>}</ul>
+                    }
                     <div class="guide-place-list">@foreach (var place in guide.Places) {<partial name="_GuidePlace" model="place" />}</div>
                     <p class="guide-languages">@guide.Languages</p>
-                    <span class="provider-availability"><i></i>Accepting group requests</span>
                     <button class="provider-open" type="button" data-provider-open="@Url.Action("Details", "Providers", new { id = guide.Id, room = Model.RoomId })">Meet your guide ↗</button>
                     @if (guide.Reservation is { CanAsk: true } ask)
                     {

@@ -4,7 +4,9 @@ using MasterpieceMVC.Helpers;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Models.ViewModels.Partners;
 using MasterpieceMVC.Services.Matching;
+using MasterpieceMVC.Services.Requests;
 using MasterpieceMVC.Services.Rooms;
+using MasterpieceMVC.Services.Tours;
 using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Services.Partners;
@@ -19,6 +21,7 @@ public sealed class ListingService(GatherDbContext db)
         var owned = db.Listings.AsNoTracking().Where(row => row.PartnerId == partner.Id &&
             (row.HiddenReason == null || row.HiddenReason != RemovedReason));
 
+        var today = PartnerVisibility.AmmanToday();
         var activities = await owned.Where(row => row.Activity != null).OrderBy(row => row.Id)
             .Select(row => new WorkspaceActivity(row.Id, row.Activity!.Name, row.Activity.Category, row.Activity.Description,
                 row.Activity.Price, row.Activity.DurationMinutes, row.Activity.MinGroup, row.Activity.MaxGroup, row.Activity.MinAge,
@@ -42,12 +45,18 @@ public sealed class ListingService(GatherDbContext db)
         var service = await owned.Where(row => row.PartnerService != null)
             .Select(row => new WorkspaceService(row.PartnerService!.Scope, row.PartnerService.Pricing ?? "", row.PartnerService.Availability))
             .SingleOrDefaultAsync(token);
-        var destinations = partner.PartnerType != "guide" ? [] : await db.Places
-            .Where(row => row.Kind == "destination" && row.Status == "live").OrderBy(row => row.Name)
-            .Select(row => new WorkspaceDestination(row.Id, row.Name)).ToListAsync(token);
+        var tourRows = partner.PartnerType != "guide" ? [] : await owned.Where(row => row.Tour != null).Select(row => new
+        {
+            row.Id, row.Tour!.Status, State = new Moderation(row.Moderation, row.HiddenReason, row.ReviewRequestedAt != null),
+            Next = row.Tour.Departures.Where(date => date.Status == "open" && date.StartsOn >= today).Min(date => (DateOnly?)date.StartsOn)
+        }).ToDictionaryAsync(row => row.Id, token);
+        var tours = tourRows.Count == 0 ? [] : await TourFacts.LoadAsync(db.TourPackages.Where(row => owned.Any(listing => listing.Id == row.ListingId)), token);
 
         return new(partner.PartnerType == "restaurant" ? await ReadMenuAsync(partner.Id, token) : WorkspaceMenu.Empty,
-            activities, sessions, offers, places, service ?? WorkspaceService.Empty, destinations, await owned.CountAsync(token));
+            activities, sessions, offers, places, service ?? WorkspaceService.Empty, await owned.CountAsync(token))
+        {
+            Tours = [.. tours.Select(tour => new WorkspaceTour(tour, tourRows[tour.Id].Status, tourRows[tour.Id].State, tourRows[tour.Id].Next))]
+        };
     }
 
     public async Task<RoomResult> ActivityAsync(Partner partner, int? id, HubActivityInput input, CancellationToken token)
@@ -162,41 +171,6 @@ public sealed class ListingService(GatherDbContext db)
         return RoomResult.Ok;
     }
 
-    public async Task<RoomResult> GuidePlaceAsync(Partner partner, int? id, HubGuidePlaceInput input, CancellationToken token)
-    {
-        if (partner.PartnerType != "guide") return RoomResult.NotFound;
-        if (input.RateUnit is not ("hour" or "session" or "group")) return RoomResult.Invalid("Choose a rate unit.");
-        if (!await db.Places.AnyAsync(row => row.Id == input.PlaceId && row.Kind == "destination" && row.Status == "live", token))
-            return RoomResult.NotFound;
-
-        var existing = await db.GuidePlaces.Include(row => row.Listing)
-            .SingleOrDefaultAsync(row => row.PartnerId == partner.Id && row.PlaceId == input.PlaceId, token);
-        if (existing is not null && existing.ListingId != id &&
-            (id.HasValue || existing.Listing.HiddenReason != RemovedReason))
-            return RoomResult.Conflict("This place is already listed. Edit its existing entry.");
-
-        var place = id.HasValue ? await db.GuidePlaces.SingleOrDefaultAsync(row => row.ListingId == id && row.PartnerId == partner.Id &&
-            (row.Listing.HiddenReason == null || row.Listing.HiddenReason != RemovedReason), token) : existing;
-        if (id.HasValue && place is null) return RoomResult.NotFound;
-        if (place is null)
-        {
-            place = new GuidePlace { PartnerId = partner.Id, Listing = new Listing { PartnerId = partner.Id, Kind = "guide_place" } };
-            db.GuidePlaces.Add(place);
-        }
-        if (existing is not null && !id.HasValue)
-        {
-            existing.Listing.Moderation = "visible";
-            existing.Listing.HiddenReason = null;
-        }
-        place.PlaceId = input.PlaceId;
-        place.Rate = input.Price;
-        place.RateUnit = input.RateUnit;
-        place.DurationHours = input.Duration;
-        place.Notes = HubService.Clean(input.Notes);
-        place.OfferText = HubService.Clean(input.Offer);
-        return RoomResult.Ok;
-    }
-
     public async Task<RoomResult> GuideServiceAsync(Partner partner, HubGuideServiceInput input, CancellationToken token)
     {
         if (partner.PartnerType != "guide") return RoomResult.NotFound;
@@ -206,14 +180,14 @@ public sealed class ListingService(GatherDbContext db)
             service = new PartnerService { PartnerId = partner.Id, Listing = new Listing { PartnerId = partner.Id, Kind = "service" } };
             db.PartnerServices.Add(service);
         }
-        service.Scope = input.Scope.Trim();
-        service.Availability = input.Availability.Trim();
+        service.Scope = input.Scope?.Trim() ?? "";
+        if (service.Availability == "") service.Availability = "On request";
         return RoomResult.Ok;
     }
 
     public async Task<RoomResult> RemoveAsync(Partner partner, int id, string kind, CancellationToken token)
     {
-        var listing = await ForPartner(partner).Include(row => row.Activity).Include(row => row.GroupOffer).Include(row => row.GuidePlace)
+        var listing = await ForPartner(partner).Include(row => row.Activity).Include(row => row.GroupOffer).Include(row => row.GuidePlace).Include(row => row.Tour)
             .SingleOrDefaultAsync(row => row.Id == id && row.Kind == kind, token);
         if (listing is null) return RoomResult.NotFound;
 
@@ -226,6 +200,15 @@ public sealed class ListingService(GatherDbContext db)
             retain |= await sessions.AnyAsync(row => row.SeatsBooked > 0 || row.SessionBookings.Any() ||
                 row.PartnerRequests.Any() || row.Recommendations.Any(), token);
             if (!retain) db.Activities.Remove(activity);
+        }
+        if (listing.Tour is { } tour)
+        {
+            if (await db.PartnerRequests.AnyAsync(row => row.TourId == id && RequestStatus.Live.Contains(row.Status) && row.RequestedDate >= PartnerVisibility.AmmanToday(), token) ||
+                await db.TourDepartures.AnyAsync(row => row.TourId == id && row.Status == "open" && row.StartsOn >= PartnerVisibility.AmmanToday(), token))
+                return RoomResult.Conflict("Groups asked for this tour, or it still has dates in your calendar. Finish those first, or pause the tour.");
+            retain |= await db.PartnerRequests.AnyAsync(row => row.TourId == id, token) || await db.Recommendations.AnyAsync(row => row.TourId == id, token) ||
+                await db.TourDepartures.AnyAsync(row => row.TourId == id, token);
+            if (!retain) db.TourPackages.Remove(tour);
         }
         if (listing.GuidePlace is { } place)
         {

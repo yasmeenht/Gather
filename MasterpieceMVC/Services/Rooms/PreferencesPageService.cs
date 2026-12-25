@@ -55,7 +55,6 @@ public class PreferencesPageService(PreferenceService preferences, DesignCatalog
             model.MaxDistance = mine.Radius;
             model.OriginLatitude = mine.OriginLatitude;
             model.OriginLongitude = mine.OriginLongitude;
-            model.WantsGuide = mine.Guide;
             model.Wish = mine.Wish ?? "";
             model.NeedsStepFree = mine.NeedsStepFree;
             model.Matters = mine.Matters.ToList();

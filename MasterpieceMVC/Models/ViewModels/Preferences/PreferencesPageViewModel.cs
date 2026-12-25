@@ -45,7 +45,6 @@ public class PreferencesPageViewModel
     public decimal? OriginLatitude { get; set; }
     public decimal? OriginLongitude { get; set; }
 
-    public bool WantsGuide { get; set; }
     public string Wish { get; set; } = "";
 
     /// <summary>What Gather can match, and what I said about it.</summary>

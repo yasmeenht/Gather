@@ -92,7 +92,8 @@ public class RoomInvitationRulesLocalDbTests(VotingLocalDbFixture database)
         var notice = Assert.Single(await db.Notifications.AsNoTracking()
             .Where(row => row.RoomId == seed.Room && row.Kind == "your_turn").ToListAsync());
         Assert.Equal(seed.Friend, notice.UserId);
-        Assert.Equal(1, await db.Recommendations.CountAsync(row => row.RoomId == seed.Room && row.Title == "Concurrency venue"));
+        // Other tests add places too, so the rank is checked and not the name.
+        Assert.Equal(1, await db.Recommendations.CountAsync(row => row.RoomId == seed.Room && row.Rank == 1));
     }
 
     [Fact]

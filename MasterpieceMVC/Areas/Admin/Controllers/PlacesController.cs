@@ -1,3 +1,4 @@
+using MasterpieceMVC.Helpers;
 using MasterpieceMVC.Models.ViewModels.Admin;
 using MasterpieceMVC.Services.Accounts;
 using MasterpieceMVC.Services.Admin;
@@ -28,7 +29,8 @@ public class PlacesController(AdminPlaceService places) : AdminControllerBase
     public async Task<IActionResult> Edit(int id, CancellationToken token) =>
         await places.FindAsync(id, token) is not { } place ? NotFound()
             : await FormAsync(id, new(place.Name, place.Kind, place.Category, place.CityId, place.Area, place.PriceFrom, place.Website,
-                place.Reservation, place.Notes, place.TownSection, place.MandatoryFeePerPerson), token);
+                place.Reservation, place.Notes, place.TownSection, place.MandatoryFeePerPerson, null, place.OpensAt, place.ClosesAt,
+                [.. Enumerable.Range(0, 7).Where(day => Weekdays.Has(place.ClosedWeekdays, (DayOfWeek)day))]), token);
 
     [HttpPost]
     public Task<IActionResult> Edit(int id, PlaceInput input, CancellationToken token) => SaveAsync(id, input, token);

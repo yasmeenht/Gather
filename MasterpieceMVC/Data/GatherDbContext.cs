@@ -66,6 +66,9 @@ public class GatherDbContext(DbContextOptions<GatherDbContext> options)
     public DbSet<ActivitySession> ActivitySessions => Set<ActivitySession>();
     public DbSet<GroupOffer> GroupOffers => Set<GroupOffer>();
     public DbSet<GuidePlace> GuidePlaces => Set<GuidePlace>();
+    public DbSet<TourPackage> TourPackages => Set<TourPackage>();
+    public DbSet<TourStop> TourStops => Set<TourStop>();
+    public DbSet<TourDeparture> TourDepartures => Set<TourDeparture>();
     public DbSet<PartnerService> PartnerServices => Set<PartnerService>();
     public DbSet<Promotion> Promotions => Set<Promotion>();
 

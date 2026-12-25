@@ -1,3 +1,5 @@
+using MasterpieceMVC.Services.Tours;
+
 namespace MasterpieceMVC.Models.Dtos.Rooms;
 
 /// <summary>
@@ -29,7 +31,7 @@ public record RecommendationItemDto(
     bool? Available = null, string? UnavailableReason = null,
     decimal? CurrentPricePerPerson = null, bool PriceChanged = false,
     IReadOnlyList<StatedFactDto>? Stated = null, int ScoringVersion = 1,
-    SavedOffer? Offer = null);
+    SavedOffer? Offer = null, TourFacts? Tour = null, int? DepartureId = null);
 
 /// <summary>The restaurant's offer that is already inside the price the group votes on.</summary>
 public record SavedOffer(int Id, string Title, int Percent);
@@ -60,7 +62,8 @@ public record RecommendationsPayloadDto(
     string? Message,
     int? Candidates,
     string State = "saved",
-    IReadOnlyList<string>? WishSummary = null);
+    IReadOnlyList<string>? WishSummary = null,
+    bool WithoutGuide = false);
 
 /// <summary>Generate requires an explicit manager action. Regenerate is retained only to reject legacy requests.</summary>
 public record GenerateRecommendationsRequest(bool Regenerate = false, bool Generate = false);

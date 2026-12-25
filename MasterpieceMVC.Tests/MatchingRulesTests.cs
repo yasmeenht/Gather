@@ -119,12 +119,12 @@ public class MatchingRulesTests
     }
 
     [Fact]
-    public async Task ShortOverlapIsSharedButCannotFitFullDayTrip()
+    public async Task ShortOverlapIsSharedButCannotFitATrip()
     {
         using var s = new PlanningScenario();
         await s.SubmitAsync(Manager, Member);
         var final = Answer(true, 15);
-        final.Slots[0].FromHour = 14;
+        final.Slots[0].FromHour = 17;
         Assert.Equal(RoomOutcome.Ok, (await s.Preferences.SaveAsync(s.Room.Id, Third, final)).Outcome);
         var room = Assert.IsType<RoomDto>(Assert.Single((await s.Rooms.GetForUserAsync(Manager, "Test")).Rooms));
         var group = room.Preferences!["group"];
@@ -153,7 +153,7 @@ public class MatchingRulesTests
         {
             Assert.Equal(Day, item.SuggestedDate);
             Assert.Equal(new TimeOnly(10, 0), item.SuggestedTime);
-            Assert.Equal(480, item.DurationMinutes);
+            Assert.Equal(240, item.DurationMinutes);
             Assert.Empty(item.Dist);
         });
         Assert.All(s.Db.Recommendations, row => Assert.Null(row.PlannedDate));

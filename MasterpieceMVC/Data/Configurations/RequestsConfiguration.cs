@@ -49,6 +49,8 @@ public class PartnerRequestConfiguration : IEntityTypeConfiguration<PartnerReque
         builder.HasOne(x => x.Partner).WithMany(x => x.PartnerRequests).HasForeignKey(x => x.PartnerId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_partner_requests_partner_id");
         builder.HasOne(x => x.RequestedByUser).WithMany().HasForeignKey(x => x.RequestedBy).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_partner_requests_requested_by");
         builder.HasOne(x => x.Session).WithMany(x => x.PartnerRequests).HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_partner_requests_session_id");
+        builder.HasOne(x => x.Tour).WithMany().HasForeignKey(x => x.TourId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_partner_requests_tour_id");
+        builder.HasOne(x => x.Departure).WithMany().HasForeignKey(x => x.DepartureId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_partner_requests_departure_id");
         builder.HasOne(x => x.GuidePlace).WithMany(x => x.PartnerRequests).HasForeignKey(x => x.GuidePlaceId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_partner_requests_guide_place_id");
         builder.HasOne(x => x.Language).WithMany().HasForeignKey(x => x.LanguageId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_partner_requests_language_id");
 

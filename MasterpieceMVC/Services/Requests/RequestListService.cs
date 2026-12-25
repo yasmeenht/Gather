@@ -38,7 +38,7 @@ public sealed class RequestListService(GatherDbContext db, RequestService reques
         filter.Q = filter.Q?.Trim() is { Length: > 0 } text ? text[..Math.Min(text.Length, 80)] : null;
         if (filter.Q is { } q)
             query = query.Where(row => row.Room.Name.Contains(q) || row.RequestedByUser.FullName.Contains(q) || row.Note!.Contains(q) ||
-                row.Session!.Activity.Name.Contains(q) || row.GuidePlace!.Place.Name.Contains(q));
+                row.Session!.Activity.Name.Contains(q) || row.Tour!.Name.Contains(q) || row.GuidePlace!.Place.Name.Contains(q));
 
         var found = await query.CountAsync(token);
         var pages = Math.Max(1, (found + PageSize - 1) / PageSize);
@@ -54,7 +54,7 @@ public sealed class RequestListService(GatherDbContext db, RequestService reques
             .Select(row => new
             {
                 row.Id, Room = row.Room.Name, From = row.RequestedByUser.FullName, row.RequestedDate, row.RequestedTime, row.GroupSize, row.Status, row.CreatedAt,
-                Detail = row.Session != null ? row.Session.Activity.Name : row.GuidePlace != null ? row.GuidePlace.Place.Name : null, row.OfferTotal, row.Intent,
+                Detail = row.Session != null ? row.Session.Activity.Name : row.Tour != null ? row.Tour.Name : row.GuidePlace != null ? row.GuidePlace.Place.Name : null, row.OfferTotal, row.Intent,
                 Last = row.RequestMessages.OrderByDescending(message => message.CreatedAt).ThenByDescending(message => message.Id)
                     .Select(message => new { message.Side, message.Body }).FirstOrDefault(),
                 Unread = row.RequestMessages.Any(message => message.Side == "group" && message.ReadAt == null)

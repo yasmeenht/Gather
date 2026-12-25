@@ -1,0 +1,10 @@
+@model (TourDestination Place, string? Note, bool Locked)
+<li data-id="@Model.Place.Id" data-name="@Model.Place.Name" data-entry="@Model.Place.Entry?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)">
+    @if (!Model.Locked) {<input type="hidden" name="Stops" value="@Model.Place.Id">}
+    <div class="stopHead"><b>@Model.Place.Name</b><small>@(Model.Place.Entry is { } entry ? entry == 0 ? "Free entry" : $"Entry {PageText.Money(entry)}" : "Entry fee not known") · @(Model.Place.Hours is { } hours ? "Open " + hours : "Opening hours not stated")</small></div>
+    @if (!Model.Locked)
+    {
+        <div class="stopMove"><button type="button" data-move="-1" aria-label="Move @Model.Place.Name earlier">↑</button><button type="button" data-move="1" aria-label="Move @Model.Place.Name later">↓</button><button type="button" data-move="0" aria-label="Remove @Model.Place.Name">@Html.Icon("x")</button></div>
+    }
+    <input class="in" name="Notes" maxlength="300" value="@Model.Note" placeholder="What do you do here? (optional)" aria-label="What you do at @Model.Place.Name">
+</li>

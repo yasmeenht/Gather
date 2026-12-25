@@ -1,0 +1,7 @@
+@model TourDateCancelDialog
+<form novalidate method="post" asp-action="CancelTourDate" asp-route-id="@Model.Row.Id" data-swap="#hub"><partial name="_DialogHead" model='($"{PageText.ShortDay(Model.Row.Date)} · {PartnerText.Clock(Model.Row.Start)}", "Cancel this date?")' />
+    <div class="h-modal-body"><p><b>@Model.Row.Tour</b></p>
+        <p class="mut">@(Model.Groups switch { 0 => "No group has asked for or planned it.", 1 => "One group asked for or planned this date. Every member will be told, and they can plan again.", _ => $"{Model.Groups} groups asked for or planned this date. Every member will be told, and they can plan again." })</p>
+        @if (Model.Row.OtherSeats > 0) {<p class="mut">You sold @Model.Row.OtherSeats seats outside Gather. Gather cannot reach those people, so please call them.</p>}
+        <label class="field"><span>Reason@(Model.Groups > 0 ? "" : " (optional)")</span><textarea class="in" name="reason" rows="3" maxlength="500" required="@(Model.Groups > 0)" placeholder="For example: the road is closed that day."></textarea><em>Tell the groups why</em></label>
+        <div class="h-actions"><button type="button" class="btn ghost" data-ui="close">Keep it</button><button class="btn">Cancel this date</button></div></div></form>

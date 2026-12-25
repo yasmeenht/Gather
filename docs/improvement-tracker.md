@@ -45,7 +45,7 @@ calls a place allergy-safe; explanations describe the option, not a member; at m
 | 5 | Confirmed wishes, attributes, scoring version 2 | done |
 | 6 | Activity information, walk-ins, planning again | done |
 | 7 | Restaurant capacity and offers | done |
-| 8 | Private tours, then fixed departures | |
+| 8 | Private tours, then fixed departures | done |
 | 9 | Event Studio, then live updates | |
 | 10 | Insights | |
 | 11 | Security header, styles, documentation, partner guides | |
@@ -78,11 +78,11 @@ Batch 12 (production readiness) is explained to the owner and not approved yet.
 | 20 | H5: wishes partly understood | 5 | fixed |
 | 21 | H7: unnecessary matching retry | 5 | fixed |
 | 22 | Free-text activity categories | 5, 6 | fixed: free text for people, the word list for matching |
-| 23 | Walking level ignored | 8 | |
-| 24 | `WantsGuide` has no effect | 8 | |
-| 25 | Guide fee added after voting | 8 | |
-| 26 | Generic destination tags, assumed durations, no opening hours | 8 | |
-| 27 | Shared partner lock allows two confirmations over capacity | 7 | |
+| 23 | Walking level ignored | 8 | fixed: a tour states it, or its places do |
+| 24 | `WantsGuide` has no effect | 8 | fixed: a setting of the Gather, no longer a question for each member |
+| 25 | Guide fee added after voting | 8 | fixed: the full price is known before voting |
+| 26 | Generic destination tags, assumed durations, no opening hours | 5, 8 | fixed: hours are entered by an administrator or shown as "not stated" |
+| 27 | Shared partner lock allows two confirmations over capacity | 7 | fixed |
 | 28 | Event guest limit of 100, no event time | 9 | |
 | 29 | No Content-Security-Policy | 11 | |
 | 30 | CSS duplication, colours, breakpoints | 3, 11 | |
@@ -119,3 +119,8 @@ Batch 12 (production readiness) is explained to the owner and not approved yet.
   confirmed groups that sit there at the same moment. Matching, the lock and sending look at it; confirming counts again while it holds an update lock on
   the partner row. `RestaurantPrice` is the one rule for the price: average dish, less the best whole-bill offer that applies, plus the fee. Offers from before
   this batch count only after the partner has saved their conditions (`terms_checked`). A request keeps its discount, price and visit length.
+- Batch 8: a trip now recommends a tour (`tour_packages`, a kind of listing) and not a destination. `TourFacts` is the one description and price of a tour,
+  `GuideDiary` the one rule for the guide's time, `TourMatcher` the one check, used in matching, at the lock, when a request is sent and when it is confirmed
+  (then under the lock of the partner row). `TourService` owns the changes: the route, the length and the kind of booking stay while a group uses the tour.
+  Fixed dates (`tour_departures`) work like activity sessions, and `GroupNews` tells the groups of both. No fitting tour: `GuideChoiceService` lets the manager
+  continue without a guide (saved in `rooms.self_guided_by` and `self_guided_at`). `guide_places` stays for old requests only. Example tours: `tours.json`.

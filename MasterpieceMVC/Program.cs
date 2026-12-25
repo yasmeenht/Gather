@@ -92,6 +92,8 @@ builder.Services.AddScoped<RequestListService>();
 builder.Services.AddScoped<ViewCounter>();
 builder.Services.AddScoped<CandidateService>();
 builder.Services.AddScoped<RecommendationService>();
+builder.Services.AddScoped<MasterpieceMVC.Services.Tours.GuideChoiceService>();
+builder.Services.AddScoped<MasterpieceMVC.Services.Tours.TourService>();
 builder.Services.AddOptions<AiOptions>().BindConfiguration("Ai")
     .Validate(options => options.AttemptSeconds > 0 && options.TotalSeconds > 0, "AI timeouts must be positive.");
 builder.Services.AddOptions<MatchingOptions>().BindConfiguration("Matching").Validate(options => options.Scoring is 1 or 2, "Matching:Scoring must be 1 or 2.");

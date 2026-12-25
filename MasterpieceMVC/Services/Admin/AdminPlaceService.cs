@@ -1,6 +1,7 @@
 using MasterpieceMVC.Services.Accounts;
 using System.Globalization;
 using MasterpieceMVC.Data;
+using MasterpieceMVC.Helpers;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Models.ViewModels.Admin;
 using Microsoft.EntityFrameworkCore;
@@ -8,7 +9,8 @@ using Microsoft.EntityFrameworkCore;
 namespace MasterpieceMVC.Services.Admin;
 
 public sealed record AdminPlaceRow(int Id, string Name, string Category, string Area, string Price, string Status, string? Photo,
-    string Kind, int? CityId, decimal? PriceFrom, string? Website, string? Reservation, string? Notes, string? TownSection, decimal MandatoryFeePerPerson);
+    string Kind, int? CityId, decimal? PriceFrom, string? Website, string? Reservation, string? Notes, string? TownSection, decimal MandatoryFeePerPerson,
+    TimeOnly? OpensAt = null, TimeOnly? ClosesAt = null, byte ClosedWeekdays = 0);
 public sealed record AdminPlaceCity(int Id, string Name);
 
 public class AdminPlaceService(GatherDbContext db)
@@ -39,13 +41,14 @@ public class AdminPlaceService(GatherDbContext db)
         {
             p.Id, p.Name, p.Category, p.Area, p.PriceFrom, p.PriceLabel, p.Status, p.Kind, p.CityId,
             p.WebsiteUrl, p.ReservationUrl, p.Notes, p.TownSection, p.MandatoryFeePerPerson,
+            p.OpensAt, p.ClosesAt, p.ClosedWeekdays,
             Photo = p.GalleryPhotos.OrderByDescending(g => g.IsCover).ThenBy(g => g.SortOrder)
                 .Select(g => g.Url).FirstOrDefault()
         }).ToListAsync(ct);
         return rows.Select(p => new AdminPlaceRow(
             p.Id, p.Name, p.Category, p.Area, p.PriceLabel ?? PriceLabel(p.PriceFrom) ?? "—",
             AdminPaging.Label(p.Status), p.Photo, p.Kind, p.CityId, p.PriceFrom, p.WebsiteUrl,
-            p.ReservationUrl, p.Notes, p.TownSection, p.MandatoryFeePerPerson)).ToList();
+            p.ReservationUrl, p.Notes, p.TownSection, p.MandatoryFeePerPerson, p.OpensAt, p.ClosesAt, p.ClosedWeekdays)).ToList();
     }
 
     public Task<List<AdminPlaceCity>> CitiesAsync(CancellationToken ct) =>
@@ -56,6 +59,10 @@ public class AdminPlaceService(GatherDbContext db)
         if (!await AccountRoles.IsActiveAdministratorAsync(db, actor, ct)) return new(403);
         if (!AdminUrls.IsHttp(input.Website) || !AdminUrls.IsHttp(input.Reservation))
             return new(400, "Use an http or https link.");
+        if (input.OpensAt.HasValue != input.ClosesAt.HasValue || input.OpensAt >= input.ClosesAt)
+            return new(400, "Enter both hours, with the closing time after the opening time, or leave both empty.");
+        var closed = input.ClosedOn is { Length: > 0 } ? Weekdays.Pack(input.ClosedOn) : 0;
+        if (closed is null or Weekdays.All) return new(400, "Choose the days it is closed. A place that is always closed should be hidden.");
         if (input.CityId is { } city && !await db.Cities.AnyAsync(c => c.Id == city, ct))
             return new(400, "Choose a valid city.");
 
@@ -79,6 +86,7 @@ public class AdminPlaceService(GatherDbContext db)
         else if (id is null || place.PriceFrom != input.PriceFrom) place.PriceLabel = PriceLabel(input.PriceFrom);
         place.PriceFrom = input.PriceFrom;
         if (input.MandatoryFeePerPerson is decimal fee) place.MandatoryFeePerPerson = fee;
+        (place.OpensAt, place.ClosesAt, place.ClosedWeekdays) = (input.OpensAt, input.ClosesAt, closed.Value);
         place.WebsiteUrl = AdminUrls.Optional(input.Website);
         place.ReservationUrl = AdminUrls.Optional(input.Reservation);
         place.Notes = AdminUrls.Optional(input.Notes);

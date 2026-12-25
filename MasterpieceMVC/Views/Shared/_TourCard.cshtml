@@ -1,0 +1,46 @@
+@model MasterpieceMVC.Services.Tours.TourFacts
+@{
+    // How many people the price is for. Without a group it shows the price for the smallest group that can book.
+    var people = ViewData["People"] as int? ?? Model.MinGroup;
+    var price = Model.Price;
+    var hours = Model.Minutes % 60 == 0 ? $"{Model.Minutes / 60} h" : Model.Minutes < 60 ? $"{Model.Minutes} min" : $"{Model.Minutes / 60} h {Model.Minutes % 60} min";
+    var effort = Model.Tags.FirstOrDefault(tag => tag.EndsWith(" walk", StringComparison.OrdinalIgnoreCase));
+}
+<article class="tourCard">
+    <header>
+        <div class="tourCardPhoto"><partial name="_ProviderPhoto" model="(Model.Photo, Model.Name)" /></div>
+        <div>
+            <p class="tourCardKind">@(Model.FixedDates ? "Guided tour on fixed dates" : "Private guided tour")</p>
+            <h3>@Model.Name</h3>
+            <p>@Model.Summary</p>
+            <p class="tourCardGuide">@Html.Icon("user") <span>With <b>@Model.Guide</b>@(Model.GuideYears is > 0 ? $", {Model.GuideYears} {(Model.GuideYears == 1 ? "year" : "years")} of guiding" : "")@(Model.Languages.Count > 0 ? ". Speaks " + string.Join(", ", Model.Languages) : "")</span></p>
+        </div>
+    </header>
+    <div class="tourCardBody">
+        <ol class="tourRoute" aria-label="Places on this tour">
+            @foreach (var place in Model.Places)
+            {
+                <li><b>@place.Name</b>@if (!string.IsNullOrEmpty(place.Note)) {<span>@place.Note</span>}<small>@(place.HoursText is { } open ? "Open " + open : "Opening hours not stated")</small></li>
+            }
+        </ol>
+        <dl class="tourFactsList">
+            <div><dt>How long</dt><dd>@hours</dd></div>
+            <div><dt>Group</dt><dd>@(Model.MinGroup == Model.MaxGroup ? $"{Model.MaxGroup}" : $"{Model.MinGroup} to {Model.MaxGroup}") people</dd></div>
+            <div><dt>Walking</dt><dd>@(effort ?? "Not stated")</dd></div>
+            <div><dt>Transport</dt><dd>@(Model.TransportText ?? "Not stated")</dd></div>
+            <div><dt>Meeting point</dt><dd>@(Model.MeetingPoint ?? "Agreed with the guide")</dd></div>
+            @if (Model.Included is not null) {<div><dt>Included</dt><dd>@Model.Included</dd></div>}
+            @if (Model.NotIncluded is not null) {<div><dt>Not included</dt><dd>@Model.NotIncluded</dd></div>}
+        </dl>
+    </div>
+    <footer>
+        @if (price is null)
+        {
+            <p><b>The full price is not known yet.</b> An entry fee is missing, so Gather does not suggest this tour.</p>
+        }
+        else
+        {
+            <p><b>@PageText.Money(price.PerPerson(people)) per person</b> for @people @(people == 1 ? "person" : "people"), @PageText.Money(price.Total(people)) together</p><p class="sm">@price.Text(Model.EntryIncluded)</p>
+        }
+    </footer>
+</article>

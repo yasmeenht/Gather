@@ -10,12 +10,12 @@ namespace MasterpieceMVC.Controllers;
 /// <summary>Public partners and places: the content of the details dialog and the list of local guides.</summary>
 public class ProvidersController(ProviderDetailsService details, PlanPageService plans, ReservationPageService reservations, ViewCounter views) : Controller
 {
-    /// <summary>room is only used when the visitor has joined that room; otherwise the dialog shows public facts.</summary>
+    /// <summary>room is only used when the visitor has joined that room; otherwise the dialog shows public facts. One guide can have several tours in one top 3, so tour says which.</summary>
     [HttpGet]
-    public async Task<IActionResult> Details(string id, int? room, CancellationToken token)
+    public async Task<IActionResult> Details(string id, int? room, int? tour, CancellationToken token)
     {
         var (plan, options, requests) = await PlanAsync(room, token);
-        var option = options.FirstOrDefault(item => item.ProviderId == id);
+        var option = options.FirstOrDefault(item => item.ProviderId == id && (tour is null || item.Tour?.Id == tour));
         var model = await details.GetAsync(id, plan, option, requests, token);
         if (model is null) return NotFound();
         if (id.StartsWith("partner-") && int.TryParse(id["partner-".Length..], out var partner))

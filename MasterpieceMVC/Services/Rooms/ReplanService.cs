@@ -24,7 +24,8 @@ public sealed class ReplanService(GatherDbContext db)
             .Select(row => new
             {
                 Partner = row.Partner!.Name, row.PartnerId, Manager = row.Room.RoomMembers.Any(m => m.UserId == userId && m.Role == "manager" && m.Status == "joined"),
-                Active = row.Room.Moderation == "active",
+                Active = row.Room.Moderation == "active", Tour = row.Tour == null ? null : row.Tour.Name,
+                Departure = row.Departure == null || row.Departure.Status != "cancelled" ? null : row.Departure.CancelReason ?? "",
                 Session = row.Session == null ? null : new
                 {
                     row.Session.Activity.Name, row.Session.Status, row.Session.CancelReason,
@@ -43,6 +44,8 @@ public sealed class ReplanService(GatherDbContext db)
             var what = plan.Session.Name == plan.Partner ? "your session" : plan.Session.Name;
             model = new(roomId, "This session was cancelled", $"{plan.Partner} cancelled {what}.", plan.Session.CancelReason, replacement, SessionGone: true);
         }
+        else if (plan.Departure is not null)
+            model = new(roomId, "This tour date was cancelled", $"{plan.Partner} cancelled {plan.Tour} on this date.", plan.Departure == "" ? null : plan.Departure, null, SessionGone: true);
         else
         {
             // Only the last answer counts: a group may ask the same place again.
@@ -54,9 +57,9 @@ public sealed class ReplanService(GatherDbContext db)
                     Reason = row.Events.Where(line => line.ToStatus == row.Status && line.Side == "partner").OrderByDescending(line => line.Id).Select(line => line.Reason).FirstOrDefault()
                 }).FirstOrDefaultAsync(token);
             if (last?.Status == RequestStatus.Cancelled)
-                model = new(roomId, "This booking was cancelled", $"{plan.Partner} cancelled your booking.", last.Reason, null);
+                model = new(roomId, plan.Tour is null ? "This booking was cancelled" : "This tour was cancelled", $"{plan.Partner} cancelled your booking.", last.Reason, null);
             else if (last?.Status == RequestStatus.Declined)
-                model = new(roomId, "This place said no", $"{plan.Partner} could not take your booking.", last.Reason, null);
+                model = new(roomId, plan.Tour is null ? "This place said no" : "The guide said no", $"{plan.Partner} could not take your booking.", last.Reason, null);
             else return null;
         }
 
@@ -117,7 +120,7 @@ public sealed class ReplanService(GatherDbContext db)
             JoinCode = JoinCode.New(), CreatedBy = userId, Name = name, GatherType = old.GatherType, Note = old.Note, CoverColor = old.CoverColor,
             CityId = old.CityId, Region = old.Region, Area = old.Area, StartDate = start, EndDate = end, Stage = "prefs",   // everyone is in, and the answers are waiting
            
-            WantsGuide = old.WantsGuide, YoungestAge = old.GatherType == "activity" ? input.YoungestAge : null, ReplacesRoomId = old.Id
+            WantsGuide = old.GatherType == "tourism", YoungestAge = old.GatherType == "activity" ? input.YoungestAge : null, ReplacesRoomId = old.Id
         };
         var now = DateTime.UtcNow;
         var answers = await db.Preferences.AsNoTracking().Include(row => row.PreferenceSlots).Include(row => row.PreferenceChoices).Include(row => row.PreferenceWishes)
@@ -148,7 +151,7 @@ public sealed class ReplanService(GatherDbContext db)
     private static Preference Draft(Preference from, DateOnly start, DateOnly end, DateTime now) => new()
     {
         Budget = from.Budget, Area = from.Area, Region = from.Region, OriginLatitude = from.OriginLatitude, OriginLongitude = from.OriginLongitude,
-        MaxDistance = from.MaxDistance, DistanceUnit = from.DistanceUnit, Details = from.Details, Limits = from.Limits, WantsGuide = from.WantsGuide,
+        MaxDistance = from.MaxDistance, DistanceUnit = from.DistanceUnit, Details = from.Details, Limits = from.Limits,
         NeedsStepFree = from.NeedsStepFree, Wishes = from.Wishes, WishChecked = from.WishChecked, WishFocus = from.WishFocus, SubmittedAt = null, UpdatedAt = now,
         PreferenceSlots = from.PreferenceSlots.Where(slot => slot.AvailableOn >= start && slot.AvailableOn <= end)
             .Select(slot => new PreferenceSlot { AvailableOn = slot.AvailableOn, FromHour = slot.FromHour, ToHour = slot.ToHour }).ToList(),

@@ -147,7 +147,6 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
 
     public async Task<RoomResult> HoursAsync(Partner partner, HubHoursInput input, CancellationToken token)
     {
-        if (partner.PartnerType == "guide") return RoomResult.NotFound;
         if (input.Hours.Any(row => row is null || row.Weekday > 6 || (!row.Closed &&
             (row.Open is null || row.Close is null || row.Open == row.Close))) ||
             input.Hours.Select(row => row.Weekday).Distinct().Count() != input.Hours.Length)
@@ -219,7 +218,7 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
             {
                 "restaurant" => await visible.CountAsync(row => row.MenuItem != null, token) >= 5,
                 "activity" => await visible.AnyAsync(row => row.Activity != null && row.Activity.Status == "active", token),
-                "guide" => await visible.AnyAsync(row => row.GuidePlace != null, token),
+                "guide" => await visible.AnyAsync(row => row.Tour != null && row.Tour.Status == "active", token),
                 _ => false
             };
             if (!ready) return RoomResult.Invalid("Complete the required listings before publishing.");

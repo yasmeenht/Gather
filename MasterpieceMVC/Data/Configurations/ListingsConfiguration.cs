@@ -11,7 +11,7 @@ public class ListingConfiguration : IEntityTypeConfiguration<Listing>
     {
         builder.ToTable("listings", table =>
         {
-            table.HasCheckConstraint("CK_listings_kind", "[kind] IN ('menu_item', 'activity', 'offer', 'guide_place', 'service')");
+            table.HasCheckConstraint("CK_listings_kind", "[kind] IN ('menu_item', 'activity', 'offer', 'guide_place', 'tour', 'service')");
             table.HasCheckConstraint("CK_listings_moderation", "[moderation] IN ('visible', 'hidden')");
             table.HasCheckConstraint("CK_listings_reason", "moderation = 'visible' OR hidden_reason IS NOT NULL");
         });
@@ -227,6 +227,82 @@ public class GuidePlaceConfiguration : IEntityTypeConfiguration<GuidePlace>
         builder.HasOne<Listing>().WithMany().HasForeignKey(x => new { x.ListingId, x.PartnerId }).HasPrincipalKey(x => new { x.Id, x.PartnerId }).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_guide_places_listing_id_partner_id");
 
         builder.HasIndex(x => new { x.PartnerId, x.PlaceId }).IsUnique().HasDatabaseName("UQ_guide_places_partner_id_place_id");
+    }
+}
+
+/// <summary>Database rules for tour_packages.</summary>
+public class TourPackageConfiguration : IEntityTypeConfiguration<TourPackage>
+{
+    public void Configure(EntityTypeBuilder<TourPackage> builder)
+    {
+        builder.ToTable("tour_packages", table =>
+        {
+            table.HasCheckConstraint("CK_tour_packages_values", "duration_minutes BETWEEN 30 AND 840 AND min_group >= 1 AND max_group >= min_group");
+            table.HasCheckConstraint("CK_tour_packages_price", "group_price >= 0 AND person_price >= 0 AND group_price + person_price > 0");
+            table.HasCheckConstraint("CK_tour_packages_transport", "[transport] IN ('included', 'own', 'unknown')");
+            table.HasCheckConstraint("CK_tour_packages_status", "[status] IN ('active', 'paused')");
+        });
+        builder.HasKey(x => x.ListingId);
+
+        builder.Property(x => x.ListingId).HasColumnType("int").ValueGeneratedNever();
+        builder.Property(x => x.PartnerId).HasColumnType("int");
+        builder.Property(x => x.Name).HasMaxLength(120).HasColumnType("nvarchar(120)");
+        builder.Property(x => x.Summary).HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+        builder.Property(x => x.DurationMinutes).HasColumnType("smallint");
+        builder.Property(x => x.FixedDates).HasColumnType("bit").HasDefaultValue(false);
+        builder.Property(x => x.GroupPrice).HasColumnType("decimal(10,2)").HasDefaultValue(0m);
+        builder.Property(x => x.PersonPrice).HasColumnType("decimal(10,2)").HasDefaultValue(0m);
+        builder.Property(x => x.EntryIncluded).HasColumnType("bit").HasDefaultValue(false);
+        builder.Property(x => x.MinGroup).HasColumnType("smallint");
+        builder.Property(x => x.MaxGroup).HasColumnType("smallint");
+        builder.Property(x => x.MeetingPoint).HasMaxLength(200).HasColumnType("nvarchar(200)");
+        builder.Property(x => x.Transport).HasMaxLength(20).HasColumnType("varchar(20)").HasDefaultValue("unknown");
+        builder.Property(x => x.Included).HasMaxLength(500).HasColumnType("nvarchar(500)");
+        builder.Property(x => x.NotIncluded).HasMaxLength(500).HasColumnType("nvarchar(500)");
+        builder.Property(x => x.PhotoUrl).HasMaxLength(500).HasColumnType("nvarchar(500)");
+        builder.Property(x => x.Status).HasMaxLength(20).HasColumnType("varchar(20)").HasDefaultValue("active");
+
+        builder.HasOne(x => x.Listing).WithOne(x => x.Tour).HasForeignKey<TourPackage>(x => x.ListingId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_tour_packages_listing_id");
+        builder.HasOne(x => x.Partner).WithMany(x => x.Tours).HasForeignKey(x => x.PartnerId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_tour_packages_partner_id");
+        builder.HasOne<Listing>().WithMany().HasForeignKey(x => new { x.ListingId, x.PartnerId }).HasPrincipalKey(x => new { x.Id, x.PartnerId }).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_tour_packages_listing_id_partner_id");
+    }
+}
+
+/// <summary>Database rules for tour_stops.</summary>
+public class TourStopConfiguration : IEntityTypeConfiguration<TourStop>
+{
+    public void Configure(EntityTypeBuilder<TourStop> builder)
+    {
+        builder.ToTable("tour_stops");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Position).HasColumnType("tinyint");
+        builder.Property(x => x.Note).HasMaxLength(300).HasColumnType("nvarchar(300)");
+        builder.HasOne(x => x.Tour).WithMany(x => x.Stops).HasForeignKey(x => x.TourId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_tour_stops_tour_id");
+        builder.HasOne(x => x.Place).WithMany().HasForeignKey(x => x.PlaceId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_tour_stops_place_id");
+        builder.HasIndex(x => new { x.TourId, x.PlaceId }).IsUnique().HasDatabaseName("UQ_tour_stops_tour_id_place_id");
+    }
+}
+
+/// <summary>Database rules for tour_departures.</summary>
+public class TourDepartureConfiguration : IEntityTypeConfiguration<TourDeparture>
+{
+    public void Configure(EntityTypeBuilder<TourDeparture> builder)
+    {
+        builder.ToTable("tour_departures", table =>
+        {
+            table.HasCheckConstraint("CK_tour_departures_status", "[status] IN ('open', 'cancelled')");
+            table.HasCheckConstraint("CK_tour_departures_seats", "seats >= 1 AND other_seats BETWEEN 0 AND seats");
+        });
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.StartsOn).HasColumnType("date");
+        builder.Property(x => x.StartTime).HasColumnType("time(0)");
+        builder.Property(x => x.Seats).HasColumnType("smallint");
+        builder.Property(x => x.OtherSeats).HasColumnType("smallint").HasDefaultValue((short)0);
+        builder.Property(x => x.Status).HasMaxLength(20).HasColumnType("varchar(20)").HasDefaultValue("open");
+        builder.Property(x => x.CancelledAt).HasColumnType("datetime2(0)");
+        builder.Property(x => x.CancelReason).HasMaxLength(500).HasColumnType("nvarchar(500)");
+        builder.HasOne(x => x.Tour).WithMany(x => x.Departures).HasForeignKey(x => x.TourId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_tour_departures_tour_id");
+        builder.HasIndex(x => new { x.TourId, x.StartsOn, x.StartTime }).IsUnique().HasFilter("[status] = 'open'").HasDatabaseName("UX_tour_departures_one_open");
     }
 }
 

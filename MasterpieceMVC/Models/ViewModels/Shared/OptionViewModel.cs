@@ -24,6 +24,9 @@ public class OptionViewModel
     /// <summary>"Group feast, 20% off": already inside the price.</summary>
     public string? Offer { get; set; }
 
+    /// <summary>The guided tour, with its guide and its places.</summary>
+    public MasterpieceMVC.Services.Tours.TourFacts? Tour { get; set; }
+
     /// <summary>Set when the place has changed its price since the option was saved.</summary>
     public string? NewPrice { get; set; }
     public bool Unavailable { get; set; }

@@ -227,23 +227,8 @@ public sealed class SessionService(GatherDbContext db)
         // The same row lock as a confirmation or a withdrawal, so only one of them decides about a request.
         var requests = await db.PartnerRequests.FromSql($"SELECT * FROM partner_requests WITH (UPDLOCK) WHERE session_id = {session.Id}")
             .Where(row => RequestStatus.Live.Contains(row.Status)).ToListAsync(token);
-        var now = DateTime.UtcNow;
-        foreach (var request in requests)
-        {
-            request.MoveTo(request.Status == RequestStatus.Confirmed ? RequestStatus.Cancelled : RequestStatus.Declined, partner.OwnerId, "partner", now, words);
-            db.RequestMessages.Add(new RequestMessage { RequestId = request.Id, SenderId = partner.OwnerId, Side = "partner", Body = words });
-        }
-
         var planned = await PlansWith(session.Id).Select(row => row.RoomId).ToListAsync(token);
-        var rooms = requests.Select(row => row.RoomId).Union(planned).ToList();
-        var members = await db.RoomMembers.Where(row => rooms.Contains(row.RoomId) && row.Status == "joined" && row.UserId != null)
-            .Select(row => new { row.RoomId, UserId = row.UserId!.Value }).Distinct().ToListAsync(token);
-        foreach (var member in members)
-            db.Notifications.Add(new Notification
-            {
-                UserId = member.UserId, ActorId = partner.OwnerId, Kind = "request_status", RoomId = member.RoomId,
-                RequestId = requests.FirstOrDefault(row => row.RoomId == member.RoomId)?.Id, Title = title, Detail = $"{partner.Name} · {When(session)}"
-            });
+        await GroupNews.TellAsync(db, partner, requests, planned, title, words, When(session), token);
     }
 
     private IQueryable<ActivitySession> Mine(Partner partner) => db.ActivitySessions

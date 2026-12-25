@@ -53,22 +53,26 @@ public class FinalPlanPageService(PlanPageService plans, VotingService voting, R
         model.Decision = Decision(room, round?.Voted ?? room.Members.Count);
         model.Reasons = [model.Decision, .. option.Reasons];
         model.Chips = new[] { winner.Cat, winner.Hours }.Concat(winner.Tags).Where(text => !string.IsNullOrEmpty(text)).ToList();
-        model.DirectionsLink = "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString($"{winner.Name} {winner.Area}");
+        model.DirectionsLink = "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString(
+            winner.Tour is { } tour ? tour.MeetingPoint ?? $"{tour.Places[0].Name} {tour.Places[0].Area}" : $"{winner.Name} {winner.Area}");
 
         var plan = await reservations.ForRoomAsync(room, options, userId, token);
         if (plan is not null) model.Reservation = await details.ReservationAsync(plan, winner, token);
         model.Cancelled = await replan.CancelledPlanAsync(int.Parse(room.Id), userId, token);
         // A cancelled session cannot be asked for again.
         if (model.Cancelled is { SessionGone: true } && model.Reservation is not null) (model.Reservation.CanAsk, model.Reservation.SessionGone) = (false, true);
-        if (room.Type == "tourism") await AddGuidesAsync(model, plan, token);
+        // A tour comes with its own guide.
+        if (room.Type == "tourism" && winner.Tour is null) await AddGuidesAsync(model, plan, token);
         return true;
     }
 
     /// <summary>Once the group has asked a guide, the page names that guide instead of inviting everyone to compare guides.</summary>
     private async Task AddGuidesAsync(FinalPlanViewModel model, RoomReservations? plan, CancellationToken token)
     {
+        var guides = await details.GuidesAsync(int.Parse(model.Room.Id), plan?.Winner.Name, null, null, plan, token);
+        if (guides.Guides.All(guide => guide.Reservation is null)) return;
         model.GuideCount = await details.GuideCountAsync(token);
-        model.Guides = await details.GuidesAsync(int.Parse(model.Room.Id), plan?.Winner.Name, null, null, plan, token);
+        model.Guides = guides;
         model.GuideTitle = "Good places. Even better with a local.";
         model.GuideText = $"Compare local guides for your trip · {model.GuideCount} to meet";
         if (plan is null) return;

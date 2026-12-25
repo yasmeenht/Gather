@@ -15,6 +15,8 @@ public class PlaceConfiguration : IEntityTypeConfiguration<Place>
             table.HasCheckConstraint("CK_places_town_section", "[town_section] IN ('local_favorites', 'things_to_do', 'cultural_spots', 'meeting_places')");
             table.HasCheckConstraint("CK_places_status", "[status] IN ('review', 'live', 'hidden')");
             table.HasCheckConstraint("CK_places_rating", "rating BETWEEN 0 AND 5");
+            table.HasCheckConstraint("CK_places_hours", "(opens_at IS NULL AND closes_at IS NULL) OR (opens_at IS NOT NULL AND closes_at IS NOT NULL AND closes_at > opens_at)");
+            table.HasCheckConstraint("CK_places_closed_weekdays", "closed_weekdays <= 126");
             table.HasCheckConstraint("CK_places_pin", "latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180");
         });
         builder.HasKey(x => x.Id);
@@ -31,6 +33,9 @@ public class PlaceConfiguration : IEntityTypeConfiguration<Place>
         builder.Property(x => x.Longitude).HasColumnType("decimal(9,6)");
         builder.Property(x => x.PriceLabel).HasMaxLength(60).HasColumnType("nvarchar(60)");
         builder.Property(x => x.PriceFrom).HasColumnType("decimal(10,2)");
+        builder.Property(x => x.OpensAt).HasColumnType("time(0)");
+        builder.Property(x => x.ClosesAt).HasColumnType("time(0)");
+        builder.Property(x => x.ClosedWeekdays).HasColumnType("tinyint").HasDefaultValue((byte)0);
         builder.Property(x => x.WebsiteUrl).HasMaxLength(500).HasColumnType("nvarchar(500)");
         builder.Property(x => x.ReservationUrl).HasMaxLength(500).HasColumnType("nvarchar(500)");
         builder.Property(x => x.Notes).HasMaxLength(1000).HasColumnType("nvarchar(1000)");

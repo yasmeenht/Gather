@@ -33,7 +33,7 @@ rooms ── albums ─< photos ─< photo_tags, photo_likes
 | Rooms | `rooms`, `room_members`, `preferences`, `preference_slots`, `preference_choices` |
 | Matching and voting | `recommendations`, `vote_rounds`, `vote_round_options`, `votes` |
 | Partners | `partner_applications`, `application_proofs`, `partners`, `partner_subscriptions`, `partner_hours`, `partner_tags`, `partner_daily_stats`, `partner_closed_days`, `partner_seat_windows` |
-| Listings | `listings`, `listing_tags`, `menu_categories`, `menu_items`, `activities`, `activity_sessions`, `group_offers`, `guide_places`, `partner_services`, `promotions` |
+| Listings | `listings`, `listing_tags`, `menu_categories`, `menu_items`, `activities`, `activity_sessions`, `group_offers`, `tour_packages`, `tour_stops`, `tour_departures`, `guide_places` (older requests only), `partner_services`, `promotions` |
 | Event organisers | `event_packages`, `partner_events`, `event_features` |
 | Requests | `partner_requests`, `offer_items`, `request_messages`, `session_bookings` |
 | Memories | `albums`, `photos`, `photo_tags`, `photo_likes` |
@@ -45,7 +45,7 @@ rooms ── albums ─< photos ─< photo_tags, photo_likes
   (invited, joined…). A person can be a manager in one room and a member in another, so the role belongs here
   and not on `users`.
 - **A preference belongs to a membership**, not to a user: the same person can want different things in different rooms.
-- **`listings` is the shared parent** of a menu item, an activity, a guide place, a service or a group offer.
+- **`listings` is the shared parent** of a menu item, an activity, a tour, a service or a group offer.
   Moderation (visible or hidden) is stored once, on the listing.
 - **`partner_requests` serves two flows**: a reservation (restaurant, activity, guide) and an event brief that becomes an offer. The `intent` column tells them apart.
 - **`recommendations` keeps two scores**: `scores` (what was used) and `rule_scores` (what C# calculated).
@@ -88,3 +88,15 @@ requests arrive at the same moment.
 3. `dotnet ef database update --project MasterpieceMVC`.
 
 Never edit a migration that has already been applied.
+
+## Added with guided tours
+
+| Column or table | Meaning |
+|---|---|
+| `tour_packages` | A tour of a guide: length, price for the group and for each person, whether entry is included, group size, private or fixed dates |
+| `tour_stops` | The places of a tour in order, each with an optional note |
+| `tour_departures` | A fixed date with its seats. A cancelled date stays, with the reason |
+| `recommendations.tour_id`, `departure_id`; the same on `partner_requests` | The tour and date a group chose or asked for |
+| `rooms.wants_guide`, `self_guided_by`, `self_guided_at` | The trip looks for a tour, or who decided to go without a guide and when |
+| `places.opens_at`, `closes_at`, `closed_on` | Opening hours of a destination. Empty means not known |
+| `partners.tour_notice_hours`, `tours_per_day` | How early a group must ask and how many tours the guide leads on one day |

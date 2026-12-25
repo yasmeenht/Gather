@@ -235,3 +235,45 @@ html:has(.portal) { scrollbar-gutter: auto; }
 .h-ended { color: var(--mut); } .h-ended summary { cursor: pointer; }
 @media (max-width: 520px) { .h-word-row { grid-template-columns: 1fr; gap: 6px; } }
 @media (max-width: 560px) { .offerPair { grid-template-columns: 1fr; } .seatsForm { padding: 20px; } .seatsTimes li { grid-template-columns: minmax(0, 1fr) auto; } .seatsTimes li span { grid-row: 2; } .dayChoice span { min-width: 46px; } }
+
+/* ---------- tours of a guide ---------- */
+.tourList, .dateList, .tourEarlier ul { margin: 0; padding: 0; list-style: none; }
+.tourList > li { display: grid; grid-template-columns: 132px minmax(0, 1fr) auto; gap: 8px 24px; align-items: center; padding: 22px 0; border-top: 1px solid var(--rule); } .tourList > li:first-child { border-top: 0; }
+.tourThumb { grid-row: span 2; align-self: start; display: grid; place-items: center; height: 104px; border-radius: 22px 22px 22px 6px; overflow: hidden; background: var(--soft); color: var(--deep); } .tourThumb img { width: 100%; height: 100%; object-fit: cover; transition: scale .5s var(--ease); } .tourList li:hover .tourThumb img { scale: 1.06; } .tourThumb svg { width: 34px; height: 34px; }
+.tourList .off .tourThumb { filter: grayscale(1); opacity: .6; }
+.tourWhat h2 { margin: 0 !important; font-size: 1.3rem; } .tourWhat h2 a { color: var(--ink); text-decoration: none; } .tourWhat h2 a:hover { text-decoration: underline; text-underline-offset: 4px; } .tourWhat > p { margin: 6px 0 0; color: var(--mut); font-size: 14.5px; }
+.tourPath { display: flex; flex-wrap: wrap; margin: 8px 0 0; padding: 0; list-style: none; font-weight: 600; font-size: 14.5px; } .tourPath li { display: flex; align-items: center; } .tourPath li + li::before { content: ''; width: 22px; margin: 0 8px; border-top: 2px dotted var(--tc); }
+.tourWhat .tourWarn { color: #8a4b00; }
+.tourCost { display: grid; justify-items: end; gap: 2px; text-align: end; } .tourCost b { font: 800 22px var(--disp); } .tourCost small { color: var(--mut); font-size: 13px; }
+.tourList .h-mini { grid-column: 2 / -1; } .portal .h-mini a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 12px; background: #f1f3f9; color: var(--ink); font-weight: 600; font-size: 13.5px; text-decoration: none; } .portal .h-mini a:hover { background: var(--soft); }
+.tourEmpty { display: grid; justify-items: center; gap: 10px; padding: 48px 20px; border-radius: 34px; background: var(--soft); text-align: center; } .tourEmpty h2 { margin: 0 !important; font-size: 1.6rem; } .tourEmpty p { max-width: 46ch; }
+.tourEmpty svg { width: 260px; fill: var(--tc); } .tourEmpty path { fill: none; stroke: var(--tc); stroke-width: 3; stroke-dasharray: 2 9; stroke-linecap: round; }
+.tourEarlier, .tourVoice { margin-top: 44px; } .tourEarlier li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 12px 0; border-top: 1px solid var(--rule); } .tourEarlier li span { flex: 1; color: var(--mut); }
+
+.tourBack { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; color: var(--mut); font-weight: 600; text-decoration: none; } .tourBack svg { width: 16px; height: 16px; } .tourBack:hover { color: var(--ink); }
+.tourProblem { padding: 12px 16px; border-radius: 16px; background: var(--coral-l); font-weight: 600; outline: none; }
+.tourGrid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 48px; align-items: start; } .tourMain section + section { margin-top: 38px; padding-top: 30px; border-top: 1px solid var(--rule); } .tourMain h2, .tourPrice h2 { margin: 0 0 10px !important; font-size: 1.35rem; }
+.tourPair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; align-items: start; }
+.stopList { position: relative; margin: 14px 0; padding: 0; list-style: none; counter-reset: stop; } .stopList li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; padding: 0 0 22px 48px; counter-increment: stop; }
+.stopList li::before { content: counter(stop); position: absolute; left: 0; top: 0; z-index: 1; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--tc); color: #fff; font: 800 14px var(--disp); }
+.stopList li:not(:last-child)::after { content: ''; position: absolute; left: 15px; top: 36px; bottom: 4px; border-left: 2px dotted var(--tc); }
+.stopHead b { display: block; font-size: 16px; line-height: 32px; } .stopHead small { color: var(--mut); font-size: 13px; } .stopList .in { grid-column: 1 / -1; }
+.stopMove { display: flex; gap: 4px; } .stopMove button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 12px; background: #f1f3f9; color: var(--ink); font-weight: 700; cursor: pointer; } .stopMove button:disabled { opacity: .35; cursor: default; } .stopMove svg { width: 15px; height: 15px; }
+.stopAdd { margin: 0 0 24px 48px; }
+.bookKind { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; } .bookKind label { position: relative; cursor: pointer; } .bookKind input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.bookKind span { display: block; height: 100%; padding: 16px 18px; border-radius: 20px; background: #f4f6fb; color: var(--mut); font-size: 14px; transition: background .2s, box-shadow .2s; } .bookKind span b { display: block; margin-bottom: 4px; color: var(--ink); font-size: 16px; }
+.bookKind input:checked + span { background: var(--soft); box-shadow: inset 0 0 0 2px var(--tc); } .bookKind input:focus-visible + span { outline: 3px solid var(--tc); outline-offset: 2px; } .bookKind input:disabled + span { opacity: .6; }
+.tourPrice { position: sticky; top: 24px; padding: 24px; border-radius: 28px; background: var(--soft); } .priceSay { margin: 18px 0; padding-top: 16px; border-top: 2px dashed color-mix(in srgb, var(--tc) 35%, #fff); }
+.priceBig { margin: 2px 0 10px; } .priceBig b { font: 800 34px/1.1 var(--disp); } .priceSay input[type=range] { width: 100%; height: 32px; accent-color: var(--tc); } .priceSay ul { margin: 6px 0 0; padding: 0; list-style: none; color: var(--mut); font-size: 13.5px; } .priceSay li { padding: 3px 0; }
+.tourPhotoNow { display: block; width: 180px; height: 110px; margin-top: 10px; border-radius: 16px; object-fit: cover; }
+.dateList li { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 10px 22px; align-items: center; padding: 16px 0; border-top: 1px solid var(--rule); } .dateList time { color: var(--mut); } .dateList time b { display: block; color: var(--ink); } .dateList span { display: block; color: var(--mut); font-size: 14px; }
+.dateSeats { display: flex; max-width: 320px; height: 8px; margin-top: 8px; border-radius: 9px; overflow: hidden; background: #eceff6; } .dateSeats i { background: var(--tc); } .dateSeats .own { background: color-mix(in srgb, var(--tc) 40%, #fff); }
+@media (max-width: 1000px) { .tourGrid { grid-template-columns: minmax(0, 1fr); gap: 30px; } .tourPrice { position: static; } }
+@media (max-width: 640px) {
+    .tourList > li { grid-template-columns: 76px minmax(0, 1fr); gap: 8px 16px; } .tourThumb { height: 76px; border-radius: 18px 18px 18px 5px; } .tourCost { grid-column: 2; justify-items: start; text-align: start; } .tourList .h-mini { grid-column: 1 / -1; }
+    .tourPair, .bookKind { grid-template-columns: minmax(0, 1fr); } .bookKind { gap: 8px; } .stopList li { grid-template-columns: minmax(0, 1fr); } .stopAdd { margin-left: 0; } .stopList li { padding-left: 42px; } .stopMove { grid-row: 2; }
+    .dateList li { grid-template-columns: 84px minmax(0, 1fr); } .dateList .h-mini { grid-column: 2; }
+}
+.portal .tourGrid { min-width: 0; margin: 0; padding: 0; border: 0; } .tourEarlier h2, .tourVoice h2, .daysHead h2 { margin: 0 0 8px !important; font-size: 1.45rem; } .daysHead { margin: 36px 0 14px; } .daysHead + .calNote { margin-bottom: 14px; }
+.portal .h-mini a { border-radius: 99px; }
+@media (max-width: 560px) { .daysHead ~ .h-hours .h-hour { grid-template-columns: 34px minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px 8px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); } .daysHead ~ .h-hours .h-hour > .h-consent { grid-column: 2 / -1; } .daysHead ~ .h-hours .h-hour > input[type=time] { min-width: 0; width: 100%; } .daysHead ~ .h-hours .h-hour > .h-consent + input[type=time] { grid-column: 2; } }

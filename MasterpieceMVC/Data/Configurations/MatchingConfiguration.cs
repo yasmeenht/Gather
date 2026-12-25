@@ -47,6 +47,8 @@ public class RecommendationConfiguration : IEntityTypeConfiguration<Recommendati
         builder.HasOne(x => x.Partner).WithMany(x => x.Recommendations).HasForeignKey(x => x.PartnerId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_recommendations_partner_id");
         builder.HasOne(x => x.Place).WithMany(x => x.Recommendations).HasForeignKey(x => x.PlaceId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_recommendations_place_id");
         builder.HasOne(x => x.Session).WithMany(x => x.Recommendations).HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_recommendations_session_id");
+        builder.HasOne(x => x.Tour).WithMany().HasForeignKey(x => x.TourId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_recommendations_tour_id");
+        builder.HasOne(x => x.Departure).WithMany().HasForeignKey(x => x.DepartureId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_recommendations_departure_id");
         builder.HasOne(x => x.Request).WithMany(x => x.Recommendations).HasForeignKey(x => x.RequestId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_recommendations_request_id");
         builder.HasOne(x => x.LockedByUser).WithMany().HasForeignKey(x => x.LockedBy).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_recommendations_locked_by");
         builder.HasOne<PartnerRequest>().WithMany().HasForeignKey(x => new { x.RequestId, x.RoomId }).HasPrincipalKey(x => new { x.Id, x.RoomId }).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_recommendations_request_id_room_id");

@@ -42,16 +42,31 @@ public static class PlanWaiting
                 $"{submitted} of {joined.Count} submitted. Gather finds the top 3 when everyone is done.",
                 me.Prefs ? back : new StateButton("Add your preferences", PageLinks.Preferences(room.Id)));
 
+        if (shortlist.State == "noTours")
+        {
+            const string choice = "Your trip looks for a tour with a guide.";
+            return me.Host
+                ? Card(room, "No guided tour fits yet", $"{shortlist.Message} {choice} You can keep waiting for one, or look at places your group visits on its own.",
+                    new StateButton("Look at places without a guide", $"/Recommendations/WithoutGuide/{room.Id}?from={from}", Post: true)
+                    {
+                        Confirm = new ConfirmText("Continue without a guide?",
+                            "Gather will suggest places to visit on your own. Nobody leads the trip, and only the entry fees count in the price. Everyone in the group is told.",
+                            "Continue without a guide", "Keep looking for a tour")
+                    }, back)
+                : Card(room, "No guided tour fits yet", $"{shortlist.Message} {choice} The room manager can keep waiting, or choose places without a guide.", back);
+        }
         if (shortlist.State == "noCandidates")
             return Card(room, "Nothing fits everyone yet",
                 string.IsNullOrEmpty(shortlist.Message)
                     ? "No open option fits every date, budget and setting the group chose. We won’t suggest places that don’t fit."
-                    : shortlist.Message, back);
+                    : shortlist.Message, me.Host && shortlist.WithoutGuide ? [Guided(room, from), back] : [back]);
 
         // Everyone is ready and nothing is saved yet.
         return me.Host
             ? Card(room, "Everyone is ready",
-                "Find the top 3 for the whole group. The shortlist is saved once and stays the same for everyone.", Find(room, from, "Find the top 3"), back)
+                (shortlist.WithoutGuide ? "Gather looks for places you visit without a guide. " : "") +
+                "Find the top 3 for the whole group. The shortlist is saved once and stays the same for everyone.",
+                shortlist.WithoutGuide ? [Find(room, from, "Find the top 3"), Guided(room, from), back] : [Find(room, from, "Find the top 3"), back])
             : Card(room, "Everyone is ready", "The room manager will find the top 3 for the group. Check back soon.", back);
     }
 
@@ -65,6 +80,8 @@ public static class PlanWaiting
     }
 
     public const string MatchingFailed = "We couldn’t find your top 3";
+
+    private static StateButton Guided(RoomDto room, string from) => new("Look for guided tours again", $"/Recommendations/WithGuide/{room.Id}?from={from}", Post: true);
 
     private static StateButton Find(RoomDto room, string from, string text) =>
         new(text, $"/Recommendations/Find/{room.Id}?from={from}", Post: true);

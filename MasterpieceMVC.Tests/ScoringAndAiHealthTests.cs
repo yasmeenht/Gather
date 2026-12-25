@@ -46,7 +46,7 @@ public class ScoringAndAiHealthTests
         var result = await new CandidateService(s.Db).FindAsync(s.Room.Id);
         var only = Assert.Single(result!.Candidates);
         Assert.Equal("Irbid", only.Facts.City);
-        Assert.Equal(480, only.Facts.DurationMinutes);
+        Assert.Equal(240, only.Facts.DurationMinutes); // nobody answered "How long", so Gather does not assume a full day
     }
 
     [Fact]

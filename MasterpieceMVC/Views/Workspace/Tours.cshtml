@@ -1,0 +1,40 @@
+@model WorkspaceViewModel
+@{
+    var tours = Model.Listings.Tours;
+    var earlier = Model.Listings.Places;
+    var service = Model.Listings.Service;
+    string Length(int minutes) => minutes % 60 == 0 ? $"{minutes / 60} h" : minutes < 60 ? $"{minutes} min" : $"{minutes / 60} h {minutes % 60} min";
+}
+<header class="h-ws-head"><div><h1>Tours</h1><p>A group votes on a tour, with you as its guide. Say what the day is like and what it costs, and Gather does the rest.</p></div><div class="h-ws-actions"><a class="btn" asp-action="Tour" asp-route-id="">+ New tour</a></div></header>
+@if (tours.Count == 0)
+{
+    <div class="tourEmpty"><svg viewBox="0 0 320 90" aria-hidden="true"><path d="M12 70C60 10 96 84 150 46s80-40 158-20" /><circle cx="12" cy="70" r="7" /><circle cx="150" cy="46" r="7" /><circle cx="308" cy="26" r="7" /></svg>
+        <h2>Where would you take them?</h2><p class="mut">Pick one or more places, say how long it takes and what it costs. You can change everything later.</p><a class="btn" asp-action="Tour" asp-route-id="">Create your first tour</a></div>
+}
+else
+{
+    <ul class="tourList">@foreach (var item in tours)
+        {
+            var tour = item.Facts;
+            <li class="@(item.Paused || item.Moderation.Hidden ? "off" : null)">
+                <a class="tourThumb" asp-action="Tour" asp-route-id="@tour.Id" tabindex="-1" aria-hidden="true">@if (PageText.ImageUrl(tour.Photo) is { } picture) {<img src="@picture" alt="" loading="lazy">} else {@Html.Icon("mountain")}</a>
+                <div class="tourWhat"><h2><a asp-action="Tour" asp-route-id="@tour.Id">@tour.Name</a></h2>
+                    <ol class="tourPath" aria-label="Places">@foreach (var place in tour.Places) {<li>@place.Name</li>}</ol>
+                    <p>@(tour.FixedDates ? item.Next is { } next ? $"Fixed dates, next on {PageText.ShortDay(next)}" : "Fixed dates, none in your calendar" : "Private, on request") · @Length(tour.Minutes) · @tour.MinGroup to @tour.MaxGroup people</p>
+                    @if (tour.Price is null) {<p class="tourWarn">The entry fee of a place is not known, so groups cannot see a full price. Include the entry fees in your price to offer this tour.</p>}
+                    <partial name="_ItemNote" model="(tour.Id, item.Moderation)" /></div>
+                <div class="tourCost">@if (tour.Price is { } price) {<b>@PageText.Money(price.PerPerson(tour.MaxGroup))</b><small>@(price.PerPerson(tour.MinGroup) == price.PerPerson(tour.MaxGroup) ? "per person" : $"to {PageText.Money(price.PerPerson(tour.MinGroup))} per person")</small>}@if (item.Paused) {<span class="chip sm">Paused</span>}</div>
+                <div class="h-mini"><a asp-action="Tour" asp-route-id="@tour.Id">Edit</a>@if (tour.FixedDates && Model.SetupDone) {<a asp-action="TourDates" asp-route-id="">Dates</a>}<a asp-action="Tour" asp-route-id="" asp-route-copy="@tour.Id">Copy<span class="sr"> @tour.Name</span></a>
+                    <form class="plainForm" method="post" asp-action="PauseTour" asp-route-id="@tour.Id" asp-route-paused="@(!item.Paused)" data-swap="#hub"><button>@(item.Paused ? "Resume" : "Pause")</button></form>
+                    <form class="plainForm" method="post" asp-action="RemoveTour" asp-route-id="@tour.Id" data-swap="#hub" data-confirm="Remove this tour?" data-confirm-text="Groups can no longer find it. Plans that already happened keep it." data-confirm-yes="Remove"><button>Remove</button></form></div>
+            </li>
+        }</ul>
+}
+@if (earlier.Count > 0)
+{
+    <section class="tourEarlier"><h2>Places you listed before</h2><p class="mut">Groups now book a whole tour. Turn a place into one, and its rate comes along.</p>
+        <ul>@foreach (var place in earlier)
+            {<li><b>@place.Name</b><span>@place.Rate</span><div class="h-mini"><a asp-action="Tour" asp-route-id="" asp-route-place="@place.Id">Make a tour of it</a><form class="plainForm" method="post" asp-action="RemoveGuidePlace" asp-route-id="@place.Id" data-swap="#hub" data-confirm="Remove this place?" data-confirm-text="Earlier requests keep it." data-confirm-yes="Remove"><button>Remove</button></form></div></li>}</ul></section>
+}
+<section class="tourVoice"><h2>What it is like to explore with you</h2><label class="field"><span>Your way of guiding (optional)</span><textarea class="in" rows="3" maxlength="2000" form="serviceForm" name="Scope" placeholder="e.g. I grew up next to the site and like to stop for tea and stories.">@service.Scope</textarea></label>
+    <form id="serviceForm" hidden method="post" asp-action="GuideService" data-autosave data-swap="#hub"></form></section>

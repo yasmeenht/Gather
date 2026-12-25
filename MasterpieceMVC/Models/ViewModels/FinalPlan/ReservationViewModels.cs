@@ -44,6 +44,9 @@ public class ReserveViewModel
     /// <summary>The group's own day and time, only when the activity session is at another time.</summary>
     public string? PlanWhen { get; set; }
     public string? GuideRate { get; set; }
+    /// <summary>Set when the plan is a guided tour; its guide is the only one who can be asked.</summary>
+    public MasterpieceMVC.Services.Tours.TourFacts? Tour { get; set; }
+    public bool IsDeparture { get; set; }
     /// <summary>Restaurant: the average price now, and the offer inside it.</summary>
     public string? MealPrice { get; set; }
     public string? MealOffer { get; set; }

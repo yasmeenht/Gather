@@ -194,7 +194,7 @@ public partial class WorkspaceController(HubService hub, ListingService listings
 
     private static WorkspaceParts PartsOf(string tab) => tab switch
     {
-        nameof(Profile) or nameof(About) => WorkspaceParts.Basics,
+        nameof(Profile) or nameof(About) or nameof(Availability) => WorkspaceParts.Basics,
         nameof(Gallery) => WorkspaceParts.Gallery,
         nameof(Preview) => WorkspaceParts.All,
         _ => WorkspaceParts.Listings

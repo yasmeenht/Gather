@@ -1,0 +1,20 @@
+[
+  { "Guide": "guide1@gather.demo", "Name": "Old Amman on foot", "Summary": "Small streets, old houses and the best view of the city. We walk slowly, stop for tea and end at the Citadel when the light turns gold.",
+    "Route": [ ["Rainbow Street Walk", "Tea on a balcony"], ["Darat al Funun", "Art in three old houses"], ["Sunset at the Citadel", "We stay until the sun is down"] ],
+    "Hours": 4, "GroupPrice": 40, "MinGroup": 2, "MaxGroup": 12, "MeetingPoint": "Rainbow Street, First Circle end", "Included": "Tea and the guide", "NotIncluded": "Dinner", "Transport": "own" },
+  { "Guide": "guide1@gather.demo", "Name": "Jerash and a hill castle", "Summary": "Roman streets in the morning, a castle above the forest in the afternoon, and time for lunch between them.",
+    "Route": [ ["Jerash Ruins", "The theatre and the long street"], ["Ajloun Castle", "Views over the Jordan Valley"] ],
+    "Hours": 7, "GroupPrice": 60, "PersonPrice": 5, "MinGroup": 2, "MaxGroup": 14, "MeetingPoint": "Jerash visitor centre", "Included": "Water and transport between the places", "NotIncluded": "Lunch", "Transport": "included" },
+  { "Guide": "guide2@gather.demo", "Name": "Forest trail and castle", "Summary": "A green morning on the reserve trail, a picnic, and the castle on the way back.",
+    "Route": [ ["Ajloun Forest Reserve Trail", "About two hours of walking"], ["Ajloun Castle", null] ],
+    "Hours": 6, "GroupPrice": 45, "MinGroup": 2, "MaxGroup": 10, "MeetingPoint": "Reserve entrance", "Included": "Picnic", "NotIncluded": "Transport to Ajloun", "Transport": "own" },
+  { "Guide": "guide2@gather.demo", "Name": "Umm Qais and the hot springs", "Summary": "Black stone ruins with a view of three countries, then warm water to end the day.",
+    "Route": [ ["Umm Qais Archaeological Site", "The view over the lake"], ["Al Himma Hot Springs", "Bring a towel"] ],
+    "Hours": 6, "PersonPrice": 14, "MinGroup": 3, "MaxGroup": 15, "MeetingPoint": "Umm Qais museum", "NotIncluded": "Lunch", "Transport": "own" },
+  { "Guide": "guide3@gather.demo", "Name": "Petra in a small group", "Summary": "Through the Siq before it gets busy, the Treasury, the Street of Facades and a quiet lunch spot.",
+    "Route": [ ["Petra", "About eight kilometres of walking"] ],
+    "Hours": 6, "PersonPrice": 20, "MinGroup": 1, "MaxGroup": 12, "MeetingPoint": "Petra visitor centre", "Included": "The guide and water", "NotIncluded": "Lunch", "Transport": "own", "WeeklyAt": "09:00" },
+  { "Guide": "guide3@gather.demo", "Name": "Street art and stories", "Summary": "Big walls, small cafes and the people who painted them. An easy evening in the city.",
+    "Route": [ ["Street Art Walk", null], ["Rainbow Street Walk", "Sweets at the end"] ],
+    "Hours": 3, "PersonPrice": 8, "MinGroup": 2, "MaxGroup": 16, "MeetingPoint": "Weibdeh, Paris Circle", "Included": "Sweets", "Transport": "own" }
+]

@@ -1,0 +1,23 @@
+@model TourDatesViewModel
+@{ Layout = "~/Views/Partners/_PortalLayout.cshtml"; ViewData["Title"] = "Fixed dates | Gather Partners"; }
+<main>
+    <header class="pgHead"><h1>Fixed dates</h1>@if (Model.Tours.Count > 0 && !Model.ReadOnly) {<button type="button" class="btn" data-hub-dialog="@Url.Action("TourDate", new { id = "" })">+ Add a date</button>}</header>
+    @if (Model.Tours.Count == 0)
+    {
+        <div class="tourEmpty"><h2>None of your tours has fixed dates</h2><p class="mut">With fixed dates several groups share one tour. Choose “Fixed dates” when you create a tour. Your private tours need nothing here.</p><a class="btn" asp-action="Tour" asp-route-id="">+ New tour</a></div>
+    }
+    else if (Model.Upcoming.Count == 0) {<p class="mut">No dates yet. Add one, and groups who are free that day can choose it.</p>}
+    else
+    {
+        <ul class="dateList">@foreach (var row in Model.Upcoming)
+            {<li><time datetime="@row.Date.ToString("yyyy-MM-dd")"><b>@PageText.ShortDay(row.Date)</b>@PartnerText.Clock(row.Start)</time>
+                <div><b>@row.Tour</b><span>@row.Gather from Gather@(row.OtherSeats > 0 ? $", {row.OtherSeats} sold by you" : ""), @row.Free of @row.Seats seats free</span><div class="dateSeats" role="img" aria-label="@row.Taken of @row.Seats seats taken"><i style="width:@(row.Gather * 100 / row.Seats)%"></i><i class="own" style="width:@(row.OtherSeats * 100 / row.Seats)%"></i></div></div>
+                @if (!Model.ReadOnly) {<div class="h-mini"><button type="button" data-hub-dialog="@Url.Action("TourDate", new { id = row.Id })">Seats</button><button type="button" data-hub-dialog="@Url.Action("CancelTourDate", new { id = row.Id })">Cancel<span class="sr"> @PageText.ShortDay(row.Date)</span></button></div>}</li>}</ul>
+    }
+    @if (Model.Earlier.Count > 0)
+    {
+        <details class="h-ended mt24"><summary>Past and cancelled (@Model.Earlier.Count)</summary><ul class="dateList">@foreach (var row in Model.Earlier)
+            {<li><time datetime="@row.Date.ToString("yyyy-MM-dd")"><b>@PageText.ShortDay(row.Date)</b>@PartnerText.Clock(row.Start)</time><div><b>@row.Tour</b><span>@(row.Cancelled ? "Cancelled" + (row.Reason is null ? "" : $": {row.Reason}") : $"{row.Taken} of {row.Seats} seats taken")</span></div></li>}</ul></details>
+    }
+</main>
+@section Scripts { <partial name="_Scripts" /> }

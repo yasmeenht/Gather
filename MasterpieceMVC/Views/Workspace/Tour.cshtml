@@ -1,0 +1,82 @@
+@using MasterpieceMVC.Services.Matching
+@model TourEditorViewModel
+@{
+    Layout = "~/Views/Partners/_PortalLayout.cshtml";
+    var input = Model.Input;
+    var title = Model.Id is null ? "New tour" : "Edit tour";
+    ViewData["Title"] = title + " | Gather Partners";
+    var english = System.Globalization.CultureInfo.InvariantCulture;
+    string Number(decimal? value) => value is { } number ? number.ToString("0.##", english) : "";
+    bool Has(string name) => input.Traits?.Contains(name, StringComparer.OrdinalIgnoreCase) == true;
+    bool Speaks(string name) => input.Languages is not { Length: > 0 } some || some.Contains(name);
+    var locked = Model.InUse;
+}
+<main class="tourEdit">
+    <a class="tourBack" asp-action="Tours" asp-route-id="">@Html.Icon("back") Tours</a>
+    <header class="pgHead"><h1>@title</h1></header>
+    @if (Model.Problem is not null) {<p class="tourProblem" role="alert" tabindex="-1">@Model.Problem</p>}
+    @if (locked) {<p class="calNote">A group asked for this tour or planned it. Its places, length and kind of booking stay as they are. <a asp-action="Tour" asp-route-id="" asp-route-copy="@Model.Id">Make a copy</a> for a different tour.</p>}
+    <form id="tourForm" method="post" enctype="multipart/form-data" asp-action="Tour" asp-route-id="@Model.Id" data-guide-fee="@Number(Model.GuideFee)"><fieldset class="plainForm tourGrid" disabled="@Model.ReadOnly">
+        <div class="tourMain">
+            <section><h2>The day</h2>
+                <label class="field"><span>Name of the tour</span><input class="in" name="Name" maxlength="120" value="@input.Name" placeholder="e.g. Petra before the crowds" required></label>
+                <label class="field"><span>What is it like?</span><textarea class="in" name="Summary" rows="4" maxlength="1000" placeholder="Tell a group of friends what they will see and do." required>@input.Summary</textarea></label>
+            </section>
+            <section><h2>The route</h2><p class="mut">Up to eight places, in the order you visit them.</p>
+                <ol class="stopList" data-stops data-locked="@(locked ? "true" : null)">@foreach (var (place, note) in Model.Route) {<partial name="_TourStop" model="(place, note, locked)" />}</ol>
+                @if (!locked)
+                {
+                    <div class="stopAdd"><label class="sr" for="stopPick">Add a place</label><select class="in" id="stopPick" data-stop-pick><option value="">Add a place…</option>@foreach (var place in Model.Destinations)
+                        {<option value="@place.Id" data-entry="@Number(place.Entry)">@place.Name, @place.Area@(place.Entry is null ? " (entry fee not known)" : "")</option>}</select></div>
+                    @foreach (var place in Model.Destinations) {<template data-stop="@place.Id"><partial name="_TourStop" model="(place, (string?)null, false)" /></template>}
+                }
+                <div class="tourPair">
+                    <label class="field"><span>How long, in hours</span><input class="in" type="number" name="Hours" min="0.5" max="14" step="0.5" value="@Number(input.Hours)" required disabled="@locked"></label>
+                    <label class="field"><span>Meeting point (optional)</span><input class="in" name="MeetingPoint" maxlength="200" value="@input.MeetingPoint" placeholder="e.g. Petra visitor centre"></label>
+                </div>
+            </section>
+            <section><h2>How groups book</h2>
+                <div class="bookKind">
+                    <label><input type="radio" name="FixedDates" value="false" checked="@(!input.FixedDates)" disabled="@locked"><span><b>Private</b>Only their group. They ask for a day, and you say yes or no.</span></label>
+                    <label><input type="radio" name="FixedDates" value="true" checked="@input.FixedDates" disabled="@locked"><span><b>Fixed dates</b>You set the dates and seats. Several groups can share one.</span></label>
+                </div>
+                <div class="tourPair"><label class="field"><span>Smallest group</span><input class="in" type="number" name="MinGroup" min="1" max="500" value="@input.MinGroup" required></label><label class="field"><span>Largest group</span><input class="in" type="number" name="MaxGroup" min="1" max="500" value="@input.MaxGroup" required></label></div>
+            </section>
+            <section><h2>What is it like?</h2><p class="mut">Groups wish for these words. Where you tick nothing, Gather uses what is known about the places.</p>
+                @foreach (var group in WishCatalogue.For("tourism"))
+                {
+                    <div class="h-word-row" role="group" aria-label="@group.Title"><b>@group.Title</b><div class="h-tags">
+                        @if (group.Kind == "walking") {<label class="chip"><input type="radio" name="Traits" value="" checked="@(!group.Names.Any(Has))"> As the places say</label>}
+                        @foreach (var name in group.Names) {<label class="chip"><input type="@(group.Kind == "walking" ? "radio" : "checkbox")" name="Traits" value="@name" checked="@Has(name)"> @name</label>}
+                    </div></div>
+                }
+                <div class="h-word-row" role="group" aria-label="Access"><b>Access</b><div class="h-tags">@foreach (var name in new[] { WishCatalogue.StepFree, WishCatalogue.Stairs }) {<label class="chip"><input type="checkbox" name="Traits" value="@name" checked="@Has(name)" data-one="access"> @name</label>}</div></div>
+                <p class="mut sm">Tick step-free access only when the whole route works for a wheelchair. Groups who need it rely on your answer.</p>
+                @if (Model.GuideLanguages.Count > 0)
+                {
+                    <div class="h-word-row" role="group" aria-label="Languages"><b>Languages</b><div class="h-tags">@foreach (var name in Model.GuideLanguages) {<label class="chip"><input type="checkbox" name="Languages" value="@name" checked="@Speaks(name)"> @name</label>}</div></div>
+                }
+            </section>
+            <section><h2>Good to know</h2>
+                <fieldset class="dayChoice"><legend>Transport during the tour</legend>@foreach (var (code, text) in new[] { ("included", "Included"), ("own", "Groups bring their own"), ("unknown", "Not stated") })
+                    {<label><input type="radio" name="Transport" value="@code" checked="@(input.Transport == code)"><span>@text</span></label>}</fieldset>
+                <div class="tourPair mt16"><label class="field"><span>Included (optional)</span><textarea class="in" name="Included" rows="2" maxlength="500" placeholder="e.g. water, tea with a local family">@input.Included</textarea></label>
+                    <label class="field"><span>Not included (optional)</span><textarea class="in" name="NotIncluded" rows="2" maxlength="500" placeholder="e.g. lunch, tips">@input.NotIncluded</textarea></label></div>
+                <label class="field"><span>Photo (optional, up to 5 MB)</span><input class="in" type="file" name="photo" accept="image/jpeg,image/png,image/webp">@if (PageText.ImageUrl(Model.Photo) is { } picture) {<img class="tourPhotoNow" src="@picture" alt="The photo of this tour now">} else {<small class="mut">Without one, Gather shows a photo of the first place.</small>}</label>
+            </section>
+        </div>
+        <aside class="tourPrice" aria-labelledby="priceTitle"><h2 id="priceTitle">The price</h2>
+            <label class="field"><span>For the whole group (JD)</span><input class="in" type="number" name="GroupPrice" min="0" step="0.01" value="@Number(input.GroupPrice)" placeholder="0"></label>
+            <label class="field"><span>And for each person (JD)</span><input class="in" type="number" name="PersonPrice" min="0" step="0.01" value="@Number(input.PersonPrice)" placeholder="0"></label>
+            <label class="h-consent"><input type="checkbox" name="EntryIncluded" value="true" checked="@input.EntryIncluded"> My price includes the entry fees</label>
+            <div class="priceSay" aria-live="polite" data-price>
+                <p class="mut">What a group sees before voting</p>
+                <p class="priceBig"><b data-price-each>–</b> <span>per person</span></p>
+                <label><span>for <b data-price-people></b> people</span><input type="range" data-price-range min="1" max="10" value="6"></label>
+                <ul data-price-lines></ul>
+            </div>
+            @if (!Model.ReadOnly) {<button class="btn blk">@(Model.Id is null ? "Add tour" : "Save tour")</button>}
+        </aside>
+    </fieldset></form>
+</main>
+@section Scripts { <partial name="_Scripts" /><script src="~/pages/partners/tour-editor.js" asp-append-version="true"></script> }

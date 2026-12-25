@@ -24,7 +24,7 @@
                     }
                     @if (Model.Option?.ProviderId is not null)
                     {
-                        <button type="button" class="provider-open" data-provider-open="@Url.Action("Details", "Providers", new { id = Model.Option.ProviderId, room = room.Id })">@(Model.Option.IsRestaurant ? "Photos & menu" : "Photos & details") <span aria-hidden="true">↗</span></button>
+                        <button type="button" class="provider-open" data-provider-open="@Url.Action("Details", "Providers", new { id = Model.Option.ProviderId, room = room.Id, tour = Model.Option.Tour?.Id })">@(Model.Option.Tour is not null ? "Tour & guide" : Model.Option.IsRestaurant ? "Photos & menu" : "Photos & details") <span aria-hidden="true">↗</span></button>
                         @if (Model.Option.Session is not null)
                         {
                             <span class="chip sm mint" style="margin:8px 0;color:var(--ink)">Session: @Model.Option.Session</span>
@@ -51,9 +51,13 @@
             <div class="bigticket rv vis z">
                 <div><div class="cap mut">Date</div><div class="v">@room.Date</div></div>
                 <div><div class="cap mut">Time</div><div class="v">@(string.IsNullOrEmpty(room.Time) && Model.IsEvent ? "To be arranged" : room.Time)</div></div>
-                <div><div class="cap mut">Place</div><div class="v" style="font-size:1.45rem">@Model.Name</div></div>
-                <div><div class="cap mut">Typical spend</div><div class="v">@Model.Price</div></div>
+                <div><div class="cap mut">@(Model.Option?.Tour is null ? "Place" : "Tour")</div><div class="v" style="font-size:1.45rem">@Model.Name</div></div>
+                <div><div class="cap mut">@(Model.Option?.Tour is null ? "Typical spend" : "Full price")</div><div class="v">@Model.Price</div></div>
             </div>
+            @if (Model.Option?.Tour is { } tour)
+            {
+                <partial name="_TourCard" model="tour" view-data='new ViewDataDictionary(ViewData) { ["People"] = room.Members.Count(member => member.Joined) }' />
+            }
             <partial name="_RsvpCard" model='new RsvpViewModel(room, "final")' />
             @if (Model.Guides is not null)
             {

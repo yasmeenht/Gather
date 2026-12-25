@@ -33,7 +33,7 @@ public sealed class ConversationService(GatherDbContext db)
                 row.Id, row.RoomId, Partner = row.Partner.Name, Room = row.Room.Name, row.Room.GatherType,
                 row.Status, row.RequestedDate, row.RequestedTime, row.GroupSize, row.TotalBudget, row.Note,
                 Occasion = row.Room.Occasion == null ? null : row.Room.Occasion.Name,
-                Place = row.GuidePlace == null ? row.Partner.Name : row.GuidePlace.Place.Name,
+                Place = row.Tour != null ? row.Tour.Name : row.GuidePlace == null ? row.Partner.Name : row.GuidePlace.Place.Name,
                 OfferReady = row.Intent == "brief" && row.OfferTotal != null
             }).ToListAsync(token);
 

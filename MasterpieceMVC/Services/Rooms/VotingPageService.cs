@@ -86,7 +86,7 @@ public class VotingPageService(PlanPageService plans, VotingService voting)
             Time = time,
             FirstDay = room.StartDate,
             LastDay = room.EndDate,
-            FixedTime = item.Session is not null
+            FixedTime = item.Session is not null || item.DepartureId is not null
         };
     }
 }

@@ -10,6 +10,9 @@ public class Recommendation
     public int? PlaceId { get; set; }
     /// <summary>The activity session that fits the group</summary>
     public int? SessionId { get; set; }
+    /// <summary>The guided tour, and its fixed date when it has one</summary>
+    public int? TourId { get; set; }
+    public int? DepartureId { get; set; }
     /// <summary>The request whose event offer is being voted on</summary>
     public int? RequestId { get; set; }
     /// <summary>Name at the time, so later renames do not rewrite history</summary>
@@ -36,6 +39,8 @@ public class Recommendation
     public Partner? Partner { get; set; }
     public Place? Place { get; set; }
     public ActivitySession? Session { get; set; }
+    public TourPackage? Tour { get; set; }
+    public TourDeparture? Departure { get; set; }
     public PartnerRequest? Request { get; set; }
     public ApplicationUser? LockedByUser { get; set; }
 

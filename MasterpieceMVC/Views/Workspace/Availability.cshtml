@@ -1,0 +1,19 @@
+@model WorkspaceViewModel
+@{
+    var p = Model.Partner;
+    ViewData["Title"] = "Working hours | Gather Partners";
+    var notices = new[] { 0, 2, 12, 24, 48, 72, 168 }.Select(value => (int)value).Append(p.TourNoticeHours).Distinct().Order();
+    var none = Model.Hours.All(day => day.Closed);
+}
+<header class="pgHead"><h1>Working hours</h1></header>
+<p class="seatsLead">Gather suggests a private tour only when the whole tour fits in these hours. Fixed dates and blocked days come from your calendar. Changes are saved as you make them.</p>
+<div class="seatsForm">
+    <label class="field"><span>Groups must ask at least</span><select class="in" name="NoticeHours" form="timesForm">@foreach (var hours in notices) {<option value="@hours" selected="@(hours == p.TourNoticeHours)">@(hours == 0 ? "Any time before" : MasterpieceMVC.Services.Tours.GuideDiary.NoticeText(hours) + " before")</option>}</select></label>
+    <fieldset class="dayChoice"><legend>Tours on one day</legend>@foreach (var count in new[] { 1, 2, 3, 4 }.Append(p.ToursPerDay).Distinct().Order())
+        {<label><input type="radio" form="timesForm" name="ToursPerDay" value="@count" checked="@(count == p.ToursPerDay)"><span>@count</span></label>}</fieldset>
+</div>
+<form id="timesForm" method="post" asp-action="GuideTimes" asp-route-id="" data-autosave data-swap="#hub"></form>
+<section><div class="h-row-between daysHead"><h2>The days you guide</h2><button type="button" class="btn ghost small" data-copy-hours="open">Copy first open day</button></div>
+    @if (none) {<p class="calNote">@(p.PartnerHours.Count == 0 ? "Nothing is set yet, so groups can ask for any day and hour." : "No day is open, so no group can ask for a private tour.")</p>}
+    <partial name="_Hours" model="Model" /></section>
+<form id="hoursForm" method="post" asp-action="Hours" asp-route-id="" data-autosave data-swap="#hub"></form>

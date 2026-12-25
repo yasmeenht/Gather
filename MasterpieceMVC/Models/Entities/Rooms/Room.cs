@@ -23,7 +23,11 @@ public class Room
     /// <summary>One of: active, suspended.</summary>
     public string Moderation { get; set; } = "active";
     public string? ModerationReason { get; set; }
+    /// <summary>Trips: true looks for guided tours, false for places the group visits alone.</summary>
     public bool WantsGuide { get; set; }
+    /// <summary>The manager who chose to go without a guide, after no tour fitted</summary>
+    public int? SelfGuidedBy { get; set; }
+    public DateTime? SelfGuidedAt { get; set; }
     /// <summary>Activities only: the age of the youngest person coming. Null means nobody said.</summary>
     public byte? YoungestAge { get; set; }
     /// <summary>The Gather this one was started from, after its plan was cancelled.</summary>

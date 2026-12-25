@@ -40,7 +40,7 @@ public class PreferenceService(GatherDbContext db)
             .Where(p => p.MemberId == me.MemberId)
             .Select(p => new
             {
-                p.Budget, p.Area, p.MaxDistance, p.OriginLatitude, p.OriginLongitude, p.DistanceUnit, p.Details, p.Limits, p.WantsGuide, p.NeedsStepFree, p.SubmittedAt, p.Wishes, p.WishFocus,
+                p.Budget, p.Area, p.MaxDistance, p.OriginLatitude, p.OriginLongitude, p.DistanceUnit, p.Details, p.Limits, p.NeedsStepFree, p.SubmittedAt, p.Wishes, p.WishFocus,
                 Traits = p.PreferenceWishes.Select(w => new { w.TagId, w.Wanted, w.FromText }).ToList(),
                 Slots = p.PreferenceSlots.OrderBy(s => s.AvailableOn).Select(s => new { s.AvailableOn, s.FromHour, s.ToHour }).ToList(),
                 Choices = p.PreferenceChoices.OrderBy(c => c.Option.SortOrder).Select(c => new { c.Option.Question, c.Option.Label }).ToList()
@@ -63,7 +63,6 @@ public class PreferenceService(GatherDbContext db)
             Radius: saved.MaxDistance,
             Text: saved.Details,
             Cons: ReadLimits(saved.Limits),
-            Guide: saved.WantsGuide,
             Submitted: saved.SubmittedAt is not null,
             Wish: saved.Wishes, Matters: WishLabels.Priorities(saved.WishFocus),
             Wants: saved.Traits.Where(t => t.Wanted).Select(t => t.TagId).ToList(), Avoids: saved.Traits.Where(t => !t.Wanted).Select(t => t.TagId).ToList(),
@@ -155,7 +154,6 @@ public class PreferenceService(GatherDbContext db)
         // Q6: the page stopped sending details and limits; left out means keep what is saved.
         if (model.Details is not null) preference.Details = string.IsNullOrWhiteSpace(model.Details) ? null : model.Details.Trim();
         if (model.Limits is not null) preference.Limits = limitsJson;
-        preference.WantsGuide = model.WantsGuide;
         var wishes = string.IsNullOrWhiteSpace(model.Wishes) ? null : model.Wishes.Trim();
         // A new text was not read yet, so the page reads it before the member can submit.
         if (preference.Wishes != wishes) preference.WishChecked = false;

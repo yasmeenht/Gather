@@ -40,7 +40,6 @@ public class PreferencesViewModel : IValidatableObject
     /// <summary>Old limits. The page no longer edits them: null (left out) keeps the saved value.</summary>
     public List<string>? Limits { get; set; }
 
-    public bool WantsGuide { get; set; }
 
     /// <summary>A must, not a wish.</summary>
     public bool NeedsStepFree { get; set; }

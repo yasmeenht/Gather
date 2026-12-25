@@ -2,6 +2,7 @@ using System.Globalization;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Helpers;
 using MasterpieceMVC.Models.Dtos.Providers;
+using MasterpieceMVC.Services.Tours;
 using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Services.Partners;
@@ -61,6 +62,7 @@ public class ProviderQueryService(GatherDbContext db)
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
 
+        var tours = (await TourFacts.LoadAsync(TourFacts.Offered(db, today), cancellationToken)).ToLookup(tour => tour.GuideId);
         var places = await db.Places
             .AsNoTracking()
             .Where(p => p.Status == "live")
@@ -73,10 +75,10 @@ public class ProviderQueryService(GatherDbContext db)
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
 
-        return [.. partners.Select(ToDto), .. places.Select(ToDto)];
+        return [.. partners.Select(partner => ToDto(partner, [.. tours[partner.Id]])), .. places.Select(ToDto)];
     }
 
-    private static ProviderDto ToDto(PartnerRow p)
+    private static ProviderDto ToDto(PartnerRow p, IReadOnlyList<TourFacts> tours)
     {
         var id = "partner-" + p.Id;
         var tags = p.Tags.Select(t => t.Name).Distinct().ToList();
@@ -100,7 +102,7 @@ public class ProviderQueryService(GatherDbContext db)
 
         var service = p.Service is null && p.Type != "guide" ? null : new ProviderServiceDto(
             p.Service?.CoverageArea, p.Service?.Scope ?? "", p.Service?.Pricing, p.Service?.Availability ?? "",
-            [], [], p.Service?.IsActive ?? true, p.GuidePlaces);
+            [], [], p.Service?.IsActive ?? true, p.GuidePlaces) { Tours = tours };
         var languages = p.Tags.Where(t => t.Kind == "language").ToList();
 
         var profile = new ProviderProfileDto(
@@ -159,6 +161,8 @@ public class ProviderQueryService(GatherDbContext db)
             return min == max ? $"{Jd(min)} JD pp" : $"{Jd(min)}–{Jd(max)} JD pp";
         }
         if (p.Activities.Count > 0) return $"{Jd(p.Activities.Min(a => a.Price))} JD per person";
+        // The lowest price a group can really get: the cheapest tour with a full group.
+        if (service?.Tours.Select(tour => tour.Price?.PerPerson(tour.MaxGroup)).Min() is { } lowest) return $"Tours from {Jd(lowest)} JD per person";
         return service?.Pricing;
     }
 

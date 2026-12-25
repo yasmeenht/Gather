@@ -37,7 +37,7 @@ public sealed class PortalService(GatherDbContext db, SubscriptionService subscr
         {
             "restaurant" => new("Menu & offers", "food", [new("Menu", "Menu"), new("Offers", "Group offers")]),
             "activity" => new("Activities", "run", [new("Activities", "Activities"), new("Sessions", "Sessions")]),
-            "guide" => new("Tours", "compass", [new("Services", "Places and prices")]),
+            "guide" => new("Tours", "compass", [new("Tours", "Tours"), new("TourDates", "Fixed dates")]),
             _ => new("Services", "gift", [new("Packages", "Packages"), new("Features", "Features"), new("PastEvents", "Past events")])
         };
         List<PortalPage> business = type == "events" ? [new("About", "About")] : [new("Profile", "Profile"), new("Gallery", type == "guide" ? "Portfolio" : "Photos")];
@@ -47,7 +47,12 @@ public sealed class PortalService(GatherDbContext db, SubscriptionService subscr
         [
             new("Overview", "home", [new("Overview", "Overview")]),
             new("Requests", "mail", [new("Requests", "Requests")]),
-            new("Calendar", "cal", type == "restaurant" ? [new("Calendar", "Calendar"), new("Seats", "Seats for groups")] : [new("Calendar", "Calendar")]),
+            new("Calendar", "cal", type switch
+            {
+                "restaurant" => [new("Calendar", "Calendar"), new("Seats", "Seats for groups")],
+                "guide" => [new("Calendar", "Calendar"), new("Availability", "Working hours")],
+                _ => [new("Calendar", "Calendar")]
+            }),
             offers,
             new("Business", "user", business)
         ];
@@ -80,7 +85,7 @@ public sealed class PortalService(GatherDbContext db, SubscriptionService subscr
             .Where(row => row.PartnerId == partner.Id && row.Status == RequestStatus.Confirmed && row.Room.Stage != "done" &&
                 row.RequestedDate >= today)
             .Select(row => new { row.Id, Date = row.RequestedDate, row.RequestedTime, Room = row.Room.Name, row.GroupSize,
-                Detail = row.Session != null ? row.Session.Activity.Name : row.GuidePlace != null ? row.GuidePlace.Place.Name : null })
+                Detail = row.Session != null ? row.Session.Activity.Name : row.Tour != null ? row.Tour.Name : row.GuidePlace != null ? row.GuidePlace.Place.Name : null })
             .ToListAsync(token);
         // Seats typed in by the partner belong to their day too.
         var byHand = partner.PartnerType != "activity" ? [] : await db.SessionBookings.AsNoTracking()
@@ -159,7 +164,7 @@ public sealed class PortalService(GatherDbContext db, SubscriptionService subscr
             Languages = row.PartnerTags.Count(tag => tag.Tag.Kind == "language"),
             Dishes = row.Listings.Count(item => item.MenuItem != null && item.Moderation == "visible"),
             Activities = row.Listings.Count(item => item.Activity != null && item.Activity.Status == "active" && item.Moderation == "visible"),
-            Places = row.Listings.Count(item => item.GuidePlace != null && item.Moderation == "visible")
+            Tours = row.Listings.Count(item => item.Tour != null && item.Tour.Status == "active" && item.Moderation == "visible")
         }).SingleAsync(token);
         List<ReadyItem> items =
         [
@@ -178,7 +183,8 @@ public sealed class PortalService(GatherDbContext db, SubscriptionService subscr
                 items.Add(new("Opening hours", counts.Hours > 0, "Profile"));
                 break;
             default:
-                items.Add(new("The places you guide", counts.Places > 0, "Services"));
+                items.Add(new("One tour groups can book", counts.Tours > 0, "Tours"));
+                items.Add(new("The days and hours you work", counts.Hours > 0, "Availability"));
                 items.Add(new("The languages you speak", counts.Languages > 0, "Profile"));
                 items.Add(new("Your years of experience", partner.ExperienceYears is > 0, "Profile"));
                 break;
@@ -224,6 +230,14 @@ public sealed class PortalService(GatherDbContext db, SubscriptionService subscr
         if (partner.PartnerType == "activity" && partner.IsPublished &&
             !await db.ActivitySessions.AnyAsync(row => row.Activity.Listing.PartnerId == partner.Id && row.Status == "open" && row.SessionDate >= today, token))
             tasks.Add(new("cal", "No upcoming sessions", "Groups can only book a session that is in your calendar.", "/Workspace/Sessions", "Add one"));
+        if (partner.PartnerType == "guide")
+        {
+            var tours = await db.TourPackages.Where(row => row.PartnerId == partner.Id && row.Status == "active" && row.Listing.Moderation == "visible")
+                .Select(row => new { row.Name, Dates = !row.FixedDates || row.Departures.Any(date => date.Status == "open" && date.StartsOn >= today) }).ToListAsync(token);
+            if (tours.Count == 0) tasks.Add(new("compass", "Create a tour", "Gather suggests tours to groups. Without one, no group can find you.", "/Workspace/Tour", "Create", true));
+            else if (tours.FirstOrDefault(row => !row.Dates) is { } empty)
+                tasks.Add(new("cal", $"“{empty.Name}” has no dates", "Groups can only join a date that is in your calendar.", "/Workspace/TourDates", "Add one"));
+        }
         return tasks;
     }
 

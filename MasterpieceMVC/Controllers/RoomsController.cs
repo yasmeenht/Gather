@@ -112,7 +112,7 @@ public class RoomsController(GatherDbContext db, RoomQueryService roomQuery, Roo
             StartDate = model.StartDate!.Value,
             EndDate = model.EndDate!.Value,
             Stage = "setup",
-            WantsGuide = model.WantsGuide,
+            WantsGuide = model.GatherType == "tourism",
             YoungestAge = model.GatherType == "activity" ? model.YoungestAge : null,
             OccasionId = occasionId,
             EventBudget = model.EventBudget,

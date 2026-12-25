@@ -17,6 +17,11 @@ public class Place
     public string? PriceLabel { get; set; }
     /// <summary>Per person, for the group budget limit</summary>
     public decimal? PriceFrom { get; set; }
+    /// <summary>Opening hours of a destination. Both null means Gather does not know them.</summary>
+    public TimeOnly? OpensAt { get; set; }
+    public TimeOnly? ClosesAt { get; set; }
+    /// <summary>Closed on these weekdays, as in Helpers/Weekdays. 0 is none.</summary>
+    public byte ClosedWeekdays { get; set; }
     public string? WebsiteUrl { get; set; }
     public string? ReservationUrl { get; set; }
     public string? Notes { get; set; }
