@@ -16,7 +16,7 @@ $checkpoint = "gather-verified"
 $project = Join-Path $PSScriptRoot "MasterpieceMVC\MasterpieceMVC.csproj"
 $program = Join-Path $PSScriptRoot "MasterpieceMVC\bin\Debug\net10.0\MasterpieceMVC.exe"
 $accounts = Join-Path $PSScriptRoot "docs\test-accounts.md"
-$connection = "Server=(localdb)\$instance;Database=$database;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True"
+$connection = "Server=(localdb)\$instance;Database=$database;Trusted_Connection=True;TrustServerCertificate=True"
 
 function Assert-Success([string]$Step) { if ($LASTEXITCODE -ne 0) { throw "$Step failed. The app was not started." } }
 

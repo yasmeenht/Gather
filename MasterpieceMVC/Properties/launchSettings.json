@@ -6,7 +6,7 @@
       "applicationUrl": "http://localhost:5330",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
-        "ConnectionStrings__Gather": "Server=(localdb)\\GatherImprovements;Database=GatherLatest;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True",
+        "ConnectionStrings__Gather": "Server=(localdb)\\GatherImprovements;Database=GatherLatest;Trusted_Connection=True;TrustServerCertificate=True",
         "App__PublicOrigin": "http://localhost:5330",
         "Ai__Enabled": "false"
       }
