@@ -11,7 +11,7 @@ namespace MasterpieceMVC.Controllers;
 /// <summary>What each member wants, and the group’s combined answers. Joined members only (404 otherwise).</summary>
 [Authorize]
 [TypeFilter<ParticipantFilter>]
-public class PreferencesController(PlanPageService plans, PreferenceService preferences, PreferencesPageService page,
+public class PreferencesController(PlanPageService plans, PreferenceService preferences, PreferencesPageService page, WishService wishes,
     RecommendationsPageService results, RecommendationService recommendations) : RoomPageController
 {
     /// <summary>My answers in six steps. After I submit, the same address shows them read-only.</summary>
@@ -29,6 +29,7 @@ public class PreferencesController(PlanPageService plans, PreferenceService pref
         if (model is null) return NotFound();
         model.Step = Math.Clamp(step, 1, 6);
         model.GoingBack = TempData["PreferencesBack"] is true;
+        if (TempData["WishRead"] is string read) model.JustRead = Enum.Parse<WishReadingResult>(read);
         if (!model.Locked) return View(model);
 
         // Right after submitting: "You’re in.", with the way to the top 3 for the manager when everybody is done.
@@ -43,11 +44,14 @@ public class PreferencesController(PlanPageService plans, PreferenceService pref
     /// <summary>
     /// Saves all my answers: a draft when I change step, or the final answers when Submit is true.
     /// from = the step I was on; step = the step to open next. Step 0 is the room page.
+    /// A text that was not read yet is read first, and step 5 opens again so I can check the result.
     /// </summary>
     [HttpPost]
     public async Task<IActionResult> Save(int id, PreferencesViewModel model, int from, int step, CancellationToken token)
     {
         var problem = ModelState.Values.SelectMany(value => value.Errors).FirstOrDefault()?.ErrorMessage;
+        var readFirst = problem is null && (model.Submit || from == 5 && step == 6) && await wishes.IsUnreadAsync(id, User.UserId(), model.Wishes, token);
+        if (readFirst) model.Submit = false;
         var result = problem is null
             ? await preferences.SaveAsync(id, User.UserId(), model, token)
             : RoomResult.Invalid(problem);
@@ -57,21 +61,17 @@ public class PreferencesController(PlanPageService plans, PreferenceService pref
             TempData["PreferencesSent"] = true;
             ShowToast("Preferences submitted — nice one", confetti: 90);
         }
+        if (readFirst && result.Outcome == RoomOutcome.Ok)
+        {
+            TempData["WishRead"] = (await wishes.ReadAsync(id, User.UserId(), token)).ToString();
+            return Finish(result, RedirectToAction("Index", new { id, step = 5 }));
+        }
         if (!model.Submit && step == 0) return Finish(result, RedirectToAction("Details", "Rooms", new { id }));
 
         // After a refusal the same step opens again with the answers the server has.
         if (result.Outcome != RoomOutcome.Ok) step = from;
         if (step < from && !model.Submit) TempData["PreferencesBack"] = true;
         return Finish(result, RedirectToAction("Index", new { id, step = model.Submit && result.Outcome == RoomOutcome.Ok ? (int?)null : step }));
-    }
-
-    /// <summary>"We understood your priority as…" on the review. It comes after the page, because the AI may be slow.</summary>
-    [HttpGet]
-    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> Wish(int id, CancellationToken token)
-    {
-        var labels = await page.WishLabelsAsync(id, User.UserId(), token);
-        return labels.Count == 0 ? NoContent() : PartialView("_Wish", labels);
     }
 
     /// <summary>The combine animation. It only reads the saved shortlist; it never starts matching.</summary>

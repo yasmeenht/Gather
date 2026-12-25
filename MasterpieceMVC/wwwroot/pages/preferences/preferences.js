@@ -180,10 +180,35 @@
             () => window.gatherToast('Your location wasn’t shared. You can continue without it.'), { timeout: 10000 });
     }
 
-    /* ---------- 5 · priority and the guide ---------- */
+    /* ---------- 5 · my wish, and the switches of step 3 ---------- */
+    const SAYS = { want: 'you want this. Press to avoid it instead', avoid: 'you want to avoid this. Press to remove it', '': 'press to add it to Yes please' };
+
+    // A word lives in the list, in "Yes please" or in "Rather not". Its hidden field says the same to the server.
+    function placeWord(word, state) {
+        word.dataset.state = state;
+        const field = word.querySelector('input');
+        field.name = state === 'avoid' ? 'AvoidIds' : 'WantIds';
+        field.disabled = state === '';
+        (state ? one(`[data-tray="${state}"]`) : one(`[data-home="${word.dataset.trait}"]`)).append(word);
+    }
+
+    function pressWord(word) {
+        // Once the member moves a word, it is their own choice.
+        word.querySelector('small')?.remove();
+        placeWord(word, { '': 'want', want: 'avoid', avoid: '' }[word.dataset.state]);
+        word.classList.remove('landed');
+        void word.offsetWidth;
+        word.classList.add('landed');
+        drawWish();
+        word.focus({ preventScroll: true });
+    }
+
     function drawWish() {
         setText('#wishcount', form.Wishes.value.length + '/300');
-        one('.guideToggle')?.classList.toggle('on', form.WantsGuide.checked);
+        for (const word of all('.wishWord')) word.setAttribute('aria-label', word.dataset.name + ': ' + SAYS[word.dataset.state]);
+        for (const tray of all('[data-tray]')) tray.nextElementSibling.hidden = tray.children.length > 0;
+        for (const group of all('[data-pool]')) group.hidden = !group.querySelector('.wishWord');
+        for (const toggle of all('.guideToggle')) toggle.classList.toggle('on', toggle.querySelector('input').checked);
     }
 
     function drawAll() {
@@ -203,7 +228,10 @@
             fields: Object.fromEntries(singleFields.filter(name => form[name]).map(name => [name, form[name].value])),
             days: dayCards().map(card => [card.dataset.freeDay, hoursOf(card)]),
             choices: all('[name="OptionIds"]:checked').map(box => box.value),
-            guide: form.WantsGuide?.checked
+            guide: form.WantsGuide?.checked,
+            stepFree: form.NeedsStepFree.checked,
+            matters: all('[name="Matters"]:checked').map(box => box.value),
+            words: all('.wishWord').filter(word => word.dataset.state).map(word => [word.dataset.trait, word.dataset.state])
         });
     }
 
@@ -226,13 +254,17 @@
         saved.days.forEach(([date, hours]) => addDay(date, hours));
         all('[name="OptionIds"]').forEach(box => { box.checked = saved.choices.includes(box.value); });
         if (form.WantsGuide) form.WantsGuide.checked = saved.guide;
+        form.NeedsStepFree.checked = saved.stepFree;
+        all('[name="Matters"]').forEach(box => { box.checked = saved.matters.includes(box.value); });
+        const words = Object.fromEntries(saved.words);
+        all('.wishWord').forEach(word => { if (word.dataset.state !== (words[word.dataset.trait] ?? '')) placeWord(word, words[word.dataset.trait] ?? ''); });
         return true;
     }
 
     /* ---------- start, and again after every step ---------- */
     function start(afterStep) {
         const page = document.querySelector('#app');
-        unsentKey = 'gather.prefs.unsent.' + page.dataset.room;
+        unsentKey = 'gather.prefs.unsent2.' + page.dataset.room;
         form = document.querySelector('#prefForm');
         // Submitted answers are final: old changes of this tab must not come back.
         if (afterStep || !form) sessionStorage.removeItem(unsentKey);
@@ -288,6 +320,10 @@
             if (sameHours) dayCards().forEach(card => setHours(card, hoursOf(firstCard())));
             drawCalendar();
         } else if (data.answer) chooseAnswer(button);
+        else if (data.trait) {
+            pressWord(button);
+            return keepUnsent();
+        }
         else if (data.area) {
             form.Area.value = data.area.startsWith('Anywhere in ') ? '' : data.area;
             drawLocation();
@@ -341,7 +377,12 @@
         if (event.target !== form || !('forward' in (event.submitter?.dataset ?? {}))) return;
         const days = dayCards();
         const outside = days.some(card => !one(`[data-day="${card.dataset.freeDay}"]:not(:disabled)`));
-        if (days.length && !outside) return;
+        if (days.length && !outside) {
+            const wish = JSON.parse(sentAnswers).fields.Wishes;
+            // The server reads a new text before the next step. That can take a few seconds.
+            if (form.dataset.step === '5' && form.Wishes.value.trim() && form.Wishes.value !== wish) event.submitter.append(' · reading your words…');
+            return;
+        }
         event.preventDefault();
         let text = 'Choose at least one day and a valid time range.';
         if (form.dataset.step !== '1') text = 'Go back to Availability and choose at least one day and a valid time range.';

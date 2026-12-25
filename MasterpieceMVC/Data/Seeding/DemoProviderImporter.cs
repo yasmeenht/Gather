@@ -75,10 +75,58 @@ public static partial class DemoProviderImporter
             await transaction.CommitAsync();
         }
 
+        var attributes = await ApplyAttributesAsync(db, contentRootPath, providers, tagIdsByName);
+        if (attributes > 0) added["attributes_updated"] = attributes;
+
         Console.WriteLine($"Demo providers: {providers.Count} in file, {skipped} already imported (skipped).");
         Console.WriteLine("Rows added per table:");
         foreach (var (table, rows) in added) Console.WriteLine($"  {table,-22} {rows}");
         if (added.Count == 0) Console.WriteLine("  (none)");
+    }
+
+    // ---------- what each example place states about itself ----------
+
+    /// <summary>
+    /// Gives the example places the attributes that groups can wish for. The older example data had the same few tags
+    /// everywhere. A place whose tags were changed by someone (in the partner portal or by an admin) is left alone.
+    /// </summary>
+    private static async Task<int> ApplyAttributesAsync(GatherDbContext db, string contentRootPath, List<ProviderJson> providers,
+        Dictionary<string, List<int>> tagIdsByName)
+    {
+        var file = Path.Combine(contentRootPath, "Data", "Seeding", "Fixtures", "attributes.json");
+        var wanted = JsonSerializer.Deserialize<Dictionary<string, List<string>>>(await File.ReadAllTextAsync(file))!;
+        string[] kinds = ["cuisine", "atmosphere", "setting", "activity", "intensity", "theme", "style", "walking", "access"];
+        string[] newKinds = ["style", "walking", "access"];
+        var tags = await db.Tags.Where(tag => tag.IsSystem && kinds.Contains(tag.Kind)).ToListAsync();
+        var ids = tags.ToDictionary(tag => tag.Id, tag => tag.Name);
+        var newIds = tags.Where(tag => newKinds.Contains(tag.Kind)).Select(tag => tag.Id).ToHashSet();
+        // Rows from before these kinds existed simply lack them, which is not a change by hand.
+        bool Untouched(HashSet<int> now, HashSet<int> original) =>
+            now.Except(newIds).ToHashSet().SetEquals(original.Except(newIds)) && now.Where(newIds.Contains).All(original.Contains);
+        var updated = 0;
+        foreach (var provider in providers.Where(provider => wanted.ContainsKey(provider.Name)))
+        {
+            var before = TagIds(tagIdsByName, provider.Tags, provider.Workspace?.Profile?.Tags, provider.Workspace?.Profile?.Cuisine)
+                .Where(ids.ContainsKey).ToHashSet();
+            var after = ids.Where(tag => wanted[provider.Name].Contains(tag.Value)).Select(tag => tag.Key).ToHashSet();
+            if (provider.Destination)
+            {
+                var place = await db.Places.Include(row => row.PlaceTags).FirstOrDefaultAsync(row => row.Name == provider.Name);
+                if (place is null || !Untouched(place.PlaceTags.Select(tag => tag.TagId).Where(ids.ContainsKey).ToHashSet(), before)) continue;
+                foreach (var old in place.PlaceTags.Where(tag => ids.ContainsKey(tag.TagId) && !after.Contains(tag.TagId)).ToList()) place.PlaceTags.Remove(old);
+                foreach (var id in after.Except(place.PlaceTags.Select(tag => tag.TagId)).ToList()) place.PlaceTags.Add(new PlaceTag { TagId = id });
+            }
+            else
+            {
+                var partner = await db.Partners.Include(row => row.PartnerTags).FirstOrDefaultAsync(row => row.Owner.Email == provider.Email);
+                if (partner is null || !Untouched(partner.PartnerTags.Select(tag => tag.TagId).Where(ids.ContainsKey).ToHashSet(), before)) continue;
+                foreach (var old in partner.PartnerTags.Where(tag => ids.ContainsKey(tag.TagId) && !after.Contains(tag.TagId)).ToList()) partner.PartnerTags.Remove(old);
+                foreach (var id in after.Except(partner.PartnerTags.Select(tag => tag.TagId)).ToList()) partner.PartnerTags.Add(new PartnerTag { TagId = id });
+            }
+            updated++;
+        }
+        await db.SaveChangesAsync();
+        return updated;
     }
 
     // ---------- destinations → places ----------

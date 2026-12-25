@@ -73,6 +73,7 @@ builder.Services.AddScoped<RoomService>();
 builder.Services.AddSingleton<JitsiMeetings>();
 builder.Services.AddScoped<PreferenceService>();
 builder.Services.AddScoped<WishReader>();
+builder.Services.AddScoped<WishService>();
 builder.Services.AddScoped<PartnerApplicationService>();
 builder.Services.AddScoped<SubscriptionService>();
 builder.Services.AddScoped<HubService>();
@@ -91,9 +92,7 @@ builder.Services.AddScoped<CandidateService>();
 builder.Services.AddScoped<RecommendationService>();
 builder.Services.AddOptions<AiOptions>().BindConfiguration("Ai")
     .Validate(options => options.AttemptSeconds > 0 && options.TotalSeconds > 0, "AI timeouts must be positive.");
-builder.Services.AddSingleton<RuleRanker>();
-builder.Services.AddSingleton<FakeAiRanker>();
-builder.Services.AddScoped<IOptionRanker, AiRanker>();
+builder.Services.AddOptions<MatchingOptions>().BindConfiguration("Matching").Validate(options => options.Scoring is 1 or 2, "Matching:Scoring must be 1 or 2.");
 builder.Services.AddScoped<AiTextClient>();
 builder.Services.AddSingleton<AiQuota>();
 builder.Services.AddScoped<PlanSentenceReader>();

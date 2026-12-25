@@ -12,12 +12,10 @@ public class RecommendationWhyTests
 {
     private static readonly GenerateRecommendationsRequest Generate = new(Generate: true);
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task FlexibleSuggestionsSurviveReloadWithoutWritingFinalPlanColumns(bool ai)
+    [Fact]
+    public async Task FlexibleSuggestionsSurviveReloadWithoutWritingFinalPlanColumns()
     {
-        using var s = new PlanningScenario(ranker: ai ? new MovingRanker() : null);
+        using var s = new PlanningScenario();
         await s.SubmitAsync(Manager, Member, Third);
         // Mirror the non-final branch of CK_recommendations_final in the disposable database.
         await s.Db.Database.ExecuteSqlRawAsync("""
@@ -57,26 +55,9 @@ public class RecommendationWhyTests
     }
 
     [Fact]
-    public async Task AiRankedOptionShowsMovedMaximaWithSafeReasonsOnly()
-    {
-        using var s = new PlanningScenario(ranker: new MovingRanker());
-        await s.SubmitAsync(Manager, Member, Third);
-
-        var payload = (await s.Recommendations.GenerateAsync(s.Room.Id, Manager, Generate)).Payload!;
-        Assert.Equal("groq", payload.Items[0].RankedBy);
-        Assert.All(payload.Items, AssertNoScoreDisclosure);
-        var rows = await s.Db.Recommendations.ToListAsync();
-        Assert.All(rows, AssertSavedPoints);
-        using var original = JsonDocument.Parse(rows[0].RuleScores!);
-        using var adjusted = JsonDocument.Parse(rows[0].Scores!);
-        Assert.Equal(original.RootElement.GetProperty("max").GetProperty("dates").GetInt32() + 5,
-            adjusted.RootElement.GetProperty("max").GetProperty("dates").GetInt32());
-    }
-
-    [Fact]
     public async Task ModelProseCannotReachStoredExplanationsOrResurfaceFromLegacyRankings()
     {
-        using var s = new PlanningScenario(ranker: new MovingRanker());
+        using var s = new PlanningScenario();
         await s.SubmitAsync(Manager, Member, Third);
         var generated = (await s.Recommendations.GenerateAsync(s.Room.Id, Manager, Generate)).Payload!;
         Assert.All(generated.Items, item => Assert.DoesNotContain("Lina", string.Join(" ", item.Why)));
@@ -110,20 +91,5 @@ public class RecommendationWhyTests
         Assert.Equal(5, parts.GetProperty("base").GetInt32());
         Assert.Equal(row.MatchScore, parts.EnumerateObject().Sum(part => part.Value.GetInt32()));
         Assert.Equal(95, data.RootElement.GetProperty("max").EnumerateObject().Sum(part => part.Value.GetInt32()));
-    }
-
-    // Use the same scoring path as accepted weights. Inject private prose to test that it is ignored.
-    private sealed class MovingRanker : IOptionRanker
-    {
-        public Task<OptionRankingResult> RankAsync(OptionRankingRequest request, CancellationToken cancellationToken = default)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var maxima = request.Maxima.ToDictionary(p => p.Key, p => p.Value);
-            maxima["dates"] += 5;
-            maxima["hours"] -= 5;
-            var result = RuleRanker.Calculate(request, maxima, "groq");
-            var picks = result.Ranking.Picks.Select(pick => pick with { Reasons = ["Lina wants a private dinner"] }).ToList();
-            return Task.FromResult(result with { Ranking = result.Ranking with { Picks = picks } });
-        }
     }
 }

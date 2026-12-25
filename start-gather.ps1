@@ -61,11 +61,13 @@ try {
     dotnet ef database update --no-build --project $project --connection $connection
     Assert-Success "Updating the database"
 
-    # First run only: example places and rooms. The example accounts are written to a file that Git ignores.
+    # Adds new example places and details. Places that are already here, or were changed by hand, stay as they are.
+    & $program --contentRoot (Split-Path $project) --import-demo-providers
+    Assert-Success "Importing the example places"
+
+    # First run only: the example rooms. The example accounts are written to a file that Git ignores.
     if (-not (Test-Path $accounts)) {
         $password = "Gather-" + [guid]::NewGuid().ToString("N").Substring(0, 10) + "-A1"
-        & $program --contentRoot (Split-Path $project) --import-demo-providers
-        Assert-Success "Importing the example places"
         $env:Demo__Password = $password
         & $program --contentRoot (Split-Path $project) --seed-demo
         $env:Demo__Password = $null

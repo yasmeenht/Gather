@@ -17,7 +17,7 @@ public class CompromiseTests
     {
         var facts = new GroupFacts(Fri, Sat, "Amman", budgets.Min(), slots,
             budgets.Select(b => new MemberWants(b, [], [])).ToList());
-        var group = new GroupContext(1, "restaurant", null, budgets.Length, 120, facts, diets, []);
+        var group = new GroupContext(1, "restaurant", null, budgets.Length, 120, facts, diets);
         var dated = priced.Where(c => c.Facts.Date is not null).ToList();
         var safe = dated.Where(c => diets.All(d => c.Facts.Tags.Contains(d, StringComparer.OrdinalIgnoreCase))).ToList();
         return new CandidateFunnel(new CandidateSet(group, safe, safe.Count == 0 ? "none" : null), priced, dated);

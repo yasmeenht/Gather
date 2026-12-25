@@ -1,14 +1,12 @@
 using MasterpieceMVC.Models.Dtos.Rooms;
 using MasterpieceMVC.Models.ViewModels.Preferences;
-using MasterpieceMVC.Services.Ai;
+using MasterpieceMVC.Services.Matching;
 using MasterpieceMVC.Services.Partners;
-using Microsoft.Extensions.Caching.Memory;
 
 namespace MasterpieceMVC.Services.Rooms;
 
 /// <summary>Fills the preferences page. Reading and saving the answers stays in PreferenceService.</summary>
-public class PreferencesPageService(PreferenceService preferences, DesignCatalog design, ProviderDetailsService providers,
-    WishReader wishes, AiQuota quota, IMemoryCache cache)
+public class PreferencesPageService(PreferenceService preferences, DesignCatalog design, ProviderDetailsService providers)
 {
     private static readonly MapArea[] AmmanAreas =
     [
@@ -42,6 +40,7 @@ public class PreferencesPageService(PreferenceService preferences, DesignCatalog
             Locked = submitted || room.Stage is not ("setup" or "prefs"),
             Questions = Questions(room.Type, saved),
             Areas = Areas(room),
+            Wishes = Wishes(room.Type, saved),
             Others = room.Members.Where(member => member.Joined && member.Id != "me")
                 .Select(member => new GroupMember(member.Name, member.Name.Length > 0 ? member.Name[..1] : "?", member.Prefs)).ToList()
         };
@@ -58,6 +57,8 @@ public class PreferencesPageService(PreferenceService preferences, DesignCatalog
             model.OriginLongitude = mine.OriginLongitude;
             model.WantsGuide = mine.Guide;
             model.Wish = mine.Wish ?? "";
+            model.NeedsStepFree = mine.NeedsStepFree;
+            model.Matters = mine.Matters.ToList();
         }
         // An area this city doesn't offer becomes "no preference". Submitted answers are shown exactly as they were saved.
         if (!model.Locked && model.Areas.All(area => area.Name != model.Area)) model.Area = "";
@@ -69,34 +70,12 @@ public class PreferencesPageService(PreferenceService preferences, DesignCatalog
     public async Task<bool> EverybodyDoneAsync(int roomId, int userId, CancellationToken token) =>
         (await preferences.GetAsync(roomId, userId, token))?.Progress is { PendingInvites: 0 } progress && progress.Submitted >= progress.Joined;
 
-    /// <summary>How the AI reads my priority: "Budget: important". Empty when AI is off, fails or the hourly limit is reached.</summary>
-    public async Task<List<string>> WishLabelsAsync(int roomId, int userId, CancellationToken token)
-    {
-        var wish = (await preferences.GetAsync(roomId, userId, token))?.Mine?.Wish?.Trim();
-        if (string.IsNullOrEmpty(wish)) return [];
-
-        // Opening the review again within ten minutes does not ask the AI again.
-        var key = $"wish-preview:{userId}:{wish}";
-        if (!cache.TryGetValue(key, out IReadOnlyDictionary<string, string>? labels))
-        {
-            if (!quota.TryTake(userId, "wish-preview", AiQuota.WishPreviewPerHour)) return [];
-            labels = await wishes.ReadAsync(wish, token);
-            cache.Set(key, labels, TimeSpan.FromMinutes(10));
-        }
-        return (labels ?? new Dictionary<string, string>())
-            .Where(label => PartNames.ContainsKey(label.Key) && LevelNames.ContainsKey(label.Value))
-            .Select(label => $"{PartNames[label.Key]}: {LevelNames[label.Value]}").ToList();
-    }
-
-    private static readonly Dictionary<string, string> PartNames = new()
-    {
-        ["dates"] = "Dates", ["hours"] = "Time", ["budget"] = "Budget", ["city"] = "Area", ["interests"] = "Interests", ["setting"] = "Setting"
-    };
-
-    private static readonly Dictionary<string, string> LevelNames = new()
-    {
-        ["high"] = "important", ["medium"] = "a bit important", ["dont_care"] = "doesn’t matter"
-    };
+    /// <summary>The attributes of this kind of Gather, in the groups of the catalogue, with what I want and avoid.</summary>
+    private static List<WishGroupViewModel> Wishes(string gatherType, PreferencesPayloadDto saved) =>
+        WishCatalogue.For(gatherType).Select(group => new WishGroupViewModel(group.Title, saved.Traits.Where(trait => trait.Kind == group.Kind)
+            .Select(trait => new WishTraitViewModel(trait.Id, trait.Name,
+                saved.Mine?.Wants.Contains(trait.Id) == true ? "want" : saved.Mine?.Avoids.Contains(trait.Id) == true ? "avoid" : "",
+                saved.Mine?.FromText.Contains(trait.Id) == true)).ToList())).ToList();
 
     private List<QuestionViewModel> Questions(string gatherType, PreferencesPayloadDto saved)
     {

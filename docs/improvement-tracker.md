@@ -42,7 +42,7 @@ calls a place allergy-safe; explanations describe the option, not a member; at m
 | 2 | Session cancel and move, guide experience, skipped answers, closing time | done |
 | 3 | Portal design, sidebar, Overview | done |
 | 4 | Search, filters, calendar, pause, blocked dates, notifications, expiry, view tracking | done |
-| 5 | Confirmed wishes, attributes, scoring version 2 | |
+| 5 | Confirmed wishes, attributes, scoring version 2 | done |
 | 6 | Activity information, walk-ins, planning again | |
 | 7 | Restaurant capacity and offers | |
 | 8 | Private tours, then fixed departures | |
@@ -71,12 +71,12 @@ Batch 12 (production readiness) is explained to the owner and not approved yet.
 | 13 | `HubService` loads everything for each tab | 3, 4 | parts per page since batch 3 |
 | 14 | Public directory loads everything | 11 | |
 | 15 | `partner_daily_stats` unused | 4, 10 | views counted since batch 4, shown in batch 10 |
-| 16 | Points for dates and hours have no effect | 5 | |
-| 17 | Wishes change weight, not content | 5 | |
-| 18 | One matching tag gives full interest points | 5 | |
-| 19 | Raw wish read twice by AI | 5 | |
-| 20 | H5: wishes partly understood | 5 | |
-| 21 | H7: unnecessary matching retry | 5 | |
+| 16 | Points for dates and hours have no effect | 5 | fixed |
+| 17 | Wishes change weight, not content | 5 | fixed |
+| 18 | One matching tag gives full interest points | 5 | fixed |
+| 19 | Raw wish read twice by AI | 5 | fixed |
+| 20 | H5: wishes partly understood | 5 | fixed |
+| 21 | H7: unnecessary matching retry | 5 | fixed |
 | 22 | Free-text activity categories | 5, 6 | |
 | 23 | Walking level ignored | 8 | |
 | 24 | `WantsGuide` has no effect | 8 | |
@@ -108,3 +108,7 @@ Batch 12 (production readiness) is explained to the owner and not approved yet.
   `RequestListService` builds the list and the page of one request, `PartnerCalendarService` the calendar. A blocked day (`partner_closed_days`) and the
   pause (`accept_groups`) are checked in matching, at the lock, when a request is sent and when it is confirmed. Confirmed bookings always stay.
   `ViewCounter` saves only numbers per day: once per visitor, never the owner or an administrator.
+- Batch 5: `WishCatalogue` is the only list of words that can be compared; each one needs a system tag (a test checks it). The AI reads a text before the
+  member submits (`WishService`), rows with `from_text` are its proposals. `GroupScorer` is version 2, `RuleScorer` + `RoomMaxima` version 1; delete version 1,
+  `MatchingOptions` and `MemberWants.Focus/Interests` after the final review. `attributes.json` holds what each example place states.
+  Batch 6 adds the same attributes to a single activity.

@@ -21,9 +21,13 @@ public class Preference
     /// <summary>JSON list of chips read from the sentence, e.g. QUIET</summary>
     public string? Limits { get; set; }
     public bool WantsGuide { get; set; }
-    /// <summary>"What matters most this time?" Free text; read by the AI on Day 5.</summary>
+    /// <summary>A must, like a diet: a place that says it has stairs is left out. Never shown to the group.</summary>
+    public bool NeedsStepFree { get; set; }
+    /// <summary>"What would make it great for you?" Free text. Scoring uses only PreferenceWishes, never this text.</summary>
     public string? Wishes { get; set; }
-    /// <summary>JSON object with the saved focus labels for the current wish.</summary>
+    /// <summary>True when Gather already tried to read this text and the member saw the result.</summary>
+    public bool WishChecked { get; set; }
+    /// <summary>JSON object with what matters most to this member, see WishLabels.</summary>
     public string? WishFocus { get; set; }
     /// <summary>Null means still a draft</summary>
     public DateTime? SubmittedAt { get; set; }
@@ -33,4 +37,5 @@ public class Preference
 
     public ICollection<PreferenceSlot> PreferenceSlots { get; set; } = [];
     public ICollection<PreferenceChoice> PreferenceChoices { get; set; } = [];
+    public ICollection<PreferenceWish> PreferenceWishes { get; set; } = [];
 }

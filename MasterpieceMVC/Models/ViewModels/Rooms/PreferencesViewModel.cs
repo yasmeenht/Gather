@@ -42,7 +42,20 @@ public class PreferencesViewModel : IValidatableObject
 
     public bool WantsGuide { get; set; }
 
-    /// <summary>"What matters most this time?" Optional.</summary>
+    /// <summary>A must, not a wish.</summary>
+    public bool NeedsStepFree { get; set; }
+
+    /// <summary>tags ids this member wants, and wants to avoid.</summary>
+    [MaxLength(60)]
+    public List<int> WantIds { get; set; } = [];
+    [MaxLength(60)]
+    public List<int> AvoidIds { get; set; } = [];
+
+    /// <summary>Scoring categories with priority: budget, city, interests, setting.</summary>
+    [MaxLength(10)]
+    public List<string> Matters { get; set; } = [];
+
+    /// <summary>The wish in the member's own words. Optional.</summary>
     [StringLength(300)]
     public string? Wishes { get; set; }
 

@@ -19,24 +19,18 @@ public class WeightedRankingTests
         var contenders = Enumerable.Range(1, 8).Reverse()
             .Select(i => Option(i, $"Indoor {i}", 20, false, "Quiet"))
             .Append(Option(9, "Outdoor", 15, true, "Games"))
-            .Select(c => new RankedCandidate(c, RuleScorer.Score(group, c.Facts))).ToArray();
-        var request = new OptionRankingRequest(new(1, "restaurant", null, 2, 120, group, [], []),
-            RoomMaxima.Defaults, contenders);
+            .ToArray();
 
         // Both options earn 60 common points. Indoor earns 6+15+0; outdoor earns 8+0+10.
-        Assert.All(contenders[..8], option => Assert.Equal(81, option.RuleScore.Score));
-        Assert.Equal(78, contenders[8].RuleScore.Score);
-        var original = RuleRanker.Calculate(request, request.Maxima, "rules");
-        Assert.Equal([8, 7, 6], original.Ranking.Picks.Select(p => p.CandidateId));
+        Assert.All(contenders[..8], option => Assert.Equal(81, RuleScorer.Score(group, option.Facts).Score));
+        Assert.Equal(78, RuleScorer.Score(group, contenders[8].Facts).Score);
+        Assert.Equal([1, 2, 3], OptionRanking.Rank(group, contenders, 1).Picks.Select(p => p.Candidate.PartnerId!.Value));   // equal scores: by name
 
-        // Shift 5 from interests to setting. Indoor earns 6+10+0; outdoor earns 8+0+15.
-        var maxima = request.Maxima.ToDictionary();
-        maxima["setting"] = 15;
-        maxima["interests"] = 10;
-        var adjusted = RuleRanker.Calculate(request, maxima, "groq");
-        Assert.Equal([9, 8, 7], adjusted.Ranking.Picks.Select(p => p.CandidateId));
-        Assert.Equal([83, 76, 76], adjusted.Ranking.Picks.Select(p => p.Total));
-        Assert.All(adjusted.Ranking.Picks, pick => Assert.Equal(pick.Total, pick.Parts.Values.Sum()));
+        // Everyone calls the setting important. Version 1 then moves points for the whole group.
+        var focused = group with { Members = group.Members.Select(m => m with { Focus = new Dictionary<string, string> { ["setting"] = "high" } }).ToList() };
+        var adjusted = OptionRanking.Rank(focused, contenders, 1);
+        Assert.Equal(9, adjusted.Picks[0].Candidate.PartnerId);
+        Assert.All(adjusted.Picks, pick => Assert.Equal(pick.Score.Score, pick.Score.Parts.Values.Sum()));
     }
 
     [Fact]
@@ -50,27 +44,16 @@ public class WeightedRankingTests
         Assert.Equal([17, 17, 12, 12, 20, 17], RoomMaxima.Defaults.Keys.Select(key => weights[key]));
     }
 
-    [Fact]
-    public async Task GenerationEvaluatesAllNineEligibleOptionsAndSavesOnlyThree()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task GenerationSavesOnlyThreeOfNineEligibleOptions(int scoring)
     {
-        var ranker = new CountCandidates();
-        using var s = new PlanningScenario(places: 9, ranker: ranker);
+        using var s = new PlanningScenario(places: 9, scoring: scoring);
         await s.SubmitAsync(Manager, Member, Third);
         var result = await s.Recommendations.GenerateAsync(s.Room.Id, Manager, new(Generate: true));
         Assert.Null(result.Fail);
-        Assert.Equal(9, ranker.Count);
         Assert.Equal(3, result.Payload!.Items.Count);
-        Assert.All(result.Payload.Items, item => Assert.Null(item.Match));
-    }
-
-    private sealed class CountCandidates : IOptionRanker
-    {
-        public int Count { get; private set; }
-
-        public Task<OptionRankingResult> RankAsync(OptionRankingRequest request, CancellationToken cancellationToken = default)
-        {
-            Count = request.Candidates.Count;
-            return new RuleRanker().RankAsync(request, cancellationToken);
-        }
+        Assert.All(result.Payload.Items, item => Assert.Equal((null, scoring), (item.Match, item.ScoringVersion)));
     }
 }

@@ -1,7 +1,7 @@
 @model PreferencesPageViewModel
 <div class="cap" style="opacity:.7">Step 3 of 6 · @Model.TypeName</div>
 <h1 class="pfq" tabindex="-1">@PreferenceQuestions.Heading(Model.GatherType)</h1>
-<p class="pfsub">Tap everything that sounds good. Selections feed the soft wishes — more overlap, higher match.</p>
+<p class="pfsub">Tap everything that sounds good. Skip a question and it won’t count.</p>
 @foreach (var question in Model.Questions)
 {
     <div class="lbl">@question.Title<small>@(question.AllowsMany ? "pick any" : "pick one, or skip")</small></div>
@@ -26,3 +26,4 @@
         }
     </div>
 }
+<label class="guideToggle mt24 @(Model.NeedsStepFree ? "on" : "")" for="stepFree"><span class="guideToggleIcon">@Html.Icon("heart")</span><span class="guideToggleText"><b>I need step-free access</b><small>Places that say they have stairs are left out. If a place doesn’t say, the comparison shows “Not stated”, so the group can ask. Nobody sees who needs it.</small></span><input type="checkbox" class="sw" role="switch" id="stepFree" name="NeedsStepFree" value="true" checked="@Model.NeedsStepFree"></label>

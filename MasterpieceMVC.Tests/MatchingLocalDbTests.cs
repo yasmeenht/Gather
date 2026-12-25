@@ -102,12 +102,11 @@ public class MatchingLocalDbTests(VotingLocalDbFixture database)
         }
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
-        Assert.Equal(RoomResult.Ok, await new PreferenceService(db, null!).SaveAsync(room.Id, manager.Id, answer));
+        Assert.Equal(RoomResult.Ok, await new PreferenceService(db).SaveAsync(room.Id, manager.Id, answer));
         db.ChangeTracker.Clear();
         var queries = new RoomQueryService(db, new MailEnvironment("Testing"), new VotingService(db));
-        var ranker = new Capture();
         var candidates = new CandidateService(db);
-        var matches = new RecommendationService(db, candidates, queries, ranker);
+        var matches = new RecommendationService(db, candidates, queries);
         var first = await matches.GenerateAsync(room.Id, manager.Id, new(Generate: true));
         Assert.Null(first.Fail);
         var item = Assert.Single(first.Payload!.Items);
@@ -126,23 +125,11 @@ public class MatchingLocalDbTests(VotingLocalDbFixture database)
         Assert.Equal(item.Price, Assert.Single(replay.Payload!.Items).Price);
         Assert.Equal(first.Payload.Message, replay.Payload.Message);
         Assert.Contains("when the recommendations were saved", replay.Payload.Message);
-        Assert.Equal(1, ranker.Calls);
     }
 
     private static ApplicationUser User()
     {
         var name = Guid.NewGuid().ToString("N");
         return new ApplicationUser { FullName = name, UserName = name, Email = name + "@example.test", EmailConfirmed = true };
-    }
-
-    private sealed class Capture : IOptionRanker
-    {
-        public int Calls { get; private set; }
-        public Task<OptionRankingResult> RankAsync(OptionRankingRequest request, CancellationToken cancellationToken = default)
-        {
-            Calls++;
-            Assert.Equal("Fits exactly", Assert.Single(request.Candidates).Candidate.Title);
-            return new RuleRanker().RankAsync(request, cancellationToken);
-        }
     }
 }

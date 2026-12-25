@@ -132,6 +132,8 @@ public class PreferenceConfiguration : IEntityTypeConfiguration<Preference>
         builder.Property(x => x.Details).HasMaxLength(1500).HasColumnType("nvarchar(1500)");
         builder.Property(x => x.Limits).HasMaxLength(1000).HasColumnType("nvarchar(1000)");
         builder.Property(x => x.WantsGuide).HasColumnType("bit").HasDefaultValue(false);
+        builder.Property(x => x.NeedsStepFree).HasColumnType("bit").HasDefaultValue(false);
+        builder.Property(x => x.WishChecked).HasColumnType("bit").HasDefaultValue(false);
         builder.Property(x => x.Wishes).HasMaxLength(300).HasColumnType("nvarchar(300)");
         builder.Property(x => x.WishFocus).HasMaxLength(400).HasColumnType("nvarchar(400)");
         builder.Property(x => x.SubmittedAt).HasColumnType("datetime2(0)");
@@ -161,6 +163,26 @@ public class PreferenceSlotConfiguration : IEntityTypeConfiguration<PreferenceSl
         builder.HasOne(x => x.Preference).WithMany(x => x.PreferenceSlots).HasForeignKey(x => x.PreferenceId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_preference_slots_preference_id");
 
         builder.HasIndex(x => new { x.PreferenceId, x.AvailableOn }).IsUnique().HasDatabaseName("UQ_preference_slots_preference_id_available_on");
+    }
+}
+
+/// <summary>Database rules for preference_wishes.</summary>
+public class PreferenceWishConfiguration : IEntityTypeConfiguration<PreferenceWish>
+{
+    public void Configure(EntityTypeBuilder<PreferenceWish> builder)
+    {
+        builder.ToTable("preference_wishes");
+        // One row per attribute: a member cannot want and avoid the same thing.
+        builder.HasKey(x => new { x.PreferenceId, x.TagId });
+
+        builder.Property(x => x.PreferenceId).HasColumnType("int");
+        builder.Property(x => x.TagId).HasColumnType("int");
+        builder.Property(x => x.Wanted).HasColumnType("bit");
+        builder.Property(x => x.FromText).HasColumnType("bit").HasDefaultValue(false);
+
+        builder.HasOne(x => x.Preference).WithMany(x => x.PreferenceWishes).HasForeignKey(x => x.PreferenceId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_preference_wishes_preference_id");
+        builder.HasOne(x => x.Tag).WithMany().HasForeignKey(x => x.TagId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_preference_wishes_tag_id");
+        builder.HasIndex(x => x.TagId).HasDatabaseName("IX_preference_wishes_tag_id");
     }
 }
 

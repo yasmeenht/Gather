@@ -40,7 +40,7 @@ public class TagConfiguration : IEntityTypeConfiguration<Tag>
     {
         builder.ToTable("tags", table =>
         {
-            table.HasCheckConstraint("CK_tags_kind", "[kind] IN ('cuisine', 'dietary', 'atmosphere', 'setting', 'activity', 'intensity', 'theme', 'language', 'occasion', 'expertise', 'detail')");
+            table.HasCheckConstraint("CK_tags_kind", "[kind] IN ('cuisine', 'dietary', 'atmosphere', 'setting', 'activity', 'intensity', 'theme', 'language', 'occasion', 'expertise', 'detail', 'style', 'walking', 'access')");
         });
         builder.HasKey(x => x.Id);
 
@@ -105,7 +105,23 @@ public class TagConfiguration : IEntityTypeConfiguration<Tag>
             new Tag { Id = 51, Kind = "occasion", Name = "Engagement", IsSystem = true },
             new Tag { Id = 52, Kind = "occasion", Name = "Family gathering", IsSystem = true },
             new Tag { Id = 53, Kind = "occasion", Name = "Study session", IsSystem = true },
-            new Tag { Id = 54, Kind = "occasion", Name = "Other celebration", IsSystem = true });
+            new Tag { Id = 54, Kind = "occasion", Name = "Other celebration", IsSystem = true },
+            // High ids: a database in use already gave the next numbers to tags that providers typed.
+            new Tag { Id = 1001, Kind = "style", Name = "Competitive", IsSystem = true },
+            new Tag { Id = 1002, Kind = "style", Name = "Teamwork", IsSystem = true },
+            new Tag { Id = 1003, Kind = "style", Name = "Creative", IsSystem = true },
+            new Tag { Id = 1004, Kind = "style", Name = "Learning", IsSystem = true },
+            new Tag { Id = 1005, Kind = "style", Name = "Beginner friendly", IsSystem = true },
+            new Tag { Id = 1006, Kind = "style", Name = "Family friendly", IsSystem = true },
+            new Tag { Id = 1007, Kind = "style", Name = "Casual", IsSystem = true },
+            new Tag { Id = 1008, Kind = "style", Name = "Elegant", IsSystem = true },
+            new Tag { Id = 1009, Kind = "style", Name = "Live music", IsSystem = true },
+            new Tag { Id = 1010, Kind = "style", Name = "Scenic view", IsSystem = true },
+            new Tag { Id = 1011, Kind = "walking", Name = "Easy walk", IsSystem = true },
+            new Tag { Id = 1012, Kind = "walking", Name = "Moderate walk", IsSystem = true },
+            new Tag { Id = 1013, Kind = "walking", Name = "Hard walk", IsSystem = true },
+            new Tag { Id = 1014, Kind = "access", Name = "Step-free access", IsSystem = true },
+            new Tag { Id = 1015, Kind = "access", Name = "Has stairs", IsSystem = true });
     }
 }
 
@@ -251,6 +267,10 @@ public class OptionTagConfiguration : IEntityTypeConfiguration<OptionTag>
             new OptionTag { OptionId = 36, TagId = 39 },
             new OptionTag { OptionId = 37, TagId = 40 },
             new OptionTag { OptionId = 38, TagId = 41 },
+            // Walking level of a trip: Easy, Moderate, Hard.
+            new OptionTag { OptionId = 42, TagId = 1011 },
+            new OptionTag { OptionId = 43, TagId = 1012 },
+            new OptionTag { OptionId = 44, TagId = 1013 },
             new OptionTag { OptionId = 45, TagId = 48 },
             new OptionTag { OptionId = 46, TagId = 49 },
             new OptionTag { OptionId = 47, TagId = 53 },

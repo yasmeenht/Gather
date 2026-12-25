@@ -27,7 +27,11 @@
                         <dt>@question.Title</dt><dd>@question.ChosenText(", ")</dd>
                     }
                     <dt>@(Model.IsTrip ? "Region and travel" : "Area and distance")</dt><dd>@Model.AreaSummary</dd>
-                    <dt>My wish</dt><dd>@(Model.Wish == "" ? "No priority added" : Model.Wish)</dd>
+                    @if (Model.NeedsStepFree) {<dt>Must have</dt><dd>Step-free access</dd>}
+                    @if (Model.Wants.Any()) {<dt>Yes please</dt><dd>@string.Join(", ", Model.Wants.Select(trait => trait.Name))</dd>}
+                    @if (Model.Avoids.Any()) {<dt>Rather not</dt><dd>@string.Join(", ", Model.Avoids.Select(trait => trait.Name))</dd>}
+                    @if (Model.Matters.Count > 0) {<dt>Counts most</dt><dd>@string.Join(", ", WishCatalogue.Priorities.Where(priority => Model.Matters.Contains(priority.Key)).Select(priority => priority.Name))</dd>}
+                    @if (Model.Wish != "") {<dt>My own words</dt><dd>@Model.Wish</dd>}
                 </dl>
             </div>
         }

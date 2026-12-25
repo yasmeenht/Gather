@@ -37,7 +37,7 @@ internal sealed class PlanningScenario : IDisposable
     public RecommendationService Recommendations { get; }
     public Room Room { get; }
 
-    public PlanningScenario(bool pending = false, int places = 3, IOptionRanker? ranker = null)
+    public PlanningScenario(bool pending = false, int places = 3, int scoring = 2)
     {
         var options = new DbContextOptionsBuilder<GatherDbContext>().UseSqlite("Data Source=:memory:")
             .AddInterceptors(new SqliteSyntax()).Options;
@@ -64,8 +64,8 @@ internal sealed class PlanningScenario : IDisposable
         Voting = new VotingService(Db);
         Rooms = new RoomQueryService(Db, new TestEnvironment(), Voting);
         Membership = new RoomService(Db, Rooms, Mail, Microsoft.Extensions.Logging.Abstractions.NullLogger<RoomService>.Instance);
-        Preferences = new PreferenceService(Db, null!); // No free-text wishes or external classification.
-        Recommendations = new RecommendationService(Db, new CandidateService(Db), Rooms, ranker ?? new RuleRanker());
+        Preferences = new PreferenceService(Db);
+        Recommendations = new RecommendationService(Db, new CandidateService(Db), Rooms, Microsoft.Extensions.Options.Options.Create(new MatchingOptions { Scoring = scoring }));
     }
 
     // Links are built from this synthetic public origin; mail is captured in memory.
@@ -99,7 +99,7 @@ internal sealed class PlanningScenario : IDisposable
             services.AddTransient(type);
         services.AddSingleton(Db).AddSingleton(Rooms).AddSingleton(Voting).AddSingleton(Membership).AddSingleton(Preferences)
             .AddSingleton(Recommendations).AddSingleton(Links).AddSingleton<IEmailSender>(Mail)
-            .AddSingleton<IOptionRanker>(new RuleRanker()).AddSingleton<IWebHostEnvironment>(new TestEnvironment());
+            .AddSingleton<IWebHostEnvironment>(new TestEnvironment());
 
         var context = RequestOf(userId);
         context.RequestServices = services.BuildServiceProvider();

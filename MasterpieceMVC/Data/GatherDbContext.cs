@@ -35,6 +35,7 @@ public class GatherDbContext(DbContextOptions<GatherDbContext> options)
     public DbSet<Preference> Preferences => Set<Preference>();
     public DbSet<PreferenceSlot> PreferenceSlots => Set<PreferenceSlot>();
     public DbSet<PreferenceChoice> PreferenceChoices => Set<PreferenceChoice>();
+    public DbSet<PreferenceWish> PreferenceWishes => Set<PreferenceWish>();
 
     // Matching & voting
     public DbSet<Recommendation> Recommendations => Set<Recommendation>();

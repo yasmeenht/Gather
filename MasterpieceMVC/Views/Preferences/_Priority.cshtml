@@ -1,9 +1,48 @@
 @model PreferencesPageViewModel
-<div class="cap">Step 5 of 6</div>
-<h1 class="pfq" tabindex="-1">What matters most this time?</h1>
-<p class="pfsub">Gather gives this more weight when it picks the top 3.</p>
+@{
+    var picked = Model.Wants.Concat(Model.Avoids).ToList();
+    (string State, string Title, string Hint)[] trays =
+        [("want", "Yes please", "Tap a word below, or let Gather find it in your text."), ("avoid", "Rather not", "Tap a word twice to put it here.")];
+}
+<div class="cap">Step 5 of 6 · Optional</div>
+<h1 class="pfq" tabindex="-1">What would make it great for you?</h1>
+<p class="pfsub">Say it in your own words. Gather turns it into things it can compare, and you check the result.</p>
+@if (Model.JustRead is { } read)
+{
+    <p class="wishNote @(read == WishReadingResult.Found ? "found" : "")" role="status">@Html.Icon(read == WishReadingResult.Found ? "check" : "spark")<span>@(read switch
+    {
+        WishReadingResult.Found => "This is what Gather understood. Tap a word to move or remove it, then continue.",
+        WishReadingResult.NothingFound => "Gather found nothing in your text that it can compare between places. Pick a few words below, or just continue.",
+        _ => "Gather can’t read your text right now. Pick a few words below, or just continue."
+    })</span></p>
+}
 <div class="aibox mt24" style="color:var(--ink)">
-    <label class="chip sm lil" for="wishtext">@Html.Icon("spark")Your priority <span class="xs mut">· Optional</span></label>
-    <textarea id="wishtext" name="Wishes" maxlength="300" aria-describedby="wishcount" placeholder="For example: I just want to be outdoors, food doesn't matter much.">@Model.Wish</textarea>
-    <div class="row" style="justify-content:flex-end"><span class="xs mut" id="wishcount">@Model.Wish.Length/300</span></div>
+    <label class="chip sm lil" for="wishtext">@Html.Icon("spark")Your wish</label>
+    <textarea id="wishtext" name="Wishes" maxlength="300" aria-describedby="wishcount wishprivacy" placeholder="@(Model.GatherType switch
+    {
+        "restaurant" => "For example: somewhere quiet outdoors, please no loud music.",
+        "activity" => "For example: something outdoors and competitive, but nothing exhausting.",
+        _ => "For example: I love ruins, but please no long walks."
+    })">@Model.Wish</textarea>
+    <div class="row sp g8"><span class="xs mut" id="wishprivacy">The group never sees this. AI reads it without emails and phone numbers.</span><span class="xs mut" id="wishcount">@Model.Wish.Length/300</span></div>
 </div>
+<div class="wishTrays mt24">
+    @foreach (var (state, title, hint) in trays)
+    {
+        <section class="wishTray @state" aria-labelledby="tray-@state"><h2 id="tray-@state">@title</h2>
+            <div class="wishWords" data-tray="@state">@foreach (var trait in picked.Where(trait => trait.State == state)) {<partial name="_WishWord" model="trait" />}</div>
+            <p class="xs" data-tray-empty>@hint</p></section>
+    }
+</div>
+<div class="wishPool mt24">
+    @foreach (var group in Model.Wishes)
+    {
+        <div class="wishGroup" data-pool="@group.Title"><h3>@group.Title</h3>
+            <div class="wishWords">@foreach (var trait in group.Traits) {<span data-home="@trait.Id">@if (trait.State == "") {<partial name="_WishWord" model="trait" />}</span>}</div></div>
+    }
+</div>
+<fieldset class="wishMatters mt24"><legend>What counts most for you?</legend>
+    <p class="sm">These count more in your own match. Everyone in the group still has the same say.</p>
+    <div class="row g8 w">@foreach (var (key, name) in WishCatalogue.Priorities)
+        {<label class="wishMatter"><input type="checkbox" name="Matters" value="@key" checked="@Model.Matters.Contains(key)"><span>@name</span></label>}</div>
+</fieldset>

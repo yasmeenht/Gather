@@ -1,0 +1,3 @@
+@model WishTraitViewModel
+@* One word. The hidden field sends it as wanted or avoided; a word in the list below sends nothing. *@
+<button type="button" class="wishWord" data-trait="@Model.Id" data-state="@Model.State" data-name="@Model.Name">@Html.Icon("check")@Html.Icon("x")<span>@Model.Name</span>@if (Model.FromText) {<small>from your text</small>}<input type="hidden" name="@(Model.State == "avoid" ? "AvoidIds" : "WantIds")" value="@Model.Id" disabled="@(Model.State == "")"></button>

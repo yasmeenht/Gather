@@ -61,10 +61,10 @@ public class PhotoModerationLocalDbTests(VotingLocalDbFixture database)
         db.Places.Add(new Place { Name = "Test destination", Category = "Park", Kind = "destination", Status = "live", PriceFrom = 5 });
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
-        Assert.Equal(RoomResult.Ok, await new PreferenceService(db, null!).SaveAsync(room.Id, manager.Id, Answer()));
+        Assert.Equal(RoomResult.Ok, await new PreferenceService(db).SaveAsync(room.Id, manager.Id, Answer()));
         db.ChangeTracker.Clear();
         var queries = new RoomQueryService(db, new MailEnvironment("Testing"), new VotingService(db));
-        var matches = new RecommendationService(db, new CandidateService(db), queries, new RuleRanker());
+        var matches = new RecommendationService(db, new CandidateService(db), queries);
         var result = await matches.GenerateAsync(room.Id, manager.Id, new(Generate: true));
         Assert.Null(result.Fail);
         Assert.NotEmpty(result.Payload!.Items);

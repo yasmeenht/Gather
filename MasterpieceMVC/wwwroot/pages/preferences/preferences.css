@@ -2202,3 +2202,47 @@ input.sw:checked::after { left: 25px; }
         margin-bottom: 12px;
     }
 }
+
+/* Step 5: words move between the list, "Yes please" and "Rather not". */
+.wishNote { display: flex; gap: 10px; align-items: center; margin-top: 18px; padding: 12px 18px; border-radius: 18px; background: #fff; color: var(--ink); font-weight: 700; max-width: 70ch; }
+.wishNote.found { background: var(--mint); }
+.wishNote .ic { width: 20px; height: 20px; flex: none; }
+.wishTrays { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.wishTray { padding: 18px 20px 20px; border-radius: 26px; background: var(--mint); color: var(--ink); min-height: 132px; }
+.wishTray.avoid { background: var(--ink); color: #fff; }
+.wishTray h2 { font-size: 1.35rem; margin-bottom: 12px; }
+.wishTray p { opacity: .8; }
+.wishWords { display: flex; flex-wrap: wrap; gap: 8px; }
+.wishWords > span:empty { display: none; }
+.wishPool { display: grid; gap: 18px; }
+.wishGroup { display: grid; grid-template-columns: 150px 1fr; gap: 8px 20px; }
+.wishGroup[hidden] { display: none; }
+.wishGroup h3 { font-size: 1rem; font-weight: 800; line-height: 44px; }
+#wishtext { min-height: 92px; height: auto; field-sizing: content; }
+.wishWord { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 8px 16px; border: 2px solid transparent; border-radius: 99px; background: #ffffffd9; color: var(--ink); font: 700 .95rem var(--fb, inherit); cursor: pointer; transition: transform .16s, background .16s; }
+.wishWord:hover { transform: translateY(-2px); background: #fff; }
+.wishWord:active { transform: scale(.96); }
+.wishWord:focus-visible, .wishMatter input:focus-visible + span { outline: 3px solid var(--cob); outline-offset: 3px; }
+.wishWord .ic { display: none; width: 15px; height: 15px; }
+.wishWord small { font-size: .72rem; font-weight: 600; opacity: .7; }
+.wishWord[data-state="want"], .wishWord[data-state="avoid"] { background: #fff; }
+.wishWord[data-state="want"] .ic:first-child { display: block; }
+.wishWord[data-state="avoid"] .ic:nth-child(2) { display: block; }
+.wishWord.landed { animation: wordLands .32s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes wordLands { from { transform: translateY(-14px) rotate(-3deg) scale(.92); } }
+.wishMatters { border: 0; padding: 0; margin-inline: 0; }
+.wishMatters legend { font-size: 1.15rem; font-weight: 800; padding: 0; }
+.wishMatters p { margin: 4px 0 12px; }
+.wishMatter { cursor: pointer; }
+.wishMatter input { position: absolute; opacity: 0; }
+.wishMatter span { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 18px; border: 2px solid var(--ink); border-radius: 99px; font-weight: 700; color: var(--ink); }
+.wishMatter input:checked + span { background: var(--ink); color: #fff; }
+@media (max-width: 640px) {
+    .wishTrays { grid-template-columns: 1fr; gap: 10px; }
+    .wishTray { min-height: 0; padding: 14px 16px 16px; }
+    .wishGroup { grid-template-columns: 1fr; }
+    .wishGroup h3 { line-height: 1.3; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .wishWord, .wishWord.landed { animation: none; transition: none; }
+}

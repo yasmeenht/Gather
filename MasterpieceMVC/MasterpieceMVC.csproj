@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
@@ -6,7 +6,7 @@
     <UserSecretsId>96be0997-557f-40af-9d2c-62180dafd889</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
-    <Content Update="Data/Seeding/Fixtures/providers.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Update="Data/Seeding/Fixtures/*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Remove="App_Data/mail/**" />
     <None Remove="App_Data/mail/**" />
     <!-- Older partner photos are private data of one installation. Never ship them with the program. -->

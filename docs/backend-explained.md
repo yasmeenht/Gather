@@ -32,8 +32,8 @@ tests can call directly, without a browser.
 | `Views/` | Razor views: one folder per controller, shared parts in `Shared/` | `Voting/Index.cshtml` |
 | `Areas/Admin/` | Admin pages; every controller inherits `AdminControllerBase` (admins only) | `AdminControllerBase.cs` |
 | `Services/Rooms` | Rooms, preferences, voting, final plan, share brief, video calls (`JitsiMeetings`) | `RoomService`, `VotingService`, `PlanBriefService` |
-| `Services/Matching` | Finding and scoring places | `CandidateService`, `RuleScorer`, `RecommendationService` |
-| `Services/Ai` | Everything that talks to the AI, and its fallbacks | `AiRanker`, `RuleRanker`, `AiResponseValidator` |
+| `Services/Matching` | Finding and scoring places | `CandidateService`, `GroupScorer`, `RecommendationService` |
+| `Services/Ai` | Everything that talks to the AI, and its fallbacks | `WishReader`, `AiTextClient`, `AiResponseValidator` |
 | `Services/Partners` | Partner applications, listings, subscriptions, the partner hub | `PartnerApplicationService` |
 | `Services/Requests` | Requests to partners, event offers, messages, notifications | `EventOfferService` |
 | `Services/Admin` | Admin screens, reports, AI health | `AiHealthService` |
@@ -61,11 +61,8 @@ The same pattern (form → controller → member check → stage check → chang
 
 1. `CandidateService` asks SQL for places that fit the room's **city, opening hours and lowest budget** (strict, required fee
    included) on days when everyone is free, and drops places too far from a shared starting point. This filtering is plain C# and SQL, never AI.
-2. `RuleScorer` gives each candidate a score from the group's preferences (interests, setting, budget fit).
-3. An `IOptionRanker` sets the final weights, scores **all** candidates and keeps the best three (full calculation: [recommendation-scoring.md](recommendation-scoring.md)):
-   - if someone wrote a wish, `AiRanker` asks Groq how much each of the six parts should count, with a **main** and a **backup** model, 8 s per attempt and 15 s in total;
-   - `AiResponseValidator` accepts only six maximums, each moved by at most 5 and adding up to 95;
-   - `RuleRanker` calculates every score and the order, with the AI's weights or, if anything fails, without them.
+2. `GroupScorer` gives every member one satisfaction value for each candidate, and the group a score from them (70% average, 30% lowest).
+3. `OptionRanking` keeps the best three. No AI is involved here: it only read the wishes earlier, and the members confirmed them (full calculation: [recommendation-scoring.md](recommendation-scoring.md)).
 4. The result is **saved once** (`RankedBy` = `groq`, `rules` or `fake`). Members always see the saved
    top 3; it does not change under them.
 

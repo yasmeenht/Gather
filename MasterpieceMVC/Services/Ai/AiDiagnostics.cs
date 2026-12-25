@@ -2,7 +2,7 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace MasterpieceMVC.Services.Ai;
 
-public enum AiFeature { Ranking, Wish, PlanSentence, PlanBrief, Recap, Compromise, Listing, Search, Triage, Other }
+public enum AiFeature { Wish, PlanSentence, PlanBrief, Recap, Compromise, Listing, Search, Triage, Other }
 internal enum AiOutcome { Accepted, EmptyLabels, RateLimited, HttpError, Timeout, Network, Invalid, Configuration }
 
 public record AiAttemptCount(string Feature, bool Backup, string Outcome, long Count);

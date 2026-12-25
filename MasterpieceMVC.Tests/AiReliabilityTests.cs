@@ -43,14 +43,14 @@ public class AiReliabilityTests(ITestOutputHelper output)
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
             Calls++;
-            if (Calls > 1 && failure != "both") return Reply("""{"budget":"high"}""");
+            if (Calls > 1 && failure != "both") return Reply("""{"want":["Outdoor"],"avoid":[],"matters":["budget"]}""");
             switch (failure)
             {
                 case "timeout": await Task.Delay(Timeout.Infinite, token); break;
                 case "network": throw new HttpRequestException("private text must never be recorded");
                 case "invalid": return Reply("not JSON");
-                case "labels": return Reply("""{"budget":"wrong"}""");
-                case "empty": return Reply("{}");
+                case "labels": return Reply("""{"want":"Outdoor"}""");
+                case "empty": return Reply("""{"want":[],"avoid":[],"matters":[]}""");
                 case "blank": return Reply("");
                 case "envelope": return new(HttpStatusCode.OK) { Content = new StringContent("broken") };
             }
@@ -62,7 +62,7 @@ public class AiReliabilityTests(ITestOutputHelper output)
     [InlineData("timeout", "Timeout")]
     [InlineData("network", "Network")]
     [InlineData("invalid", "InvalidJson")]
-    [InlineData("labels", "InvalidLabels")]
+    [InlineData("labels", "InvalidShape")]
     [InlineData("blank", "EmptyReply")]
     [InlineData("envelope", "InvalidEnvelope")]
     [InlineData("limited", "RateLimited")]
@@ -70,25 +70,25 @@ public class AiReliabilityTests(ITestOutputHelper output)
     {
         var handler = new Simulated(failure);
         using var http = new HttpClient(handler);
-        var result = await Reader(http).ReadDetailedAsync("private text", default);
+        var result = await Reader(http).ReadDetailedAsync("private text", "restaurant", default);
         Assert.Equal(2, handler.Calls);
         Assert.Equal(category, result.Attempts[0].Outcome.ToString());
         Assert.DoesNotContain("private", result.Attempts[0].ToString());
         Assert.True(result.Attempts[1].Backup);
-        Assert.Equal("high", result.Labels!["budget"]);
+        Assert.Equal(["budget"], result.Reading!.Matters);
     }
 
     [Fact]
     public async Task ExhaustionReturnsNoAnswerAndValidEmptyStopsImmediately()
     {
         using var failed = new HttpClient(new Simulated("both"));
-        var result = await Reader(failed).ReadDetailedAsync("test", default);
-        Assert.Null(result.Labels);
+        var result = await Reader(failed).ReadDetailedAsync("test", "restaurant", default);
+        Assert.Null(result.Reading);
         Assert.Equal(2, result.Attempts.Count);
         Assert.All(result.Attempts, a => Assert.Equal(429, a.HttpStatus));
         using var valid = new HttpClient(new Simulated("empty"));
-        var empty = await Reader(valid).ReadDetailedAsync("anything", default);
-        Assert.Empty(empty.Labels!);
+        var empty = await Reader(valid).ReadDetailedAsync("anything", "restaurant", default);
+        Assert.True(empty.Reading!.IsEmpty);
         Assert.Equal(WishOutcome.ValidEmpty, Assert.Single(empty.Attempts).Outcome);
     }
 
@@ -98,11 +98,11 @@ public class AiReliabilityTests(ITestOutputHelper output)
         var handler = new Simulated("timeout");
         using var http = new HttpClient(handler);
         var reader = Reader(http, attempt: 5, total: 1);
-        var result = await reader.ReadDetailedAsync("test", default);
+        var result = await reader.ReadDetailedAsync("test", "restaurant", default);
         Assert.Equal(WishOutcome.TotalTimeout, Assert.Single(result.Attempts).Outcome);
         using var caller = new CancellationTokenSource();
         caller.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => reader.ReadAsync("test", caller.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => reader.ReadAsync("test", "restaurant", caller.Token));
         Assert.Equal(1, handler.Calls);
     }
 
@@ -132,11 +132,11 @@ public class AiReliabilityTests(ITestOutputHelper output)
         {
             Enabled = true, Groq = new() { ApiKey = Environment.GetEnvironmentVariable("GATHER_GROQ_KEY"), Models = models }
         }));
-        var result = await reader.ReadDetailedAsync("Only outdoor seating please", default);
+        var result = await reader.ReadDetailedAsync("Only outdoor seating please", "restaurant", default);
         foreach (var attempt in result.Attempts) output.WriteLine($"backup-check {attempt}");
         Assert.Equal(2, handler.Calls);
         Assert.Equal(503, result.Attempts[0].HttpStatus);
         Assert.True(result.Attempts[1].Backup);
-        Assert.Equal("high", result.Labels?.GetValueOrDefault("setting"));
+        Assert.Contains(result.Reading!.Want, trait => trait.Name == "Outdoor");
     }
 }

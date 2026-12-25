@@ -25,7 +25,7 @@ public class RecommendationsViewModel
 }
 
 /// <summary>"Why these 3". RankedBy is "groq", "fake" or "rules".</summary>
-public record WhyTheseViewModel(int Count, string RankedBy);
+public record WhyTheseViewModel(int Count, string RankedBy, int ScoringVersion);
 
 /// <summary>The combine animation. It tells only facts that everyone may know.</summary>
 public class CombineViewModel

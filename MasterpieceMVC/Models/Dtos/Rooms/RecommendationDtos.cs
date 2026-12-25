@@ -27,7 +27,11 @@ public record RecommendationItemDto(
     RecommendationWhyDto? Explain = null, DateOnly? SuggestedDate = null,
     TimeOnly? SuggestedTime = null, int? DurationMinutes = null, string? City = null,
     bool? Available = null, string? UnavailableReason = null,
-    decimal? CurrentPricePerPerson = null, bool PriceChanged = false);
+    decimal? CurrentPricePerPerson = null, bool PriceChanged = false,
+    IReadOnlyList<StatedFactDto>? Stated = null, int ScoringVersion = 1);
+
+/// <summary>What the place itself says, for example ("Setting", "Outdoor"). Value is null when it says nothing about it.</summary>
+public record StatedFactDto(string Label, string? Value);
 
 /// <summary>C06 "Why these 3": the saved rule numbers next to the final numbers, and what the AI moved.</summary>
 public record RecommendationWhyDto(

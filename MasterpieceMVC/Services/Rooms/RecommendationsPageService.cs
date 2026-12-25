@@ -22,7 +22,7 @@ public class RecommendationsPageService(PlanPageService plans)
 
         foreach (var item in shortlist.Items)
             model.Options.Add(await plans.OptionAsync(room, item, shortlist.Items, token));
-        if (model.Options.Count > 0) model.Why = new WhyTheseViewModel(model.Options.Count, shortlist.Items[0].RankedBy);
+        if (model.Options.Count > 0) model.Why = new WhyTheseViewModel(model.Options.Count, shortlist.Items[0].RankedBy, shortlist.Items[0].ScoringVersion);
 
         // One or two options is a valid result too, with a simpler page.
         if (model.Options.Count < 3)

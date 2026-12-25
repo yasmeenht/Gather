@@ -44,7 +44,7 @@ public class RoomInvitationRulesLocalDbTests(VotingLocalDbFixture database)
         });
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
-        var submitted = await new PreferenceService(db, null!).SaveAsync(room.Id, manager.Id, PlanningScenario.Answer());
+        var submitted = await new PreferenceService(db).SaveAsync(room.Id, manager.Id, PlanningScenario.Answer());
         Assert.Equal(RoomResult.Ok, submitted);
         db.ChangeTracker.Clear();
         return (room.Id, manager.Id, friend.Id, invited.Id);
@@ -55,7 +55,7 @@ public class RoomInvitationRulesLocalDbTests(VotingLocalDbFixture database)
     {
         await using var db = database.CreateContext();
         var seed = await SetupAsync(db);
-        var matches = new RecommendationService(db, new CandidateService(db), Queries(db), new RuleRanker());
+        var matches = new RecommendationService(db, new CandidateService(db), Queries(db));
         var result = await matches.GenerateAsync(seed.Room, seed.Manager, new(Generate: true));
         Assert.Equal(RecommendationService.InvitationWaitingMessage, result.Fail?.Message);
         await db.Rooms.Where(r => r.Id == seed.Room).ExecuteUpdateAsync(u => u.SetProperty(r => r.Stage, "recs"));
@@ -76,15 +76,15 @@ public class RoomInvitationRulesLocalDbTests(VotingLocalDbFixture database)
         var seed = await SetupAsync(db);
         Assert.Equal(RoomResult.Ok, await Membership(db).AcceptAsync(seed.Room, seed.Friend));
         db.ChangeTracker.Clear();
-        Assert.Equal(RoomResult.Ok, await new PreferenceService(db, null!)
+        Assert.Equal(RoomResult.Ok, await new PreferenceService(db)
             .SaveAsync(seed.Room, seed.Friend, PlanningScenario.Answer()));
         db.Places.Add(new Place { Name = "Concurrency venue", Kind = "destination", Category = "Park", Status = "live", PriceFrom = 10m });
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
 
         await using var other = database.CreateContext();
-        var first = new RecommendationService(db, new CandidateService(db), Queries(db), new RuleRanker());
-        var second = new RecommendationService(other, new CandidateService(other), Queries(other), new RuleRanker());
+        var first = new RecommendationService(db, new CandidateService(db), Queries(db));
+        var second = new RecommendationService(other, new CandidateService(other), Queries(other));
         var attempts = await Task.WhenAll(first.GenerateAsync(seed.Room, seed.Manager, new(Generate: true)),
             second.GenerateAsync(seed.Room, seed.Manager, new(Generate: true)));
         Assert.Contains(attempts, result => result.Payload?.Items.Count > 0);
@@ -145,7 +145,7 @@ public class RoomInvitationRulesLocalDbTests(VotingLocalDbFixture database)
         db.ChangeTracker.Clear();
         await using var other = database.CreateContext();
         Task<RoomResult> Submit(GatherDbContext context) =>
-            new PreferenceService(context, null!).SaveAsync(seed.Room, seed.Friend, PlanningScenario.Answer());
+            new PreferenceService(context).SaveAsync(seed.Room, seed.Friend, PlanningScenario.Answer());
         var outcomes = await Task.WhenAll(Submit(db), Submit(other));
         Assert.Single(outcomes, r => r.Outcome == RoomOutcome.Ok);
         Assert.Single(outcomes, r => r.Outcome == RoomOutcome.Conflict);

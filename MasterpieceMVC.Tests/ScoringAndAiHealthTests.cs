@@ -17,12 +17,12 @@ public class ScoringAndAiHealthTests
     [Fact]
     public void IndependentTwoMemberScoreAndFairness()
     {
-        var request = LiveRankingBackupTests.Synthetic();
+        var group = new GroupFacts(Day, Day, "Amman", 20, [[new(Day, 10, 17)], [new(Day, 11, 16)]],
+            [new(20, ["Quiet"], ["Outdoor"]), new(30, ["Games"], ["Indoor"])]);
+        var options = new[] { 10m, 15m, 20m }.Select(price => new CandidateFacts("Amman", price, Day, new(12, 0), 120, true, ["Vegan", "Quiet"])).ToArray();
         // Half the members match interests and setting. Base + dates + hours + city + interests + setting = 73.
         // At 10, 15 and 20 JD the tightest budget earns 10.5, 8.25 and 6 points.
-        Assert.Equal([84, 81, 79], request.Candidates.Select(o => o.RuleScore.Score));
-        var group = request.Group.Facts;
-        var options = request.Candidates.Select(x => x.Candidate.Facts).ToArray();
+        Assert.Equal([84, 81, 79], options.Select(option => RuleScorer.Score(group, option).Score));
         var fit = FairnessCalculator.Measure(group, options);
         Assert.All(fit.Options, item => Assert.Equal((75, 50), item));
         Assert.False(fit.SomeoneAlwaysCompromises);
@@ -74,12 +74,12 @@ public class ScoringAndAiHealthTests
             Task.FromResult(++calls % 2 == 1 ? new HttpResponseMessage(HttpStatusCode.TooManyRequests) :
                 new HttpResponseMessage(HttpStatusCode.OK)
                 {
-                    Content = JsonContent.Create(new { choices = new[] { new { message = new { content = "{}" } } } })
+                    Content = JsonContent.Create(new { choices = new[] { new { message = new { content = """{"want":[]}""" } } } })
                 });
     }
 
     [Fact]
-    public async Task HealthSeparatesInstanceCallsFromSevenDayRankingHistory()
+    public async Task HealthCountsCallsWithoutKeepingAnyText()
     {
         using var s = new PlanningScenario();
         using var cache = new MemoryCache(new MemoryCacheOptions());
@@ -89,21 +89,12 @@ public class ScoringAndAiHealthTests
         {
             Enabled = true, Groq = new() { Models = ["private-main", "private-backup"], ApiKey = "private-key" }
         });
-        var now = DateTime.UtcNow;
-        s.Db.Recommendations.Add(new Recommendation { RoomId = s.Room.Id, Title = "Future", Rank = 1, CreatedAt = now.AddDays(1) });
-        await s.Db.SaveChangesAsync();
-        await new WishReader(chat, settings).ReadAsync("private-wish", default);
+        await new WishReader(chat, settings).ReadAsync("private-wish", "activity", default);
         await new AiTextClient(chat, settings).AskAsync("private-prompt", "private-input", x => x, default, AiFeature.PlanBrief);
-        var rules = new RuleRanker();
-        var result = await new AiRanker(chat, settings, rules, new FakeAiRanker(rules)).RankAsync(LiveRankingBackupTests.Synthetic());
-        Assert.Equal("rules", result.RankedBy);
-        var health = await new AiHealthService(s.Db, settings, cache).SummaryAsync(now);
-        Assert.Equal(0, health.Rankings);
-        Assert.Equal(6, health.InstanceAttempts!.Count);
+        var health = await new AiHealthService(s.Db, settings, cache).SummaryAsync(DateTime.UtcNow);
+        Assert.Equal(4, health.InstanceAttempts.Count);
         Assert.Contains(new AiAttemptCount("Wish", true, "EmptyLabels", 1), health.InstanceAttempts);
         Assert.Contains(new AiAttemptCount("PlanBrief", true, "Accepted", 1), health.InstanceAttempts);
-        Assert.Contains(new AiAttemptCount("Ranking", false, "RateLimited", 1), health.InstanceAttempts);
-        Assert.Contains(new AiAttemptCount("Ranking", true, "Invalid", 1), health.InstanceAttempts);
         Assert.DoesNotContain("private-", JsonSerializer.Serialize(health));
     }
 }

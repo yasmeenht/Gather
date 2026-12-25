@@ -97,20 +97,13 @@ public class PlanningLifecycleTests
     }
 
     [Fact]
-    public async Task ConcurrentClickDoesNotRankTwiceAndStaleSubmissionCannotChangeTheGroup()
+    public async Task SubmittedAnswersCannotChangeOnceTheShortlistIsSaved()
     {
-        var ranker = new PausedRanker();
-        using var s = new PlanningScenario(ranker: ranker);
+        using var s = new PlanningScenario();
         await s.SubmitAsync(Manager, Member, Third);
         var id = s.Room.Id;
-        var first = s.Recommendations.GenerateAsync(id, Manager, Generate);
-        await ranker.Started.Task.WaitAsync(TimeSpan.FromSeconds(10));
-        var duplicate = await s.Recommendations.GenerateAsync(id, Manager, Generate);
-        Assert.Equal(RoomOutcome.Conflict, duplicate.Fail!.Outcome);
-        Assert.Equal(RoomOutcome.Conflict, (await s.Preferences.SaveAsync(id, Member, Answer(false, 99))).Outcome);
-        ranker.Resume.SetResult();
-        Assert.Equal(3, (await first).Payload!.Items.Count);
-        Assert.Equal(1, ranker.Calls);
+        Assert.Equal(3, (await s.Recommendations.GenerateAsync(id, Manager, Generate)).Payload!.Items.Count);
+        Assert.NotEqual(RoomOutcome.Ok, (await s.Preferences.SaveAsync(id, Member, Answer(false, 99))).Outcome);
     }
 
     [Fact]
@@ -144,9 +137,9 @@ public class PlanningLifecycleTests
     }
 
     [Fact]
-    public async Task SavedRuleFallbackIsFinalEvenAfterVotingAndCompletion()
+    public async Task SavedResultIsFinalEvenAfterVotingAndCompletion()
     {
-        using var s = new PlanningScenario(ranker: new FallbackRanker());
+        using var s = new PlanningScenario();
         await s.SubmitAsync(Manager, Member, Third);
         var id = s.Room.Id;
         var first = (await s.Recommendations.GenerateAsync(id, Manager, Generate)).Payload!;
@@ -159,15 +152,6 @@ public class PlanningLifecycleTests
             Assert.Equal(first.Items.Select(i => i.Id), replay.Items.Select(i => i.Id));
             Assert.Equal(RoomOutcome.Invalid, (await s.Recommendations.GenerateAsync(id, Manager, new(Regenerate: true))).Fail!.Outcome);
             Assert.Equal(stage, await s.Db.Rooms.Select(r => r.Stage).SingleAsync());
-        }
-    }
-
-    private sealed class FallbackRanker : IOptionRanker
-    {
-        public async Task<OptionRankingResult> RankAsync(OptionRankingRequest request, CancellationToken cancellationToken = default)
-        {
-            var rules = await new RuleRanker().RankAsync(request, cancellationToken);
-            return rules with { Note = "Simulated fallback" };
         }
     }
 
@@ -191,20 +175,5 @@ public class PlanningLifecycleTests
         var replay = (await s.Recommendations.GenerateAsync(id, Manager, Generate)).Payload!;
         Assert.Equal(saved.Items.Select(i => i.Id), replay.Items.Select(i => i.Id));
         Assert.Equal(option.Session.Id, replay.Items[0].SessionId);
-    }
-
-    private sealed class PausedRanker : IOptionRanker
-    {
-        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public TaskCompletionSource Resume { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public int Calls { get; private set; }
-
-        public async Task<OptionRankingResult> RankAsync(OptionRankingRequest request, CancellationToken cancellationToken = default)
-        {
-            Calls++;
-            Started.TrySetResult();
-            await Resume.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
-            return await new RuleRanker().RankAsync(request, cancellationToken);
-        }
     }
 }

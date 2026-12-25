@@ -39,9 +39,8 @@ public static class DemoDataSeeder
         var preferences = provider.GetRequiredService<PreferenceService>();
         var voting = provider.GetRequiredService<VotingService>();
         var final = provider.GetRequiredService<FinalPlanService>();
-        // Never resolve the configured live ranker for demo data.
         var matches = new RecommendationService(db, new CandidateService(db),
-            provider.GetRequiredService<RoomQueryService>(), new RuleRanker());
+            provider.GetRequiredService<RoomQueryService>());
 
         (string Stage, string Name)[] examples =
         [

@@ -173,8 +173,8 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
     {
         var allowed = partner.PartnerType switch
         {
-            "restaurant" => new[] { "cuisine", "dietary", "atmosphere", "setting", "detail" },
-            "activity" => ["setting", "intensity", "detail"],
+            "restaurant" => new[] { "cuisine", "dietary", "atmosphere", "style", "setting", "access", "detail" },
+            "activity" => ["activity", "style", "atmosphere", "setting", "intensity", "access", "detail"],
             "guide" => ["language", "expertise", "detail"],
             _ => []
         };
@@ -182,6 +182,9 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
 
         var tags = await listings.ResolveTagsAsync(input.Kind, input.Names, token);
         if (tags is null) return RoomResult.Invalid("Enter tags of 1–60 characters.");
+        // These words are compared with what groups ask for, so only Gather's own list counts.
+        if (input.Kind is "activity" or "style" or "access" && tags.Any(tag => !tag.IsSystem)) return RoomResult.Invalid("Choose from the list.");
+        if (input.Kind == "access" && tags.Count > 1) return RoomResult.Invalid("Choose step-free access or stairs, not both. If one entrance is step-free, choose step-free access.");
         var existing = await db.PartnerTags.Where(row => row.PartnerId == partner.Id && row.Tag.Kind == input.Kind).ToListAsync(token);
         var retained = tags.Select(tag => tag.Id).Where(id => id != 0).ToHashSet();
         db.PartnerTags.RemoveRange(existing.Where(row => !retained.Contains(row.TagId)));

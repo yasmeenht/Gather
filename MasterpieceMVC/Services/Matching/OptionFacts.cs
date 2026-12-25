@@ -57,7 +57,30 @@ public static class OptionFacts
             new("Where", options.Select(Where).ToList()),
             new("Rating", options.Select(item => item.Rating is null ? "" : $"{PageText.Number(item.Rating.Value)} ({item.Reviews} reviews)").ToList())
         };
+        // What each place says about itself. A gap is worth reading too, so it says "Not stated" when another place does state it.
+        foreach (var label in options.SelectMany(item => item.Stated ?? []).Select(fact => fact.Label).Distinct())
+        {
+            var values = options.Select(item => item.Stated?.FirstOrDefault(fact => fact.Label == label)?.Value).ToList();
+            if (label == StepFreeLabel || values.Any(value => value is not null))
+                rows.Add(new OptionFactRow(label, values.Select(value => value ?? "Not stated").ToList()));
+        }
         return rows.Where(row => row.Values.Any(value => !string.IsNullOrEmpty(value))).ToList();
+    }
+
+    private const string StepFreeLabel = "Step-free access";
+
+    /// <summary>The attributes a place states, in words. It never depends on what the members asked for.</summary>
+    public static List<StatedFactDto> Stated(string gatherType, IReadOnlyCollection<string> tags)
+    {
+        var names = tags.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var facts = WishCatalogue.For(gatherType).Where(group => group.Kind is not ("cuisine" or "activity" or "theme")).Select(group =>
+        {
+            var stated = group.Names.Where(names.Contains).ToList();
+            return new StatedFactDto(group.Title, stated.Count == 0 ? null : string.Join(", ", stated));
+        }).ToList();
+        if (WishCatalogue.For(gatherType).Count > 0)
+            facts.Add(new StatedFactDto(StepFreeLabel, names.Contains(WishCatalogue.StepFree) ? "Yes" : names.Contains(WishCatalogue.Stairs) ? "No, it has stairs" : null));
+        return facts;
     }
 
     private static string Price(RecommendationItemDto item) =>

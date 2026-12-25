@@ -8,8 +8,11 @@ public record MemberWants(
     decimal Budget,                                // JD per person
     IReadOnlyCollection<string> Interests,         // tag names from their chips (option_tags)
     IReadOnlyCollection<string> Settings,         // "Indoor", "Outdoor", "Either"; empty = no answer
-    string? Notes = null,
-    string? Wish = null, string? Area = null, MapPoint? Origin = null, int? RadiusKm = null, string? Region = null);
+    string? Area = null, MapPoint? Origin = null, int? RadiusKm = null, string? Region = null,
+    // Version 2: answers and confirmed wishes together, each thing once. Matters = scoring categories with priority.
+    IReadOnlyCollection<Trait>? Wants = null, IReadOnlyCollection<Trait>? Avoids = null,
+    IReadOnlyCollection<string>? Matters = null,
+    IReadOnlyDictionary<string, string>? Focus = null);     // version 1: the saved priority labels
 
 /// <summary>What the whole group wants. Built by CandidateService from SQL.</summary>
 public record GroupFacts(
@@ -30,9 +33,10 @@ public record CandidateFacts(
     bool Outdoor,
     IReadOnlyCollection<string> Tags, string? Area = null, MapPoint? Location = null, string? Region = null);
 
-public record ScoreResult(int Score, IReadOnlyList<string> Reasons, IReadOnlyDictionary<string, int> Parts);
+public record ScoreResult(int Score, IReadOnlyList<string> Reasons, IReadOnlyDictionary<string, int> Parts, double? Exact = null);
 
 /// <summary>
+/// Scoring, version 1. It runs only with "Matching:Scoring" = 1, to compare it with GroupScorer.
 /// Exercise 7, with partial credit: each check earns its points × a fit from 0 to 1, so a place that suits
 /// more members (or costs less) scores higher. Group facts + one candidate in, 0 to 100 out. No database inside.
 /// </summary>

@@ -1,6 +1,7 @@
 using MasterpieceMVC.Helpers;
 using MasterpieceMVC.Models.ViewModels.Providers;
 using MasterpieceMVC.Models.ViewModels.Shared;
+using MasterpieceMVC.Services.Rooms;
 
 namespace MasterpieceMVC.Models.ViewModels.Preferences;
 
@@ -47,6 +48,16 @@ public class PreferencesPageViewModel
     public bool WantsGuide { get; set; }
     public string Wish { get; set; } = "";
 
+    /// <summary>What Gather can match, and what I said about it.</summary>
+    public List<WishGroupViewModel> Wishes { get; init; } = [];
+    public IEnumerable<WishTraitViewModel> Wants => Wishes.SelectMany(group => group.Traits).Where(trait => trait.State == "want");
+    public IEnumerable<WishTraitViewModel> Avoids => Wishes.SelectMany(group => group.Traits).Where(trait => trait.State == "avoid");
+    public List<string> Matters { get; set; } = [];
+    public bool NeedsStepFree { get; set; }
+
+    /// <summary>Set right after my text was read, so the page can say what happened.</summary>
+    public WishReadingResult? JustRead { get; set; }
+
     public List<GroupMember> Others { get; init; } = [];
     public GuideListViewModel? Guides { get; set; }
 
@@ -69,6 +80,11 @@ public class PreferencesPageViewModel
     private static string TravelTime(int minutes) =>
         minutes % 60 == 0 ? $"{minutes / 60} h" : minutes < 60 ? $"{minutes} min" : $"{minutes / 60} h {minutes % 60} min";
 }
+
+public record WishGroupViewModel(string Title, List<WishTraitViewModel> Traits);
+
+/// <summary>State is "want", "avoid" or empty. FromText: the AI read it in my own words.</summary>
+public record WishTraitViewModel(int Id, string Name, string State, bool FromText);
 
 public record FreeDay(DateOnly Date, int FromHour, int ToHour);
 

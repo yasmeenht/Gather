@@ -36,11 +36,18 @@ public static class FairnessCalculator
     {
         if (group.Members.Count == 0 || options.Count == 0) return ([], false);
         var fits = options.Select(o => Enumerable.Range(0, group.Members.Count).Select(m => MemberFit(m, group, o)).ToArray()).ToList();
+        return Summary(fits);
+    }
+
+    /// <summary>One array per option with the value (0 to 100) of each member.</summary>
+    public static (IReadOnlyList<(int Average, int Lowest)> Options, bool SomeoneAlwaysCompromises) Summary(IReadOnlyList<int[]> fits)
+    {
+        if (fits.Count == 0 || fits[0].Length == 0) return ([], false);
         var summary = fits.Select(f => ((int)Math.Round(f.Average()), f.Min())).ToList();
 
         // The member with the lowest fit on each option (ties count as "not one person").
         var lowestMembers = fits.Select(f => f.Count(x => x == f.Min()) == 1 ? Array.IndexOf(f, f.Min()) : -1).ToList();
-        var always = group.Members.Count > 1 && lowestMembers.All(m => m >= 0 && m == lowestMembers[0]) &&
+        var always = fits[0].Length > 1 && lowestMembers.All(m => m >= 0 && m == lowestMembers[0]) &&
             fits.All(f => f[lowestMembers[0]] < CompromiseLine);
         return (summary, always);
     }

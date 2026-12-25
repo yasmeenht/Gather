@@ -1,5 +1,6 @@
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Entities;
+using MasterpieceMVC.Services.Ai;
 using MasterpieceMVC.Services.Partners;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,7 +15,7 @@ public sealed record GroupContext(
     int TripMinutes,
     GroupFacts Facts,
     IReadOnlyCollection<string> DietNeeds,        // dietary tags any member needs: a place must have all of them
-    IReadOnlyList<string> MemberNames);          // for redacting free text before building a provider request
+    bool NeedsStepFree = false);                  // someone needs step-free access: stairs are out, "not stated" stays
 
 /// <summary>One option that passed every hard filter, with what the pages show about it.</summary>
 public sealed record Candidate(
@@ -45,6 +46,7 @@ public class CandidateService(GatherDbContext db)
     private const int MealMinutes = 120;
     private static readonly string[] SettingQuestions = ["env", "inout"];
     private const string DietQuestion = "diet";
+    private static readonly string[] AnythingAnswers = ["Anything", "Open to anything"];     // together with a food, it means any food
 
     /// <summary>Null when the room does not exist. Only submitted preferences of joined members count.</summary>
     public async Task<CandidateSet?> FindAsync(int roomId, CancellationToken cancellationToken = default) =>
@@ -91,11 +93,16 @@ public class CandidateService(GatherDbContext db)
 
         // Diet is a must: the place needs every dietary tag any member chose.
         var safe = dated.Where(c => group.DietNeeds.All(need => c.Facts.Tags.Contains(need, StringComparer.OrdinalIgnoreCase))).ToList();
+        // Step-free access is a must too. A place that does not say stays, and the page says "not stated" so the group can ask.
+        if (group.NeedsStepFree) safe = safe.Where(c => !HasStairs(c.Facts.Tags)).ToList();
         if (safe.Count == 0)
             return new CandidateFunnel(new CandidateSet(group, [], "No option meets all of the group’s requirements."), found, dated);
 
         return new CandidateFunnel(new CandidateSet(group, safe, null), found, dated);
     }
+
+    internal static bool HasStairs(IReadOnlyCollection<string> tags) =>
+        tags.Contains(WishCatalogue.Stairs, StringComparer.OrdinalIgnoreCase) && !tags.Contains(WishCatalogue.StepFree, StringComparer.OrdinalIgnoreCase);
 
     internal static List<Candidate> WithinSelectedRadii(IEnumerable<Candidate> options, IReadOnlyList<MemberWants> members)
     {
@@ -135,15 +142,15 @@ public class CandidateService(GatherDbContext db)
             .OrderBy(p => p.MemberId)
             .Select(p => new
             {
-                p.Budget, p.Details, p.Wishes, p.Area, p.Region, p.MaxDistance, p.DistanceUnit, p.OriginLatitude, p.OriginLongitude,
-                MemberName = p.Member.User == null ? null : p.Member.User.FullName,
+                p.Budget, p.Area, p.Region, p.MaxDistance, p.DistanceUnit, p.OriginLatitude, p.OriginLongitude, p.WishFocus, p.NeedsStepFree,
+                Wishes = p.PreferenceWishes.Select(w => new { w.Wanted, w.Tag.Kind, w.Tag.Name }).ToList(),
                 Slots = p.PreferenceSlots.Select(s => new FreeSlot(s.AvailableOn, s.FromHour, s.ToHour)).ToList(),
                 Choices = p.PreferenceChoices.Select(c => new
                 {
                     c.Option.Question,
                     c.Option.Label,
-                    // Interests are tag names; setting tags (Indoor/Outdoor) belong to the setting check instead.
-                    Tags = c.Option.OptionTags.Where(t => t.Tag.Kind != "setting").Select(t => t.Tag.Name).ToList()
+                    // Setting tags (Indoor/Outdoor) belong to the setting check instead.
+                    Tags = c.Option.OptionTags.Where(t => t.Tag.Kind != "setting").Select(t => new { t.Tag.Kind, t.Tag.Name }).ToList()
                 }).ToList()
             })
             .AsSplitQuery()
@@ -155,11 +162,17 @@ public class CandidateService(GatherDbContext db)
         // they are a must, checked in FindAsync.
         var members = answers.Select(a => new MemberWants(
             a.Budget,
-            a.Choices.Where(c => c.Question != DietQuestion).SelectMany(c => c.Tags)
+            a.Choices.Where(c => c.Question != DietQuestion).SelectMany(c => c.Tags).Where(tag => tag.Kind != "walking").Select(tag => tag.Name)
                 .Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
             a.Choices.Where(c => SettingQuestions.Contains(c.Question)).Select(c => c.Label).Distinct().ToList(),
-            a.Details, a.Wishes, a.Area, Geography.Point(a.OriginLatitude, a.OriginLongitude),
-            a.DistanceUnit == "km" ? a.MaxDistance : null, a.Region))
+            a.Area, Geography.Point(a.OriginLatitude, a.OriginLongitude),
+            a.DistanceUnit == "km" ? a.MaxDistance : null, a.Region,
+            // An answer and a wish for the same thing are one entry, so nothing counts twice.
+            Wants: a.Choices.Where(c => c.Question != DietQuestion && !a.Choices.Any(other => other.Question == c.Question && AnythingAnswers.Contains(other.Label)))
+                .SelectMany(c => c.Tags).Select(tag => new Trait(tag.Kind, tag.Name))
+                .Concat(a.Wishes.Where(w => w.Wanted).Select(w => new Trait(w.Kind, w.Name))).Distinct().ToList(),
+            Avoids: a.Wishes.Where(w => !w.Wanted).Select(w => new Trait(w.Kind, w.Name)).ToList(),
+            Matters: WishLabels.Priorities(a.WishFocus), Focus: WishLabels.Parse(a.WishFocus)))
             .ToList();
 
         var facts = new GroupFacts(
@@ -170,14 +183,12 @@ public class CandidateService(GatherDbContext db)
             answers.Select(a => (IReadOnlyList<FreeSlot>)a.Slots).ToList(),
             members, Tourism: room.GatherType == "tourism");
 
-        var dietNeeds = choices.Where(c => c.Question == DietQuestion).SelectMany(c => c.Tags)
+        var dietNeeds = choices.Where(c => c.Question == DietQuestion).SelectMany(c => c.Tags).Select(tag => tag.Name)
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
-        var memberNames = answers.Select(a => a.MemberName).OfType<string>()
-            .SelectMany(name => new[] { name.Trim(), name.Trim().Split(' ')[0] })
-            .Where(name => name.Length > 1).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         return new GroupContext(roomId, room.GatherType, room.Region, Math.Max(1, room.Joined),
-            TripMinutes(choices.Where(c => c.Question == "len").Select(c => c.Label)), facts, dietNeeds, memberNames);
+            TripMinutes(choices.Where(c => c.Question == "len").Select(c => c.Label)), facts, dietNeeds,
+            answers.Any(a => a.NeedsStepFree));
     }
 
     // ---------- restaurants ----------

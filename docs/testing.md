@@ -13,8 +13,8 @@ dotnet test MasterpieceMVC.Tests/MasterpieceMVC.Tests.csproj --filter "FullyQual
 
 | Tests | What they protect |
 |---|---|
-| `RuleScorerTests`, `RoomMaximaTests`, `WeightedRankingTests`, `FairnessTests`, `MatchingRulesTests`, `RoomCityTests` | Filtering and points |
-| `AiResponseValidatorTests`, `AiRankerTests`, `AiQuotaTests`, `WishReaderTests` and the other AI tests | Checks, limits and fallbacks, with **simulated** AI answers |
+| `GroupScorerTests`, `ScoringComparisonTests`, `RuleScorerTests`, `RoomMaximaTests`, `WeightedRankingTests`, `FairnessTests`, `MatchingRulesTests`, `RoomCityTests` | Filtering and points |
+| `AiResponseValidatorTests`, `AiQuotaTests`, `WishReaderTests`, `WishServiceTests` and the other AI tests | Checks, limits and fallbacks, with **simulated** AI answers |
 | `VoteTallyTests`, `VotingProjectionTests` | Counting and secrecy |
 | `RoomStageGuardTests`, `PlanningLifecycleTests`, `FinalPlanServiceTests` | Room stages |
 | `PlanningAuthorizationTests`, `RoleSeparationTests`, `NotificationAccessTests`, `SecurityWiringTests` | Permissions |

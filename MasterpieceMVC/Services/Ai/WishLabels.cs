@@ -3,37 +3,24 @@ using MasterpieceMVC.Services.Matching;
 
 namespace MasterpieceMVC.Services.Ai;
 
+/// <summary>
+/// The saved priority of a member (preferences.wish_focus), for example {"budget":"high"}.
+/// Older rows can also hold "medium" and "dont_care".
+/// </summary>
 public static class WishLabels
 {
-    public static IReadOnlyDictionary<string, string>? Parse(string? text) => Parse(text, out _);
-
-    // Fill a missing label only when every clause is a recognized, non-conflicting phrase.
-    // Unknown wording, negations and model failures retain the existing validation/fallback path.
-    internal static IReadOnlyDictionary<string, string> CompleteSimpleWish(string wish, IReadOnlyDictionary<string, string> labels)
+    public static string? Save(IEnumerable<string> priorities)
     {
-        var clauses = System.Text.RegularExpressions.Regex.Split(wish.Trim().TrimEnd('.', '!', '؟', '،'),
-            @"\s+and\s+|[،,]\s*|\s+و\s*",
-            System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
-        if (clauses.Length < 2) return labels;
-        var explicitParts = new Dictionary<string, string>();
-        foreach (var clause in clauses)
-        {
-            var part = clause.Trim().ToLowerInvariant() switch
-            {
-                "somewhere quiet" or "a quiet place" or "بدي قعدة هادية" or "قعدة هادية" => "setting",
-                "not too expensive" or "a modest price" or "بسعر معقول" or "سعر معقول" => "budget",
-                _ => null
-            };
-            if (part is null || !explicitParts.TryAdd(part, "medium")) return labels;
-        }
-        var complete = labels.ToDictionary();
-        foreach (var part in explicitParts) complete.TryAdd(part.Key, part.Value);
-        return complete;
+        var chosen = priorities.Where(WishCatalogue.IsPriority).Distinct().Order().ToDictionary(key => key, _ => "high");
+        return chosen.Count == 0 ? null : JsonSerializer.Serialize(chosen);
     }
 
-    internal static IReadOnlyDictionary<string, string>? Parse(string? text, out bool malformed)
+    /// <summary>The categories that matter to the member.</summary>
+    public static List<string> Priorities(string? saved) => (Parse(saved) ?? new Dictionary<string, string>())
+        .Where(label => label.Value is "high" or "medium" && WishCatalogue.IsPriority(label.Key)).Select(label => label.Key).ToList();
+
+    public static IReadOnlyDictionary<string, string>? Parse(string? text)
     {
-        malformed = false;
         if (string.IsNullOrWhiteSpace(text)) return null;
         try
         {
@@ -50,7 +37,7 @@ public static class WishLabels
             }
             return labels;
         }
-        catch (JsonException) { malformed = true; return null; }
+        catch (JsonException) { return null; }
         catch (InvalidOperationException) { return null; }
         catch (System.Text.EncoderFallbackException) { return null; }
     }

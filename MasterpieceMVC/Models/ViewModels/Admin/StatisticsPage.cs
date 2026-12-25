@@ -5,7 +5,7 @@ namespace MasterpieceMVC.Models.ViewModels.Admin;
 
 public sealed record StatisticsPage(AdminDashboardData Counts, AiHealthDto Ai)
 {
-    public AiAnswers Answers { get; } = new(Ai.InstanceAttempts ?? []);
+    public AiAnswers Answers { get; } = new(Ai.InstanceAttempts);
 }
 
 /// <summary>One feature: how many requests needed the AI, how many got an answer, how many answers found nothing.</summary>
@@ -20,7 +20,7 @@ public sealed class AiAnswers(IReadOnlyList<AiAttemptCount> attempts)
 {
     private static readonly Dictionary<string, string> FeatureNames = new()
     {
-        ["Ranking"] = "Top 3 priorities", ["Wish"] = "Wish reading", ["PlanSentence"] = "Plan in a sentence",
+        ["Wish"] = "Wish reading", ["PlanSentence"] = "Plan in a sentence",
         ["PlanBrief"] = "Share message", ["Recap"] = "Memory recap", ["Compromise"] = "Compromise assistant",
         ["Listing"] = "Listing draft", ["Search"] = "Describe-it search", ["Triage"] = "Report triage"
     };

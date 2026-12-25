@@ -3,13 +3,19 @@
 <section class="card mt48 rv vis whyPanel" aria-labelledby="whyHeading">
     <div class="row sp w g16"><h2 id="whyHeading" style="font-size:1.8rem">@(Model.Count == 1 ? "Why this one" : $"Why these {Model.Count}")</h2>
         <span class="chip sm lil">@(Model.RankedBy switch { "groq" => "Ranked with AI help", "fake" => "Demo ranking (offline)", _ => "Ranked by Gather’s rules" })</span></div>
-    <ol class="sm mt16"><li><b>Rules first.</b> Gather kept only places that suit your group’s free times, price limits, size and dietary needs.</li>
-        <li><b>Then the order.</b> Dates, hours, price, location, interests and setting decide what comes first. @(Model.RankedBy switch
-        {
-            "groq" => "The AI read the group’s wishes and helped with the order. It could not add a place that breaks a rule.",
-            "fake" => "This is an offline demo, so no AI was used.",
-            _ => "No AI was used for this order."
-        })</li>
-        <li><b>Then you.</b> The group votes, and the most votes win.</li></ol>
+    @if (Model.ScoringVersion >= 2)
+    {
+        <ol class="sm mt16"><li><b>Musts first.</b> Gather kept only places that fit everyone’s free time, price limit, group size, diet and access needs.</li>
+            <li><b>One score per person.</b> For each place, every person gets one satisfaction value from price, area, what the place offers and its setting. Writing a longer wish gives nobody more weight.</li>
+            <li><b>Fair to everyone.</b> The order comes 70% from the group’s average and 30% from the person it suits least.</li>
+            <li><b>No guessing.</b> If a place doesn’t state something, Gather says “Not stated” and doesn’t count it as a match.</li>
+            <li><b>Then you.</b> The group votes, and the most votes win.</li></ol>
+    }
+    else
+    {
+        <ol class="sm mt16"><li><b>Rules first.</b> Gather kept only places that suit your group’s free times, price limits, size and dietary needs.</li>
+            <li><b>Then the order.</b> Dates, hours, price, location, interests and setting decide what comes first.@(Model.RankedBy == "groq" ? " The AI read the group’s wishes and helped with the order. It could not add a place that breaks a rule." : "")</li>
+            <li><b>Then you.</b> The group votes, and the most votes win.</li></ol>
+    }
     <p class="sm mut mt16">Gather doesn’t show scores, because they could reveal someone’s budget or answers.</p>
 </section>

@@ -159,30 +159,4 @@ public class MatchingRulesTests
         Assert.All(s.Db.Recommendations, row => Assert.Null(row.PlannedDate));
         Assert.All(options, c => Assert.Equal(new TimeOnly(10, 0), c.Facts.Start));
     }
-
-    [Fact]
-    public async Task PriceChangeDuringRankingDoesNotSaveStaleFacts()
-    {
-        var ranker = new ChangedCatalogue();
-        using var s = new PlanningScenario(ranker: ranker);
-        await s.SubmitAsync(Manager, Member, Third);
-        ranker.Change = () =>
-        {
-            foreach (var place in s.Db.Places) place.PriceFrom = 99;
-            s.Db.SaveChanges();
-        };
-        var result = await s.Recommendations.GenerateAsync(s.Room.Id, Manager, new(Generate: true));
-        Assert.Equal(RoomOutcome.Conflict, result.Fail!.Outcome);
-        Assert.Empty(s.Db.Recommendations);
-    }
-
-    private sealed class ChangedCatalogue : IOptionRanker
-    {
-        public Action Change { get; set; } = null!;
-        public Task<OptionRankingResult> RankAsync(OptionRankingRequest request, CancellationToken cancellationToken = default)
-        {
-            Change();
-            return new RuleRanker().RankAsync(request, cancellationToken);
-        }
-    }
 }

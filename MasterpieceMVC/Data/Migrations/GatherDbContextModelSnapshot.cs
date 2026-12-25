@@ -1499,6 +1499,21 @@ namespace MasterpieceMVC.Data.Migrations
                         },
                         new
                         {
+                            OptionId = 42,
+                            TagId = 1011
+                        },
+                        new
+                        {
+                            OptionId = 43,
+                            TagId = 1012
+                        },
+                        new
+                        {
+                            OptionId = 44,
+                            TagId = 1013
+                        },
+                        new
+                        {
                             OptionId = 45,
                             TagId = 48
                         },
@@ -2686,6 +2701,12 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnType("int")
                         .HasColumnName("member_id");
 
+                    b.Property<bool>("NeedsStepFree")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("needs_step_free");
+
                     b.Property<decimal?>("OriginLatitude")
                         .HasPrecision(9, 6)
                         .HasColumnType("decimal(9,6)")
@@ -2716,6 +2737,12 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false)
                         .HasColumnName("wants_guide");
+
+                    b.Property<bool>("WishChecked")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("wish_checked");
 
                     b.Property<string>("WishFocus")
                         .HasMaxLength(400)
@@ -3411,6 +3438,34 @@ namespace MasterpieceMVC.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_preference_slots_hours", "from_hour >= 9 AND to_hour <= 24 AND to_hour > from_hour");
                         });
+                });
+
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.PreferenceWish", b =>
+                {
+                    b.Property<int>("PreferenceId")
+                        .HasColumnType("int")
+                        .HasColumnName("preference_id");
+
+                    b.Property<int>("TagId")
+                        .HasColumnType("int")
+                        .HasColumnName("tag_id");
+
+                    b.Property<bool>("FromText")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("from_text");
+
+                    b.Property<bool>("Wanted")
+                        .HasColumnType("bit")
+                        .HasColumnName("wanted");
+
+                    b.HasKey("PreferenceId", "TagId");
+
+                    b.HasIndex("TagId")
+                        .HasDatabaseName("IX_preference_wishes_tag_id");
+
+                    b.ToTable("preference_wishes", (string)null);
                 });
 
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.Promotion", b =>
@@ -4434,7 +4489,7 @@ namespace MasterpieceMVC.Data.Migrations
 
                     b.ToTable("tags", null, t =>
                         {
-                            t.HasCheckConstraint("CK_tags_kind", "[kind] IN ('cuisine', 'dietary', 'atmosphere', 'setting', 'activity', 'intensity', 'theme', 'language', 'occasion', 'expertise', 'detail')");
+                            t.HasCheckConstraint("CK_tags_kind", "[kind] IN ('cuisine', 'dietary', 'atmosphere', 'setting', 'activity', 'intensity', 'theme', 'language', 'occasion', 'expertise', 'detail', 'style', 'walking', 'access')");
                         });
 
                     b.HasData(
@@ -4815,6 +4870,111 @@ namespace MasterpieceMVC.Data.Migrations
                             IsSystem = true,
                             Kind = "occasion",
                             Name = "Other celebration"
+                        },
+                        new
+                        {
+                            Id = 1001,
+                            IsSystem = true,
+                            Kind = "style",
+                            Name = "Competitive"
+                        },
+                        new
+                        {
+                            Id = 1002,
+                            IsSystem = true,
+                            Kind = "style",
+                            Name = "Teamwork"
+                        },
+                        new
+                        {
+                            Id = 1003,
+                            IsSystem = true,
+                            Kind = "style",
+                            Name = "Creative"
+                        },
+                        new
+                        {
+                            Id = 1004,
+                            IsSystem = true,
+                            Kind = "style",
+                            Name = "Learning"
+                        },
+                        new
+                        {
+                            Id = 1005,
+                            IsSystem = true,
+                            Kind = "style",
+                            Name = "Beginner friendly"
+                        },
+                        new
+                        {
+                            Id = 1006,
+                            IsSystem = true,
+                            Kind = "style",
+                            Name = "Family friendly"
+                        },
+                        new
+                        {
+                            Id = 1007,
+                            IsSystem = true,
+                            Kind = "style",
+                            Name = "Casual"
+                        },
+                        new
+                        {
+                            Id = 1008,
+                            IsSystem = true,
+                            Kind = "style",
+                            Name = "Elegant"
+                        },
+                        new
+                        {
+                            Id = 1009,
+                            IsSystem = true,
+                            Kind = "style",
+                            Name = "Live music"
+                        },
+                        new
+                        {
+                            Id = 1010,
+                            IsSystem = true,
+                            Kind = "style",
+                            Name = "Scenic view"
+                        },
+                        new
+                        {
+                            Id = 1011,
+                            IsSystem = true,
+                            Kind = "walking",
+                            Name = "Easy walk"
+                        },
+                        new
+                        {
+                            Id = 1012,
+                            IsSystem = true,
+                            Kind = "walking",
+                            Name = "Moderate walk"
+                        },
+                        new
+                        {
+                            Id = 1013,
+                            IsSystem = true,
+                            Kind = "walking",
+                            Name = "Hard walk"
+                        },
+                        new
+                        {
+                            Id = 1014,
+                            IsSystem = true,
+                            Kind = "access",
+                            Name = "Step-free access"
+                        },
+                        new
+                        {
+                            Id = 1015,
+                            IsSystem = true,
+                            Kind = "access",
+                            Name = "Has stairs"
                         });
                 });
 
@@ -5884,6 +6044,27 @@ namespace MasterpieceMVC.Data.Migrations
                     b.Navigation("Preference");
                 });
 
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.PreferenceWish", b =>
+                {
+                    b.HasOne("MasterpieceMVC.Models.Entities.Preference", "Preference")
+                        .WithMany("PreferenceWishes")
+                        .HasForeignKey("PreferenceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_preference_wishes_preference_id");
+
+                    b.HasOne("MasterpieceMVC.Models.Entities.Tag", "Tag")
+                        .WithMany()
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_preference_wishes_tag_id");
+
+                    b.Navigation("Preference");
+
+                    b.Navigation("Tag");
+                });
+
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.Promotion", b =>
                 {
                     b.HasOne("MasterpieceMVC.Models.Entities.Listing", "Listing")
@@ -6480,6 +6661,8 @@ namespace MasterpieceMVC.Data.Migrations
                     b.Navigation("PreferenceChoices");
 
                     b.Navigation("PreferenceSlots");
+
+                    b.Navigation("PreferenceWishes");
                 });
 
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.PreferenceOption", b =>

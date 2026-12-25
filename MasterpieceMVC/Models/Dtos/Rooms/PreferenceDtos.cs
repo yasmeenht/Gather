@@ -8,7 +8,11 @@ namespace MasterpieceMVC.Models.Dtos.Rooms;
 public record PreferencesPayloadDto(
     IReadOnlyDictionary<string, IReadOnlyList<PreferenceOptionDto>> Options,
     MyPreferencesDto? Mine,
-    PreferenceProgressDto Progress);
+    PreferenceProgressDto Progress,
+    IReadOnlyList<WishTraitDto> Traits);
+
+/// <summary>One attribute this member can want or avoid (table tags).</summary>
+public record WishTraitDto(int Id, string Kind, string Name);
 
 /// <summary>One answer button. Options are grouped by question ("cuisine", "mood", …).</summary>
 public record PreferenceOptionDto(int Id, string Label, bool AllowsMany, short SortOrder);
@@ -27,7 +31,7 @@ public record MyPreferencesDto(
     IReadOnlyList<string> Cons,
     bool Guide,
     bool Submitted,
-    string? Wish, IReadOnlyDictionary<string, string>? WishFocus,
+    string? Wish, IReadOnlyList<string> Matters, IReadOnlyList<int> Wants, IReadOnlyList<int> Avoids, IReadOnlyList<int> FromText, bool NeedsStepFree,
     decimal? OriginLatitude = null, decimal? OriginLongitude = null, string? DistanceUnit = null);
 
 public record PreferenceProgressDto(int Joined, int Submitted, int PendingInvites);

@@ -58,42 +58,6 @@ public class CoverageAndRecoveryTests
         Assert.False(EventOfferService.Covers(1, "malformed", 1));
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task SavingDetectsMeaningfulChangesToOptionsOutsideTheFirstThree(bool priceChanged)
-    {
-        PlanningScenario? current = null;
-        var ranker = new CatalogueChange(async () =>
-        {
-            var places = current!.Db.Places;
-            var last = await places.OrderByDescending(p => p.Id).FirstAsync();
-            var row = places.Where(p => p.Id == last.Id);
-            if (priceChanged) await row.ExecuteUpdateAsync(change => change.SetProperty(p => p.PriceFrom, 1m));
-            else await row.ExecuteUpdateAsync(change => change.SetProperty(p => p.Description, "Updated catalogue copy"));
-        });
-        using var scenario = new PlanningScenario(places: 5, ranker: ranker);
-        current = scenario;
-        await scenario.SubmitAsync(Manager, Member, Third);
-        var generated = await scenario.Recommendations.GenerateAsync(scenario.Room.Id, Manager, new(Generate: true));
-        if (priceChanged)
-        {
-            Assert.Equal(RoomOutcome.Conflict, generated.Fail!.Outcome);
-            Assert.Empty(await scenario.Db.Recommendations.ToListAsync());
-        }
-        else Assert.Equal(3, generated.Payload!.Items.Count);
-    }
-
-    private sealed class CatalogueChange(Func<Task> change) : IOptionRanker
-    {
-        public async Task<OptionRankingResult> RankAsync(OptionRankingRequest request, CancellationToken cancellationToken = default)
-        {
-            var result = await new RuleRanker().RankAsync(request, cancellationToken);
-            await change();
-            return result;
-        }
-    }
-
     [Fact]
     public async Task RecoveryReopensDecidedRoundWithEligibleOriginalOptionsOnly()
     {

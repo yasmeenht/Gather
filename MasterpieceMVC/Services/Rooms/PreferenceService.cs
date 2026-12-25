@@ -14,7 +14,7 @@ namespace MasterpieceMVC.Services.Rooms;
 /// A member's own preferences for a room. The caller passes the signed-in user's id (from the cookie);
 /// only joined members get anything, everyone else gets NotFound.
 /// </summary>
-public class PreferenceService(GatherDbContext db, WishReader wishReader)
+public class PreferenceService(GatherDbContext db)
 {
     private static readonly string[] OpenStages = ["setup", "prefs", "recs"];
     private static readonly string[] DistanceUnits = ["km", "minutes"];
@@ -40,7 +40,8 @@ public class PreferenceService(GatherDbContext db, WishReader wishReader)
             .Where(p => p.MemberId == me.MemberId)
             .Select(p => new
             {
-                p.Budget, p.Area, p.MaxDistance, p.OriginLatitude, p.OriginLongitude, p.DistanceUnit, p.Details, p.Limits, p.WantsGuide, p.SubmittedAt, p.Wishes, p.WishFocus,
+                p.Budget, p.Area, p.MaxDistance, p.OriginLatitude, p.OriginLongitude, p.DistanceUnit, p.Details, p.Limits, p.WantsGuide, p.NeedsStepFree, p.SubmittedAt, p.Wishes, p.WishFocus,
+                Traits = p.PreferenceWishes.Select(w => new { w.TagId, w.Wanted, w.FromText }).ToList(),
                 Slots = p.PreferenceSlots.OrderBy(s => s.AvailableOn).Select(s => new { s.AvailableOn, s.FromHour, s.ToHour }).ToList(),
                 Choices = p.PreferenceChoices.OrderBy(c => c.Option.SortOrder).Select(c => new { c.Option.Question, c.Option.Label }).ToList()
             })
@@ -64,13 +65,19 @@ public class PreferenceService(GatherDbContext db, WishReader wishReader)
             Cons: ReadLimits(saved.Limits),
             Guide: saved.WantsGuide,
             Submitted: saved.SubmittedAt is not null,
-            Wish: saved.Wishes, WishFocus: WishLabels.Parse(saved.WishFocus), OriginLatitude: saved.OriginLatitude, OriginLongitude: saved.OriginLongitude, DistanceUnit: saved.DistanceUnit);
+            Wish: saved.Wishes, Matters: WishLabels.Priorities(saved.WishFocus),
+            Wants: saved.Traits.Where(t => t.Wanted).Select(t => t.TagId).ToList(), Avoids: saved.Traits.Where(t => !t.Wanted).Select(t => t.TagId).ToList(),
+            FromText: saved.Traits.Where(t => t.FromText).Select(t => t.TagId).ToList(), NeedsStepFree: saved.NeedsStepFree, OriginLatitude: saved.OriginLatitude, OriginLongitude: saved.OriginLongitude, DistanceUnit: saved.DistanceUnit);
+
+        var catalogue = WishCatalogue.All(me.GatherType).ToList();
+        var tagIds = await WishService.TagIdsAsync(db, catalogue, cancellationToken);
 
         return new PreferencesPayloadDto(
             options.GroupBy(o => o.Question)
                 .ToDictionary(g => g.Key, g => (IReadOnlyList<PreferenceOptionDto>)g.Select(o => o.Option).ToList()),
             mine,
-            new PreferenceProgressDto(joined, submitted, pendingInvites));
+            new PreferenceProgressDto(joined, submitted, pendingInvites),
+            catalogue.Where(tagIds.ContainsKey).Select(trait => new WishTraitDto(tagIds[trait], trait.Kind, trait.Name)).ToList());
     }
 
     /// <summary>
@@ -104,6 +111,17 @@ public class PreferenceService(GatherDbContext db, WishReader wishReader)
         if (validIds.Count != optionIds.Count)
             return RoomResult.Invalid("Some of your choices don’t belong to this kind of Gather. Reload the page and try again.");
 
+        // Only attributes of this kind of Gather. On both sides at once, "avoid" is the safer reading.
+        var avoids = model.AvoidIds.Distinct().ToList();
+        var wants = model.WantIds.Distinct().Except(avoids).ToList();
+        if (wants.Count + avoids.Count > 0)
+        {
+            var known = (await WishService.TagIdsAsync(db, WishCatalogue.All(me.GatherType), cancellationToken))
+                .Where(row => WishCatalogue.All(me.GatherType).Contains(row.Key)).Select(row => row.Value).ToHashSet();
+            if (!wants.Concat(avoids).All(known.Contains))
+                return RoomResult.Invalid("Some of your wishes don’t belong to this kind of Gather. Reload the page and try again.");
+        }
+
         var limits = (model.Limits ?? []).Select(l => l.Trim()).Where(l => l.Length > 0).Distinct().ToList();
         var limitsJson = limits.Count == 0 ? null : JsonSerializer.Serialize(limits);
         if (limitsJson?.Length > 1000) return RoomResult.Invalid("Keep your limits shorter.");
@@ -111,6 +129,7 @@ public class PreferenceService(GatherDbContext db, WishReader wishReader)
         var preference = await db.Preferences
             .Include(p => p.PreferenceSlots)
             .Include(p => p.PreferenceChoices)
+            .Include(p => p.PreferenceWishes)
             .AsSplitQuery()
             .FirstOrDefaultAsync(p => p.MemberId == me.MemberId, cancellationToken);
 
@@ -138,8 +157,12 @@ public class PreferenceService(GatherDbContext db, WishReader wishReader)
         if (model.Limits is not null) preference.Limits = limitsJson;
         preference.WantsGuide = model.WantsGuide;
         var wishes = string.IsNullOrWhiteSpace(model.Wishes) ? null : model.Wishes.Trim();
-        if (preference.Wishes != wishes) preference.WishFocus = null;
+        // A new text was not read yet, so the page reads it before the member can submit.
+        if (preference.Wishes != wishes) preference.WishChecked = false;
+        var textRemoved = wishes is null && preference.Wishes is not null;
         preference.Wishes = wishes;
+        preference.WishFocus = WishLabels.Save(model.Matters);
+        preference.NeedsStepFree = model.NeedsStepFree;
         preference.SubmittedAt = model.Submit ? now : null;
         preference.UpdatedAt = now;
 
@@ -163,6 +186,18 @@ public class PreferenceService(GatherDbContext db, WishReader wishReader)
         foreach (var id in optionIds.Where(id => preference.PreferenceChoices.All(c => c.OptionId != id)))
             preference.PreferenceChoices.Add(new PreferenceChoice { OptionId = id });
 
+        var removedWithText = preference.PreferenceWishes.Where(wish => wish.FromText).Select(wish => wish.TagId).ToHashSet();
+        // Wishes too. What the AI read keeps that mark until the member changes it; without the text it goes.
+        foreach (var wish in preference.PreferenceWishes.ToList())
+        {
+            var wanted = wants.Contains(wish.TagId);
+            if (!wanted && !avoids.Contains(wish.TagId) || textRemoved && wish.FromText) preference.PreferenceWishes.Remove(wish);
+            else if (wish.Wanted != wanted) (wish.Wanted, wish.FromText) = (wanted, false);
+        }
+        foreach (var id in wants.Concat(avoids).Where(id => preference.PreferenceWishes.All(w => w.TagId != id)))
+            if (!textRemoved || !removedWithText.Contains(id))
+                preference.PreferenceWishes.Add(new PreferenceWish { TagId = id, Wanted = wants.Contains(id) });
+
         // The first answer opens the preferences stage.
         if (RoomStageGuard.CanMove(me.Stage, "prefs"))
             await db.Rooms.Where(r => r.Id == roomId && r.Stage == "setup")
@@ -170,24 +205,6 @@ public class PreferenceService(GatherDbContext db, WishReader wishReader)
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-
-        if (model.Submit && wishes is not null && preference.WishFocus is null &&
-            await wishReader.ReadAsync(wishes, cancellationToken) is { Count: > 0 } labels)
-        {
-            // Classification finished outside the submission transaction. Never change a saved ranking.
-            await using var updateTransaction = await db.Database.BeginTransactionAsync(cancellationToken);
-            var current = await RoomLock.TakeAsync(db, roomId, cancellationToken);
-            if (current != null) await db.Entry(current).ReloadAsync(cancellationToken);
-            if (current is null || current.Stage is not ("setup" or "prefs") || current.Moderation != "active" ||
-                await JoinedMemberAsync(roomId, userId, cancellationToken) is null ||
-                await db.Recommendations.AnyAsync(r => r.RoomId == roomId, cancellationToken))
-                return RoomResult.Ok;
-            var json = JsonSerializer.Serialize(labels);
-            await db.Preferences.Where(p => p.Id == preference.Id && p.SubmittedAt != null && p.WishFocus == null &&
-                    EF.Functions.Collate(p.Wishes!, "Latin1_General_100_BIN2") == wishes)
-                .ExecuteUpdateAsync(update => update.SetProperty(p => p.WishFocus, json), cancellationToken);
-            await updateTransaction.CommitAsync(cancellationToken);
-        }
         return RoomResult.Ok;
     }
 

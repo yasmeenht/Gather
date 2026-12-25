@@ -60,7 +60,7 @@ setup ──► prefs ──► recs ──► vote ──► final ──► do
 
 ## AI helpers
 
-Every AI call goes through `Services/Ai/`. `AiTextClient` and `AiRanker` try the main model, then the backup.
+Every AI call goes through `Services/Ai/`. `AiTextClient` and `WishReader` try the main model, then the backup.
 `WishText` drops sentences that try to give the model orders. `AiDiagnostics` counts how each try
 ended (feature, main or backup, result). It keeps numbers only, in memory, and starts again from zero at every restart.
 More: [ai-features.md](ai-features.md).
