@@ -38,7 +38,7 @@ public sealed class ConversationService(GatherDbContext db)
             }).ToListAsync(token);
 
         return rows.Select(row => new ConversationThreadDto(row.Id, row.Partner, row.Room, row.RoomId,
-            row.Status switch { "in_progress" => "In progress", "confirmed" => "Confirmed", "declined" => "Declined", _ => "New" },
+            RequestStatus.Label(row.Status),
             row.RequestedDate, row.RequestedTime?.ToString("HH:mm"), row.GroupSize, row.GatherType == "other" ? row.TotalBudget : null, row.Note,
             row.Occasion ?? (row.GatherType switch { "activity" => "Group activity", "tourism" => "Group trip", _ => "Group meal" }),
             row.Place, row.OfferReady)).ToList();

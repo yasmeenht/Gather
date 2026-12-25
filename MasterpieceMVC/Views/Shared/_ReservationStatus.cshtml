@@ -5,16 +5,19 @@
     var title = request.Status switch
     {
         "confirmed" => Model.IsGuide ? "✓ Guide confirmed" : $"✓ Reserved · {request.Size} seats confirmed",
-        "declined" => request.Withdrawn ? "Request withdrawn" : "Request declined",
+        "declined" => "Request declined",
+        "withdrawn" => "Request withdrawn",
+        "cancelled" => "Reservation cancelled by the provider",
+        "expired" => "Request expired",
         "in_progress" => "Request sent · In progress",
         _ => "Request sent · Awaiting reply"
     };
     var hasReply = !string.IsNullOrEmpty(request.LatestReply);
 }
 <p class="reservation-status-title"><b>@title</b></p>
-@if (request.Status == "declined")
+@if (!RequestStatus.IsLive(request.Status))
 {
-    <p>@(request.Withdrawn ? "The room manager took it back." : $"{Model.ProviderName} can’t take this one.") The room manager can send a new request.</p>
+    <p>@(request.Status switch { "withdrawn" => "The room manager took it back.", "cancelled" => $"{Model.ProviderName} had to cancel.", "expired" => $"{Model.ProviderName} did not answer in time.", _ => $"{Model.ProviderName} can’t take this one." }) The room manager can send a new request.</p>
     @if (hasReply)
     {
         <p>Last message from @Model.ProviderName: @request.LatestReply</p>

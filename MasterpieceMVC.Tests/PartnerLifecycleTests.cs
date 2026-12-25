@@ -92,7 +92,7 @@ public class PartnerLifecycleTests
         var declined = Assert.Single((await service.ForRoomAsync(scenario.Room.Id, Manager, default))!);
         Assert.Equal("We are closed.", declined.LatestReply);
         Assert.False(declined.CanWithdraw);
-        Assert.False(declined.Withdrawn);
+        Assert.Equal("declined", declined.Status);
     }
 
     [Fact]
@@ -109,8 +109,7 @@ public class PartnerLifecycleTests
         Assert.Equal(RoomResult.Ok, await service.WithdrawAsync(scenario.Room.Id, pending.Id, Manager, default));
         Assert.True(await new NotificationService(scenario.Db).ReadAsync(Member, null, default));
         var item = Assert.Single((await service.ForRoomAsync(scenario.Room.Id, Third, default))!);
-        Assert.Equal("declined", item.Status);
-        Assert.True(item.Withdrawn);
+        Assert.Equal("withdrawn", item.Status);
         Assert.False(item.CanWithdraw);
     }
 
@@ -240,7 +239,7 @@ public class PartnerLifecycleTests
         Assert.Equal(4, (await s.Db.ActivitySessions.SingleAsync()).SeatsBooked);
         Assert.Equal(RoomOutcome.Invalid, (await Confirm(Member)).Outcome);
         Assert.Single(s.Db.SessionBookings);
-        Assert.Equal(RoomResult.Ok, await service.MoveAsync(id, request.Id, Member, ReservationAction.Undo, default));
+        Assert.Equal(RoomResult.Ok, await service.MoveAsync(id, request.Id, Member, ReservationAction.Cancel, default, "Closed for repairs."));
         Assert.Equal(1, (await s.Db.ActivitySessions.SingleAsync()).SeatsBooked);
     }
 
@@ -323,7 +322,7 @@ public class PartnerLifecycleTests
             Assert.Equal(RoomResult.Ok, await Accept(Manager));
         }
         Assert.Equal(RoomOutcome.Conflict, (await Accept(Manager)).Outcome);
-        Assert.Equal("declined", (await s.Db.PartnerRequests.SingleAsync(r => r.PartnerId == other)).Status);
+        Assert.Equal("closed", (await s.Db.PartnerRequests.SingleAsync(r => r.PartnerId == other)).Status);
         Assert.Equal("confirmed", (await s.Db.PartnerRequests.SingleAsync(r => r.Id == request)).Status);
         Assert.Equal("final", (await s.Db.Rooms.SingleAsync()).Stage);
         Assert.False(Assert.Single((await service.GetAsync(room, Manager, default))!.Offers).CanAccept);

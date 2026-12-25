@@ -85,13 +85,14 @@ public class RequestSeatsLocalDbTests(VotingLocalDbFixture database)
         var undoRace = new SeatVersionChanges(database, session.Id, times: 1);
         await using var undo = database.CreateContext(undoRace);
         var service = new RequestService(undo);
-        Assert.Equal(RoomResult.Ok, await service.MoveAsync(partner.Id, confirmed.Id, owner.Id, ReservationAction.Undo, default));
+        Assert.Equal(RoomResult.Ok, await service.MoveAsync(partner.Id, confirmed.Id, owner.Id, ReservationAction.Cancel, default, "Closed for repairs."));
         Assert.Equal(2, undoRace.SaveAttempts);
-        Assert.Equal(RoomOutcome.Invalid, (await service.MoveAsync(partner.Id, confirmed.Id, owner.Id, ReservationAction.Undo, default)).Outcome);
+        Assert.Equal(RoomOutcome.Invalid, (await service.MoveAsync(partner.Id, confirmed.Id, owner.Id, ReservationAction.Cancel, default, "Closed for repairs.")).Outcome);
         Assert.Equal(1, await db.ActivitySessions.Where(row => row.Id == session.Id).Select(row => row.SeatsBooked).SingleAsync());
-        Assert.Equal("declined", await db.PartnerRequests.Where(row => row.Id == confirmed.Id).Select(row => row.Status).SingleAsync());
+        Assert.Equal("cancelled", await db.PartnerRequests.Where(row => row.Id == confirmed.Id).Select(row => row.Status).SingleAsync());
         var declined = Assert.Single((await new RequestService(db).ForRoomAsync(confirmed.RoomId, confirmed.RequestedBy, default))!);
-        Assert.False(declined.Withdrawn);
+        Assert.Equal("Closed for repairs.", declined.LatestReply);
+        Assert.Equal(["confirmed", "cancelled"], await db.RequestEvents.Where(row => row.RequestId == confirmed.Id).OrderBy(row => row.Id).Select(row => row.ToStatus).ToListAsync());
         Assert.NotNull(await db.SessionBookings.Where(row => row.Id == booking.Id).Select(row => row.ReleasedAt).SingleAsync());
         Assert.Equal(1, await db.SessionBookings.CountAsync(row => row.SessionId == session.Id && row.ReleasedAt == null));
         Assert.Equal(2, await db.Notifications.CountAsync(row => row.RequestId != null && requestIds.Contains(row.RequestId.Value)));
@@ -111,10 +112,10 @@ public class RequestSeatsLocalDbTests(VotingLocalDbFixture database)
 
         await using var check = database.CreateContext();
         bool withdrawn = outcomes[0].Outcome == RoomOutcome.Ok;
-        Assert.Equal(withdrawn ? "declined" : "confirmed", await check.PartnerRequests
+        Assert.Equal(withdrawn ? "withdrawn" : "confirmed", await check.PartnerRequests
             .Where(row => row.Id == pending.Id).Select(row => row.Status).SingleAsync());
         var reservation = Assert.Single((await new RequestService(check).ForRoomAsync(pending.RoomId, pending.RequestedBy, default))!);
-        Assert.Equal(withdrawn, reservation.Withdrawn);
+        Assert.Equal(withdrawn, reservation.Status == "withdrawn");
         Assert.Equal(withdrawn ? 1 : 4, await check.ActivitySessions.Where(row => row.Id == sessionId)
             .Select(row => row.SeatsBooked).SingleAsync());
         Assert.Equal(withdrawn ? 0 : 1, await check.SessionBookings.CountAsync(row => row.RequestId == pending.Id && row.ReleasedAt == null));

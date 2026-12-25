@@ -31,9 +31,14 @@ public partial class WorkspaceController
     public Task<IActionResult> ConfirmRequest(int id, CancellationToken token) =>
         MoveAsync(id, ReservationAction.Confirm, "Request confirmed. The group can see the updated status.", token);
 
+    [HttpGet]
+    public Task<IActionResult> CancelRequest(int id, CancellationToken token) =>
+        DialogAsync("_CancelRequest", model => model.Requests.FirstOrDefault(row => row.Id == id.ToString()), token);
+
+    /// <summary>Takes back a confirmation. The group always reads why.</summary>
     [HttpPost]
-    public Task<IActionResult> UndoRequest(int id, CancellationToken token) =>
-        MoveAsync(id, ReservationAction.Undo, "Confirmation undone.", token);
+    public Task<IActionResult> CancelRequest(int id, string? reason, CancellationToken token) =>
+        MoveAsync(id, ReservationAction.Cancel, "Reservation cancelled. The group has been told.", token, reason);
 
     [HttpGet]
     public Task<IActionResult> DeclineRequest(int id, CancellationToken token) =>

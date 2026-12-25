@@ -1,0 +1,5 @@
+@model HubInquiryDto
+<form novalidate method="post" asp-action="CancelRequest" asp-route-id="@Model.Id" data-swap="#hub"><partial name="_DialogHead" model='("they are counting on it", "Cancel this reservation?")' />
+    <div class="h-modal-body"><p class="mut">@Model.Room · @Model.Size people · @Model.Date</p>
+        <label class="field"><span>Reason for the group</span><textarea class="in" name="reason" rows="3" maxlength="1000" required placeholder="For example: a burst pipe closed our kitchen this week."></textarea><em>Tell the group why</em></label>
+        <div class="h-actions"><button type="button" class="btn ghost" data-ui="close">Keep it</button><button class="btn">Cancel reservation</button></div></div></form>

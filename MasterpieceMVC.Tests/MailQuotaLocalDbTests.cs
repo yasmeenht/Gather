@@ -3,6 +3,9 @@ using MasterpieceMVC.Controllers;
 using MasterpieceMVC.Models.ViewModels.Account;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Abstractions;
+using Microsoft.AspNetCore.Mvc.Routing;
+using Microsoft.AspNetCore.Routing;
 using MasterpieceMVC.Services.Email;
 using Microsoft.Extensions.Configuration;
 
@@ -11,6 +14,12 @@ namespace MasterpieceMVC.Tests;
 [Collection(VotingLocalDbCollection.Name)]
 public class MailQuotaLocalDbTests(VotingLocalDbFixture fixture)
 {
+    /// <summary>The form needs one link. Real routing would need the whole application.</summary>
+    private sealed class FixedUrls(ActionContext context) : UrlHelper(context)
+    {
+        public override string Action(UrlActionContext actionContext) => $"/{actionContext.Controller}/{actionContext.Action}";
+    }
+
     [Fact]
     public async Task ExhaustedRecipientStillChargesCallerWithoutTakingAnotherRecipientsQuota()
     {
@@ -55,6 +64,7 @@ public class MailQuotaLocalDbTests(VotingLocalDbFixture fixture)
         var context = new DefaultHttpContext();
         context.Connection.RemoteIpAddress = origin;
         controller.ControllerContext = new ControllerContext { HttpContext = context };
+        controller.Url = new FixedUrls(new ActionContext(context, new RouteData(), new ActionDescriptor()));
         var input = new RegisterViewModel { Email = recipient, Password = "not-processed", ConfirmPassword = "not-processed" };
         Assert.IsType<ViewResult>(await controller.Register(input, null));
         Assert.Equal(429, context.Response.StatusCode);

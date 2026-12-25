@@ -47,7 +47,7 @@ public sealed class EventOfferService(GatherDbContext db)
                 RoomId = roomId, PartnerId = partner.Id, RequestedBy = userId, Intent = "brief",
                 RequestedDate = room.StartDate, GroupSize = guests, TotalBudget = budget, Note = room.Note
             };
-            db.PartnerRequests.Add(request);
+            db.PartnerRequests.Add(request.Created(userId));
             db.Notifications.Add(new Notification
             {
                 Request = request, RoomId = roomId, PartnerId = partner.Id, UserId = partner.OwnerId,
@@ -106,8 +106,7 @@ public sealed class EventOfferService(GatherDbContext db)
         request.OfferDate = request.Room.StartDate;
         request.OfferedAt = now;
         request.OfferVersion = version;
-        request.Status = "in_progress";
-        request.UpdatedAt = now;
+        request.MoveTo(RequestStatus.InProgress, userId, "partner", now, kind: "offer");
         db.OfferItems.AddRange(lines);
         db.RequestMessages.Add(new RequestMessage
         {
@@ -178,7 +177,7 @@ public sealed class EventOfferService(GatherDbContext db)
             return RoomResult.Invalid("This event cannot move to the final plan.");
 
         var offers = await db.PartnerRequests
-            .FromSql($"SELECT * FROM partner_requests WITH (UPDLOCK,HOLDLOCK) WHERE room_id = {roomId} AND status <> 'declined'")
+            .FromSql($"SELECT * FROM partner_requests WITH (UPDLOCK,HOLDLOCK) WHERE room_id = {roomId} AND status IN ('new', 'in_progress', 'confirmed')")
             .Include(row => row.Partner).ToListAsync(token);
         var chosen = offers.SingleOrDefault(row => row.Id == requestId);
         if (chosen is null) return RoomResult.NotFound;
@@ -201,13 +200,11 @@ public sealed class EventOfferService(GatherDbContext db)
 
         var now = DateTime.UtcNow;
         chosen.Intent = "reservation";
-        chosen.Status = "confirmed";
-        chosen.UpdatedAt = now;
+        chosen.MoveTo(RequestStatus.Confirmed, userId, "group", now);
         room.Stage = "final";
         foreach (var other in offers.Where(row => row.Id != requestId))
         {
-            other.Status = "declined";
-            other.UpdatedAt = now;
+            other.MoveTo(RequestStatus.Closed, userId, "group", now);
             db.Notifications.Add(Notice(other, userId, other.Partner.OwnerId, "request_status",
                 "Another offer was accepted", other.PartnerId));
         }

@@ -1,3 +1,4 @@
+using MasterpieceMVC.Models.Entities;
 using System.Text.RegularExpressions;
 using MasterpieceMVC.Helpers;
 using MasterpieceMVC.Models.Dtos.Providers;
@@ -73,10 +74,10 @@ public class ProviderDetailsService(ProviderCatalog catalog)
 
     public async Task<int> GuideCountAsync(CancellationToken token) => (await AllGuidesAsync(token)).Count;
 
-    /// <summary>The guides with a request that was not declined.</summary>
+    /// <summary>The guides with a request that is still open or confirmed.</summary>
     public async Task<IEnumerable<ReservationStateViewModel>> AskedGuidesAsync(RoomReservations plan, CancellationToken token) =>
         (await AllGuidesAsync(token)).Select(plan.For).OfType<ReservationStateViewModel>()
-            .Where(guide => guide.Request is not null && guide.Request.Status != "declined")
+            .Where(guide => guide.Request is not null && RequestStatus.IsLive(guide.Request.Status))
             .OrderByDescending(guide => guide.Request!.UpdatedAt);
 
     /// <summary>The reservation of the place that won; null when it takes no reservations or is no longer public.</summary>

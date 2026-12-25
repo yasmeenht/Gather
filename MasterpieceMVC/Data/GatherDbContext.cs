@@ -68,6 +68,7 @@ public class GatherDbContext(DbContextOptions<GatherDbContext> options)
 
     // Requests & bookings
     public DbSet<PartnerRequest> PartnerRequests => Set<PartnerRequest>();
+    public DbSet<RequestEvent> RequestEvents => Set<RequestEvent>();
     public DbSet<OfferItem> OfferItems => Set<OfferItem>();
     public DbSet<RequestMessage> RequestMessages => Set<RequestMessage>();
     public DbSet<SessionBooking> SessionBookings => Set<SessionBooking>();
@@ -81,6 +82,25 @@ public class GatherDbContext(DbContextOptions<GatherDbContext> options)
     // Administration
     public DbSet<Report> Reports => Set<Report>();
     public DbSet<SiteSetting> SiteSettings => Set<SiteSetting>();
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        KeepHistory();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        KeepHistory();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    /// <summary>The history of a request is only ever added to.</summary>
+    private void KeepHistory()
+    {
+        if (ChangeTracker.Entries<RequestEvent>().Any(row => row.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("Request history cannot be changed or deleted.");
+    }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

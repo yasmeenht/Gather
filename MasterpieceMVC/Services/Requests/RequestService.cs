@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Services.Requests;
 
-public enum ReservationAction { Start, Confirm, Decline, Undo }
+public enum ReservationAction { Start, Confirm, Decline, Cancel }
 
 public sealed class RequestService(GatherDbContext db)
 {
@@ -45,7 +45,7 @@ public sealed class RequestService(GatherDbContext db)
             input.GroupSize > partner.TotalSeats)
             return RoomResult.Invalid("Choose a group size this partner can accommodate.");
         if (await db.PartnerRequests.AnyAsync(row => row.RoomId == roomId && row.PartnerId == partner.Id &&
-                row.Status != "declined", token))
+                RequestStatus.Live.Contains(row.Status), token))
             return RoomResult.Conflict(AlreadySent);
 
         if (input.Date is not DateOnly date || date < today || input.Time is not TimeOnly time)
@@ -78,7 +78,7 @@ public sealed class RequestService(GatherDbContext db)
             TotalBudget = totalBudget.Value, Note = input.Note?.Trim(),
             SessionId = input.SessionId, GuidePlaceId = input.GuidePlaceId, LanguageId = input.LanguageId
         };
-        db.PartnerRequests.Add(request);
+        db.PartnerRequests.Add(request.Created(userId));
         db.Notifications.Add(new Notification
         {
             UserId = partner.OwnerId, ActorId = userId, Kind = "request_status",
@@ -192,9 +192,7 @@ public sealed class RequestService(GatherDbContext db)
                 row.Status, row.GroupSize, row.UpdatedAt, row.RequestMessages.Where(message => message.Side == "partner")
                     .OrderByDescending(message => message.CreatedAt).ThenByDescending(message => message.Id)
                     .Select(message => message.Body).FirstOrDefault(), row.Id,
-                canWithdraw && (row.Status == "new" || row.Status == "in_progress"),
-                row.Status == "declined" && row.Notifications.Any(notice => notice.Kind == "request_status" &&
-                    notice.Title == WithdrawalNotice))).ToListAsync(token);
+                canWithdraw && (row.Status == RequestStatus.New || row.Status == RequestStatus.InProgress))).ToListAsync(token);
     }
 
     public async Task<RoomResult> WithdrawAsync(int roomId, int requestId, int userId, CancellationToken token)
@@ -214,11 +212,10 @@ public sealed class RequestService(GatherDbContext db)
             .Include(row => row.Partner).Include(row => row.Room)
             .SingleOrDefaultAsync(row => row.Intent == "reservation" && row.Partner.PartnerType != "events", token);
         if (request is null) return RoomResult.NotFound;
-        if (request.Status is not ("new" or "in_progress"))
+        if (!RequestStatus.IsPending(request.Status))
             return RoomResult.Conflict("Only a pending reservation request can be withdrawn.");
 
-        request.Status = "declined";
-        request.UpdatedAt = DateTime.UtcNow;
+        request.MoveTo(RequestStatus.Withdrawn, userId, "group", DateTime.UtcNow);
         db.RequestMessages.Add(new RequestMessage
         {
             RequestId = request.Id, SenderId = userId, Side = "group", Body = "The room manager withdrew this request."
@@ -246,7 +243,7 @@ public sealed class RequestService(GatherDbContext db)
         ToInquiriesAsync((partner.PartnerType == "events" ? db.PartnerRequests : Reservations())
             .Where(row => row.PartnerId == partner.Id), token);
 
-    public async Task<RoomResult> MoveAsync(int partnerId, int id, int ownerId, ReservationAction action, CancellationToken token, string? declineReason = null)
+    public async Task<RoomResult> MoveAsync(int partnerId, int id, int ownerId, ReservationAction action, CancellationToken token, string? groupReason = null)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(token);
         var partner = await db.Partners.FromSql($"SELECT * FROM partners WITH (HOLDLOCK) WHERE id = {partnerId} AND owner_id = {ownerId}")
@@ -260,19 +257,21 @@ public sealed class RequestService(GatherDbContext db)
         if (request is null) return RoomResult.NotFound;
         if (partner.Status != "active") return RoomResult.Forbidden("Your partner account is read-only.");
 
-        var reason = action == ReservationAction.Decline ? declineReason?.Trim() : null;
+        var reason = action is ReservationAction.Decline or ReservationAction.Cancel ? groupReason?.Trim() : null;
         if (reason?.Length > 1000) return RoomResult.Invalid("Use at most 1000 characters for the reason.");
+        if (action == ReservationAction.Cancel && string.IsNullOrEmpty(reason))
+            return RoomResult.Invalid("Tell the group why you are cancelling.");
 
         var status = (action, request.Status) switch
         {
-            (ReservationAction.Start, "new") => "in_progress",
-            (ReservationAction.Confirm, "new" or "in_progress") => "confirmed",
-            (ReservationAction.Decline, "new" or "in_progress") => "declined",
-            (ReservationAction.Undo, "confirmed") => "declined",
+            (ReservationAction.Start, RequestStatus.New) => RequestStatus.InProgress,
+            (ReservationAction.Confirm, RequestStatus.New or RequestStatus.InProgress) => RequestStatus.Confirmed,
+            (ReservationAction.Decline, RequestStatus.New or RequestStatus.InProgress) => RequestStatus.Declined,
+            (ReservationAction.Cancel, RequestStatus.Confirmed) => RequestStatus.Cancelled,
             _ => null
         };
         if (status is null)
-            return action == ReservationAction.Confirm && request.Status == "declined"
+            return action == ReservationAction.Confirm && !RequestStatus.IsLive(request.Status)
                 ? RoomResult.Conflict("This request is no longer pending.") : RoomResult.Invalid(InvalidMove);
 
         var recipients = await db.RoomMembers.Where(row => row.RoomId == request.RoomId &&
@@ -286,7 +285,7 @@ public sealed class RequestService(GatherDbContext db)
                 request.SessionId, request.GuidePlaceId, request.GroupSize, request.TotalBudget, token))
             return RoomResult.Conflict("The current price is unavailable or no longer fits the group’s budget.");
 
-        var changesSeats = request.SessionId.HasValue && action is (ReservationAction.Confirm or ReservationAction.Undo);
+        var changesSeats = request.SessionId.HasValue && action is (ReservationAction.Confirm or ReservationAction.Cancel);
 
         for (var attempt = 0; ; attempt++)
         {
@@ -298,17 +297,22 @@ public sealed class RequestService(GatherDbContext db)
                 if (seats.Outcome != RoomOutcome.Ok) return seats;
             }
 
+            var before = request.Status;
+            var added = new List<object> { request.MoveTo(status, ownerId, "partner", DateTime.UtcNow, reason) };
             if (!string.IsNullOrEmpty(reason))
-                db.RequestMessages.Add(new RequestMessage { RequestId = request.Id, SenderId = ownerId, Side = "partner", Body = reason });
-            request.Status = status;
-            request.UpdatedAt = DateTime.UtcNow;
+            {
+                var message = new RequestMessage { RequestId = request.Id, SenderId = ownerId, Side = "partner", Body = reason };
+                db.RequestMessages.Add(message);
+                added.Add(message);
+            }
             var notices = recipients.Select(recipient => new Notification
             {
                 UserId = recipient, ActorId = ownerId, Kind = "request_status",
                 RoomId = request.RoomId, RequestId = request.Id,
-                Title = "Reservation " + StatusLabel(status).ToLowerInvariant(), Detail = partner.Name
+                Title = "Reservation " + RequestStatus.Label(status).ToLowerInvariant(), Detail = partner.Name
             }).ToArray();
             db.Notifications.AddRange(notices);
+            added.AddRange(notices);
 
             try
             {
@@ -320,7 +324,7 @@ public sealed class RequestService(GatherDbContext db)
                 error.Entries is [{ Entity: ActivitySession session }])
             {
                 // EF rolls the failed save back to its savepoint. Reset the tracked changes before rechecking capacity.
-                ResetSeatMove(request, notices);
+                ResetSeatMove(request, before, added);
                 await db.Entry(session).ReloadAsync(token);
                 if (attempt == 1)
                     return RoomResult.Conflict(SeatConflict);
@@ -367,10 +371,14 @@ public sealed class RequestService(GatherDbContext db)
         return RoomResult.Ok;
     }
 
-    private void ResetSeatMove(PartnerRequest request, IReadOnlyList<Notification> notices)
+    private void ResetSeatMove(PartnerRequest request, string status, IReadOnlyList<object> added)
     {
-        foreach (var notice in notices)
-            db.Entry(notice).State = EntityState.Detached;
+        foreach (var row in added)
+            db.Entry(row).State = EntityState.Detached;
+        // A detached line would come back through the request, so it leaves that list too.
+        foreach (var line in added.OfType<RequestEvent>())
+            request.Events.Remove(line);
+        request.Status = status;
 
         if (request.SessionBooking is { } booking)
         {
@@ -413,19 +421,11 @@ public sealed class RequestService(GatherDbContext db)
         return rows.Select(row => new HubInquiryDto(row.Id.ToString(CultureInfo.InvariantCulture), row.From, row.Room,
             row.GroupSize, row.RequestedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             row.RequestedTime?.ToString("HH:mm", CultureInfo.InvariantCulture), row.GatherType == "other" ? row.TotalBudget : null, "total",
-            row.Note, StatusLabel(row.Status), row.SessionId?.ToString(CultureInfo.InvariantCulture),
+            row.Note, RequestStatus.Label(row.Status), row.SessionId?.ToString(CultureInfo.InvariantCulture),
             row.Held, row.UpdatedAt, row.Replies, row.Messages,
             new HubInquiryPlanDto(row.Intent,
                 row.Occasion ?? (row.GatherType switch { "activity" => "Group activity", "tourism" => "Group trip", "other" => "Event", _ => "Group meal" }),
                 row.Place, row.Area, row.GatherType == "other" ? row.TotalBudget / row.GroupSize : null, row.GroupSize),
             row.OfferTotal is decimal total ? new EventQuoteDto(total, row.OfferIncludes, row.OfferVersion, row.OfferLines) : null)).ToList();
     }
-
-    private static string StatusLabel(string status) => status switch
-    {
-        "in_progress" => "In progress",
-        "confirmed" => "Confirmed",
-        "declined" => "Declined",
-        _ => "New"
-    };
 }

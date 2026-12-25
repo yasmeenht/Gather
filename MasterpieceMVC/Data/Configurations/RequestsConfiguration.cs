@@ -12,7 +12,7 @@ public class PartnerRequestConfiguration : IEntityTypeConfiguration<PartnerReque
         builder.ToTable("partner_requests", table =>
         {
             table.HasCheckConstraint("CK_partner_requests_intent", "[intent] IN ('reservation', 'brief')");
-            table.HasCheckConstraint("CK_partner_requests_status", "[status] IN ('new', 'in_progress', 'confirmed', 'declined')");
+            table.HasCheckConstraint("CK_partner_requests_status", "[status] IN ('new', 'in_progress', 'confirmed', 'declined', 'withdrawn', 'cancelled', 'expired', 'closed')");
             table.HasCheckConstraint("CK_partner_requests_values", "group_size >= 1 AND total_budget > 0");
             table.HasCheckConstraint("CK_partner_requests_offer", "(offer_total IS NULL AND offer_includes IS NULL AND offer_date IS NULL AND offered_at IS NULL) OR (offer_total > 0 AND offer_total IS NOT NULL AND offer_includes IS NOT NULL AND offer_date IS NOT NULL AND offered_at IS NOT NULL)");
             table.HasCheckConstraint("CK_partner_requests_brief_first", "intent <> 'brief' OR status <> 'confirmed'");
@@ -49,10 +49,39 @@ public class PartnerRequestConfiguration : IEntityTypeConfiguration<PartnerReque
         builder.HasOne(x => x.Language).WithMany().HasForeignKey(x => x.LanguageId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_partner_requests_language_id");
 
         builder.HasAlternateKey(x => new { x.Id, x.RoomId }).HasName("UQ_partner_requests_id_room_id");
-        builder.HasIndex(x => new { x.RoomId, x.PartnerId }, "UX_partner_requests_one_live").IsUnique().HasFilter("status <> 'declined'");
+        builder.HasIndex(x => new { x.RoomId, x.PartnerId }, "UX_partner_requests_one_live").IsUnique().HasFilter("status IN ('new', 'in_progress', 'confirmed')");
         builder.HasIndex(x => new { x.PartnerId, x.Status }).HasDatabaseName("IX_partner_requests_partner_id_status");
         // The filtered index above does not cover every row, so this lookup needs its own.
         builder.HasIndex(x => x.RoomId).HasDatabaseName("IX_partner_requests_room_id");
+    }
+}
+
+/// <summary>Database rules for request_events.</summary>
+public class RequestEventConfiguration : IEntityTypeConfiguration<RequestEvent>
+{
+    public void Configure(EntityTypeBuilder<RequestEvent> builder)
+    {
+        const string statuses = "('new', 'in_progress', 'confirmed', 'declined', 'withdrawn', 'cancelled', 'expired', 'closed')";
+        builder.ToTable("request_events", table =>
+        {
+            table.HasCheckConstraint("CK_request_events_kind", "[kind] IN ('created', 'status', 'offer', 'imported')");
+            table.HasCheckConstraint("CK_request_events_side", "[side] IN ('group', 'partner', 'system')");
+            table.HasCheckConstraint("CK_request_events_status",
+                $"to_status IN {statuses} AND (from_status IS NULL OR from_status IN {statuses})");
+        });
+        builder.HasKey(x => x.Id);
+
+        builder.Property(x => x.Kind).HasMaxLength(20).HasColumnType("varchar(20)");
+        builder.Property(x => x.FromStatus).HasMaxLength(20).HasColumnType("varchar(20)");
+        builder.Property(x => x.ToStatus).HasMaxLength(20).HasColumnType("varchar(20)");
+        builder.Property(x => x.Side).HasMaxLength(20).HasColumnType("varchar(20)");
+        builder.Property(x => x.Reason).HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+        builder.Property(x => x.CreatedAt).HasColumnType("datetime2(0)").HasDefaultValueSql("SYSUTCDATETIME()");
+
+        builder.HasOne(x => x.Request).WithMany(x => x.Events).HasForeignKey(x => x.RequestId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_request_events_request_id");
+        builder.HasOne(x => x.Actor).WithMany().HasForeignKey(x => x.ActorId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_request_events_actor_id");
+
+        builder.HasIndex(x => new { x.RequestId, x.CreatedAt }).HasDatabaseName("IX_request_events_request_id_created_at");
     }
 }
 

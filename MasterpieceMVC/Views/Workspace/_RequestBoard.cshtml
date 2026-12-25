@@ -3,8 +3,8 @@
     var guide = Model.Type.Id == "guide";
     var (hand, title) = Model.Type.Id switch { "activity" => ("say hello", "Participation requests"), "guide" => ("your groups", "Trip requests"), _ => ("say hello", "Group inquiries") };
     (string Status, string Hint)[] columns = guide
-        ? [("New", "waiting for your reply"), ("In progress", "discussing the details"), ("Confirmed", "details agreed"), ("Declined", "not this time")]
-        : [("New", "fresh from planning rooms"), ("In progress", "you are talking"), ("Confirmed", "it is happening"), ("Declined", "not this time")];
+        ? [("New", "waiting for your reply"), ("In progress", "discussing the details"), ("Confirmed", "details agreed"), ("Ended", "declined, withdrawn or cancelled")]
+        : [("New", "fresh from planning rooms"), ("In progress", "you are talking"), ("Confirmed", "it is happening"), ("Ended", "declined, withdrawn or cancelled")];
     string Facts(HubInquiryDto request)
     {
         var budget = request.Budget is { } amount ? $"{PageText.Number(amount)} JD total budget" : "";
@@ -15,12 +15,12 @@
 <header class="h-ws-head"><div><div class="hand">@hand</div><h1>@title</h1><p>@Model.Requests.Count group requests</p></div><div class="h-ws-actions"></div></header>
 <div class="h-board">@foreach (var (status, hint) in columns)
     {
-        var requests = Model.Requests.Where(request => request.Status == status).ToList();
+        var requests = Model.Requests.Where(request => status == "Ended" ? request.Status is not ("New" or "In progress" or "Confirmed") : request.Status == status).ToList();
         <section class="h-col"><header><h3>@status <i>@requests.Count</i></h3><small>@hint</small></header>@foreach (var request in requests)
             {
                 var session = Model.Listings.Sessions.FirstOrDefault(row => row.Id.ToString() == request.UnitId);
                 <article class="h-inq">
-                    <div class="h-row-between"><b>@request.From</b><span class="chip sm">@request.Size people</span></div><div class="hand">@request.Room</div><small class="mut">@Facts(request)</small>
+                    <div class="h-row-between"><b>@request.From</b><span class="chip sm">@request.Size people</span></div>@if (status == "Ended") {<span class="chip sm">@request.Status</span>}<div class="hand">@request.Room</div><small class="mut">@Facts(request)</small>
                     @if (request.Plan is { } plan) {<div class="h-reply"><b>@plan.Occasion</b><br>@plan.Place · @plan.Area<br>@plan.Size people</div>}<p>“@request.Note”</p>@if (request.Replies.Count > 0) {<div class="h-reply">↩ @request.Replies[^1]</div>}@if (request.Messages.Count > 0) {<div class="h-reply"><b>Latest group message</b><br>@request.Messages[^1]</div>}@if (session is not null) {<small class="h-ref">@(request.Held ? "Seats held · " : "")@session.Left of @session.Capacity spots left</small>}
                     <div class="h-inq-actions">@if (!Model.ReadOnly)
                         {
@@ -30,7 +30,7 @@
                                 if (request.Plan?.Intent != "brief") {<form class="plainForm" method="post" asp-action="ConfirmRequest" asp-route-id="@request.Id" data-swap="#hub"><button class="btn small">@(status == "New" ? "Confirm & reserve" : "Confirm")</button></form>}
                                 <button type="button" class="btn ghost small" data-hub-dialog="@Url.Action("DeclineRequest", new { id = request.Id })">Decline</button>
                             }
-                            if (status == "Confirmed") {<form class="plainForm" method="post" asp-action="UndoRequest" asp-route-id="@request.Id" data-swap="#hub"><button class="btn ghost small">Undo</button></form>}
+                            if (status == "Confirmed") {<button type="button" class="btn ghost small" data-hub-dialog="@Url.Action("CancelRequest", new { id = request.Id })">Cancel reservation</button>}
                             <button type="button" class="btn ghost small" data-hub-dialog="@Url.Action("Reply", new { id = request.Id })">Reply</button>
                         }</div></article>
             }

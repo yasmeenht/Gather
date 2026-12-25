@@ -1,0 +1,100 @@
+# Improvement plan: tracker and handover
+
+Base: `submission/final` at 71612fe. Work: branch `claude/project-thread-16hg5y`, folder `GatherRepo\improvements`.
+Checked version: folder `GatherRepo\latest`, tag `gather-verified`, <http://localhost:5330>, `start-gather.ps1`.
+
+## Rules that stay in force
+
+- Never change `main`, `submission/final`, their folders, the older databases or the demo on port 5300.
+- A batch is done when the build, unit tests, LocalDB tests, migration (empty and with older data) and browser checks pass. Only then move the tag.
+- Votes, wishes and members' budgets are private. Partners never see them. A quotation is never called revenue. No invented numbers.
+- C# decides who is eligible, the score and the order. AI only reads text.
+- Pass the connection string explicitly to every tool: the user secrets still point to the older database.
+
+## Run and test
+
+| What | How |
+|---|---|
+| Unit tests | `dotnet test MasterpieceMVC.Tests --filter "FullyQualifiedName!~LocalDb"` |
+| Tests with real locks | set `GATHER_TEST_LOCALDB_INSTANCE=GatherImprovements`, then `--filter "FullyQualifiedName~LocalDb"` |
+| Development copy | port 5331, database `GatherImprovements` on `(localdb)\GatherImprovements` |
+
+## Agreed decisions
+
+1. A session with bookings keeps its date and time. The partner cancels it and may name a replacement.
+2. Planning again creates a linked new Gather. The old plan stays as it was.
+3. The second AI adjustment of the weights is removed.
+4. Scoring version 2: 70 % average, 30 % least satisfied member. The old version stays as a setting until the final review, then goes.
+5. The manager may choose self-guided places when no tour fits. Every member is told.
+6. Only the customer confirms an event. Stock is taken only then.
+7. Six main sidebar items, with notifications in the header.
+8. Business rules use the defaults from the technical review (capacity, tours, expiry, events).
+
+Rules added in the final assessment: an unknown diet or accessibility fact is shown as "to be confirmed", never as a match; Gather never
+calls a place allergy-safe; explanations describe the option, not a member; at most five open studios, chosen by the customer.
+
+## Batches
+
+| Batch | Content | State |
+|---|---|---|
+| 0 | Setup, tracker, baseline: 488 unit tests, 23 LocalDB tests (1 outdated test repaired) | done |
+| 1 | Request history, correct statuses | done |
+| 2 | Session cancel and move, guide experience, skipped answers, closing time | in progress |
+| 3 | Portal design, sidebar, Overview | |
+| 4 | Search, filters, calendar, pause, blocked dates, notifications, expiry, view tracking | |
+| 5 | Confirmed wishes, attributes, scoring version 2 | |
+| 6 | Activity information, walk-ins, planning again | |
+| 7 | Restaurant capacity and offers | |
+| 8 | Private tours, then fixed departures | |
+| 9 | Event Studio, then live updates | |
+| 10 | Insights | |
+| 11 | Security header, styles, documentation, partner guides | |
+
+Batch 12 (production readiness) is explained to the owner and not approved yet.
+
+## Issues
+
+| # | Issue | Batch | State |
+|---|---|---|---|
+| 1 | Session cancelled without telling the group | 2 | |
+| 2 | Booked session moved silently | 2 | |
+| 3 | Restaurant offers invisible to guests | 7 | |
+| 4 | Restaurant overbooking | 7 | |
+| 5 | Invented guide experience (5 years) | 2 | |
+| 6 | Skipped intensity becomes "Chill" | 2 | |
+| 7 | Closing time after midnight not checked | 2 | |
+| 8 | Cancel, withdraw and decline mixed | 1 | fixed |
+| 9 | No request history | 1 | fixed |
+| 10 | No walk-in management | 6 | |
+| 11 | No search, filters, sorting or pages for requests | 4 | |
+| 12 | Requests never expire | 4 | |
+| 13 | `HubService` loads everything for each tab | 3, 4 | |
+| 14 | Public directory loads everything | 11 | |
+| 15 | `partner_daily_stats` unused | 4, 10 | |
+| 16 | Points for dates and hours have no effect | 5 | |
+| 17 | Wishes change weight, not content | 5 | |
+| 18 | One matching tag gives full interest points | 5 | |
+| 19 | Raw wish read twice by AI | 5 | |
+| 20 | H5: wishes partly understood | 5 | |
+| 21 | H7: unnecessary matching retry | 5 | |
+| 22 | Free-text activity categories | 5, 6 | |
+| 23 | Walking level ignored | 8 | |
+| 24 | `WantsGuide` has no effect | 8 | |
+| 25 | Guide fee added after voting | 8 | |
+| 26 | Generic destination tags, assumed durations, no opening hours | 8 | |
+| 27 | Shared partner lock allows two confirmations over capacity | 7 | |
+| 28 | Event guest limit of 100, no event time | 9 | |
+| 29 | No Content-Security-Policy | 11 | |
+| 30 | CSS duplication, colours, breakpoints | 3, 11 | |
+| 31 | External font requests | 11 | |
+| 32 | Outdated documentation, no partner guides | 11 | |
+| 33 | LocalDB tests not run since the MVC conversion | 0 | fixed |
+| 34 | AI quotas and caches in memory | | kept: right for one server |
+| 35 | `promotions` table unused | 11 | keep and document |
+| 36 | One account per partner | | postponed |
+| 37 | A confirmed reservation could not be cancelled with a reason | 1 | fixed |
+
+## Handover notes
+
+- Batch 1: change a request only with `PartnerRequest.MoveTo` (status and history together). `RequestStatus` holds the names and lists. The
+  migration `RequestHistory` corrects old "declined" rows only where a notice or a released booking proves the cause.

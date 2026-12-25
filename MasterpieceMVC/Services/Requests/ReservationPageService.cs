@@ -1,3 +1,4 @@
+using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Helpers;
 using MasterpieceMVC.Models.Dtos.Providers;
 using MasterpieceMVC.Models.Dtos.Requests;
@@ -117,7 +118,7 @@ public class RoomReservations(RoomDto room, RecommendationItemDto winner, IReadO
             PartnerId = int.Parse(provider.Id.Replace("partner-", "")),
             ProviderName = provider.Name,
             IsGuide = provider.Type == "guide",
-            CanAsk = IsManager && (request is null || request.Status == "declined"),
+            CanAsk = IsManager && (request is null || !RequestStatus.IsLive(request.Status)),
             Request = request
         };
     }

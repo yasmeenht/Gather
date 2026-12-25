@@ -2130,7 +2130,7 @@ namespace MasterpieceMVC.Data.Migrations
 
                     b.HasIndex(new[] { "RoomId", "PartnerId" }, "UX_partner_requests_one_live")
                         .IsUnique()
-                        .HasFilter("status <> 'declined'");
+                        .HasFilter("status IN ('new', 'in_progress', 'confirmed')");
 
                     b.ToTable("partner_requests", null, t =>
                         {
@@ -2140,7 +2140,7 @@ namespace MasterpieceMVC.Data.Migrations
 
                             t.HasCheckConstraint("CK_partner_requests_offer", "(offer_total IS NULL AND offer_includes IS NULL AND offer_date IS NULL AND offered_at IS NULL) OR (offer_total > 0 AND offer_total IS NOT NULL AND offer_includes IS NOT NULL AND offer_date IS NOT NULL AND offered_at IS NOT NULL)");
 
-                            t.HasCheckConstraint("CK_partner_requests_status", "[status] IN ('new', 'in_progress', 'confirmed', 'declined')");
+                            t.HasCheckConstraint("CK_partner_requests_status", "[status] IN ('new', 'in_progress', 'confirmed', 'declined', 'withdrawn', 'cancelled', 'expired', 'closed')");
 
                             t.HasCheckConstraint("CK_partner_requests_values", "group_size >= 1 AND total_budget > 0");
                         });
@@ -3693,6 +3693,74 @@ namespace MasterpieceMVC.Data.Migrations
                             t.HasCheckConstraint("CK_reports_reviewed", "status = 'open' OR (reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL)");
 
                             t.HasCheckConstraint("CK_reports_status", "[status] IN ('open', 'dismissed', 'removed')");
+                        });
+                });
+
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.RequestEvent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ActorId")
+                        .HasColumnType("int")
+                        .HasColumnName("actor_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<string>("FromStatus")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("from_status");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("reason");
+
+                    b.Property<int>("RequestId")
+                        .HasColumnType("int")
+                        .HasColumnName("request_id");
+
+                    b.Property<string>("Side")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("side");
+
+                    b.Property<string>("ToStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("to_status");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId");
+
+                    b.HasIndex("RequestId", "CreatedAt")
+                        .HasDatabaseName("IX_request_events_request_id_created_at");
+
+                    b.ToTable("request_events", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_request_events_kind", "[kind] IN ('created', 'status', 'offer', 'imported')");
+
+                            t.HasCheckConstraint("CK_request_events_side", "[side] IN ('group', 'partner', 'system')");
+
+                            t.HasCheckConstraint("CK_request_events_status", "to_status IN ('new', 'in_progress', 'confirmed', 'declined', 'withdrawn', 'cancelled', 'expired', 'closed') AND (from_status IS NULL OR from_status IN ('new', 'in_progress', 'confirmed', 'declined', 'withdrawn', 'cancelled', 'expired', 'closed'))");
                         });
                 });
 
@@ -5884,6 +5952,26 @@ namespace MasterpieceMVC.Data.Migrations
                     b.Navigation("Room");
                 });
 
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.RequestEvent", b =>
+                {
+                    b.HasOne("MasterpieceMVC.Models.Entities.ApplicationUser", "Actor")
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_request_events_actor_id");
+
+                    b.HasOne("MasterpieceMVC.Models.Entities.PartnerRequest", "Request")
+                        .WithMany("Events")
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_request_events_request_id");
+
+                    b.Navigation("Actor");
+
+                    b.Navigation("Request");
+                });
+
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.RequestMessage", b =>
                 {
                     b.HasOne("MasterpieceMVC.Models.Entities.PartnerRequest", "Request")
@@ -6295,6 +6383,8 @@ namespace MasterpieceMVC.Data.Migrations
 
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.PartnerRequest", b =>
                 {
+                    b.Navigation("Events");
+
                     b.Navigation("Notifications");
 
                     b.Navigation("OfferItems");

@@ -9,8 +9,8 @@ public class PartnerRequest
     public int RequestedBy { get; set; }
     /// <summary>A brief becomes a reservation once the group picks its offer. One of: reservation, brief.</summary>
     public string Intent { get; set; } = "reservation";
-    /// <summary>One of: new, in_progress, confirmed, declined.</summary>
-    public string Status { get; set; } = "new";
+    /// <summary>One of the values in RequestStatus. Change it with MoveTo, which also writes the history.</summary>
+    public string Status { get; set; } = RequestStatus.New;
     public DateOnly RequestedDate { get; set; }
     public TimeOnly? RequestedTime { get; set; }
     public short GroupSize { get; set; }
@@ -40,5 +40,26 @@ public class PartnerRequest
     public ICollection<Recommendation> Recommendations { get; set; } = [];
     public ICollection<OfferItem> OfferItems { get; set; } = [];
     public ICollection<RequestMessage> RequestMessages { get; set; } = [];
+    public ICollection<RequestEvent> Events { get; set; } = [];
     public SessionBooking? SessionBooking { get; set; }
+
+    /// <summary>Starts the history of a new request.</summary>
+    public PartnerRequest Created(int actorId)
+    {
+        Events.Add(new RequestEvent { Kind = "created", ToStatus = Status, ActorId = actorId, Side = "group", CreatedAt = CreatedAt });
+        return this;
+    }
+
+    /// <summary>Changes the status and returns the history line, which is saved with the request.</summary>
+    public RequestEvent MoveTo(string status, int? actorId, string side, DateTime now, string? reason = null, string kind = "status")
+    {
+        var line = new RequestEvent
+        {
+            Kind = kind, FromStatus = Status, ToStatus = status, ActorId = actorId, Side = side, Reason = reason, CreatedAt = now
+        };
+        Status = status;
+        UpdatedAt = now;
+        Events.Add(line);
+        return line;
+    }
 }
