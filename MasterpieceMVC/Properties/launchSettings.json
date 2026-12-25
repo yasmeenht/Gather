@@ -1,21 +1,14 @@
 {
   "profiles": {
-    "MasterpieceMVC": {
+    "Gather latest (isolated)": {
       "commandName": "Project",
       "launchBrowser": true,
-      "applicationUrl": "http://localhost:5224",
-      "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
-      }
-    },
-    "Fresh database (GatherFresh)": {
-      "commandName": "Project",
-      "launchBrowser": true,
-      "applicationUrl": "http://localhost:5226",
+      "applicationUrl": "http://localhost:5330",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
-        "ConnectionStrings__Gather": "Server=(localdb)\\MSSQLLocalDB;Database=GatherFresh;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True",
-        "App__PublicOrigin": "http://localhost:5226"
+        "ConnectionStrings__Gather": "Server=(localdb)\\GatherImprovements;Database=GatherLatest;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True",
+        "App__PublicOrigin": "http://localhost:5330",
+        "Ai__Enabled": "false"
       }
     }
   }
