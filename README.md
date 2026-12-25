@@ -11,7 +11,15 @@ they enjoy. Gather finds real options that fit everyone, the group votes in secr
 
 It is a graduation project for Orange Coding Academy, built with ASP.NET Core MVC on .NET 10.
 
-<!-- final-documents -->
+## Project Documentation & Presentation
+
+| | Word / PowerPoint | PDF |
+|---|---|---|
+| **Project documentation** (40 pages) | [Gather-Project-Documentation.docx](docs/final-deliverables/documentation/Gather-Project-Documentation.docx) | [Gather-Project-Documentation.pdf](docs/final-deliverables/documentation/Gather-Project-Documentation.pdf) |
+| **Project presentation** (24 slides) | [Gather-Project-Presentation.pptx](docs/final-deliverables/presentation/Gather-Project-Presentation.pptx) | [Gather-Project-Presentation.pdf](docs/final-deliverables/presentation/Gather-Project-Presentation.pdf) |
+
+The diagrams and screenshots used in them are in [docs/final-deliverables/assets](docs/final-deliverables/assets).
+Technical guides: [documentation index](docs/README.md). How the project was planned and built: [project history](docs/history/README.md).
 
 ## The problem and the solution
 
@@ -87,7 +95,9 @@ MasterpieceMVC/
   Views/  wwwroot/               Razor views, styles, scripts and images
   Helpers/  Middleware/          small shared helpers, maintenance mode
 MasterpieceMVC.Tests/            automated tests
-docs/                            guides, reports and images
+docs/                            guides and reports
+  final-deliverables/            final documentation and presentation
+  history/                       plans, design audit, study guides and earlier reports
 tools/demo/                      scripts for the prepared demonstration
 ```
 
@@ -115,7 +125,7 @@ for another SQL Server, change the connection string.
 **1. Get the code and the tools**
 
 ```powershell
-git clone https://github.com/yasmeenht/Gather.git
+git clone --branch submission/final https://github.com/yasmeenht/Gather.git
 cd Gather
 dotnet tool restore
 ```
@@ -196,8 +206,9 @@ The full list: [limitations](docs/limitations.md).
 
 ## Author and credits
 
-Designed and developed by [yasmeenht](https://github.com/yasmeenht) as a graduation project for Orange Coding Academy, Jordan.
+Developed by **Yasmeen Talafha** ([yasmeenht](https://github.com/yasmeenht)) as a graduation project for Orange Coding Academy, Jordan.
 
-AI coding assistants (Claude and Codex) were used for implementation, testing and documentation.
+The project was developed with the help of two AI coding assistants, **Claude** (Anthropic) and **Codex** (OpenAI). They were used for
+writing code, tests, reviews and documentation. The specifications, decisions and acceptance of the work belong to the author.
 Example photos come from Unsplash; their sources are listed in
 [photo-sources.json](MasterpieceMVC/wwwroot/assets/img/providers/photo-sources.json).
