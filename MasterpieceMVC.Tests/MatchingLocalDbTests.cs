@@ -114,8 +114,8 @@ public class MatchingLocalDbTests(VotingLocalDbFixture database)
         Assert.Equal(12.50m, item.EstimatedSpend);
         Assert.Equal(new TimeOnly(11, 30), item.SuggestedTime);
         Assert.Equal("Irbid", item.City);
-        Assert.True(await candidates.CanLockAsync(room.Id, exact.Id, null, item.SessionId, day, new TimeOnly(11, 30), default));
-        Assert.False(await candidates.CanLockAsync(room.Id, exact.Id, null, item.SessionId, day, new TimeOnly(11, 31), default));
+        Assert.Null(await candidates.LockProblemAsync(room.Id, exact.Id, null, item.SessionId, day, new TimeOnly(11, 30), null, default));
+        Assert.NotNull(await candidates.LockProblemAsync(room.Id, exact.Id, null, item.SessionId, day, new TimeOnly(11, 31), null, default));
         if (kind == "restaurant")
             await db.MenuItems.Where(i => i.PartnerId == exact.Id).ExecuteUpdateAsync(u => u.SetProperty(i => i.Price, 99m));
         else

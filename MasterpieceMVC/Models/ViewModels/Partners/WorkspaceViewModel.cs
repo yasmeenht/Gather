@@ -23,8 +23,9 @@ public sealed record WorkspaceSession(int Id, int ActivityId, DateOnly Date, Tim
     public string When => $"{PageText.ShortDay(Date)} · {PartnerText.Clock(Time)}";
 }
 public sealed record WorkspaceOffer(int Id, string Title, string Description, byte Percent, int? MenuItemId, DateOnly Start, DateOnly End,
-    bool Ended, Moderation Moderation)
+    bool Ended, Moderation Moderation, short? MinGroup = null, byte Days = Weekdays.All, TimeOnly? From = null, TimeOnly? To = null, bool TermsChecked = false)
 {
+    public string Terms => OfferTerms.Text(MinGroup, Days, From, To);
     public string Status(DateOnly today) => Ended || End < today ? "expired" : Start > today ? "scheduled" : "active";
 }
 public sealed record WorkspaceGuidePlace(int Id, int PlaceId, string Name, decimal Price, string RateUnit, decimal? Duration, string Notes,

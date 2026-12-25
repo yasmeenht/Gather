@@ -1,0 +1,52 @@
+@model SeatsViewModel
+@{
+    Layout = "~/Views/Partners/_PortalLayout.cshtml";
+    ViewData["Title"] = "Seats for groups | Gather Partners";
+    string Length(int minutes) => minutes % 60 == 0 ? $"{minutes / 60} h" : $"{minutes / 60} h {minutes % 60}";
+    var lengths = PartnerSeats.VisitLengths.Select(value => (int)value).Append(Model.VisitMinutes).Distinct().Order().ToList();
+}
+<main class="seats">
+    <header class="pgHead"><h1>Seats for groups</h1></header>
+    <p class="seatsLead">Gather cannot see your other guests. Say how many seats you keep for Gather, and groups are only sent to you while enough of them are free.</p>
+    <form class="seatsForm" method="post" asp-action="Seats" asp-route-id="" data-swap="#hub">
+        <label class="seatsBig"><span>Gather may use</span><span class="seatsNumber"><input class="in" type="number" name="GatherSeats" min="1" max="@Model.TotalSeats" value="@Model.GatherSeats" required disabled="@Model.ReadOnly"> @(Model.TotalSeats is null ? "seats" : $"of your {Model.TotalSeats} seats")</span></label>
+        <fieldset class="dayChoice" disabled="@Model.ReadOnly"><legend>A group usually stays</legend>@foreach (var length in lengths)
+            {<label><input type="radio" name="VisitMinutes" value="@length" checked="@(length == Model.VisitMinutes)"><span>@Length(length)</span></label>}</fieldset>
+        @if (!Model.ReadOnly) {<button class="btn s">Save</button>}
+    </form>
+
+    <section class="seatsWeek" aria-labelledby="weekTitle"><h2 id="weekTitle">The next seven days</h2>
+        @if (Model.Hours.Count == 0) {<p class="mut">Add your opening hours in your <a asp-action="Profile" asp-route-id="">profile</a> to see them here.</p>}
+        else
+        {
+            <p class="mut">Confirmed groups only. A request that waits for your answer takes no seats.</p>
+            <div class="seatsScroll" tabindex="0" role="region" aria-labelledby="weekTitle"><table><thead><tr><td></td>@foreach (var hour in Model.Hours) {<th scope="col">@hour.ToString("00")</th>}</tr></thead>
+                <tbody>@foreach (var day in Model.Week)
+                    {<tr class="@(day.Blocked ? "blocked" : null)"><th scope="row"><a asp-action="Calendar" asp-route-id="" asp-route-day="@day.Date.ToString("yyyy-MM-dd")">@PageText.ShortDay(day.Date)</a></th>@foreach (var cell in day.Hours)
+                        {
+                            if (day.Blocked || cell is null) {<td><span class="sr">@(day.Blocked ? "Blocked" : "Closed")</span></td>}
+                            else
+                            {
+                                var full = cell.Seats is int seats && cell.People >= seats;
+                                <td class="open @(full ? "full" : null)" style="--fill:@(cell.Seats is null or 0 ? (cell.People > 0 ? 100 : 0) : Math.Min(100, cell.People * 100 / cell.Seats.Value))" title="@cell.People of @(cell.Seats?.ToString() ?? "any number of") seats taken"><i></i><b>@(cell.Seats is int all ? Math.Max(0, all - cell.People) : "–")</b><span class="sr">@cell.People of @cell.Seats taken</span></td>
+                            }
+                        }</tr>}</tbody></table></div>
+            <p class="seatsKey"><b>The number is how many seats are still free for Gather.</b><span><i class="some"></i>Taken by confirmed groups</span><span><i class="full"></i>Nothing left</span></p>
+        }</section>
+
+    <section class="seatsTimes"><h2>Special times</h2>
+        <p class="mut">Use fewer seats when you are busy anyway, or 0 to keep those hours for your own guests.</p>
+        @if (Model.Windows.Count > 0)
+        {
+            <ul>@foreach (var (id, window) in Model.Windows)
+                {<li><b>@(window.Seats == 0 ? "No groups" : $"{window.Seats} {(window.Seats == 1 ? "seat" : "seats")}")</b><span>@Weekdays.Text(window.Days), @PartnerText.Clock(window.From) to @PartnerText.Clock(window.To)</span>@if (!Model.ReadOnly) {<form method="post" asp-action="RemoveSeatWindow" asp-route-id="@id" data-swap="#hub"><button class="btn w s">Remove<span class="sr"> @Weekdays.Text(window.Days), @PartnerText.Clock(window.From)</span></button></form>}</li>}</ul>
+        }
+        @if (!Model.ReadOnly)
+        {
+            <details class="seatsAdd" open="@(Model.Windows.Count == 0)"><summary>Add a special time</summary>
+                <form method="post" asp-action="AddSeatWindow" asp-route-id="" data-swap="#hub"><partial name="_DayChoice" model="(byte)48" />
+                    <div class="seatsRow"><label><span>From</span><input class="in" type="time" name="From" value="19:00" required></label><label><span>To</span><input class="in" type="time" name="To" value="22:00" required></label><label><span>Seats</span><input class="in" type="number" name="Seats" min="0" max="@Model.TotalSeats" value="0" required></label></div>
+                    <button class="btn s">Add</button></form></details>
+        }</section>
+</main>
+@section Scripts { <partial name="_Scripts" /> }

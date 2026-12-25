@@ -93,6 +93,8 @@ public class PartnerConfiguration : IEntityTypeConfiguration<Partner>
             table.HasCheckConstraint("CK_partners_price_range", "[price_range] IN ('low', 'medium', 'high')");
             table.HasCheckConstraint("CK_partners_group", "min_group >= 1 AND max_group >= min_group");
             table.HasCheckConstraint("CK_partners_seats", "total_seats >= max_group");
+            table.HasCheckConstraint("CK_partners_gather_seats", "gather_seats >= 1");
+            table.HasCheckConstraint("CK_partners_visit", "visit_minutes BETWEEN 30 AND 480");
             table.HasCheckConstraint("CK_partners_pin", "latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180");
             table.HasCheckConstraint("CK_partners_suspended_hidden", "status = 'active' OR is_published = 0");
             table.HasCheckConstraint("CK_partners_suspended_reason", "status = 'active' OR suspension_reason IS NOT NULL");
@@ -130,6 +132,8 @@ public class PartnerConfiguration : IEntityTypeConfiguration<Partner>
         builder.Property(x => x.MinGroup).HasColumnType("smallint");
         builder.Property(x => x.MaxGroup).HasColumnType("smallint");
         builder.Property(x => x.TotalSeats).HasColumnType("smallint");
+        builder.Property(x => x.GatherSeats).HasColumnType("smallint");
+        builder.Property(x => x.VisitMinutes).HasColumnType("smallint").HasDefaultValue((short)120);
         builder.Property(x => x.EmailAlerts).HasColumnType("bit").HasDefaultValue(true);
         builder.Property(x => x.AutoReply).HasColumnType("bit").HasDefaultValue(false);
         builder.Property(x => x.ShowPrices).HasColumnType("bit").HasDefaultValue(true);
@@ -220,6 +224,31 @@ public class PartnerClosedDayConfiguration : IEntityTypeConfiguration<PartnerClo
         builder.Property(x => x.Note).HasColumnType("nvarchar(120)").HasMaxLength(120);
 
         builder.HasOne(x => x.Partner).WithMany(x => x.ClosedDays).HasForeignKey(x => x.PartnerId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_partner_closed_days_partner_id");
+    }
+}
+
+/// <summary>Database rules for partner_seat_windows.</summary>
+public class PartnerSeatWindowConfiguration : IEntityTypeConfiguration<PartnerSeatWindow>
+{
+    public void Configure(EntityTypeBuilder<PartnerSeatWindow> builder)
+    {
+        builder.ToTable("partner_seat_windows", table =>
+        {
+            table.HasCheckConstraint("CK_partner_seat_windows_days", "days BETWEEN 1 AND 127");
+            table.HasCheckConstraint("CK_partner_seat_windows_times", "from_time <> to_time");
+            table.HasCheckConstraint("CK_partner_seat_windows_seats", "seats >= 0");
+        });
+        builder.HasKey(x => x.Id);
+
+        builder.Property(x => x.Id).HasColumnType("int");
+        builder.Property(x => x.PartnerId).HasColumnType("int");
+        builder.Property(x => x.Days).HasColumnType("tinyint");
+        builder.Property(x => x.FromTime).HasColumnType("time(0)");
+        builder.Property(x => x.ToTime).HasColumnType("time(0)");
+        builder.Property(x => x.Seats).HasColumnType("smallint");
+
+        builder.HasOne(x => x.Partner).WithMany(x => x.SeatWindows).HasForeignKey(x => x.PartnerId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_partner_seat_windows_partner_id");
+        builder.HasIndex(x => x.PartnerId).HasDatabaseName("IX_partner_seat_windows_partner_id");
     }
 }
 

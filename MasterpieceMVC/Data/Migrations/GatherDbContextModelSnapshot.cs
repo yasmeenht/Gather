@@ -810,6 +810,12 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnType("int")
                         .HasColumnName("listing_id");
 
+                    b.Property<byte>("Days")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint")
+                        .HasDefaultValue((byte)127)
+                        .HasColumnName("days");
+
                     b.Property<string>("Description")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)")
@@ -823,9 +829,17 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnType("date")
                         .HasColumnName("ends_on");
 
+                    b.Property<TimeOnly?>("FromTime")
+                        .HasColumnType("time(0)")
+                        .HasColumnName("from_time");
+
                     b.Property<int?>("MenuItemId")
                         .HasColumnType("int")
                         .HasColumnName("menu_item_id");
+
+                    b.Property<short?>("MinGroup")
+                        .HasColumnType("smallint")
+                        .HasColumnName("min_group");
 
                     b.Property<int>("PartnerId")
                         .HasColumnType("int")
@@ -839,11 +853,21 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnType("date")
                         .HasColumnName("starts_on");
 
+                    b.Property<bool>("TermsChecked")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("terms_checked");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)")
                         .HasColumnName("title");
+
+                    b.Property<TimeOnly?>("ToTime")
+                        .HasColumnType("time(0)")
+                        .HasColumnName("to_time");
 
                     b.HasKey("ListingId");
 
@@ -857,7 +881,13 @@ namespace MasterpieceMVC.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_group_offers_dates", "ends_on >= starts_on");
 
+                            t.HasCheckConstraint("CK_group_offers_days", "days BETWEEN 1 AND 127");
+
+                            t.HasCheckConstraint("CK_group_offers_min_group", "min_group IS NULL OR min_group >= 1");
+
                             t.HasCheckConstraint("CK_group_offers_percent", "percent_off BETWEEN 1 AND 100");
+
+                            t.HasCheckConstraint("CK_group_offers_times", "(from_time IS NULL AND to_time IS NULL) OR (from_time IS NOT NULL AND to_time IS NOT NULL AND from_time <> to_time)");
                         });
                 });
 
@@ -1635,6 +1665,10 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnType("tinyint")
                         .HasColumnName("experience_years");
 
+                    b.Property<short?>("GatherSeats")
+                        .HasColumnType("smallint")
+                        .HasColumnName("gather_seats");
+
                     b.Property<bool>("IsPublished")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
@@ -1749,6 +1783,12 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnType("smallint")
                         .HasColumnName("total_seats");
 
+                    b.Property<short>("VisitMinutes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)120)
+                        .HasColumnName("visit_minutes");
+
                     b.Property<string>("Whatsapp")
                         .HasMaxLength(20)
                         .HasColumnType("varchar(20)")
@@ -1768,6 +1808,8 @@ namespace MasterpieceMVC.Data.Migrations
 
                     b.ToTable("partners", null, t =>
                         {
+                            t.HasCheckConstraint("CK_partners_gather_seats", "gather_seats >= 1");
+
                             t.HasCheckConstraint("CK_partners_group", "min_group >= 1 AND max_group >= min_group");
 
                             t.HasCheckConstraint("CK_partners_partner_type", "[partner_type] IN ('restaurant', 'activity', 'guide', 'events')");
@@ -1785,6 +1827,8 @@ namespace MasterpieceMVC.Data.Migrations
                             t.HasCheckConstraint("CK_partners_suspended_hidden", "status = 'active' OR is_published = 0");
 
                             t.HasCheckConstraint("CK_partners_suspended_reason", "status = 'active' OR suspension_reason IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_partners_visit", "visit_minutes BETWEEN 30 AND 480");
                         });
                 });
 
@@ -2071,6 +2115,15 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("SYSUTCDATETIME()");
 
+                    b.Property<byte?>("DiscountPercent")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("discount_percent");
+
+                    b.Property<string>("DiscountTitle")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)")
+                        .HasColumnName("discount_title");
+
                     b.Property<short>("GroupSize")
                         .HasColumnType("smallint")
                         .HasColumnName("group_size");
@@ -2153,11 +2206,19 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnType("decimal(10,2)")
                         .HasColumnName("total_budget");
 
+                    b.Property<decimal?>("UnitPrice")
+                        .HasColumnType("decimal(10,2)")
+                        .HasColumnName("unit_price");
+
                     b.Property<DateTime>("UpdatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("updated_at")
                         .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<short?>("VisitMinutes")
+                        .HasColumnType("smallint")
+                        .HasColumnName("visit_minutes");
 
                     b.HasKey("Id");
 
@@ -2193,6 +2254,50 @@ namespace MasterpieceMVC.Data.Migrations
                             t.HasCheckConstraint("CK_partner_requests_status", "[status] IN ('new', 'in_progress', 'confirmed', 'declined', 'withdrawn', 'cancelled', 'expired', 'closed')");
 
                             t.HasCheckConstraint("CK_partner_requests_values", "group_size >= 1 AND total_budget > 0");
+                        });
+                });
+
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.PartnerSeatWindow", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<byte>("Days")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("days");
+
+                    b.Property<TimeOnly>("FromTime")
+                        .HasColumnType("time(0)")
+                        .HasColumnName("from_time");
+
+                    b.Property<int>("PartnerId")
+                        .HasColumnType("int")
+                        .HasColumnName("partner_id");
+
+                    b.Property<short>("Seats")
+                        .HasColumnType("smallint")
+                        .HasColumnName("seats");
+
+                    b.Property<TimeOnly>("ToTime")
+                        .HasColumnType("time(0)")
+                        .HasColumnName("to_time");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PartnerId")
+                        .HasDatabaseName("IX_partner_seat_windows_partner_id");
+
+                    b.ToTable("partner_seat_windows", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_partner_seat_windows_days", "days BETWEEN 1 AND 127");
+
+                            t.HasCheckConstraint("CK_partner_seat_windows_seats", "seats >= 0");
+
+                            t.HasCheckConstraint("CK_partner_seat_windows_times", "from_time <> to_time");
                         });
                 });
 
@@ -5836,6 +5941,18 @@ namespace MasterpieceMVC.Data.Migrations
                     b.Navigation("Session");
                 });
 
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.PartnerSeatWindow", b =>
+                {
+                    b.HasOne("MasterpieceMVC.Models.Entities.Partner", "Partner")
+                        .WithMany("SeatWindows")
+                        .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_partner_seat_windows_partner_id");
+
+                    b.Navigation("Partner");
+                });
+
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.PartnerService", b =>
                 {
                     b.HasOne("MasterpieceMVC.Models.Entities.Listing", "Listing")
@@ -6630,6 +6747,8 @@ namespace MasterpieceMVC.Data.Migrations
                     b.Navigation("PartnerTags");
 
                     b.Navigation("Recommendations");
+
+                    b.Navigation("SeatWindows");
                 });
 
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.PartnerApplication", b =>

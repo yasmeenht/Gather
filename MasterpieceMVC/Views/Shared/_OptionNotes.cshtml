@@ -4,6 +4,10 @@
 {
     <p class="optionUnavailable"><b>No longer available.</b> @Model.UnavailableReason</p>
 }
+@if (Model.Offer is not null)
+{
+    <p class="optionOffer"><b>@Model.Offer.</b> The price already includes it.</p>
+}
 @if (Model.NewPrice is not null)
 {
     <p class="optionPriceNote"><b>The price has changed.</b> It is now @Model.NewPrice per person.</p>

@@ -13,6 +13,8 @@ An option is removed when any of these is true:
 - the partner is not public (approved, published, active subscription);
 - it is the wrong type, or the group is too small or too large;
 - the price per person, **including any required fee**, is above the **lowest budget** in the group. This is a strict limit;
+  for a restaurant this is the average dish price, less the best offer on the whole bill that applies to the group at that time;
+- a restaurant has too few free seats for Gather during the whole visit. Among the possible times, the cheapest one is suggested, then the earliest;
 - a member gave a starting point and a distance in km, and the place is further away in a **straight line**. A place without map
   coordinates cannot be checked, so it stays, without a distance;
 - a restaurant or activity is in another city than the room (trips use the region instead);

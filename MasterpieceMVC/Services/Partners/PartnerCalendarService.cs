@@ -48,8 +48,17 @@ public sealed class PartnerCalendarService(GatherDbContext db)
             .Concat(requests.Where(row => row.Date == day).Select(row => new CalendarEntry(row.Status == RequestStatus.Confirmed ? "booking" : "waiting",
                 row.Time, row.Room, $"{row.GroupSize} people" + (row.Detail is null ? "" : " · " + row.Detail), row.Id)))
             .OrderBy(row => row.Time).ThenBy(row => row.Kind).ToList();
+        string? seats = null;
+        if (partner.PartnerType == "restaurant" && day >= today)
+        {
+            var plan = await SeatPlan.LoadAsync(db, partner.Id, day, token);
+            var busiest = plan.Groups.Select(row => row.From).Where(moment => DateOnly.FromDateTime(moment) == day)
+                .Select(moment => (Moment: moment, People: plan.PeopleAt(moment))).OrderByDescending(row => row.People).ThenBy(row => row.Moment).FirstOrDefault();
+            if (busiest.People > 0) seats = $"Busiest at {busiest.Moment:HH:mm}: {busiest.People}" + (plan.SeatsAt(busiest.Moment) is { } given ? $" of {given}" : "") + " seats taken.";
+        }
         return new CalendarViewModel
         {
+            Seats = seats,
             Month = first, Selected = day, Today = today, Days = days, Entries = entries, TakesRequests = partner.AcceptGroups,
             ReadOnly = partner.Status != "active", HasSessions = partner.PartnerType == "activity"
         };

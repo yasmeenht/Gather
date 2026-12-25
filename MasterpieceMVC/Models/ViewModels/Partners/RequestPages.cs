@@ -41,6 +41,11 @@ public sealed class RequestPageViewModel
     public required bool HasPackage { get; init; }
     public required string? Session { get; init; }
     public required int? SeatsLeft { get; init; }
+    /// <summary>Restaurant: seats for Gather that stay free during this visit, without this group.</summary>
+    public int? RoomLeft { get; init; }
+    /// <summary>Restaurant: the average price per person the group saw, and the offer inside it.</summary>
+    public decimal? Price { get; init; }
+    public string? Discount { get; init; }
     public required IReadOnlyList<ThreadLine> Thread { get; init; }
 
     public int Id => int.Parse(Request.Id);
@@ -65,6 +70,8 @@ public sealed class CalendarViewModel
     public required DateOnly Today { get; init; }
     public required IReadOnlyList<CalendarDay> Days { get; init; }
     public required IReadOnlyList<CalendarEntry> Entries { get; init; }
+    /// <summary>Restaurant: the busiest moment of the selected day.</summary>
+    public string? Seats { get; init; }
     public required bool TakesRequests { get; init; }
     public required bool ReadOnly { get; init; }
     public required bool HasSessions { get; init; }

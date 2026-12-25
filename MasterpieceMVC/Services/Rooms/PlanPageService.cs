@@ -51,6 +51,7 @@ public class PlanPageService(RoomQueryService rooms, RecommendationService recom
             Tags = item.Tags.ToList(),
             Reviews = item.Reviews,
             Price = item.Price,
+            Offer = item.Offer is { } offer ? $"{offer.Title}, {offer.Percent}% off" : null,
             Rating = item.Rating is null ? null : PageText.Number(item.Rating.Value),
             Hours = item.Hours,
             Photo = Photo(provider, photoKey),

@@ -70,6 +70,10 @@ public partial class WorkspaceController
     public Task<IActionResult> ShowMenuItem(int id, CancellationToken token) =>
         SaveAsync(partner => listings.SetMenuItemHiddenAsync(partner.Id, User.UserId(), id, false, token), "Dish shown.", token);
 
+    [HttpPost]
+    public Task<IActionResult> SoldOut(int id, bool on, CancellationToken token) =>
+        SaveAsync(partner => listings.SoldOutAsync(partner, id, on, token), on ? "Marked as sold out." : "Back on the menu.", token);
+
     // ---------- offers ----------
 
     [HttpGet]

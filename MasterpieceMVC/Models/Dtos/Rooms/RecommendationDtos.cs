@@ -28,7 +28,11 @@ public record RecommendationItemDto(
     TimeOnly? SuggestedTime = null, int? DurationMinutes = null, string? City = null,
     bool? Available = null, string? UnavailableReason = null,
     decimal? CurrentPricePerPerson = null, bool PriceChanged = false,
-    IReadOnlyList<StatedFactDto>? Stated = null, int ScoringVersion = 1);
+    IReadOnlyList<StatedFactDto>? Stated = null, int ScoringVersion = 1,
+    SavedOffer? Offer = null);
+
+/// <summary>The restaurant's offer that is already inside the price the group votes on.</summary>
+public record SavedOffer(int Id, string Title, int Percent);
 
 /// <summary>What the place itself says, for example ("Setting", "Outdoor"). Value is null when it says nothing about it.</summary>
 public record StatedFactDto(string Label, string? Value);

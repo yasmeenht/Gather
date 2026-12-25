@@ -1,0 +1,4 @@
+@model byte
+@* Seven small toggles, one per weekday. The form receives the chosen numbers as Days. *@
+<fieldset class="dayChoice"><legend>Days</legend>@for (var day = 0; day < 7; day++)
+    {<label><input type="checkbox" name="Days" value="@day" checked="@Weekdays.Has(Model, (DayOfWeek)day)"><span>@Weekdays.Names[day]</span></label>}</fieldset>

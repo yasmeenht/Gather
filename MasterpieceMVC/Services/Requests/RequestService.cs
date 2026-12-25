@@ -71,16 +71,30 @@ public sealed class RequestService(GatherDbContext db)
         if (totalBudget is null or <= 0 or > 99_999_999.99m)
             return RoomResult.Invalid("A valid group size and submitted room budget are required.");
 
-        if (!await FitsCurrentPriceAsync(partner.Id, partner.PartnerType, input.SessionId, input.GuidePlaceId,
+        const string noPrice = "The current price is unavailable or no longer fits the group’s budget.";
+        RestaurantPrice? meal = null;
+        SeatPlan? seats = null;
+        if (partner.PartnerType == "restaurant")
+        {
+            seats = await SeatPlan.LoadAsync(db, partner.Id, date, token);
+            if (seats.FreeDuring(date, time) < input.GroupSize)
+                return RoomResult.Conflict($"{partner.Name} has no room for your group at this time any more.");
+            meal = await RestaurantPrice.CurrentAsync(db, partner.Id, date, time, input.GroupSize, token);
+            if (meal is null || meal.PerPerson * input.GroupSize > totalBudget) return RoomResult.Conflict(noPrice);
+        }
+        else if (!await FitsCurrentPriceAsync(partner.Id, partner.PartnerType, input.SessionId, input.GuidePlaceId,
                 input.GroupSize, totalBudget.Value, token))
-            return RoomResult.Conflict("The current price is unavailable or no longer fits the group’s budget.");
+            return RoomResult.Conflict(noPrice);
 
         var request = new PartnerRequest
         {
             RoomId = roomId, PartnerId = partner.Id, RequestedBy = userId,
             RequestedDate = date, RequestedTime = time, GroupSize = input.GroupSize,
             TotalBudget = totalBudget.Value, Note = input.Note?.Trim(),
-            SessionId = input.SessionId, GuidePlaceId = input.GuidePlaceId, LanguageId = input.LanguageId
+            SessionId = input.SessionId, GuidePlaceId = input.GuidePlaceId, LanguageId = input.LanguageId,
+            // What the group was promised. The restaurant may change its offers later, but not for this request.
+            VisitMinutes = (short?)seats?.VisitMinutes, UnitPrice = meal is null ? null : Math.Round(meal.PerPerson, 2),
+            DiscountTitle = meal?.Offer?.Title, DiscountPercent = meal?.Offer?.Percent
         };
         db.PartnerRequests.Add(request.Created(userId));
         db.Notifications.Add(new Notification
@@ -114,9 +128,15 @@ public sealed class RequestService(GatherDbContext db)
     }
 
     private async Task<bool> FitsCurrentPriceAsync(int partnerId, string type, int? sessionId, int? guidePlaceId,
-        short size, decimal limit, CancellationToken token)
+        short size, decimal limit, CancellationToken token, byte promisedPercent = 0)
     {
         if (size <= 0) return false;
+        if (type == "restaurant")
+        {
+            // Only the dish prices count here. The discount is the one this group was promised.
+            var meal = await RestaurantPrice.CurrentAsync(db, partnerId, default, default, size, token);
+            return meal is not null && meal.Less(promisedPercent) * size <= limit;
+        }
         if (type != "guide")
         {
             var unit = await CataloguePrice.CurrentAsync(db, partnerId, null, sessionId, token);
@@ -255,7 +275,12 @@ public sealed class RequestService(GatherDbContext db)
     public async Task<RoomResult> MoveAsync(int partnerId, int id, int ownerId, ReservationAction action, CancellationToken token, string? groupReason = null)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(token);
-        var partner = await db.Partners.FromSql($"SELECT * FROM partners WITH (HOLDLOCK) WHERE id = {partnerId} AND owner_id = {ownerId}")
+        // Two confirmations at one restaurant must count the seats one after the other, so they queue for its row.
+        // An activity counts its seats on the session instead, so its partner row is only protected from changes.
+        var restaurant = await db.Partners.AnyAsync(row => row.Id == partnerId && row.PartnerType == "restaurant", token);
+        var partner = await (restaurant
+                ? db.Partners.FromSql($"SELECT * FROM partners WITH (UPDLOCK) WHERE id = {partnerId} AND owner_id = {ownerId}")
+                : db.Partners.FromSql($"SELECT * FROM partners WITH (HOLDLOCK) WHERE id = {partnerId} AND owner_id = {ownerId}"))
             .Select(row => new { row.Name, row.Status, row.PartnerType }).SingleOrDefaultAsync(token);
         if (partner is null || partner.PartnerType == "events") return RoomResult.NotFound;
 
@@ -294,8 +319,14 @@ public sealed class RequestService(GatherDbContext db)
             await CheckLockedScheduleAsync(request.RoomId, request.RequestedDate, request.RequestedTime, token) is { } scheduleError)
             return scheduleError;
 
+        if (action == ReservationAction.Confirm && restaurant && request.RequestedTime is { } arrival)
+        {
+            var free = (await SeatPlan.LoadAsync(db, partnerId, request.RequestedDate, token)).FreeDuring(request.RequestedDate, arrival, request.VisitMinutes);
+            if (free < request.GroupSize)
+                return RoomResult.Conflict($"Only {Math.Max(0, free.Value)} of your Gather seats are free at this time, and this group needs {request.GroupSize}. Give Gather more seats, or decline.");
+        }
         if (action == ReservationAction.Confirm && !await FitsCurrentPriceAsync(partnerId, partner.PartnerType,
-                request.SessionId, request.GuidePlaceId, request.GroupSize, request.TotalBudget, token))
+                request.SessionId, request.GuidePlaceId, request.GroupSize, request.TotalBudget, token, request.DiscountPercent ?? 0))
             return RoomResult.Conflict("The current price is unavailable or no longer fits the group’s budget.");
 
         var changesSeats = request.SessionId.HasValue && action is (ReservationAction.Confirm or ReservationAction.Cancel);

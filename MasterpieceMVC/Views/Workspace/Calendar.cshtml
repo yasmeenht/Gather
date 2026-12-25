@@ -31,6 +31,7 @@
                 <ol class="calList">@foreach (var entry in Model.Entries)
                     {<li class="@entry.Kind"><time>@(entry.Time is null ? "Any time" : PartnerText.Clock(entry.Time))</time><div>@if (entry.RequestId is int id) {<a asp-action="Conversation" asp-route-id="@id"><b>@entry.Title</b></a>} else {<b>@entry.Title</b>}<span>@entry.Text@(entry.Kind == "waiting" ? " · waiting for you" : "")</span></div></li>}</ol>
             }
+            @if (Model.Seats is not null) {<p class="calNote">@Model.Seats <a asp-action="Seats" asp-route-id="">Seats for groups</a></p>}
             @if (Model.HasSessions && future) {<a class="calMore" asp-action="Sessions" asp-route-id="">Manage sessions</a>}
             @if (!Model.ReadOnly && future)
             {

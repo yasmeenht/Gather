@@ -7,6 +7,7 @@
     // The tabs this provider has. The first one is open.
     var tabs = new List<(string Key, string Label)> { ("photos", "Photos") };
     if (Model.ShowMenu) tabs.Add(("menu", "Menu"));
+    if (provider.Workspace.Offers.Count > 0) tabs.Add(("offers", "Offers"));
     if (Model.ShowSessions) tabs.Add(("sessions", "Suggested session"));
     if (Model.Guides is not null) tabs.Add(("guides", "Local guides"));
     tabs.Add(("about", service is null ? "About" : "Services"));
@@ -49,6 +50,18 @@
                 <p data-provider-menu-empty hidden="@(menu.Items.Count > 0)">No dishes match. Try another category or search.</p>
             </div>
         }
+    </section>
+}
+
+@if (provider.Workspace.Offers.Count > 0)
+{
+    <section role="tabpanel" id="providerPanel-offers" aria-labelledby="providerTab-offers" class="provider-offers" hidden>
+        @foreach (var offer in provider.Workspace.Offers)
+        {
+            <article><b>@offer.Percent%<small>off</small></b><div><h3>@offer.Title</h3><p>@(offer.Dish ?? "Whole bill"). @offer.Description</p>
+                <p class="provider-offer-terms">@offer.Terms<span>@PageText.ShortDay(offer.Starts) to @PageText.ShortDay(offer.Ends)</span></p></div></article>
+        }
+        <p class="provider-request-note">Only one offer counts at a time.</p>
     </section>
 }
 

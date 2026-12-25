@@ -20,6 +20,13 @@ public class PartnerRequest
     /// <summary>Preferred guide language, a tag</summary>
     public int? LanguageId { get; set; }
     public string? Note { get; set; }
+    /// <summary>Restaurant: how long the group stays, as it was when the request was sent</summary>
+    public short? VisitMinutes { get; set; }
+    /// <summary>Restaurant: the average price per person when the request was sent, with the discount</summary>
+    public decimal? UnitPrice { get; set; }
+    /// <summary>The offer this group was promised. It stays, even when the restaurant ends the offer later.</summary>
+    public string? DiscountTitle { get; set; }
+    public byte? DiscountPercent { get; set; }
     /// <summary>Event offer: total price</summary>
     public decimal? OfferTotal { get; set; }
     public string? OfferIncludes { get; set; }

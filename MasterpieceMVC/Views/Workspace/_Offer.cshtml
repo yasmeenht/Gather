@@ -1,5 +1,18 @@
 @model OfferDialog
-@{ var offer = Model.Offer; }
-<form novalidate class="provider-offer-form" method="post" asp-action="Offer" asp-route-id="@offer?.Id" data-swap="#hub"><partial name="_DialogHead" model='("make it irresistible", offer is null ? "New group offer" : "Edit offer")' />
-    <div class="h-modal-body"><label class="field"><span>Offer name</span><input class="in" name="Title" type="text" value="@offer?.Title" placeholder="Group feast" required><em>Required</em></label><label class="field"><span>What do they get?</span><textarea class="in" name="Description" rows="3" placeholder="Describe the deal">@offer?.Description</textarea><em>Required</em></label><label class="field"><span>Percentage off</span><input class="in" name="Percent" type="number" step="1" min="1" value="@(offer?.Percent ?? 10)" required><em>Required</em></label><label class="field"><span>Applies to</span><select class="in" name="MenuItemId"><option value="">Whole bill</option>@foreach (var dish in Model.Dishes) {<option value="@dish.Id" selected="@(dish.Id == offer?.MenuItemId)">@dish.Name</option>}</select></label><label class="field"><span>Starts</span><input class="in" name="Start" type="date" value="@PartnerText.Day(offer?.Start ?? Model.Today)" required><em>Required</em></label><label class="field"><span>Ends</span><input class="in" name="End" type="date" value="@PartnerText.Day(offer?.End ?? Model.Today.AddDays(30))" required><em>Required</em></label>
+@{
+    var offer = Model.Offer;
+    var hours = offer?.From is not null;
+}
+<form novalidate class="provider-offer-form" method="post" asp-action="Offer" asp-route-id="@offer?.Id" data-swap="#hub"><partial name="_DialogHead" model='("a reason to come", offer is null ? "New group offer" : "Edit offer")' />
+    <div class="h-modal-body">
+        @if (offer is { TermsChecked: false, MenuItemId: null }) {<p class="offerCheck">Check who gets this offer and when, then save. After that Gather can take it off a group’s price.</p>}
+        <label class="field"><span>Offer name</span><input class="in" name="Title" type="text" maxlength="120" value="@offer?.Title" placeholder="Group feast" required><em>Required</em></label>
+        <div class="offerPair"><label class="field"><span>Percentage off</span><input class="in" name="Percent" type="number" step="1" min="1" max="100" value="@(offer?.Percent ?? 10)" required><em>1 to 100</em></label>
+            <label class="field"><span>Applies to</span><select class="in" name="MenuItemId"><option value="">Whole bill</option>@foreach (var dish in Model.Dishes) {<option value="@dish.Id" selected="@(dish.Id == offer?.MenuItemId)">@dish.Name</option>}</select></label></div>
+        <h3>Who gets it, and when</h3>
+        <label class="field"><span>Smallest group</span><input class="in" name="MinGroup" type="number" min="1" max="1000" value="@offer?.MinGroup" placeholder="Every group"><em>1 or more</em></label>
+        <partial name="_DayChoice" model="offer?.Days ?? Weekdays.All" />
+        <details class="offerHours" open="@hours"><summary>Only at certain hours</summary><div class="offerPair"><label class="field"><span>Arriving from</span><input class="in" name="From" type="time" value="@PartnerText.Clock(offer?.From)"></label><label class="field"><span>Until</span><input class="in" name="To" type="time" value="@PartnerText.Clock(offer?.To)"></label></div></details>
+        <div class="offerPair"><label class="field"><span>First day</span><input class="in" name="Start" type="date" value="@PartnerText.Day(offer?.Start ?? Model.Today)" required><em>Required</em></label><label class="field"><span>Last day</span><input class="in" name="End" type="date" value="@PartnerText.Day(offer?.End ?? Model.Today.AddDays(30))" required><em>Required</em></label></div>
+        <label class="field"><span>What do they get? (optional)</span><textarea class="in" name="Description" rows="2" maxlength="500" placeholder="Shared starters and a main for everyone">@offer?.Description</textarea></label>
         <partial name="_DialogActions" model='offer is null ? "Publish offer" : "Save offer"' /></div></form>

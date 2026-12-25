@@ -87,6 +87,7 @@ builder.Services.AddScoped<SessionService>();
 builder.Services.AddScoped<ReplanService>();
 builder.Services.AddScoped<PortalService>();
 builder.Services.AddScoped<PartnerCalendarService>();
+builder.Services.AddScoped<PartnerSeatService>();
 builder.Services.AddScoped<RequestListService>();
 builder.Services.AddScoped<ViewCounter>();
 builder.Services.AddScoped<CandidateService>();

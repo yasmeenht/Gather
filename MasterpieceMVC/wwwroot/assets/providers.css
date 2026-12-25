@@ -180,3 +180,9 @@ body:has(.provider-dialog[open]){overscroll-behavior:none}
 .guide-place-list .guide-offer-note { color: #69511d; background: #fff4d2; padding: 4px 8px; border-radius: 6px; width: fit-content; }
 
 @media (max-width: 620px) { .provider-plan-services summary { grid-template-columns: auto minmax(0, 1fr); flex-wrap: wrap; } .provider-plan-services .provider-summary-action { grid-column: 1 / -1; flex-basis: 100%; text-align: center; } }
+
+/* Offers of a restaurant: in its dialog, and under an option whose price includes one. */
+.provider-offers article { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 20px; align-items: center; padding: 16px 0; border-bottom: 1px dashed #cfd6e8; }
+.provider-offers article > b { display: grid; place-content: center; height: 78px; border-radius: 20px; background: var(--but); color: var(--ink); font: 800 25px/1 var(--disp); text-align: center; rotate: -3deg; }
+.provider-offers small { font: 600 13px var(--body); } .provider-offers p { margin: 4px 0; } .provider-offer-terms { display: flex; flex-wrap: wrap; gap: 2px 14px; font-weight: 600; font-size: 14px; } .provider-offer-terms span { color: var(--mut); font-weight: 500; }
+.optionOffer { width: fit-content; margin: 8px 0; padding: 6px 12px; border-radius: 12px; background: var(--but); color: var(--ink); font-size: 14px; }

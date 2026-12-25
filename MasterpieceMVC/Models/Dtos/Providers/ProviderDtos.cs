@@ -33,8 +33,11 @@ public record ProviderWorkspaceDto(
     ProviderMenuDto? Menu,
     ProviderServiceDto? Service,
     IReadOnlyList<ProviderPhotoDto> Gallery,
-    IReadOnlyList<object> Offers,
+    IReadOnlyList<ProviderOfferDto> Offers,
     IReadOnlyList<object> Inquiries);
+
+/// <summary>An offer that runs now or starts later. Dish is null for the whole bill.</summary>
+public record ProviderOfferDto(string Title, string? Description, int Percent, string? Dish, string Terms, DateOnly Starts, DateOnly Ends);
 
 public record ProviderProfileDto(
     string Name,

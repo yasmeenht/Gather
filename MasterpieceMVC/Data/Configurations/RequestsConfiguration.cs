@@ -33,6 +33,10 @@ public class PartnerRequestConfiguration : IEntityTypeConfiguration<PartnerReque
         builder.Property(x => x.GuidePlaceId).HasColumnType("int");
         builder.Property(x => x.LanguageId).HasColumnType("int");
         builder.Property(x => x.Note).HasMaxLength(2000).HasColumnType("nvarchar(2000)");
+        builder.Property(x => x.VisitMinutes).HasColumnType("smallint");
+        builder.Property(x => x.UnitPrice).HasColumnType("decimal(10,2)");
+        builder.Property(x => x.DiscountTitle).HasMaxLength(120).HasColumnType("nvarchar(120)");
+        builder.Property(x => x.DiscountPercent).HasColumnType("tinyint");
         builder.Property(x => x.OfferTotal).HasColumnType("decimal(10,2)");
         builder.Property(x => x.OfferIncludes).HasMaxLength(2000).HasColumnType("nvarchar(2000)");
         builder.Property(x => x.OfferDate).HasColumnType("date");

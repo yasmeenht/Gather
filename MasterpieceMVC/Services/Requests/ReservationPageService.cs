@@ -1,3 +1,5 @@
+using MasterpieceMVC.Data;
+using MasterpieceMVC.Services.Matching;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Helpers;
 using MasterpieceMVC.Models.Dtos.Providers;
@@ -10,7 +12,7 @@ using MasterpieceMVC.Services.Rooms;
 namespace MasterpieceMVC.Services.Requests;
 
 /// <summary>Prepares the reservation parts of a locked plan. The rules are checked again in RequestService.</summary>
-public class ReservationPageService(RequestService requests, ProviderCatalog catalog)
+public class ReservationPageService(RequestService requests, ProviderCatalog catalog, GatherDbContext db)
 {
     /// <summary>The locked plan with its requests. Null while the room has no locked plan, and for events.</summary>
     public async Task<RoomReservations?> ForRoomAsync(RoomDto room, IReadOnlyList<RecommendationItemDto> options, int userId, CancellationToken token)
@@ -57,6 +59,12 @@ public class ReservationPageService(RequestService requests, ProviderCatalog cat
         if (provider.Type == "activity") UseSession(model, plan.Winner, provider);
         if (provider.Type == "guide") UseGuide(model, provider, language);
 
+        if (provider.Type == "restaurant" && model.HasTime &&
+            await RestaurantPrice.CurrentAsync(db, partnerId, model.Date, model.Time, model.GroupSize, token) is { } price)
+        {
+            model.MealPrice = $"About {PageText.Money(Math.Round(price.PerPerson, 2))} per person";
+            model.MealOffer = price.Offer is { } offer ? $"Includes “{offer.Title}”, {offer.Percent}% off. It stays yours once the request is sent." : null;
+        }
         model.When = When(model.Date, model.Time);
         if (plan.Winner.Session is not null && model.When != planWhen) model.PlanWhen = planWhen;
         return model;

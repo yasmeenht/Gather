@@ -1,5 +1,6 @@
 using System.Globalization;
 using MasterpieceMVC.Data;
+using MasterpieceMVC.Helpers;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Models.ViewModels.Partners;
 using MasterpieceMVC.Services.Matching;
@@ -32,7 +33,8 @@ public sealed class ListingService(GatherDbContext db)
         var offers = await owned.Where(row => row.GroupOffer != null).OrderByDescending(row => row.Id)
             .Select(row => new WorkspaceOffer(row.Id, row.GroupOffer!.Title, row.GroupOffer.Description ?? "", row.GroupOffer.PercentOff,
                 row.GroupOffer.MenuItemId, row.GroupOffer.StartsOn, row.GroupOffer.EndsOn, row.GroupOffer.EndedAt != null,
-                new Moderation(row.Moderation, row.HiddenReason, row.ReviewRequestedAt != null))).ToListAsync(token);
+                new Moderation(row.Moderation, row.HiddenReason, row.ReviewRequestedAt != null),
+                row.GroupOffer.MinGroup, row.GroupOffer.Days, row.GroupOffer.FromTime, row.GroupOffer.ToTime, row.GroupOffer.TermsChecked)).ToListAsync(token);
         var places = await owned.Where(row => row.GuidePlace != null).OrderBy(row => row.Id)
             .Select(row => new WorkspaceGuidePlace(row.Id, row.GuidePlace!.PlaceId, row.GuidePlace.Place.Name, row.GuidePlace.Rate,
                 row.GuidePlace.RateUnit, row.GuidePlace.DurationHours, row.GuidePlace.Notes ?? "", row.GuidePlace.OfferText ?? "",
@@ -106,6 +108,10 @@ public sealed class ListingService(GatherDbContext db)
     {
         if (partner.PartnerType != "restaurant") return RoomResult.NotFound;
         if (input.Start == default || input.End < input.Start) return RoomResult.Invalid("Enter a valid offer period.");
+        if (Weekdays.Pack(input.Days) is not { } days) return RoomResult.Invalid("Choose at least one day.");
+        if (input.From.HasValue != input.To.HasValue || input.From.HasValue && input.From == input.To)
+            return RoomResult.Invalid("Enter both hours, or leave both empty for the whole day.");
+        if (input.MinGroup > partner.MaxGroup) return RoomResult.Invalid($"Your largest group is {partner.MaxGroup}, so nobody could get this offer.");
         if (input.MenuItemId is { } dish && !await db.MenuItems.AnyAsync(row => row.ListingId == dish && row.PartnerId == partner.Id, token))
             return RoomResult.NotFound;
 
@@ -117,10 +123,21 @@ public sealed class ListingService(GatherDbContext db)
         offer.Description = HubService.Clean(input.Description);
         offer.PercentOff = input.Percent;
         offer.MenuItemId = input.MenuItemId;
+        (offer.MinGroup, offer.Days, offer.FromTime, offer.ToTime) = (input.MinGroup, days, input.From, input.To);
+        offer.TermsChecked = true;
         if (offer.StartsOn != input.Start || offer.EndsOn != input.End) offer.EndedAt = null;
         offer.StartsOn = input.Start;
         offer.EndsOn = input.End;
         if (!id.HasValue) db.Listings.Add(item);
+        return RoomResult.Ok;
+    }
+
+    /// <summary>A sold out dish stays on the menu but no longer counts in the price Gather compares.</summary>
+    public async Task<RoomResult> SoldOutAsync(Partner partner, int id, bool soldOut, CancellationToken token)
+    {
+        if (partner.PartnerType != "restaurant" || await db.MenuItems.SingleOrDefaultAsync(row => row.ListingId == id && row.PartnerId == partner.Id &&
+                (row.Listing.HiddenReason == null || row.Listing.HiddenReason != RemovedReason), token) is not { } dish) return RoomResult.NotFound;
+        dish.IsSoldOut = soldOut;
         return RoomResult.Ok;
     }
 
@@ -138,6 +155,7 @@ public sealed class ListingService(GatherDbContext db)
             {
                 PartnerId = partner.Id, Title = offer.Title[..Math.Min(113, offer.Title.Length)] + " (copy)",
                 Description = offer.Description, MenuItemId = offer.MenuItemId, PercentOff = offer.PercentOff,
+                MinGroup = offer.MinGroup, Days = offer.Days, FromTime = offer.FromTime, ToTime = offer.ToTime, TermsChecked = offer.TermsChecked,
                 StartsOn = today, EndsOn = today.AddDays(30)
             } });
         }

@@ -47,7 +47,7 @@ public sealed class PortalService(GatherDbContext db, SubscriptionService subscr
         [
             new("Overview", "home", [new("Overview", "Overview")]),
             new("Requests", "mail", [new("Requests", "Requests")]),
-            new("Calendar", "cal", [new("Calendar", "Calendar")]),
+            new("Calendar", "cal", type == "restaurant" ? [new("Calendar", "Calendar"), new("Seats", "Seats for groups")] : [new("Calendar", "Calendar")]),
             offers,
             new("Business", "user", business)
         ];
@@ -210,6 +210,12 @@ public sealed class PortalService(GatherDbContext db, SubscriptionService subscr
             tasks.Add(new("ticket", $"Your subscription ends in {state.DaysLeft} {(state.DaysLeft == 1 ? "day" : "days")}", "Renew it to stay visible.", subscription, "Renew", true));
         if (state?.Status == "active" && !partner.IsPublished)
             tasks.Add(new("eye", "Your page is still a draft", "Look at it once more, then publish it.", "/Workspace/Preview", "Review", true));
+
+        var openOffers = await db.GroupOffers.CountAsync(row => row.PartnerId == partner.Id && row.MenuItemId == null && !row.TermsChecked &&
+            row.EndedAt == null && row.EndsOn >= today && row.Listing.Moderation == "visible", token);
+        if (openOffers > 0)
+            tasks.Add(new("ticket", openOffers == 1 ? "Check the conditions of an offer" : $"Check the conditions of {openOffers} offers",
+                "Gather takes an offer off a group’s price only after you say who gets it and when.", "/Workspace/Offers", "Check"));
 
         var hidden = await db.Listings.CountAsync(row => row.PartnerId == partner.Id && row.Moderation == "hidden" && row.ModeratedBy != null, token);
         if (hidden > 0)

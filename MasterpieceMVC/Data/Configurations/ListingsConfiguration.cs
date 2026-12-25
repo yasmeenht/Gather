@@ -171,6 +171,9 @@ public class GroupOfferConfiguration : IEntityTypeConfiguration<GroupOffer>
         {
             table.HasCheckConstraint("CK_group_offers_percent", "percent_off BETWEEN 1 AND 100");
             table.HasCheckConstraint("CK_group_offers_dates", "ends_on >= starts_on");
+            table.HasCheckConstraint("CK_group_offers_days", "days BETWEEN 1 AND 127");
+            table.HasCheckConstraint("CK_group_offers_times", "(from_time IS NULL AND to_time IS NULL) OR (from_time IS NOT NULL AND to_time IS NOT NULL AND from_time <> to_time)");
+            table.HasCheckConstraint("CK_group_offers_min_group", "min_group IS NULL OR min_group >= 1");
         });
         builder.HasKey(x => x.ListingId);
 
@@ -180,6 +183,11 @@ public class GroupOfferConfiguration : IEntityTypeConfiguration<GroupOffer>
         builder.Property(x => x.Title).HasMaxLength(120).HasColumnType("nvarchar(120)");
         builder.Property(x => x.Description).HasMaxLength(500).HasColumnType("nvarchar(500)");
         builder.Property(x => x.PercentOff).HasColumnType("tinyint");
+        builder.Property(x => x.MinGroup).HasColumnType("smallint");
+        builder.Property(x => x.Days).HasColumnType("tinyint").HasDefaultValue((byte)127);
+        builder.Property(x => x.FromTime).HasColumnType("time(0)");
+        builder.Property(x => x.ToTime).HasColumnType("time(0)");
+        builder.Property(x => x.TermsChecked).HasColumnType("bit").HasDefaultValue(false);
         builder.Property(x => x.StartsOn).HasColumnType("date");
         builder.Property(x => x.EndsOn).HasColumnType("date");
         builder.Property(x => x.EndedAt).HasColumnType("datetime2(0)");

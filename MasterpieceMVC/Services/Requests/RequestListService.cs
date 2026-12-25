@@ -80,7 +80,7 @@ public sealed class RequestListService(GatherDbContext db, RequestService reques
             await conversations.OpenAsync(id, partner.OwnerId, token) is not { } conversation) return null;
         var facts = await db.PartnerRequests.AsNoTracking().Where(row => row.Id == id).Select(row => new
         {
-            row.Status, row.RequestedDate, row.RequestedTime, Session = row.Session == null ? null : row.Session.Activity.Name,
+            row.Status, row.RequestedDate, row.RequestedTime, row.GroupSize, row.VisitMinutes, row.UnitPrice, row.DiscountTitle, row.DiscountPercent, Session = row.Session == null ? null : row.Session.Activity.Name,
             Left = row.Session == null ? (int?)null : row.Session.Capacity - row.Session.SeatsBooked,
             HasPackage = db.EventPackages.Any(package => package.PartnerId == row.PartnerId && !package.IsHidden),
             Events = row.Events.OrderBy(line => line.CreatedAt).ThenBy(line => line.Id)
@@ -89,13 +89,16 @@ public sealed class RequestListService(GatherDbContext db, RequestService reques
         var status = RequestExpiry.IsOver(facts.Status, facts.RequestedDate, facts.RequestedTime, PartnerVisibility.AmmanNow())
             ? RequestStatus.Expired : facts.Status;
 
+        var room = partner.PartnerType == "restaurant" && RequestStatus.IsPending(status) && facts.RequestedTime is { } arrival
+            ? (await SeatPlan.LoadAsync(db, partner.Id, facts.RequestedDate, token)).FreeDuring(facts.RequestedDate, arrival, facts.VisitMinutes) : null;
         var happened = facts.Events.Select(line => new ThreadLine(null, RequestText.Happened(line.Kind, line.ToStatus, line.Side), line.CreatedAt, StatusTone.Of(line.ToStatus)));
         var messages = conversation.Messages.Select(line => new ThreadLine(line.Side, line.Text, line.At, null, line.OfferLines));
         return new RequestPageViewModel
         {
             Request = request, Status = status, Events = partner.PartnerType == "events", ReadOnly = partner.Status != "active",
             CanAnswer = partner.Status == "active" && RequestStatus.IsPending(status), HasPackage = facts.HasPackage,
-            Session = facts.Session, SeatsLeft = facts.Left,
+            Session = facts.Session, SeatsLeft = facts.Left, RoomLeft = room is { } seats ? Math.Max(0, seats) : null,
+            Price = facts.UnitPrice, Discount = facts.DiscountPercent is { } percent ? $"With “{facts.DiscountTitle}”, {percent}% off. This group keeps it." : null,
             Thread = happened.Concat(messages).OrderBy(line => line.At).ToList()
         };
     }

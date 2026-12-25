@@ -50,7 +50,8 @@ public sealed record HubSessionInput([Range(1, int.MaxValue)] int ActivityId, Da
 public sealed record HubBookingInput([Required, StringLength(100)] string Name, [Range(1, short.MaxValue)] short Seats);
 
 public sealed record HubOfferInput([Required, StringLength(120)] string Title, [StringLength(500)] string? Description,
-    [Range(1, 100)] byte Percent, int? MenuItemId, DateOnly Start, DateOnly End);
+    [Range(1, 100)] byte Percent, int? MenuItemId, DateOnly Start, DateOnly End,
+    [Range(1, 1000, ErrorMessage = "The smallest group is 1 or more.")] short? MinGroup, int[]? Days, TimeOnly? From, TimeOnly? To);
 
 public sealed record HubGuidePlaceInput([Range(1, int.MaxValue)] int PlaceId, [Range(0.01, 99999999.99)] decimal Price,
     [Required, StringLength(20)] string RateUnit, [Range(0.1, 999.9)] decimal? Duration,

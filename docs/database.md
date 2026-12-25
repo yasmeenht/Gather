@@ -32,7 +32,7 @@ rooms ── albums ─< photos ─< photo_tags, photo_likes
 | Places | `places`, `place_tags`, `gallery_photos` |
 | Rooms | `rooms`, `room_members`, `preferences`, `preference_slots`, `preference_choices` |
 | Matching and voting | `recommendations`, `vote_rounds`, `vote_round_options`, `votes` |
-| Partners | `partner_applications`, `application_proofs`, `partners`, `partner_subscriptions`, `partner_hours`, `partner_tags`, `partner_daily_stats` |
+| Partners | `partner_applications`, `application_proofs`, `partners`, `partner_subscriptions`, `partner_hours`, `partner_tags`, `partner_daily_stats`, `partner_closed_days`, `partner_seat_windows` |
 | Listings | `listings`, `listing_tags`, `menu_categories`, `menu_items`, `activities`, `activity_sessions`, `group_offers`, `guide_places`, `partner_services`, `promotions` |
 | Event organisers | `event_packages`, `partner_events`, `event_features` |
 | Requests | `partner_requests`, `offer_items`, `request_messages`, `session_bookings` |
@@ -76,6 +76,7 @@ Video calls need no new column: `rooms.meeting_link` holds a secret room key, ne
 | One set of hours per member and day | unique index on `preference_slots` |
 | Booked seats cannot exceed capacity | check constraint `CK_activity_sessions_seats` |
 | A cancelled plan is planned again at most once | filtered unique index `UX_rooms_replaces_room_id` |
+| Two groups cannot be confirmed on the same restaurant seats | `RequestService.MoveAsync` counts the seats while it holds an update lock on the partner row |
 
 The services check the same rules first and give a friendly message. The database is the safety net when two
 requests arrive at the same moment.

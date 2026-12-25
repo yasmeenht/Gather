@@ -22,6 +22,10 @@ else
                 <p class="provider-session-difference">This session is on @Model.When. Your plan is @Model.PlanWhen. Sending requests this session; it does not change your group’s plan.</p>
             }
         </div>
+        @if (Model.MealPrice is not null)
+        {
+            <p class="provider-request-note"><b>@Model.MealPrice.</b> @Model.MealOffer</p>
+        }
         @if (Model.GuideRate is not null)
         {
             <p class="provider-request-note">@Model.GuideRate</p>

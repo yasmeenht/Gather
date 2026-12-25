@@ -44,6 +44,9 @@ public class ReserveViewModel
     /// <summary>The group's own day and time, only when the activity session is at another time.</summary>
     public string? PlanWhen { get; set; }
     public string? GuideRate { get; set; }
+    /// <summary>Restaurant: the average price now, and the offer inside it.</summary>
+    public string? MealPrice { get; set; }
+    public string? MealOffer { get; set; }
 
     // Sent to the service, never read from the form.
     public DateOnly Date { get; set; }

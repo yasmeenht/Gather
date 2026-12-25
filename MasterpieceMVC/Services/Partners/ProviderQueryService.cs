@@ -1,5 +1,6 @@
 using System.Globalization;
 using MasterpieceMVC.Data;
+using MasterpieceMVC.Helpers;
 using MasterpieceMVC.Models.Dtos.Providers;
 using Microsoft.EntityFrameworkCore;
 
@@ -51,7 +52,12 @@ public class ProviderQueryService(GatherDbContext db)
                 p.GuidePlaces.Where(row => row.Listing.Moderation == "visible" && row.Place.Status == "live")
                     .OrderBy(row => row.Place.Name)
                     .Select(row => new ProviderGuidePlaceDto(row.ListingId, row.Place.Name, row.Rate, row.RateUnit,
-                        row.DurationHours, row.Notes, row.OfferText)).ToList()))
+                        row.DurationHours, row.Notes, row.OfferText)).ToList(),
+                p.GroupOffers.Where(row => row.Listing.Moderation == "visible" && row.EndedAt == null && row.EndsOn >= today &&
+                        (row.MenuItem == null || row.MenuItem.Listing.Moderation == "visible"))
+                    .OrderBy(row => row.StartsOn).ThenByDescending(row => row.PercentOff)
+                    .Select(row => new OfferRow(row.Title, row.Description, row.PercentOff, row.MenuItem == null ? null : row.MenuItem.Name,
+                        row.MinGroup, row.Days, row.FromTime, row.ToTime, row.StartsOn, row.EndsOn)).ToList()))
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
 
@@ -115,7 +121,8 @@ public class ProviderQueryService(GatherDbContext db)
 
         return new ProviderDto(id, p.Type, p.Name, p.City, p.Area, p.Category, p.Category, planType, false,
             p.Description, tags, PhotoKey(p.Photos), photos, "approved", true,
-            new ProviderWorkspaceDto(p.Type, true, profile, activities, sessions, menu, service, photos, None, None));
+            new ProviderWorkspaceDto(p.Type, true, profile, activities, sessions, menu, service, photos,
+                [.. p.Offers.Select(o => new ProviderOfferDto(o.Title, o.Description, o.Percent, o.Dish, OfferTerms.Text(o.MinGroup, o.Days, o.From, o.To), o.Starts, o.Ends))], None));
     }
 
     /// <summary>Curated places are shown as activities and trips retain the destination flag.</summary>
@@ -126,7 +133,7 @@ public class ProviderQueryService(GatherDbContext db)
             p.Tags, [], [], null, null, null, [], null);
         return new ProviderDto("place-" + p.Id, "activity", p.Name, p.City, p.Area, p.Category, p.Category, null, p.Kind == "destination",
             p.Description, p.Tags, PhotoKey(p.Photos), photos, "approved", true,
-            new ProviderWorkspaceDto("activity", true, profile, [], [], null, null, photos, None, None), p.TownSection);
+            new ProviderWorkspaceDto("activity", true, profile, [], [], null, null, photos, [], None), p.TownSection);
     }
 
     private static ProviderPhotoDto Photo(PhotoRow g) =>
@@ -166,6 +173,7 @@ public class ProviderQueryService(GatherDbContext db)
 
     // ---------- query rows ----------
 
+    private sealed record OfferRow(string Title, string? Description, byte Percent, string? Dish, short? MinGroup, byte Days, TimeOnly? From, TimeOnly? To, DateOnly Starts, DateOnly Ends);
     private sealed record TagRow(int Id, string Name, string Kind);
     private sealed record PhotoRow(int Id, string? Url, string? Caption, bool IsCover, string? Scene, string? Palette);
     private sealed record HourRow(byte Weekday, bool IsClosed, TimeOnly? OpensAt, TimeOnly? ClosesAt);
@@ -178,7 +186,7 @@ public class ProviderQueryService(GatherDbContext db)
     private sealed record PartnerRow(int Id, string Type, string Name, string? Tagline, string? Description, string? Category,
         string City, string? Area, string? Landmark, byte? ExperienceYears, short? MinGroup, short? MaxGroup, short? TotalSeats,
         List<TagRow> Tags, List<PhotoRow> Photos, List<HourRow> Hours, List<CategoryRow> Categories, List<MenuItemRow> MenuItems,
-        List<ActivityRow> Activities, ServiceRow? Service, List<ProviderGuidePlaceDto> GuidePlaces);
+        List<ActivityRow> Activities, ServiceRow? Service, List<ProviderGuidePlaceDto> GuidePlaces, List<OfferRow> Offers);
     private sealed record PlaceRow(int Id, string Kind, string? TownSection, string Name, string Category, string? Description, string? City, string Area,
         string? PriceLabel, List<string> Tags, List<PhotoRow> Photos);
 }

@@ -95,9 +95,9 @@ public class FinalPlanService(GatherDbContext db, RoomQueryService rooms, Voting
             if (date < room.StartDate || date > room.EndDate)
                 return RoomResult.Invalid("Pick a day inside the room's dates.");
 
-            if (!await new CandidateService(db).CanLockAsync(roomId, plan.PartnerId, plan.PlaceId,
-                plan.SessionId, date.Value, time.Value, cancellationToken))
-                return RoomResult.Invalid("This option is unavailable or the full visit no longer fits everyone’s hours.");
+            if (await new CandidateService(db).LockProblemAsync(roomId, plan.PartnerId, plan.PlaceId,
+                plan.SessionId, date.Value, time.Value, plan.RuleScores, cancellationToken) is { } problem)
+                return RoomResult.Invalid(problem);
 
             plan.IsFinal = true;
             plan.PlannedDate = date;

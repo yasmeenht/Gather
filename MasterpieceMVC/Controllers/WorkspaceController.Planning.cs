@@ -57,6 +57,27 @@ public partial class WorkspaceController
         return Task.FromResult(RoomResult.Ok);
     }, on ? "You are taking new requests again." : "New requests are paused.", token);
 
+    // ---------- seats of a restaurant ----------
+
+    [HttpGet]
+    public async Task<IActionResult> Seats(CancellationToken token)
+    {
+        if (await ReadyPartnerAsync(token) is not { } partner) return NotReady();
+        return await seats.PageAsync(partner, token) is { } page ? View(page) : NotFound();
+    }
+
+    [HttpPost]
+    public Task<IActionResult> Seats(HubSeatsInput input, CancellationToken token) =>
+        SaveAsync(partner => Task.FromResult(PartnerSeatService.Save(partner, input)), "Seats saved. Confirmed groups keep theirs.", token);
+
+    [HttpPost]
+    public Task<IActionResult> AddSeatWindow(HubSeatWindowInput input, CancellationToken token) =>
+        SaveAsync(partner => seats.AddWindowAsync(partner, input, token), "Special time added. Confirmed groups keep their seats.", token);
+
+    [HttpPost]
+    public Task<IActionResult> RemoveSeatWindow(int id, CancellationToken token) =>
+        SaveAsync(partner => seats.RemoveWindowAsync(partner, id, token), "Special time removed.", token);
+
     [HttpGet]
     public async Task<IActionResult> Notices(CancellationToken token, int page = 1) =>
         await ReadyPartnerAsync(token) is { } partner ? View(await notifications.PartnerPageAsync(User.UserId(), partner.Id, page, token)) : NotReady();

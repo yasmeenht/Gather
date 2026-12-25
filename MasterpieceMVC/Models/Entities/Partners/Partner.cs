@@ -38,6 +38,10 @@ public class Partner
     public short? MinGroup { get; set; }
     public short? MaxGroup { get; set; }
     public short? TotalSeats { get; set; }
+    /// <summary>Restaurant: seats for Gather groups. Null means all of TotalSeats.</summary>
+    public short? GatherSeats { get; set; }
+    /// <summary>Restaurant: how long a group usually stays</summary>
+    public short VisitMinutes { get; set; } = 120;
     public bool EmailAlerts { get; set; } = true;
     public bool AutoReply { get; set; }
     public bool ShowPrices { get; set; } = true;
@@ -56,6 +60,7 @@ public class Partner
     public ICollection<PartnerSubscription> PartnerSubscriptions { get; set; } = [];
     public ICollection<PartnerHour> PartnerHours { get; set; } = [];
     public ICollection<PartnerClosedDay> ClosedDays { get; set; } = [];
+    public ICollection<PartnerSeatWindow> SeatWindows { get; set; } = [];
     public ICollection<PartnerTag> PartnerTags { get; set; } = [];
     public ICollection<PartnerDailyStat> PartnerDailyStats { get; set; } = [];
     public ICollection<Listing> Listings { get; set; } = [];

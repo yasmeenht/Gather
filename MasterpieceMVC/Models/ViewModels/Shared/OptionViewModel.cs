@@ -21,6 +21,9 @@ public class OptionViewModel
     /// <summary>"Sat 12 Dec · 18:00" for an activity with a fixed session.</summary>
     public string? Session { get; set; }
 
+    /// <summary>"Group feast, 20% off": already inside the price.</summary>
+    public string? Offer { get; set; }
+
     /// <summary>Set when the place has changed its price since the option was saved.</summary>
     public string? NewPrice { get; set; }
     public bool Unavailable { get; set; }

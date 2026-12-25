@@ -44,7 +44,7 @@ calls a place allergy-safe; explanations describe the option, not a member; at m
 | 4 | Search, filters, calendar, pause, blocked dates, notifications, expiry, view tracking | done |
 | 5 | Confirmed wishes, attributes, scoring version 2 | done |
 | 6 | Activity information, walk-ins, planning again | done |
-| 7 | Restaurant capacity and offers | |
+| 7 | Restaurant capacity and offers | done |
 | 8 | Private tours, then fixed departures | |
 | 9 | Event Studio, then live updates | |
 | 10 | Insights | |
@@ -58,8 +58,8 @@ Batch 12 (production readiness) is explained to the owner and not approved yet.
 |---|---|---|---|
 | 1 | Session cancelled without telling the group | 2 | fixed |
 | 2 | Booked session moved silently | 2 | fixed |
-| 3 | Restaurant offers invisible to guests | 7 | |
-| 4 | Restaurant overbooking | 7 | |
+| 3 | Restaurant offers invisible to guests | 7 | done |
+| 4 | Restaurant overbooking | 7 | done |
 | 5 | Invented guide experience (5 years) | 2 | fixed |
 | 6 | Skipped intensity becomes "Chill" | 2 | fixed |
 | 7 | Closing time after midnight not checked | 2 | fixed |
@@ -115,3 +115,7 @@ Batch 12 (production readiness) is explained to the owner and not approved yet.
   `rooms.youngest_age` (optional, manager, before the top 3) leaves out activities with a higher minimum age. `SessionService` also edits and cancels
   bookings written by hand; the seats of a Gather group change only through its request. `ReplanService` shows the warning on a locked plan (session
   cancelled, booking cancelled or refused) and starts one new Gather per old one (`rooms.replaces_room_id`, unique). Answers become drafts.
+- Batch 7: `SeatPlan` is the one rule for restaurant seats: the seats given to Gather (`gather_seats`, special times in `partner_seat_windows`) minus the
+  confirmed groups that sit there at the same moment. Matching, the lock and sending look at it; confirming counts again while it holds an update lock on
+  the partner row. `RestaurantPrice` is the one rule for the price: average dish, less the best whole-bill offer that applies, plus the fee. Offers from before
+  this batch count only after the partner has saved their conditions (`terms_checked`). A request keeps its discount, price and visit length.

@@ -24,6 +24,11 @@ Each cycle is one thing a person can do from start to finish. "Main code" is whe
 
 **Room:** `setup → prefs → recs → vote → final → done`
 
+**Restaurant seats and offers.** Gather does not know a restaurant's other guests, so the restaurant says how many seats it keeps for Gather and how long
+a group stays, with other numbers at special times. A waiting request holds no seats; a confirmed one does. Fewer seats later never remove a confirmed group.
+An offer on the whole bill lowers the compared price when the group size, day and arrival time fit. Offers are not added together. Once a request is sent, the
+group keeps its discount even when the offer ends.
+
 **Reservation request**
 
 ```

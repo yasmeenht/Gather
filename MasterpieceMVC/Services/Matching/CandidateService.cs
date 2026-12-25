@@ -1,4 +1,5 @@
 using MasterpieceMVC.Data;
+using MasterpieceMVC.Services.Requests;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Services.Ai;
 using MasterpieceMVC.Services.Partners;
@@ -44,7 +45,6 @@ public sealed record CandidateFunnel(CandidateSet Set, IReadOnlyList<Candidate> 
 /// </summary>
 public class CandidateService(GatherDbContext db)
 {
-    private const int MealMinutes = 120;
     private static readonly string[] SettingQuestions = ["env", "inout"];
     private const string DietQuestion = "diet";
     private static readonly string[] AnythingAnswers = ["Anything", "Open to anything"];     // together with a food, it means any food
@@ -90,7 +90,7 @@ public class CandidateService(GatherDbContext db)
         // No day where everyone is free (and the place is open): it can't happen, so it goes.
         var dated = found.Where(c => c.Facts.Date is not null).ToList();
         if (dated.Count == 0)
-            return new CandidateFunnel(new CandidateSet(group, [], $"No day in your dates works for everyone{(kind == "restaurant" ? " while a restaurant is open" : "")}."), found, dated);
+            return new CandidateFunnel(new CandidateSet(group, [], $"No day in your dates works for everyone{(kind == "restaurant" ? " while a restaurant is open and has room" : "")}."), found, dated);
 
         // Diet is a must: the place needs every dietary tag any member chose.
         var safe = dated.Where(c => group.DietNeeds.All(need => c.Facts.Tags.Contains(need, StringComparer.OrdinalIgnoreCase))).ToList();
@@ -196,21 +196,23 @@ public class CandidateService(GatherDbContext db)
 
     private async Task<List<Candidate>> RestaurantsAsync(GroupContext group, DateOnly today, CancellationToken cancellationToken)
     {
-        var budget = group.Facts.LowestBudget;
-        // Filters in SQL: visible partner, restaurant, and the average price of its visible,
-        // not sold-out dishes at or below the budget.
+        var (budget, size, first, last) = (group.Facts.LowestBudget, group.GroupSize, group.Facts.StartDate, group.Facts.EndDate);
+        // Filters in SQL: visible partner, restaurant, and the average price of its visible, not sold-out dishes
+        // at or below the budget. With an offer in these dates the exact price is checked below.
+        var offers = db.GroupOffers.Where(RestaurantPrice.Counts).Where(o => o.StartsOn <= last && o.EndsOn >= first && (o.MinGroup == null || o.MinGroup <= size));
         var rows = await PartnerVisibility.PublicDirectory(db.Partners.AsNoTracking(), today)
             .Where(p => p.PartnerType == "restaurant" && p.AcceptGroups &&
                 (p.MinGroup == null || p.MinGroup <= group.GroupSize) &&
                 (p.MaxGroup == null || p.MaxGroup >= group.GroupSize) &&
                 (p.TotalSeats == null || p.TotalSeats >= group.GroupSize))
             .Where(p => p.MenuItems.Any(m => m.Listing.Moderation == "visible" && !m.IsSoldOut))
-            .Where(p => p.MenuItems.Where(m => m.Listing.Moderation == "visible" && !m.IsSoldOut).Average(m => m.Price) + p.MandatoryFeePerPerson <= budget)
+            .Where(p => p.MenuItems.Where(m => m.Listing.Moderation == "visible" && !m.IsSoldOut).Average(m => m.Price) + p.MandatoryFeePerPerson <= budget ||
+                offers.Any(o => o.PartnerId == p.Id))
             .Select(p => new
             {
                 p.Id, p.Name, p.Area, p.Category, p.Description, p.Latitude, p.Longitude,
                 City = p.City.Name,
-                Price = p.MenuItems.Where(m => m.Listing.Moderation == "visible" && !m.IsSoldOut).Average(m => m.Price) + p.MandatoryFeePerPerson,
+                Dishes = p.MenuItems.Where(m => m.Listing.Moderation == "visible" && !m.IsSoldOut).Average(m => m.Price), Fee = p.MandatoryFeePerPerson,
                 Hours = p.PartnerHours.Select(h => new OpeningHours(h.Weekday, h.IsClosed, h.OpensAt, h.ClosesAt)).ToList(),
                 Closed = p.ClosedDays.Where(d => d.ClosedOn >= group.Facts.StartDate && d.ClosedOn <= group.Facts.EndDate).Select(d => d.ClosedOn).ToList(),
                 Tags = p.PartnerTags.Select(t => t.Tag.Name).ToList()
@@ -218,13 +220,50 @@ public class CandidateService(GatherDbContext db)
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
 
-        return rows.Select(p =>
+        if (rows.Count == 0) return [];
+        var ids = rows.Select(p => p.Id).ToList();
+        var seats = await SeatPlan.LoadAsync(db, ids, first, last, cancellationToken);
+        var terms = (await offers.Where(o => ids.Contains(o.PartnerId)).Select(RestaurantPrice.Terms).ToListAsync(cancellationToken)).ToLookup(o => o.PartnerId);
+
+        var found = new List<Candidate>();
+        foreach (var p in rows)
         {
-            var (date, start) = CommonSlot(group.Facts, MealMinutes, p.Hours, p.Closed);
-            var facts = new CandidateFacts(p.City, Math.Round(p.Price, 2), date, start, MealMinutes,
-                p.Tags.Contains("Outdoor", StringComparer.OrdinalIgnoreCase), p.Tags, p.Area, Geography.Point(p.Latitude, p.Longitude));
-            return new Candidate(p.Id, null, null, p.Name, p.Area, facts, p.Category ?? "Restaurant", p.Description);
-        }).ToList();
+            var slot = MealSlot(group, seats[p.Id], p.Hours, p.Closed, (date, time) => RestaurantPrice.At(p.Dishes, p.Fee, terms[p.Id], date, time, size));
+            var price = slot?.Price ?? new RestaurantPrice(p.Dishes, p.Fee, null);
+            // Without a time this restaurant only stays when its normal price fits: then the time is the problem, not the price.
+            if (price.PerPerson > budget) continue;
+            var facts = new CandidateFacts(p.City, Math.Round(price.PerPerson, 2), slot?.Date, slot?.Start, seats[p.Id].VisitMinutes,
+                p.Tags.Contains("Outdoor", StringComparer.OrdinalIgnoreCase), p.Tags, p.Area, Geography.Point(p.Latitude, p.Longitude), Offer: price.Offer);
+            found.Add(new Candidate(p.Id, null, null, p.Name, p.Area, facts, p.Category ?? "Restaurant", p.Description));
+        }
+        return found;
+    }
+
+    /// <summary>
+    /// The best time for a meal: everyone is free, the restaurant is open, enough of its Gather seats are free, and the price fits.
+    /// With an offer the cheapest time wins; at the same price the earliest one does.
+    /// </summary>
+    private static (DateOnly Date, TimeOnly Start, RestaurantPrice Price)? MealSlot(GroupContext party, SeatPlan seats,
+        IReadOnlyList<OpeningHours> hours, IReadOnlyCollection<DateOnly> closed, Func<DateOnly, TimeOnly, RestaurantPrice> priceAt)
+    {
+        var now = PartnerVisibility.AmmanNow();
+        var slots = from window in SharedAvailability.Intersect(party.Facts.MemberSlots)
+                    where window.Date >= party.Facts.StartDate && window.Date <= party.Facts.EndDate && !closed.Contains(window.Date)
+                    from start in Starts(window, hours.FirstOrDefault(h => h.Weekday == (byte)window.Date.DayOfWeek)?.OpensAt)
+                    where window.Date.ToDateTime(start) > now &&
+                        SharedAvailability.Covers(party.Facts.MemberSlots, window.Date, start, seats.VisitMinutes) &&
+                        IsOpen(hours, window.Date, start, seats.VisitMinutes) &&
+                        !(seats.FreeDuring(window.Date, start) < party.GroupSize)
+                    let price = priceAt(window.Date, start)
+                    where price.PerPerson <= party.Facts.LowestBudget
+                    orderby price.PerPerson, window.Date, start
+                    select ((DateOnly, TimeOnly, RestaurantPrice)?)(window.Date, start, price);
+        return slots.FirstOrDefault();
+
+        // Every half hour, and the moment the doors open.
+        static IEnumerable<TimeOnly> Starts(SharedWindow window, TimeOnly? opens) =>
+            Enumerable.Range(window.FromHour * 2, (window.ToHour - window.FromHour) * 2).Select(half => new TimeOnly(half / 2, half % 2 * 30))
+                .Concat(opens is { } door && door.Minute % 30 != 0 && door.Hour >= window.FromHour && door.Hour < window.ToHour ? [door] : []);
     }
 
     // ---------- activities ----------
@@ -385,22 +424,34 @@ public class CandidateService(GatherDbContext db)
             candidate.SessionId == recommendation.SessionId;
     }
 
-    public async Task<bool> CanLockAsync(int roomId, int? partnerId, int? placeId, int? sessionId,
-        DateOnly date, TimeOnly start, CancellationToken token)
+    /// <summary>Why the group cannot have this option at this time; null when it can.</summary>
+    public async Task<string?> LockProblemAsync(int roomId, int? partnerId, int? placeId, int? sessionId,
+        DateOnly date, TimeOnly start, string? savedScores, CancellationToken token)
     {
-        if (date < PartnerVisibility.AmmanToday()) return false;
+        const string gone = "This option is unavailable or the full visit no longer fits everyone’s hours.";
+        if (date < PartnerVisibility.AmmanToday()) return gone;
         // Recheck the exact saved session, even if another session now scores higher.
         var set = (await FunnelAsync(roomId, token, sessionId))?.Set;
         var match = set?.Candidates.FirstOrDefault(c => c.PartnerId == partnerId &&
             c.PlaceId == placeId && c.SessionId == sessionId);
         if (set is null || match is null ||
-            !SharedAvailability.Covers(set.Group.Facts.MemberSlots, date, start, match.Facts.DurationMinutes)) return false;
-        if (sessionId.HasValue) return match.Facts.Date == date && match.Facts.Start == start;
-        if (partnerId is null) return true;
-        if (await db.PartnerClosedDays.AnyAsync(d => d.PartnerId == partnerId && d.ClosedOn == date, token)) return false;
+            !SharedAvailability.Covers(set.Group.Facts.MemberSlots, date, start, match.Facts.DurationMinutes)) return gone;
+        if (sessionId.HasValue) return match.Facts.Date == date && match.Facts.Start == start ? null : gone;
+        if (partnerId is not int restaurant) return null;
+        if (await db.PartnerClosedDays.AnyAsync(d => d.PartnerId == partnerId && d.ClosedOn == date, token)) return gone;
         var hours = await db.PartnerHours.Where(h => h.PartnerId == partnerId)
             .Select(h => new OpeningHours(h.Weekday, h.IsClosed, h.OpensAt, h.ClosesAt)).ToListAsync(token);
-        return IsOpen(hours, date, start, match.Facts.DurationMinutes);
+        if (!IsOpen(hours, date, start, match.Facts.DurationMinutes)) return gone;
+
+        if ((await SeatPlan.LoadAsync(db, restaurant, date, token)).FreeDuring(date, start) < set.Group.GroupSize)
+            return $"{match.Title} has no room for your group at this time. Choose another time.";
+        var price = await RestaurantPrice.CurrentAsync(db, restaurant, date, start, set.Group.GroupSize, token);
+        if (price is null) return gone;
+        // The group voted for a price with this offer, so the time has to be one when the offer applies.
+        if (RecommendationService.SavedOffer(savedScores) is { } promised && price.Offer?.Percent is null or 0 &&
+            await db.GroupOffers.Where(RestaurantPrice.Counts).AnyAsync(o => o.ListingId == promised.Id && o.EndsOn >= DateOnly.FromDateTime(PartnerVisibility.AmmanNow()), token))
+            return $"“{promised.Title}” does not apply at this time. Choose the time Gather suggested, or another time in the offer.";
+        return price.PerPerson <= set.Group.Facts.LowestBudget ? null : "The price at this time no longer fits everyone’s limit. Choose another time.";
     }
 
     /// <summary>

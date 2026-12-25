@@ -2,16 +2,18 @@
 @{
     var offers = Model.Listings.Offers.Select(offer => (Offer: offer, Status: offer.Status(Model.Today))).ToList();
     var shown = offers.Where(row => Model.Show == "all" || row.Status == Model.Show).ToList();
-    string[] tilt = ["-1", "1", "-0.6"];
-    string Chip(string status) => status switch { "active" => "mint", "scheduled" => "but", _ => "coral" };
+    string Chip(string status) => status switch { "active" => "good", "scheduled" => "new", _ => "" };
+    string Dish(int id) => Model.Listings.Menu.Items.FirstOrDefault(row => row.Id == id)?.Name ?? "One dish";
 }
-<header class="h-ws-head"><div><div class="hand">sweeten the deal</div><h1>Group offers</h1><p>Guests can see active offers and their terms when they open your listing.</p></div><div class="h-ws-actions"><button type="button" class="btn" data-hub-dialog="@Url.Action("Offer")">+ New offer</button></div></header>
+<header class="h-ws-head"><div><h1>Group offers</h1><p>Groups see your running offers on your page. An offer on the whole bill also lowers the price Gather compares.</p></div><div class="h-ws-actions"><button type="button" class="btn" data-hub-dialog="@Url.Action("Offer")">+ New offer</button></div></header>
 <form class="h-chips" method="get" data-swap="#hub">@foreach (var name in new[] { "all", "active", "scheduled", "expired" })
     {<button class="h-pick-chip @(Model.Show == name ? "on" : "")" name="show" value="@name">@(char.ToUpperInvariant(name[0]) + name[1..]) (@offers.Count(row => name == "all" || row.Status == name))</button>}</form>
-<div class="h-tickets">@foreach (var ((offer, status), index) in shown.Select((row, index) => (row, index)))
-    {<article class="h-ticket @status" style="--r:@(tilt[index % 3])deg">
-        <div class="h-stub"><b>@offer.Percent% off</b></div>
-        <div class="h-ticket-body"><div class="h-row-between"><h3>@offer.Title</h3><span class="chip @Chip(status) sm">@status</span></div><p>@offer.Description</p>
-            <small class="mut">@PartnerText.Day(offer.Start) → @PartnerText.Day(offer.End)</small><partial name="_ItemNote" model="(offer.Id, offer.Moderation)" /><div class="h-mini"><button type="button" data-hub-dialog="@Url.Action("Offer", new { id = offer.Id })">Edit</button>@if (status != "expired")
-                {<form class="plainForm" method="post" asp-action="EndOffer" asp-route-id="@offer.Id" data-swap="#hub"><button>End now</button></form>}<form class="plainForm" method="post" asp-action="CopyOffer" asp-route-id="@offer.Id" data-swap="#hub"><button>Duplicate</button></form><form class="plainForm" method="post" asp-action="DeleteOffer" asp-route-id="@offer.Id" data-swap="#hub" data-confirm="Delete “@offer.Title”?" data-confirm-text="Groups will no longer see this offer." data-confirm-yes="Delete offer"><button>Delete</button></form></div></div></article>}
-    @if (shown.Count == 0) {<div class="h-empty"><span class="hand">no offers here</span><p>Create one to attract bigger groups.</p></div>}</div>
+<div class="h-tickets">@foreach (var (offer, status) in shown)
+    {<article class="h-ticket @status" style="--r:0deg">
+        <div class="h-stub"><b>@offer.Percent%</b><span>off @(offer.MenuItemId is int dish ? Dish(dish) : "the whole bill")</span></div>
+        <div class="h-ticket-body"><div class="h-row-between"><h3>@offer.Title</h3><span class="pill @Chip(status)">@status</span></div>@if (offer.Description != "") {<p>@offer.Description</p>}
+            <p class="offerTerms"><b>@offer.Terms</b><span>@PageText.ShortDay(offer.Start) to @PageText.ShortDay(offer.End)</span></p>
+            @if (offer.MenuItemId is null && !offer.TermsChecked && status != "expired") {<p class="offerCheck">Not in group prices yet. <button type="button" data-hub-dialog="@Url.Action("Offer", new { id = offer.Id })">Check the conditions</button></p>}
+            <partial name="_ItemNote" model="(offer.Id, offer.Moderation)" /><div class="h-mini"><button type="button" data-hub-dialog="@Url.Action("Offer", new { id = offer.Id })">Edit</button>@if (status != "expired")
+                {<form class="plainForm" method="post" asp-action="EndOffer" asp-route-id="@offer.Id" data-swap="#hub" data-confirm="End “@offer.Title” now?" data-confirm-text="New groups no longer get it. Groups that already sent you a request keep it." data-confirm-yes="End offer"><button>End now</button></form>}<form class="plainForm" method="post" asp-action="CopyOffer" asp-route-id="@offer.Id" data-swap="#hub"><button>Duplicate</button></form><form class="plainForm" method="post" asp-action="DeleteOffer" asp-route-id="@offer.Id" data-swap="#hub" data-confirm="Delete “@offer.Title”?" data-confirm-text="Groups will no longer see this offer. Groups that already sent you a request keep it." data-confirm-yes="Delete offer"><button>Delete</button></form></div></div></article>}
+    @if (shown.Count == 0) {<div class="h-empty"><h3>No offers here</h3><p>A good first one: a small discount on your quiet days, for groups of six or more.</p></div>}</div>

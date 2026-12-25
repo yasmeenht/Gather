@@ -31,7 +31,8 @@ public record CandidateFacts(
     TimeOnly? Start,
     int DurationMinutes,
     bool Outdoor,
-    IReadOnlyCollection<string> Tags, string? Area = null, MapPoint? Location = null, string? Region = null);
+    IReadOnlyCollection<string> Tags, string? Area = null, MapPoint? Location = null, string? Region = null,
+    BillOffer? Offer = null);                      // already taken off PricePerPerson
 
 public record ScoreResult(int Score, IReadOnlyList<string> Reasons, IReadOnlyDictionary<string, int> Parts, double? Exact = null);
 

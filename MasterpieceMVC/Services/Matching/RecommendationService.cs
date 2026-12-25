@@ -29,12 +29,14 @@ public class RecommendationService(
         [property: JsonPropertyName("max")] IReadOnlyDictionary<string, int>? Maxima,
         DateOnly? SuggestedDate = null, TimeOnly? SuggestedTime = null,
         bool RuleReasons = false, int? DurationMinutes = null,
-        FairnessSummary? Fairness = null, decimal? UnitPrice = null, string? ScoringMethod = null, bool? ConfirmedFree = null, int Version = 1);
+        FairnessSummary? Fairness = null, decimal? UnitPrice = null, string? ScoringMethod = null, bool? ConfirmedFree = null, int Version = 1,
+        SavedOffer? Offer = null);
 
     // Only group aggregates are saved. Member scores never leave the calculator.
     internal record FairnessSummary(int Average, int Lowest, bool Always);
     internal static FairnessSummary? SavedFairness(string? scores) => Parse<SavedScores>(scores)?.Fairness;
 
+    internal static SavedOffer? SavedOffer(string? scores) => Parse<SavedScores>(scores)?.Offer;
     internal static decimal? SavedPrice(string? scores) => Parse<SavedScores>(scores)?.UnitPrice;
     internal static bool? SavedFree(string? scores) => Parse<SavedScores>(scores)?.ConfirmedFree;
 
@@ -139,7 +141,8 @@ public class RecommendationService(
                     DurationMinutes: candidate.Facts.DurationMinutes,
                     Fairness: new FairnessSummary(average, lowest, ranking.SomeoneAlwaysCompromises),
                     UnitPrice: candidate.Facts.PricePerPerson, ScoringMethod: "deterministic",
-                    ConfirmedFree: candidate.Facts.PricePerPerson == 0, Version: ranking.Version), Json);
+                    ConfirmedFree: candidate.Facts.PricePerPerson == 0, Version: ranking.Version,
+                    Offer: candidate.Facts.Offer is { } offer ? new SavedOffer(offer.Id, offer.Title, offer.Percent) : null), Json);
                 db.Recommendations.Add(new Recommendation
                 {
                     RoomId = roomId,
@@ -262,7 +265,9 @@ public class RecommendationService(
                 : r.SessionId is null && rule?.SuggestedDate is { } matched
                     ? $"{Day(matched)}" + (rule.SuggestedTime is { } at ? $" · {at.ToString("HH:mm", CultureInfo.InvariantCulture)}" : "") + " · everyone is free"
                     : window;
-            var currentPrice = await CataloguePrice.CurrentAsync(db, r.PartnerId, r.PlaceId, r.SessionId, cancellationToken);
+            var currentPrice = r.PartnerType == "restaurant" && rule is { SuggestedDate: { } mealDate, SuggestedTime: { } mealTime }
+                ? (await RestaurantPrice.CurrentAsync(db, r.PartnerId!.Value, mealDate, mealTime, groupSize, cancellationToken))?.PerPerson
+                : await CataloguePrice.CurrentAsync(db, r.PartnerId, r.PlaceId, r.SessionId, cancellationToken);
             if (currentPrice.HasValue) currentPrice = Math.Round(currentPrice.Value, 2);
             bool priceChanged = currentPrice.HasValue && perPerson.HasValue && currentPrice != perPerson;
             var reasons = PublicReasons(rule, r.SessionId.HasValue, priceChanged);
@@ -294,7 +299,7 @@ public class RecommendationService(
                 currentPrice, priceChanged, r.ActivityCategory is not null
                     ? OptionFacts.StatedByActivity(WishCatalogue.ActivityWords(r.Tags, r.ListingTags, r.ActivityCategory), r.MinAge ?? 0)
                     : OptionFacts.Stated(room.GatherType, r.Tags.Concat(r.PlaceTags).ToList()),
-                rule?.Version ?? 1));
+                rule?.Version ?? 1, rule?.Offer));
         }
 
         string? message = null;

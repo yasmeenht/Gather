@@ -21,6 +21,7 @@ dotnet test MasterpieceMVC.Tests/MasterpieceMVC.Tests.csproj --filter "FullyQual
 | `PlanningAuthorizationTests`, `RoleSeparationTests`, `NotificationAccessTests`, `SecurityWiringTests` | Permissions |
 | `PartnerLifecycleTests`, `PartnerVisibilityTests`, `Subscription*Tests` | Partners |
 | `EmailSecurityTests`, `SmtpDeliveryTests` | Email rules |
+| `RestaurantSeatsTests`, `RestaurantSeatsLocalDbTests` | Seats, offers, and two confirmations at the same moment |
 
 SQLite does not support SQL Server's locks, so simultaneous requests are covered only by the `LocalDb` tests and
 by the browser runs.

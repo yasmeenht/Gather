@@ -52,6 +52,7 @@ public static class OptionFacts
         var rows = new List<OptionFactRow>
         {
             new("Price", options.Select(Price).ToList()),
+            new("Offer", options.Select(item => item.Offer is { } offer ? $"{offer.Title}, {offer.Percent}% off" : "").ToList()),
             new("When", options.Select(item => item.Hours).ToList()),
             new("How long", options.Select(item => Duration(item.DurationMinutes)).ToList()),
             new("Where", options.Select(Where).ToList()),

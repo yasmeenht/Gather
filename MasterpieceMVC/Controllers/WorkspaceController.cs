@@ -19,7 +19,7 @@ namespace MasterpieceMVC.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public partial class WorkspaceController(HubService hub, ListingService listings, SessionService sessions, EventProfileService events, RequestService requests,
     EventOfferService offers, ConversationService conversations, PartnerApplicationService applications, PortalService portal,
-    RequestListService lists, PartnerCalendarService calendar, NotificationService notifications) : Controller
+    RequestListService lists, PartnerCalendarService calendar, PartnerSeatService seats, NotificationService notifications) : Controller
 {
     private const int PhotoRequestLimit = HubService.PhotoLimit + 65536;
 
