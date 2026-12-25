@@ -99,6 +99,45 @@ public class RequestSeatsLocalDbTests(VotingLocalDbFixture database)
         await CheckSecondVersionConflictAsync(requests[1 - winner].Id);
         await CheckWithdrawVersusConfirmAsync(requests[1 - winner], owner.Id, session.Id);
         await CheckCancelVersusConfirmAsync(requests[winner], owner.Id, session.Id);
+        await CheckExpiryVersusWithdrawAsync(requests[winner]);
+        await CheckTwoFirstVisitorsAsync(partner.Id);
+    }
+
+    /// <summary>The worker marks a request as expired while the group withdraws it. Only one of them may be written down.</summary>
+    private async Task CheckExpiryVersusWithdrawAsync(PartnerRequest earlier)
+    {
+        await using var db = database.CreateContext();
+        var pending = new PartnerRequest
+        {
+            RoomId = earlier.RoomId, PartnerId = earlier.PartnerId, RequestedBy = earlier.RequestedBy,
+            RequestedDate = earlier.RequestedDate, RequestedTime = earlier.RequestedTime, GroupSize = 1, TotalBudget = 30
+        };
+        db.PartnerRequests.Add(pending);
+        await db.SaveChangesAsync();
+
+        await using var first = database.CreateContext();
+        await using var second = database.CreateContext();
+        var dayAfter = pending.RequestedDate.AddDays(1).ToDateTime(TimeOnly.MinValue);
+        var tidy = new RequestExpiry(first).TidyAsync(dayAfter, default);
+        var withdraw = new RequestService(second).WithdrawAsync(pending.RoomId, pending.Id, pending.RequestedBy, default);
+        await Task.WhenAll(tidy, withdraw);
+
+        var status = await db.PartnerRequests.AsNoTracking().Where(row => row.Id == pending.Id).Select(row => row.Status).SingleAsync();
+        Assert.Equal(withdraw.Result.Outcome == RoomOutcome.Ok ? "withdrawn" : "expired", status);
+        Assert.Equal([status], await db.RequestEvents.Where(row => row.RequestId == pending.Id && row.ToStatus != "new").Select(row => row.ToStatus).ToListAsync());
+    }
+
+    /// <summary>Two visitors open the page as the first ones of the day. Both are counted in one row.</summary>
+    private async Task CheckTwoFirstVisitorsAsync(int partnerId)
+    {
+        using var memory = new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions());
+        await using var first = database.CreateContext();
+        await using var second = database.CreateContext();
+        await Task.WhenAll(new ViewCounter(first, memory).CountAsync(partnerId, null, "a", false, default),
+            new ViewCounter(second, memory).CountAsync(partnerId, null, "b", true, default));
+        await using var db = database.CreateContext();
+        var day = Assert.Single(await db.PartnerDailyStats.Where(row => row.PartnerId == partnerId).ToListAsync());
+        Assert.Equal((2, 1), (day.ProfileViews, day.ListingOpens));
     }
 
     /// <summary>The partner confirms in one tab and cancels the session in another. Nobody may keep a seat on a cancelled session.</summary>
@@ -115,7 +154,7 @@ public class RequestSeatsLocalDbTests(VotingLocalDbFixture database)
 
         await using var first = database.CreateContext();
         await using var second = database.CreateContext();
-        var hub = new HubService(second, null!, null!, null!, null!, Microsoft.Extensions.Logging.Abstractions.NullLogger<HubService>.Instance, null!);
+        var hub = new HubService(second, null!, null!, null!, null!, Microsoft.Extensions.Logging.Abstractions.NullLogger<HubService>.Instance);
         var outcomes = await Task.WhenAll(
             new RequestService(first).MoveAsync(pending.PartnerId, pending.Id, ownerId, ReservationAction.Confirm, default),
             hub.WriteAsync(pending.PartnerId, ownerId, partner => new SessionService(second).CancelAsync(partner, sessionId, "Closed.", null, default), default));

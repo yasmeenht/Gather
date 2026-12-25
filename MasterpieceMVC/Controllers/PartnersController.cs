@@ -12,7 +12,7 @@ namespace MasterpieceMVC.Controllers;
 /// <summary>The partner landing page, the application, the subscription and the public organiser profiles.</summary>
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class PartnersController(PartnerApplicationService applications, SubscriptionService subscriptions,
-    EventProfileService events) : Controller
+    EventProfileService events, ViewCounter views) : Controller
 {
     public const string WorkspaceUrl = "/Workspace";
 
@@ -132,6 +132,7 @@ public class PartnersController(PartnerApplicationService applications, Subscrip
             return RedirectToAction(nameof(Index));
         }
 
+        await views.CountAsync(id, User.Identity?.IsAuthenticated == true ? User.UserId() : null, HttpContext.Visitor(), false, token);
         var model = new OrganizerProfileViewModel(profile, OrganizerProfileViewModel.TabOrFirst(tab), directory);
         if (inDialog) return PartialView("_Organizer", model);
         ViewData["Organizer"] = model;

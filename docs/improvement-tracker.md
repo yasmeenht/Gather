@@ -41,7 +41,7 @@ calls a place allergy-safe; explanations describe the option, not a member; at m
 | 1 | Request history, correct statuses | done |
 | 2 | Session cancel and move, guide experience, skipped answers, closing time | done |
 | 3 | Portal design, sidebar, Overview | done |
-| 4 | Search, filters, calendar, pause, blocked dates, notifications, expiry, view tracking | |
+| 4 | Search, filters, calendar, pause, blocked dates, notifications, expiry, view tracking | done |
 | 5 | Confirmed wishes, attributes, scoring version 2 | |
 | 6 | Activity information, walk-ins, planning again | |
 | 7 | Restaurant capacity and offers | |
@@ -66,11 +66,11 @@ Batch 12 (production readiness) is explained to the owner and not approved yet.
 | 8 | Cancel, withdraw and decline mixed | 1 | fixed |
 | 9 | No request history | 1 | fixed |
 | 10 | No walk-in management | 6 | |
-| 11 | No search, filters, sorting or pages for requests | 4 | |
-| 12 | Requests never expire | 4 | |
+| 11 | No search, filters, sorting or pages for requests | 4 | fixed |
+| 12 | Requests never expire | 4 | fixed |
 | 13 | `HubService` loads everything for each tab | 3, 4 | parts per page since batch 3 |
 | 14 | Public directory loads everything | 11 | |
-| 15 | `partner_daily_stats` unused | 4, 10 | |
+| 15 | `partner_daily_stats` unused | 4, 10 | views counted since batch 4, shown in batch 10 |
 | 16 | Points for dates and hours have no effect | 5 | |
 | 17 | Wishes change weight, not content | 5 | |
 | 18 | One matching tag gives full interest points | 5 | |
@@ -104,3 +104,7 @@ Batch 12 (production readiness) is explained to the owner and not approved yet.
 - Batch 3: every portal page uses `_PortalLayout` (sidebar, tabs, sheet; styles in `workspace/portal.css`). `PortalService.Sections` is the only list of
   pages. The Overview has its own queries. `WorkspaceParts` says what a tab loads; reading a part that was not loaded throws. Calendar joins the
   sidebar in batch 4 and Insights in batch 10, when they have something to show.
+- Batch 4: `RequestExpiry` holds the one rule for "over" (in code and as a query). Pages use it at once; the worker writes it down every ten minutes.
+  `RequestListService` builds the list and the page of one request, `PartnerCalendarService` the calendar. A blocked day (`partner_closed_days`) and the
+  pause (`accept_groups`) are checked in matching, at the lock, when a request is sent and when it is confirmed. Confirmed bookings always stay.
+  `ViewCounter` saves only numbers per day: once per visitor, never the owner or an administrator.

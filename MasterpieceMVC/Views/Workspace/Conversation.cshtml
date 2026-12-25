@@ -1,0 +1,52 @@
+@model RequestPageViewModel
+@{
+    Layout = "~/Views/Partners/_PortalLayout.cshtml";
+    var request = Model.Request;
+    ViewData["Title"] = request.Room + " | Gather Partners";
+    var tone = StatusTone.Of(Model.Status);
+    var isNew = Model.Status == RequestStatus.New;
+}
+<main class="rq">
+    <a class="pgBack" asp-action="Requests" asp-route-id="">@Html.Icon("back")All requests</a>
+    <header class="rqHead"><div><em class="pill @tone">@(Model.IsBrief && request.Quote is not null && Model.CanAnswer ? "Offer sent" : RequestStatus.Label(Model.Status))</em><h1>@request.Room</h1>
+        <p>@(request.Plan?.Occasion ?? "Request") · asked by @request.From</p></div>
+        <div class="rqActions">@if (Model.CanAnswer && Model.Events && Model.IsBrief)
+            {
+                var label = request.Quote is null ? "Send an offer" : "Change the offer";
+                if (Model.HasPackage) {<button type="button" class="btn" data-hub-dialog="@Url.Action("EventOffer", new { id = Model.Id })">@label</button>}
+                else {<a class="btn" asp-action="Packages" asp-route-id="">Add a package first</a>}
+            }
+            else if (Model.CanAnswer && !Model.Events)
+            {
+                <button type="button" class="btn w" data-hub-dialog="@Url.Action("DeclineRequest", new { id = Model.Id })">Decline</button>
+                if (isNew) {<form class="plainForm" method="post" asp-action="StartRequest" asp-route-id="@Model.Id" data-swap="#hub"><button class="btn w">Start talking</button></form>}
+                <form class="plainForm" method="post" asp-action="ConfirmRequest" asp-route-id="@Model.Id" data-swap="#hub"><button class="btn">Confirm</button></form>
+            }
+            else if (Model.Status == RequestStatus.Confirmed && !Model.Events && !Model.ReadOnly && Model.Date >= PartnerVisibility.AmmanToday())
+            {
+                <button type="button" class="btn w" data-hub-dialog="@Url.Action("CancelRequest", new { id = Model.Id })">Cancel reservation</button>
+            }</div></header>
+    <dl class="rqStrip">
+        <div><dt>Date</dt><dd><a asp-action="Calendar" asp-route-id="" asp-route-day="@request.Date">@PageText.FullDay(Model.Date)</a></dd></div>
+        @if (request.Time is not null) {<div><dt>Time</dt><dd>@request.Time</dd></div>}
+        <div><dt>@(Model.Events ? "Guests" : "Group")</dt><dd>@request.Size @(request.Size == 1 ? "person" : "people")</dd></div>
+        @if (request.Budget is { } budget) {<div><dt>Budget</dt><dd>@PageText.Number(budget) JD in total</dd></div>}
+        @if (Model.Session is not null) {<div><dt>Session</dt><dd>@Model.Session<small>@(request.Held ? "Seats held. " : "")@Model.SeatsLeft seats free</small></dd></div>}
+        else if (request.Plan is { } plan && plan.Place != request.Plan.Occasion && !Model.Events) {<div><dt>Place</dt><dd>@plan.Place</dd></div>}
+        @if (request.Quote is { } quote) {<div><dt>Your offer</dt><dd>@PageText.Number(quote.Total) JD<small>@quote.Includes</small></dd></div>}
+    </dl>
+    @if (!string.IsNullOrEmpty(request.Note)) {<blockquote class="rqNote"><p>@request.Note</p><cite>@request.From</cite></blockquote>}
+    <section class="talk" aria-label="What happened">
+        <ol>@foreach (var line in Model.Thread)
+            {
+                if (line.Side is null) {<li class="talkEvent @line.Tone"><span>@line.Text</span><time datetime="@line.At.ToString("s")Z">@PageText.DayAndTime(line.At)</time></li>}
+                else {<li class="talkBubble @(line.Side == "partner" ? "mine" : "theirs")"><p>@line.Text</p>@if (line.Offer is { Count: > 0 }) {<ul>@foreach (var item in line.Offer) {<li><span>@item.Label@(item.Quantity > 1 ? " × " + item.Quantity : "")</span><b>@PageText.Number(item.LineTotal) JD</b></li>}</ul>}<time datetime="@line.At.ToString("s")Z">@(line.Side == "partner" ? "You" : "Group") · @PageText.DayAndTime(line.At)</time></li>}
+            }</ol>
+        @if (!Model.ReadOnly)
+        {
+            <form class="talkForm" method="post" asp-action="Reply" asp-route-id="@Model.Id" data-swap="#hub"><label class="sr" for="reply">Your message to the group</label>
+                <textarea id="reply" name="message" rows="1" maxlength="1000" required placeholder="Write to the group"></textarea><button class="btn s">Send</button></form>
+        }
+    </section>
+</main>
+@section Scripts { <partial name="_Scripts" /> }

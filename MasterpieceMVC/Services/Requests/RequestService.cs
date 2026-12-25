@@ -37,10 +37,11 @@ public sealed class RequestService(GatherDbContext db)
         var now = PartnerVisibility.AmmanNow();
         var today = DateOnly.FromDateTime(now);
         var partner = await PartnerVisibility.PublicDirectory(db.Partners.AsNoTracking(), today)
-            .Where(row => row.Id == input.PartnerId && row.AcceptGroups && row.PartnerType != "events")
-            .Select(row => new { row.Id, row.OwnerId, row.PartnerType, row.Name, row.MinGroup, row.MaxGroup, row.TotalSeats })
+            .Where(row => row.Id == input.PartnerId && row.PartnerType != "events")
+            .Select(row => new { row.Id, row.OwnerId, row.PartnerType, row.Name, row.MinGroup, row.MaxGroup, row.TotalSeats, row.AcceptGroups })
             .SingleOrDefaultAsync(token);
         if (partner is null) return RoomResult.NotFound;
+        if (!partner.AcceptGroups) return RoomResult.Conflict($"{partner.Name} is not taking new requests right now.");
         if (input.GroupSize < 1 || input.GroupSize < partner.MinGroup || input.GroupSize > partner.MaxGroup ||
             input.GroupSize > partner.TotalSeats)
             return RoomResult.Invalid("Choose a group size this partner can accommodate.");
@@ -50,6 +51,9 @@ public sealed class RequestService(GatherDbContext db)
 
         if (input.Date is not DateOnly date || date < today || input.Time is not TimeOnly time)
             return RoomResult.Invalid("Choose a date and time for your reservation.");
+        if (date.ToDateTime(time) <= now) return RoomResult.Invalid("This time has already passed.");
+        if (await db.PartnerClosedDays.AnyAsync(row => row.PartnerId == partner.Id && row.ClosedOn == date, token))
+            return RoomResult.Conflict($"{partner.Name} takes no bookings on this day.");
 
         if ((partner.PartnerType is "restaurant" or "guide") &&
             await CheckLockedScheduleAsync(roomId, date, time, token) is { } scheduleError)
@@ -186,13 +190,15 @@ public sealed class RequestService(GatherDbContext db)
         if (access is null) return null;
         bool canWithdraw = access.Role == "manager" && access.Moderation == "active";
 
-        return await Reservations().Where(row => row.RoomId == roomId)
+        var over = await Reservations().Where(row => row.RoomId == roomId).Where(RequestExpiry.Over(PartnerVisibility.AmmanNow())).Select(row => row.Id).ToListAsync(token);
+        var rows = await Reservations().Where(row => row.RoomId == roomId)
             .OrderByDescending(row => row.UpdatedAt).ThenByDescending(row => row.Id)
             .Select(row => new RoomReservationDto("partner-" + row.PartnerId, row.Partner.Name,
                 row.Status, row.GroupSize, row.UpdatedAt, row.RequestMessages.Where(message => message.Side == "partner")
                     .OrderByDescending(message => message.CreatedAt).ThenByDescending(message => message.Id)
                     .Select(message => message.Body).FirstOrDefault(), row.Id,
                 canWithdraw && (row.Status == RequestStatus.New || row.Status == RequestStatus.InProgress))).ToListAsync(token);
+        return rows.Select(row => over.Contains(row.Id) ? row with { Status = RequestStatus.Expired, CanWithdraw = false } : row).ToList();
     }
 
     public async Task<RoomResult> WithdrawAsync(int roomId, int requestId, int userId, CancellationToken token)
@@ -214,6 +220,8 @@ public sealed class RequestService(GatherDbContext db)
         if (request is null) return RoomResult.NotFound;
         if (!RequestStatus.IsPending(request.Status))
             return RoomResult.Conflict("Only a pending reservation request can be withdrawn.");
+        if (RequestExpiry.IsOver(request.Status, request.RequestedDate, request.RequestedTime, PartnerVisibility.AmmanNow()))
+            return RoomResult.Conflict("The date of this request has passed.");
 
         request.MoveTo(RequestStatus.Withdrawn, userId, "group", DateTime.UtcNow);
         db.RequestMessages.Add(new RequestMessage
@@ -239,9 +247,10 @@ public sealed class RequestService(GatherDbContext db)
         return await ToInquiriesAsync(Reservations().Where(row => row.PartnerId == partnerId), token);
     }
 
-    internal Task<IReadOnlyList<HubInquiryDto>> WorkspaceInquiriesAsync(Partner partner, CancellationToken token) =>
-        ToInquiriesAsync((partner.PartnerType == "events" ? db.PartnerRequests : Reservations())
-            .Where(row => row.PartnerId == partner.Id), token);
+    /// <summary>One request of this partner, for its page and dialogs. Null for a request of another partner.</summary>
+    public async Task<HubInquiryDto?> InquiryAsync(Partner partner, int id, CancellationToken token) =>
+        (await ToInquiriesAsync((partner.PartnerType == "events" ? db.PartnerRequests : Reservations())
+            .Where(row => row.PartnerId == partner.Id && row.Id == id), token)).SingleOrDefault();
 
     public async Task<RoomResult> MoveAsync(int partnerId, int id, int ownerId, ReservationAction action, CancellationToken token, string? groupReason = null)
     {
@@ -256,6 +265,10 @@ public sealed class RequestService(GatherDbContext db)
             .SingleOrDefaultAsync(row => row.Intent == "reservation" && row.Room.GatherType != "other", token);
         if (request is null) return RoomResult.NotFound;
         if (partner.Status != "active") return RoomResult.Forbidden("Your partner account is read-only.");
+        if (RequestExpiry.IsOver(request.Status, request.RequestedDate, request.RequestedTime, PartnerVisibility.AmmanNow()))
+            return RoomResult.Conflict("The date of this request has passed, so it can no longer be answered.");
+        if (action == ReservationAction.Confirm && await db.PartnerClosedDays.AnyAsync(row => row.PartnerId == partnerId && row.ClosedOn == request.RequestedDate, token))
+            return RoomResult.Conflict("You blocked this day in your calendar. Open it first, or decline the request.");
 
         var reason = action is ReservationAction.Decline or ReservationAction.Cancel ? groupReason?.Trim() : null;
         if (reason?.Length > 1000) return RoomResult.Invalid("Use at most 1000 characters for the reason.");
@@ -418,10 +431,11 @@ public sealed class RequestService(GatherDbContext db)
                     .OrderBy(message => message.CreatedAt).ThenBy(message => message.Id).Select(message => message.Body).ToList()
             }).ToListAsync(token);
 
+        var now = PartnerVisibility.AmmanNow();
         return rows.Select(row => new HubInquiryDto(row.Id.ToString(CultureInfo.InvariantCulture), row.From, row.Room,
             row.GroupSize, row.RequestedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             row.RequestedTime?.ToString("HH:mm", CultureInfo.InvariantCulture), row.GatherType == "other" ? row.TotalBudget : null, "total",
-            row.Note, RequestStatus.Label(row.Status), row.SessionId?.ToString(CultureInfo.InvariantCulture),
+            row.Note, RequestStatus.Label(RequestExpiry.IsOver(row.Status, row.RequestedDate, row.RequestedTime, now) ? RequestStatus.Expired : row.Status), row.SessionId?.ToString(CultureInfo.InvariantCulture),
             row.Held, row.UpdatedAt, row.Replies, row.Messages,
             new HubInquiryPlanDto(row.Intent,
                 row.Occasion ?? (row.GatherType switch { "activity" => "Group activity", "tourism" => "Group trip", "other" => "Event", _ => "Group meal" }),

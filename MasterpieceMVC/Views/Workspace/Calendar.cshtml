@@ -1,0 +1,50 @@
+@model CalendarViewModel
+@{
+    Layout = "~/Views/Partners/_PortalLayout.cshtml";
+    ViewData["Title"] = "Calendar | Gather Partners";
+    var english = System.Globalization.CultureInfo.InvariantCulture;
+    string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", english);
+    var day = Model.Day;
+    var future = day.Date >= Model.Today;
+}
+<main>
+    <header class="pgHead"><h1>@Model.Month.ToString("MMMM", english) <span>@Model.Month.Year</span></h1>
+        <nav class="calMove" aria-label="Month"><a asp-action="Calendar" asp-route-id="" asp-route-month="@Model.Month.AddMonths(-1).ToString("yyyy-MM", english)" aria-label="Earlier month">@Html.Icon("back")</a><a asp-action="Calendar" asp-route-id="">Today</a><a asp-action="Calendar" asp-route-id="" asp-route-month="@Model.Month.AddMonths(1).ToString("yyyy-MM", english)" aria-label="Next month">@Html.Icon("arrow")</a></nav></header>
+    <form class="calPause @(Model.TakesRequests ? null : "off")" method="post" asp-action="TakeRequests" data-swap="#hub"><input type="hidden" name="on" value="@(Model.TakesRequests ? "false" : "true")">
+        <p><b>@(Model.TakesRequests ? "You are taking new requests." : "New requests are paused.")</b> @(Model.TakesRequests ? "Pause them when you need a break." : "Groups do not get you as a suggestion. What is already booked stays.")</p>
+        <button class="btn s @(Model.TakesRequests ? "w" : "")" disabled="@Model.ReadOnly">@(Model.TakesRequests ? "Pause requests" : "Take requests again")</button></form>
+    <div class="calSplit">
+        <div class="calGrid" role="group" aria-label="@Model.Month.ToString("MMMM yyyy", english)">
+            @foreach (var name in new[] { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" }) {<span class="calName" aria-hidden="true">@name</span>}
+            @foreach (var item in Model.Days)
+            {
+                <a class="calDay @(item.InMonth ? null : "out") @(item.Date < Model.Today ? "gone" : null) @(item.Blocked ? "blocked" : null) @(item.Date == Model.Today ? "today" : null)" aria-current="@(item.Date == Model.Selected ? "date" : null)" asp-action="Calendar" asp-route-id="" asp-route-day="@Iso(item.Date)">
+                    <b aria-hidden="true">@item.Date.Day</b><span class="sr">@PageText.FullDay(item.Date)@(item.Blocked ? ", blocked" : "")@(item.Bookings > 0 ? $", {item.Bookings} booked" : "")@(item.Waiting > 0 ? $", {item.Waiting} waiting" : "")@(item.Sessions > 0 ? $", {item.Sessions} sessions" : "")</span>
+                    <span class="calMarks" aria-hidden="true">@if (item.Bookings > 0) {<i class="good">@item.People<u> people</u></i>}@if (item.Waiting > 0) {<i class="new">@item.Waiting<u> waiting</u></i>}@if (item.Sessions > 0) {<i class="plain">@item.Sessions<u> @(item.Sessions == 1 ? "session" : "sessions")</u></i>}</span></a>
+            }
+        </div>
+        <section class="calSide" aria-live="polite"><h2>@PageText.FullDay(day.Date)</h2>
+            @if (day.Blocked) {<p class="calNote">Blocked. No new bookings on this day.@(day.Note is null ? "" : $" “{day.Note}”")</p>}
+            @if (Model.Entries.Count == 0) {<p class="mut">@(future ? "Nothing planned." : "Nothing happened on this day.")</p>}
+            else
+            {
+                <ol class="calList">@foreach (var entry in Model.Entries)
+                    {<li class="@entry.Kind"><time>@(entry.Time is null ? "Any time" : PartnerText.Clock(entry.Time))</time><div>@if (entry.RequestId is int id) {<a asp-action="Conversation" asp-route-id="@id"><b>@entry.Title</b></a>} else {<b>@entry.Title</b>}<span>@entry.Text@(entry.Kind == "waiting" ? " · waiting for you" : "")</span></div></li>}</ol>
+            }
+            @if (Model.HasSessions && future) {<a class="calMore" asp-action="Sessions" asp-route-id="">Manage sessions</a>}
+            @if (!Model.ReadOnly && future)
+            {
+                if (day.Blocked)
+                {
+                    <form method="post" asp-action="OpenDay" data-swap="#hub"><input type="hidden" name="day" value="@Iso(day.Date)"><button class="btn s">Open this day</button></form>
+                }
+                else
+                {
+                    <details class="calBlock"><summary>Block this day or more</summary>
+                        <form method="post" asp-action="BlockDays" data-swap="#hub"><div class="calRange"><label><span>From</span><input class="in" type="date" name="from" value="@Iso(day.Date)" min="@Iso(Model.Today)" required></label><label><span>Until</span><input class="in" type="date" name="until" value="@Iso(day.Date)" min="@Iso(Model.Today)"></label></div>
+                            <label><span>Note for yourself (optional)</span><input class="in" name="note" maxlength="120" placeholder="e.g. family wedding"></label><button class="btn s">Block</button></form></details>
+                }
+            }</section>
+    </div>
+</main>
+@section Scripts { <partial name="_Scripts" /> }

@@ -2,6 +2,7 @@ using MasterpieceMVC.Data;
 using MasterpieceMVC.Helpers;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Models.ViewModels.Partners;
+using MasterpieceMVC.Services.Requests;
 using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Services.Partners;
@@ -17,14 +18,17 @@ public sealed class PortalService(GatherDbContext db, SubscriptionService subscr
         var application = partnerId is null ? await db.PartnerApplications.Where(row => row.UserId == userId)
             .OrderByDescending(row => row.Status == "approved" || row.Status == "pending")
             .ThenByDescending(row => row.SubmittedAt).ThenByDescending(row => row.Id).Select(row => (int?)row.Id).FirstOrDefaultAsync(token) : null;
+        var waiting = RequestExpiry.Waiting(PartnerVisibility.AmmanNow());
         var visible = PartnerVisibility.IsVisible(PartnerVisibility.AmmanToday());
         var partner = await db.Partners.AsNoTracking()
             .Where(row => row.OwnerId == userId && (partnerId == null ? row.ApplicationId == application : row.Id == partnerId))
             .Select(row => new { row.Id, row.Name, row.PartnerType, row.Status, Live = db.Partners.Where(visible).Any(item => item.Id == row.Id),
-                New = row.PartnerRequests.Count(request => request.Status == RequestStatus.New) })
+                row.AcceptGroups,
+                New = db.PartnerRequests.Where(waiting).Count(request => request.PartnerId == row.Id && request.Status == RequestStatus.New),
+                Notices = db.Notifications.Count(notice => notice.UserId == userId && notice.PartnerId == row.Id && notice.ReadAt == null) })
             .SingleOrDefaultAsync(token);
         return partner is null ? null : new(partner.Id, partner.Name, PartnerTypeCatalog.Find(partner.PartnerType)!, partner.Live,
-            partner.Status != "active", partner.New, Sections(partner.PartnerType));
+            partner.Status != "active", !partner.AcceptGroups, partner.New, partner.Notices, Sections(partner.PartnerType));
     }
 
     public static IReadOnlyList<PortalSection> Sections(string type)
@@ -43,6 +47,7 @@ public sealed class PortalService(GatherDbContext db, SubscriptionService subscr
         [
             new("Overview", "home", [new("Overview", "Overview")]),
             new("Requests", "mail", [new("Requests", "Requests")]),
+            new("Calendar", "cal", [new("Calendar", "Calendar")]),
             offers,
             new("Business", "user", business)
         ];
@@ -73,8 +78,8 @@ public sealed class PortalService(GatherDbContext db, SubscriptionService subscr
     {
         var rows = await db.PartnerRequests.AsNoTracking()
             .Where(row => row.PartnerId == partner.Id && row.Status == RequestStatus.Confirmed && row.Room.Stage != "done" &&
-                (row.OfferDate ?? row.RequestedDate) >= today)
-            .Select(row => new { row.Id, Date = row.OfferDate ?? row.RequestedDate, row.RequestedTime, Room = row.Room.Name, row.GroupSize,
+                row.RequestedDate >= today)
+            .Select(row => new { row.Id, Date = row.RequestedDate, row.RequestedTime, Room = row.Room.Name, row.GroupSize,
                 Detail = row.Session != null ? row.Session.Activity.Name : row.GuidePlace != null ? row.GuidePlace.Place.Name : null })
             .ToListAsync(token);
         // Seats typed in by the partner belong to their day too.
@@ -107,7 +112,7 @@ public sealed class PortalService(GatherDbContext db, SubscriptionService subscr
     private async Task<IReadOnlyList<OverviewFigure>> FiguresAsync(Partner partner, DateOnly today, IReadOnlyList<UpcomingBooking> bookings, CancellationToken token)
     {
         var requests = db.PartnerRequests.Where(row => row.PartnerId == partner.Id);
-        var waiting = await requests.CountAsync(row => row.Status == RequestStatus.New || row.Status == RequestStatus.InProgress, token);
+        var waiting = await requests.CountAsync(RequestExpiry.Waiting(PartnerVisibility.AmmanNow()), token);
         var groups = bookings.Where(row => row.RequestId.HasValue).ToList();
         List<OverviewFigure> figures =
         [
@@ -188,11 +193,13 @@ public sealed class PortalService(GatherDbContext db, SubscriptionService subscr
         if (partner.Status != "active")
             return [new("shield", "Your business is suspended", partner.SuspensionReason ?? "Gather paused it. Everything is kept, but nothing can be changed.", "/Workspace/Preview", "See your page", true)];
 
-        var waiting = await db.PartnerRequests.Where(row => row.PartnerId == partner.Id && row.Status == RequestStatus.New)
+        var waiting = await db.PartnerRequests.Where(RequestExpiry.Waiting(PartnerVisibility.AmmanNow())).Where(row => row.PartnerId == partner.Id && row.Status == RequestStatus.New)
             .OrderBy(row => row.CreatedAt).Select(row => new { row.Id, row.CreatedAt, Room = row.Room.Name }).ToListAsync(token);
         if (waiting.Count > 0)
             tasks.Add(new("mail", waiting.Count == 1 ? $"“{waiting[0].Room}” is waiting for an answer" : $"{waiting.Count} groups are waiting for an answer",
-                $"{(waiting.Count == 1 ? "Asked" : "The first one asked")} {PageText.Ago(waiting[0].CreatedAt)}.", "/Workspace/Requests", "Answer", true));
+                $"{(waiting.Count == 1 ? "Asked" : "The first one asked")} {PageText.Ago(waiting[0].CreatedAt)}.", waiting.Count == 1 ? $"/Workspace/Conversation/{waiting[0].Id}" : "/Workspace/Requests?view=waiting", "Answer", true));
+        if (!partner.AcceptGroups)
+            tasks.Add(new("moon", "New requests are paused", "Groups do not get you as a suggestion until you switch them on again.", "/Workspace/Calendar", "Calendar"));
 
         var state = (await subscriptions.MineAsync(partner.Id, partner.OwnerId, token))?.State;
         var subscription = HubService.SubscriptionUrl(partner.Id);
@@ -214,25 +221,13 @@ public sealed class PortalService(GatherDbContext db, SubscriptionService subscr
         return tasks;
     }
 
-    private static string PortalPages(string type) => Sections(type)[2].Pages[0].Action;
+    private static string PortalPages(string type) => Sections(type)[3].Pages[0].Action;
 
     private async Task<IReadOnlyList<ActivityLine>> RecentAsync(Partner partner, CancellationToken token)
     {
         var rows = await db.RequestEvents.AsNoTracking().Where(row => row.Request.PartnerId == partner.Id && row.Kind != "imported")
             .OrderByDescending(row => row.CreatedAt).ThenByDescending(row => row.Id).Take(6)
             .Select(row => new { row.RequestId, row.Kind, row.ToStatus, row.Side, row.CreatedAt, Room = row.Request.Room.Name }).ToListAsync(token);
-        return rows.Select(row => new ActivityLine(row.RequestId, (row.Kind, row.ToStatus, row.Side) switch
-        {
-            ("created", _, _) => "New request",
-            ("offer", _, _) => "You sent an offer",
-            (_, RequestStatus.InProgress, _) => "You started talking",
-            (_, RequestStatus.Confirmed, "partner") => "You confirmed",
-            (_, RequestStatus.Confirmed, _) => "The group accepted your offer",
-            (_, RequestStatus.Declined, _) => "You declined",
-            (_, RequestStatus.Withdrawn, _) => "The group withdrew",
-            (_, RequestStatus.Cancelled, _) => "You cancelled",
-            (_, RequestStatus.Expired, _) => "Expired without an answer",
-            _ => "The group chose someone else"
-        }, row.Room, row.CreatedAt, row.ToStatus switch { RequestStatus.Confirmed => "good", RequestStatus.New or RequestStatus.InProgress => "open", _ => "ended" })).ToList();
+        return rows.Select(row => new ActivityLine(row.RequestId, RequestText.Happened(row.Kind, row.ToStatus, row.Side), row.Room, row.CreatedAt, StatusTone.Of(row.ToStatus))).ToList();
     }
 }

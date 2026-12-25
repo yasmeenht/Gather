@@ -15,14 +15,6 @@ public partial class WorkspaceController
 {
     // ---------- requests ----------
 
-    /// <summary>open: the request whose conversation opens at once (from a notification).</summary>
-    [HttpGet]
-    public Task<IActionResult> Requests(int? open, CancellationToken token)
-    {
-        ViewData["OpenRequest"] = open;
-        return ShowAsync(nameof(Requests), token);
-    }
-
     [HttpPost]
     public Task<IActionResult> StartRequest(int id, CancellationToken token) =>
         MoveAsync(id, ReservationAction.Start, "Request in progress.", token);
@@ -33,7 +25,7 @@ public partial class WorkspaceController
 
     [HttpGet]
     public Task<IActionResult> CancelRequest(int id, CancellationToken token) =>
-        DialogAsync("_CancelRequest", model => model.Requests.FirstOrDefault(row => row.Id == id.ToString()), token);
+        RequestDialogAsync("_CancelRequest", id, token);
 
     /// <summary>Takes back a confirmation. The group always reads why.</summary>
     [HttpPost]
@@ -42,7 +34,10 @@ public partial class WorkspaceController
 
     [HttpGet]
     public Task<IActionResult> DeclineRequest(int id, CancellationToken token) =>
-        DialogAsync("_Decline", model => model.Requests.FirstOrDefault(row => row.Id == id.ToString()), token);
+        RequestDialogAsync("_Decline", id, token);
+
+    private async Task<IActionResult> RequestDialogAsync(string view, int id, CancellationToken token) =>
+        await hub.MineAsync(User.UserId(), token) is { } partner && await requests.InquiryAsync(partner, id, token) is { } request ? PartialView(view, request) : NotFound();
 
     /// <summary>The reason is optional. The group reads it as the provider's reply.</summary>
     [HttpPost]
@@ -53,16 +48,6 @@ public partial class WorkspaceController
         await hub.MineAsync(User.UserId(), token) is { } partner
             ? Finish(await requests.MoveAsync(partner.Id, id, User.UserId(), action, token, reason), done) : NotFound();
 
-    /// <summary>The conversation about one request. Opening it marks the group's messages as read.</summary>
-    [HttpGet]
-    public async Task<IActionResult> Reply(int id, CancellationToken token)
-    {
-        if (await ModelAsync(token) is not { } model || model.Requests.FirstOrDefault(row => row.Id == id.ToString()) is not { } request)
-            return NotFound();
-        return await conversations.OpenAsync(id, User.UserId(), token) is { } thread
-            ? PartialView("_Reply", new ReplyDialog(id, request.From, thread.Messages)) : NotFound();
-    }
-
     [HttpPost]
     public async Task<IActionResult> Reply(int id, string? message, CancellationToken token) =>
         Finish(await conversations.SendAsync(id, User.UserId(), message ?? "", token), "Reply sent.");
@@ -70,9 +55,10 @@ public partial class WorkspaceController
     // ---------- price offers for an event ----------
 
     [HttpGet]
-    public Task<IActionResult> EventOffer(int id, CancellationToken token) => DialogAsync("_EventOffer", model =>
-        model.Events is { } sections && model.Requests.FirstOrDefault(row => row.Id == id.ToString()) is { Plan.Intent: "brief" } request
-            ? EventOfferDialog.For(request, sections) : null, token);
+    public async Task<IActionResult> EventOffer(int id, CancellationToken token) =>
+        await ModelAsync(token, WorkspaceParts.Listings) is { Events: { } sections } model &&
+        await requests.InquiryAsync(model.Partner, id, token) is { Plan.Intent: "brief" } request
+            ? PartialView("_EventOffer", EventOfferDialog.For(request, sections)) : NotFound();
 
     [HttpPost]
     public async Task<IActionResult> EventOffer(int id, EventOfferInput input, CancellationToken token)

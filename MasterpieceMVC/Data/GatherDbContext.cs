@@ -51,6 +51,7 @@ public class GatherDbContext(DbContextOptions<GatherDbContext> options)
     public DbSet<EventFeature> EventFeatures => Set<EventFeature>();
     public DbSet<PartnerSubscription> PartnerSubscriptions => Set<PartnerSubscription>();
     public DbSet<PartnerHour> PartnerHours => Set<PartnerHour>();
+    public DbSet<PartnerClosedDay> PartnerClosedDays => Set<PartnerClosedDay>();
     public DbSet<PartnerTag> PartnerTags => Set<PartnerTag>();
     public DbSet<PartnerDailyStat> PartnerDailyStats => Set<PartnerDailyStat>();
 

@@ -51,7 +51,7 @@ public sealed class HubPhotoSecurityTests : IDisposable
     [Fact]
     public async Task DraftUploadIsPrivateUntilPublishedAndBecomesPrivateAgainWhenPaused()
     {
-        var hub = new HubService(s.Db, null!, null!, null!, env, null!, null!);
+        var hub = new HubService(s.Db, null!, null!, null!, env, null!);
         using var bytes = new MemoryStream([0xff, 0xd8, 0xff, 0xd9]);
         var input = new HubPhotoInput { Photo = new FormFile(bytes, 0, bytes.Length, "photo", "test.jpg"), Caption = "Draft" };
         Assert.Equal(RoomOutcome.Ok, (await hub.PhotoAsync(partner, null, input, default)).Outcome);

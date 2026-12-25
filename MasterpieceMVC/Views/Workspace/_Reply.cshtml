@@ -1,4 +1,0 @@
-@model ReplyDialog
-<form novalidate method="post" asp-action="Reply" asp-route-id="@Model.RequestId" data-swap="#hub"><partial name="_DialogHead" model='("be warm", "Reply to " + Model.From)' />
-    <div class="h-modal-body">@foreach (var message in Model.Messages) {<p class="h-reply">@(message.Side == "partner" ? "You" : "Group") · @message.Text</p>}<label class="field"><span>Your message</span><textarea class="in" name="message" rows="3" maxlength="1000" required></textarea><em>Required</em></label>
-        <partial name="_DialogActions" model='"Send reply"' /></div></form>

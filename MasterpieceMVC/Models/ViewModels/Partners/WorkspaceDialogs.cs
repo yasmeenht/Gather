@@ -14,7 +14,6 @@ public sealed record SessionDialog(WorkspaceSession? Session, IReadOnlyList<Work
 public sealed record SessionCancelDialog(int Id, string Activity, string When, int Groups, int WalkIns, IReadOnlyList<SessionChoice> Others);
 public sealed record SessionChoice(int Id, string Text);
 public sealed record GuidePlaceDialog(WorkspaceGuidePlace? Place, int? PlaceId, IReadOnlyList<WorkspaceDestination> Destinations);
-public sealed record ReplyDialog(int RequestId, string From, IReadOnlyList<ConversationMessageDto> Messages);
 public sealed record EventPhotoDialog(EventPhotoDto Photo, EventPhotoOwner Owner, int OwnerId);
 
 /// <summary>One line of a price offer: the package, or an extra feature.</summary>

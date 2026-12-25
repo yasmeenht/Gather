@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace MasterpieceMVC.Controllers;
 
 /// <summary>Public partners and places: the content of the details dialog and the list of local guides.</summary>
-public class ProvidersController(ProviderDetailsService details, PlanPageService plans, ReservationPageService reservations) : Controller
+public class ProvidersController(ProviderDetailsService details, PlanPageService plans, ReservationPageService reservations, ViewCounter views) : Controller
 {
     /// <summary>room is only used when the visitor has joined that room; otherwise the dialog shows public facts.</summary>
     [HttpGet]
@@ -17,7 +17,10 @@ public class ProvidersController(ProviderDetailsService details, PlanPageService
         var (plan, options, requests) = await PlanAsync(room, token);
         var option = options.FirstOrDefault(item => item.ProviderId == id);
         var model = await details.GetAsync(id, plan, option, requests, token);
-        return model is null ? NotFound() : PartialView("_Details", model);
+        if (model is null) return NotFound();
+        if (id.StartsWith("partner-") && int.TryParse(id["partner-".Length..], out var partner))
+            await views.CountAsync(partner, User.Identity?.IsAuthenticated == true ? User.UserId() : null, HttpContext.Visitor(), option is not null, token);
+        return PartialView("_Details", model);
     }
 
     /// <summary>The guide list again, after a filter was changed.</summary>

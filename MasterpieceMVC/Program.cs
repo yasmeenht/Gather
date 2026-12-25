@@ -28,6 +28,8 @@ builder.Services.AddControllersWithViews(options =>
 builder.Services.AddScoped<MailQuota>();
 builder.Services.AddScoped<WeeklyDigest>();
 builder.Services.AddHostedService<WeeklyDigestWorker>();
+builder.Services.AddScoped<RequestExpiry>();
+builder.Services.AddHostedService<RequestExpiryWorker>();
 
 builder.Services.AddDbContext<GatherDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("Gather")
@@ -82,6 +84,9 @@ builder.Services.AddScoped<EventProfileService>();
 builder.Services.AddScoped<ListingService>();
 builder.Services.AddScoped<SessionService>();
 builder.Services.AddScoped<PortalService>();
+builder.Services.AddScoped<PartnerCalendarService>();
+builder.Services.AddScoped<RequestListService>();
+builder.Services.AddScoped<ViewCounter>();
 builder.Services.AddScoped<CandidateService>();
 builder.Services.AddScoped<RecommendationService>();
 builder.Services.AddOptions<AiOptions>().BindConfiguration("Ai")

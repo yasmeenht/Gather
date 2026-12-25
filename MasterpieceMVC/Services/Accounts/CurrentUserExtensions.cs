@@ -9,4 +9,8 @@ public static class CurrentUserExtensions
         int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
             ? id
             : throw new InvalidOperationException("The user is not signed in.");
+
+    /// <summary>The same text for the same browser, to count a visitor once. It cannot be turned back into an address.</summary>
+    public static string Visitor(this HttpContext context) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+        System.Text.Encoding.UTF8.GetBytes($"{context.Connection.RemoteIpAddress}|{context.Request.Headers.UserAgent}")));
 }

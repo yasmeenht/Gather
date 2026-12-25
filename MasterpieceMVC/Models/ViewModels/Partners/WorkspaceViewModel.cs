@@ -53,7 +53,7 @@ public sealed record MissingItem(string Label, string Hint, string Tab);
 
 /// <summary>What a page needs next to the basics. A part that was not loaded throws when it is read, so a mistake shows at once.</summary>
 [Flags]
-public enum WorkspaceParts { Basics = 0, Gallery = 1, Listings = 2, Requests = 4, All = Gallery | Listings | Requests }
+public enum WorkspaceParts { Basics = 0, Gallery = 1, Listings = 2, All = Gallery | Listings }
 
 /// <summary>The signed-in owner's workspace. Tab is the page that is open; the other options belong to one tab.</summary>
 public sealed class WorkspaceViewModel
@@ -65,13 +65,11 @@ public sealed class WorkspaceViewModel
     public required IReadOnlyList<WorkspaceDay> Hours { get; init; }
     public IReadOnlyList<WorkspacePhoto> Gallery { get => gallery ?? throw NotLoaded(); init => gallery = value; }
     public required IReadOnlyList<WorkspaceNotice> Notices { get; init; }
-    public IReadOnlyList<HubInquiryDto> Requests { get => requests ?? throw NotLoaded(); init => requests = value; }
     public WorkspaceListings Listings { get => listings ?? throw NotLoaded(); init => listings = value; }
     /// <summary>How many listings a moderator hid.</summary>
     public required int HiddenListings { get; init; }
 
     private readonly IReadOnlyList<WorkspacePhoto>? gallery;
-    private readonly IReadOnlyList<HubInquiryDto>? requests;
     private readonly WorkspaceListings? listings;
     private static InvalidOperationException NotLoaded([System.Runtime.CompilerServices.CallerMemberName] string part = "") =>
         new($"This page did not load {part}. Add it to the page's WorkspaceParts.");

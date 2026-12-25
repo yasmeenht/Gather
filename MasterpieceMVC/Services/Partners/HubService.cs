@@ -9,7 +9,7 @@ using Microsoft.Data.SqlClient;
 namespace MasterpieceMVC.Services.Partners;
 
 public sealed class HubService(GatherDbContext db, ListingService listings, SubscriptionService subscriptions, EventProfileService events,
-    IWebHostEnvironment environment, ILogger<HubService> logger, RequestService reservationRequests)
+    IWebHostEnvironment environment, ILogger<HubService> logger)
 {
     public const int PhotoLimit = 5 * 1024 * 1024;
     public const string PublishGateMessage = "Your listing can go live once your subscription is active.";
@@ -87,7 +87,6 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
             Notices = await db.Notifications.Where(row => row.PartnerId == partner.Id && row.UserId == partner.OwnerId &&
                     row.Kind == "partner_notice" && row.ReadAt == null).OrderByDescending(row => row.CreatedAt)
                 .Select(row => new WorkspaceNotice(row.Id, row.Detail == null ? row.Title : row.Title + ": " + row.Detail)).ToListAsync(token),
-            Requests = !parts.HasFlag(WorkspaceParts.Requests) ? null! : await reservationRequests.WorkspaceInquiriesAsync(partner, token),
             Listings = !parts.HasFlag(WorkspaceParts.Listings) ? null! : await listings.ReadAsync(partner, token),
             HiddenListings = await db.Listings.CountAsync(row => row.PartnerId == partner.Id && row.Moderation == "hidden" && row.ModeratedBy != null, token),
             Subscription = (await subscriptions.MineAsync(partner.Id, partner.OwnerId, token))!.State,

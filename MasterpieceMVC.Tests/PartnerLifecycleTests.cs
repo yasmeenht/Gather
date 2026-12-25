@@ -219,7 +219,7 @@ public class PartnerLifecycleTests
         Assert.Equal(RoomOutcome.Invalid, (await Send(1)).Outcome);
         Assert.Equal(RoomOutcome.Invalid, (await Send(4)).Outcome);
         await s.Db.Partners.ExecuteUpdateAsync(u => u.SetProperty(p => p.AcceptGroups, false));
-        Assert.Equal(RoomResult.NotFound, await Send(3));
+        Assert.Equal(RoomOutcome.Conflict, (await Send(3)).Outcome);
         await s.Db.Partners.ExecuteUpdateAsync(u => u.SetProperty(p => p.AcceptGroups, true));
         await s.Db.Partners.ExecuteUpdateAsync(u => u.SetProperty(p => p.MaxGroup, (short)2));
         Assert.Equal(RoomOutcome.Invalid, (await Send(3)).Outcome);
@@ -357,7 +357,7 @@ public class PartnerLifecycleTests
         var hours = new PartnerHour { PartnerId = id, Weekday = 1, IsClosed = true };
         s.Db.PartnerHours.Add(hours);
         await s.Db.SaveChangesAsync();
-        var hub = new HubService(s.Db, null!, null!, null!, null!, null!, null!);
+        var hub = new HubService(s.Db, null!, null!, null!, null!, null!);
         Assert.Contains("opening", (await hub.PublishAsync(partner, default)).Message);
         Assert.False(partner.IsPublished);
         hours.IsClosed = false;

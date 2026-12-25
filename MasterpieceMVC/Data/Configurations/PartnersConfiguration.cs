@@ -207,6 +207,22 @@ public class PartnerHourConfiguration : IEntityTypeConfiguration<PartnerHour>
     }
 }
 
+/// <summary>Database rules for partner_closed_days.</summary>
+public class PartnerClosedDayConfiguration : IEntityTypeConfiguration<PartnerClosedDay>
+{
+    public void Configure(EntityTypeBuilder<PartnerClosedDay> builder)
+    {
+        builder.ToTable("partner_closed_days");
+        builder.HasKey(x => new { x.PartnerId, x.ClosedOn });
+
+        builder.Property(x => x.PartnerId).HasColumnType("int");
+        builder.Property(x => x.ClosedOn).HasColumnType("date");
+        builder.Property(x => x.Note).HasColumnType("nvarchar(120)").HasMaxLength(120);
+
+        builder.HasOne(x => x.Partner).WithMany(x => x.ClosedDays).HasForeignKey(x => x.PartnerId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_partner_closed_days_partner_id");
+    }
+}
+
 /// <summary>Database rules for partner_tags.</summary>
 public class PartnerTagConfiguration : IEntityTypeConfiguration<PartnerTag>
 {

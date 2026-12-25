@@ -32,7 +32,7 @@ public sealed class EventOfferService(GatherDbContext db)
         if (room.CityId is not int cityId) return RoomResult.Invalid("Choose an event city before sending the brief.");
 
         var partners = (await PartnerVisibility.PublicDirectory(db.Partners, PartnerVisibility.AmmanToday())
-            .Where(row => row.PartnerType == "events" && row.AcceptGroups).Select(row => new { row.Id, row.OwnerId, row.CityId, row.ServiceCityIdsJson }).ToListAsync(token))
+            .Where(row => row.PartnerType == "events" && row.AcceptGroups && !row.ClosedDays.Any(day => day.ClosedOn == room.StartDate)).Select(row => new { row.Id, row.OwnerId, row.CityId, row.ServiceCityIdsJson }).ToListAsync(token))
             .Where(row => Covers(row.CityId, row.ServiceCityIdsJson, cityId)).ToList();
         if (partners.Count == 0)
         {

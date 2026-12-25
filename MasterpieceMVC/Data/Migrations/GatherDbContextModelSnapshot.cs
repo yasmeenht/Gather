@@ -1920,6 +1920,26 @@ namespace MasterpieceMVC.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.PartnerClosedDay", b =>
+                {
+                    b.Property<int>("PartnerId")
+                        .HasColumnType("int")
+                        .HasColumnName("partner_id");
+
+                    b.Property<DateOnly>("ClosedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("closed_on");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)")
+                        .HasColumnName("note");
+
+                    b.HasKey("PartnerId", "ClosedOn");
+
+                    b.ToTable("partner_closed_days", (string)null);
+                });
+
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.PartnerDailyStat", b =>
                 {
                     b.Property<int>("PartnerId")
@@ -5537,6 +5557,18 @@ namespace MasterpieceMVC.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.PartnerClosedDay", b =>
+                {
+                    b.HasOne("MasterpieceMVC.Models.Entities.Partner", "Partner")
+                        .WithMany("ClosedDays")
+                        .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_partner_closed_days_partner_id");
+
+                    b.Navigation("Partner");
+                });
+
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.PartnerDailyStat", b =>
                 {
                     b.HasOne("MasterpieceMVC.Models.Entities.Partner", "Partner")
@@ -6363,6 +6395,8 @@ namespace MasterpieceMVC.Data.Migrations
 
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.Partner", b =>
                 {
+                    b.Navigation("ClosedDays");
+
                     b.Navigation("GalleryPhotos");
 
                     b.Navigation("GroupOffers");

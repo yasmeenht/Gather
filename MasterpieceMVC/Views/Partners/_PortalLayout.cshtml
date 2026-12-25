@@ -4,7 +4,7 @@
 @{
     Layout = "~/Views/Partners/_PartnerLayout.cshtml";
     var nav = (await Portal.NavAsync(User.UserId(), ViewData["PortalPartner"] as int?, Context.RequestAborted))!;
-    var action = ViewContext.RouteData.Values["action"] as string;
+    var action = ViewData["PortalPage"] as string ?? ViewContext.RouteData.Values["action"] as string;
     var open = nav.Sections.FirstOrDefault(item => item.Has(action));
 }
 @section Head {
@@ -15,6 +15,7 @@
     <a class="portalSkip" href="#portalPage">Skip to the page</a>
     <aside class="portalSide">
         <a class="h-brand" asp-controller="Workspace" asp-action="Overview" asp-route-id="" aria-label="Gather, partner overview"><span class="mark"><i></i><i></i><i></i></span><span>Gather</span></a>
+        <a class="portalBell @(action == "Notices" ? "on" : null)" asp-controller="Workspace" asp-action="Notices" asp-route-id="" aria-label="Notifications@(nav.Notices > 0 ? $", {nav.Notices} unread" : "")">@Html.Icon("bell")@if (nav.Notices > 0) {<em>@(nav.Notices > 99 ? "99+" : nav.Notices)</em>}</a>
         <nav class="portalNav" aria-label="Partner portal">
             @foreach (var item in nav.Sections)
             {
@@ -23,7 +24,7 @@
             }
         </nav>
         <details class="portalYou">
-            <summary><span class="portalFace" aria-hidden="true">@PageText.Initials(nav.Name)</span><span class="portalWho"><b>@nav.Name</b><small class="@(nav.Suspended ? "bad" : nav.Live ? "live" : null)">@nav.State</small></span></summary>
+            <summary><span class="portalFace" aria-hidden="true">@PageText.Initials(nav.Name)</span><span class="portalWho"><b>@nav.Name</b><small class="@(nav.Suspended ? "bad" : nav.Live && !nav.Paused ? "live" : null)">@nav.State</small></span></summary>
             <div class="portalMenu">
                 <a asp-controller="Workspace" asp-action="Preview" asp-route-id="">@Html.Icon("eye")How groups see you</a>
                 <a asp-controller="Partners" asp-action="Subscription" asp-route-id="" asp-route-partner="@nav.PartnerId">@Html.Icon("ticket")Subscription</a>

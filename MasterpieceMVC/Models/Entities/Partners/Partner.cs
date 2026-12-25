@@ -55,6 +55,7 @@ public class Partner
     public ICollection<Recommendation> Recommendations { get; set; } = [];
     public ICollection<PartnerSubscription> PartnerSubscriptions { get; set; } = [];
     public ICollection<PartnerHour> PartnerHours { get; set; } = [];
+    public ICollection<PartnerClosedDay> ClosedDays { get; set; } = [];
     public ICollection<PartnerTag> PartnerTags { get; set; } = [];
     public ICollection<PartnerDailyStat> PartnerDailyStats { get; set; } = [];
     public ICollection<Listing> Listings { get; set; } = [];

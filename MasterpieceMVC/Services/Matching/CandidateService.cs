@@ -188,7 +188,7 @@ public class CandidateService(GatherDbContext db)
         // Filters in SQL: visible partner, restaurant, and the average price of its visible,
         // not sold-out dishes at or below the budget.
         var rows = await PartnerVisibility.PublicDirectory(db.Partners.AsNoTracking(), today)
-            .Where(p => p.PartnerType == "restaurant" &&
+            .Where(p => p.PartnerType == "restaurant" && p.AcceptGroups &&
                 (p.MinGroup == null || p.MinGroup <= group.GroupSize) &&
                 (p.MaxGroup == null || p.MaxGroup >= group.GroupSize) &&
                 (p.TotalSeats == null || p.TotalSeats >= group.GroupSize))
@@ -200,6 +200,7 @@ public class CandidateService(GatherDbContext db)
                 City = p.City.Name,
                 Price = p.MenuItems.Where(m => m.Listing.Moderation == "visible" && !m.IsSoldOut).Average(m => m.Price) + p.MandatoryFeePerPerson,
                 Hours = p.PartnerHours.Select(h => new OpeningHours(h.Weekday, h.IsClosed, h.OpensAt, h.ClosesAt)).ToList(),
+                Closed = p.ClosedDays.Where(d => d.ClosedOn >= group.Facts.StartDate && d.ClosedOn <= group.Facts.EndDate).Select(d => d.ClosedOn).ToList(),
                 Tags = p.PartnerTags.Select(t => t.Tag.Name).ToList()
             })
             .AsSplitQuery()
@@ -207,7 +208,7 @@ public class CandidateService(GatherDbContext db)
 
         return rows.Select(p =>
         {
-            var (date, start) = CommonSlot(group.Facts, MealMinutes, p.Hours);
+            var (date, start) = CommonSlot(group.Facts, MealMinutes, p.Hours, p.Closed);
             var facts = new CandidateFacts(p.City, Math.Round(p.Price, 2), date, start, MealMinutes,
                 p.Tags.Contains("Outdoor", StringComparer.OrdinalIgnoreCase), p.Tags, p.Area, Geography.Point(p.Latitude, p.Longitude));
             return new Candidate(p.Id, null, null, p.Name, p.Area, facts, p.Category ?? "Restaurant", p.Description);
@@ -228,7 +229,8 @@ public class CandidateService(GatherDbContext db)
         var available = from session in db.ActivitySessions
                         join partner in partners on session.Activity.Listing.PartnerId equals partner.Id
                         let activity = session.Activity
-                        where partner.PartnerType == "activity" && activity.Listing.Kind == "activity"
+                        where partner.PartnerType == "activity" && partner.AcceptGroups && !partner.ClosedDays.Any(d => d.ClosedOn == session.SessionDate)
+                            && activity.Listing.Kind == "activity"
                             && activity.Listing.Moderation == "visible" && activity.Status == "active"
                             && activity.Price + partner.MandatoryFeePerPerson <= budget && activity.MinGroup <= size && activity.MaxGroup >= size
                             && session.Status == "open" && session.SessionDate >= start && session.SessionDate <= end
@@ -323,13 +325,14 @@ public class CandidateService(GatherDbContext db)
     /// <summary>
     /// Earliest common start that fits the entire visit and known opening hours.
     /// </summary>
-    private static (DateOnly? Date, TimeOnly? Start) CommonSlot(GroupFacts facts, int minutes, IReadOnlyList<OpeningHours> hours)
+    private static (DateOnly? Date, TimeOnly? Start) CommonSlot(GroupFacts facts, int minutes, IReadOnlyList<OpeningHours> hours,
+        IReadOnlyCollection<DateOnly>? closed = null)
     {
         var now = PartnerVisibility.AmmanNow();
         foreach (var window in SharedAvailability.Intersect(facts.MemberSlots))
         {
             if (window.Date < facts.StartDate || window.Date > facts.EndDate) continue;
-            if (window.Date < DateOnly.FromDateTime(now)) continue;
+            if (window.Date < DateOnly.FromDateTime(now) || closed?.Contains(window.Date) == true) continue;
             var start = new TimeOnly(window.FromHour, 0);
             var today = hours.FirstOrDefault(h => h.Weekday == (byte)window.Date.DayOfWeek);
             if (today?.OpensAt is TimeOnly opens && opens > start) start = opens;
@@ -382,6 +385,7 @@ public class CandidateService(GatherDbContext db)
             !SharedAvailability.Covers(set.Group.Facts.MemberSlots, date, start, match.Facts.DurationMinutes)) return false;
         if (sessionId.HasValue) return match.Facts.Date == date && match.Facts.Start == start;
         if (partnerId is null) return true;
+        if (await db.PartnerClosedDays.AnyAsync(d => d.PartnerId == partnerId && d.ClosedOn == date, token)) return false;
         var hours = await db.PartnerHours.Where(h => h.PartnerId == partnerId)
             .Select(h => new OpeningHours(h.Weekday, h.IsClosed, h.OpensAt, h.ClosesAt)).ToListAsync(token);
         return IsOpen(hours, date, start, match.Facts.DurationMinutes);

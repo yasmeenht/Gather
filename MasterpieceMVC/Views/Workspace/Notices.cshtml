@@ -1,0 +1,19 @@
+@model NoticesViewModel
+@{
+    Layout = "~/Views/Partners/_PortalLayout.cshtml";
+    ViewData["Title"] = "Notifications | Gather Partners";
+}
+<main class="nt">
+    <header class="pgHead"><h1>Notifications</h1>@if (Model.Unread > 0) {<form class="plainForm" method="post" asp-action="ReadNotice" asp-route-id="" data-swap="#hub"><button class="btn s w">Mark all as read</button></form>}</header>
+    @if (Model.Items.Count == 0)
+    {
+        <div class="pgEmpty">@Html.Icon("bell")<p>All caught up.</p></div>
+    }
+    <ul class="ntList">@foreach (var item in Model.Items)
+        {<li class="@(item.ReadAt is null ? "unread" : null)"><form class="plainForm" method="post" asp-action="ReadNotice" asp-route-id="@item.Id"><button><span aria-hidden="true">@Html.Icon(item.Kind == "reply" ? "mail" : "bell")</span><span><b>@item.Title</b><small>@item.Detail</small></span><time datetime="@item.CreatedAt.ToString("s")Z">@PageText.Ago(item.CreatedAt)</time>@if (item.ReadAt is null) {<span class="sr">unread</span>}</button></form></li>}</ul>
+    @if (Model.Pages > 1)
+    {
+        <nav class="pgPages" aria-label="Pages">@if (Model.Page > 1) {<a class="btn s w" asp-action="Notices" asp-route-page="@(Model.Page - 1)">Newer</a>}<span>Page @Model.Page of @Model.Pages</span>@if (Model.Page < Model.Pages) {<a class="btn s w" asp-action="Notices" asp-route-page="@(Model.Page + 1)">Older</a>}</nav>
+    }
+</main>
+@section Scripts { <partial name="_Scripts" /> }

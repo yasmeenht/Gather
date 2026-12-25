@@ -1,0 +1,120 @@
+using MasterpieceMVC.Data;
+using MasterpieceMVC.Helpers;
+using MasterpieceMVC.Models.Entities;
+using MasterpieceMVC.Models.ViewModels.Partners;
+using MasterpieceMVC.Services.Partners;
+using Microsoft.EntityFrameworkCore;
+
+namespace MasterpieceMVC.Services.Requests;
+
+/// <summary>The request list of a partner with its tabs, search, order and pages, and the page of one request.</summary>
+public sealed class RequestListService(GatherDbContext db, RequestService requests, ConversationService conversations)
+{
+    public const int PageSize = 12;
+
+    public async Task<RequestListViewModel> ListAsync(Partner partner, RequestFilter filter, CancellationToken token)
+    {
+        var now = PartnerVisibility.AmmanNow();
+        var today = DateOnly.FromDateTime(now);
+        var mine = db.PartnerRequests.AsNoTracking().Where(row => row.PartnerId == partner.Id);
+        var over = mine.Where(RequestExpiry.Over(now)).Select(row => row.Id);
+        IQueryable<PartnerRequest> View(string? view) => view switch
+        {
+            "waiting" => mine.Where(row => (row.Status == RequestStatus.New || row.Status == RequestStatus.InProgress) && !over.Contains(row.Id)),
+            "upcoming" => mine.Where(row => row.Status == RequestStatus.Confirmed && row.RequestedDate >= today),
+            "past" => mine.Where(row => row.Status == RequestStatus.Confirmed && row.RequestedDate < today),
+            "ended" => mine.Where(row => !RequestStatus.Live.Contains(row.Status) || over.Contains(row.Id)),
+            _ => mine
+        };
+
+        var counts = new Dictionary<string, int>();
+        foreach (var (id, _) in RequestFilter.Views) counts[id] = await View(id).CountAsync(token);
+        // Without a choice the list opens where something is, starting with what waits for an answer.
+        if (RequestFilter.Views.All(view => view.Id != filter.View))
+            filter.View = RequestFilter.Views.FirstOrDefault(view => counts[view.Id] > 0).Id ?? "waiting";
+        if (RequestFilter.Sorts.All(sort => sort.Id != filter.Sort)) filter.Sort = "newest";
+
+        var query = View(filter.View);
+        filter.Q = filter.Q?.Trim() is { Length: > 0 } text ? text[..Math.Min(text.Length, 80)] : null;
+        if (filter.Q is { } q)
+            query = query.Where(row => row.Room.Name.Contains(q) || row.RequestedByUser.FullName.Contains(q) || row.Note!.Contains(q) ||
+                row.Session!.Activity.Name.Contains(q) || row.GuidePlace!.Place.Name.Contains(q));
+
+        var found = await query.CountAsync(token);
+        var pages = Math.Max(1, (found + PageSize - 1) / PageSize);
+        filter.Page = Math.Clamp(filter.Page, 1, pages);
+        var ordered = (filter.Sort, filter.View) switch
+        {
+            ("date", "past" or "ended") => query.OrderByDescending(row => row.RequestedDate).ThenByDescending(row => row.RequestedTime),
+            ("date", _) => query.OrderBy(row => row.RequestedDate).ThenBy(row => row.RequestedTime),
+            ("size", _) => query.OrderByDescending(row => row.GroupSize).ThenByDescending(row => row.CreatedAt),
+            _ => query.OrderByDescending(row => row.CreatedAt)
+        };
+        var rows = await ordered.ThenByDescending(row => row.Id).Skip((filter.Page - 1) * PageSize).Take(PageSize)
+            .Select(row => new
+            {
+                row.Id, Room = row.Room.Name, From = row.RequestedByUser.FullName, row.RequestedDate, row.RequestedTime, row.GroupSize, row.Status, row.CreatedAt,
+                Detail = row.Session != null ? row.Session.Activity.Name : row.GuidePlace != null ? row.GuidePlace.Place.Name : null, row.OfferTotal, row.Intent,
+                Last = row.RequestMessages.OrderByDescending(message => message.CreatedAt).ThenByDescending(message => message.Id)
+                    .Select(message => new { message.Side, message.Body }).FirstOrDefault(),
+                Unread = row.RequestMessages.Any(message => message.Side == "group" && message.ReadAt == null)
+            }).ToListAsync(token);
+
+        return new RequestListViewModel
+        {
+            Filter = filter, Counts = counts, Found = found, Pages = pages,
+            Rows = rows.Select(row =>
+            {
+                var status = RequestExpiry.IsOver(row.Status, row.RequestedDate, row.RequestedTime, now) ? RequestStatus.Expired : row.Status;
+                return new RequestRow(row.Id, row.Room, row.From, row.RequestedDate, row.RequestedTime, row.GroupSize, status,
+                    status == RequestStatus.InProgress && row.Intent == "brief" && row.OfferTotal is not null ? "Offer sent" : RequestStatus.Label(status),
+                    row.Detail, row.Last is null ? null : (row.Last.Side == "partner" ? "You: " : "") + row.Last.Body, row.Unread, row.CreatedAt);
+            }).ToList()
+        };
+    }
+
+    /// <summary>Opening the page also marks the group's messages as read.</summary>
+    public async Task<RequestPageViewModel?> PageAsync(Partner partner, int id, CancellationToken token)
+    {
+        if (await requests.InquiryAsync(partner, id, token) is not { } request ||
+            await conversations.OpenAsync(id, partner.OwnerId, token) is not { } conversation) return null;
+        var facts = await db.PartnerRequests.AsNoTracking().Where(row => row.Id == id).Select(row => new
+        {
+            row.Status, row.RequestedDate, row.RequestedTime, Session = row.Session == null ? null : row.Session.Activity.Name,
+            Left = row.Session == null ? (int?)null : row.Session.Capacity - row.Session.SeatsBooked,
+            HasPackage = db.EventPackages.Any(package => package.PartnerId == row.PartnerId && !package.IsHidden),
+            Events = row.Events.OrderBy(line => line.CreatedAt).ThenBy(line => line.Id)
+                .Select(line => new { line.Kind, line.ToStatus, line.Side, line.CreatedAt }).ToList()
+        }).SingleAsync(token);
+        var status = RequestExpiry.IsOver(facts.Status, facts.RequestedDate, facts.RequestedTime, PartnerVisibility.AmmanNow())
+            ? RequestStatus.Expired : facts.Status;
+
+        var happened = facts.Events.Select(line => new ThreadLine(null, RequestText.Happened(line.Kind, line.ToStatus, line.Side), line.CreatedAt, StatusTone.Of(line.ToStatus)));
+        var messages = conversation.Messages.Select(line => new ThreadLine(line.Side, line.Text, line.At, null, line.OfferLines));
+        return new RequestPageViewModel
+        {
+            Request = request, Status = status, Events = partner.PartnerType == "events", ReadOnly = partner.Status != "active",
+            CanAnswer = partner.Status == "active" && RequestStatus.IsPending(status), HasPackage = facts.HasPackage,
+            Session = facts.Session, SeatsLeft = facts.Left,
+            Thread = happened.Concat(messages).OrderBy(line => line.At).ToList()
+        };
+    }
+}
+
+/// <summary>One line of a request's history in the words of the partner.</summary>
+public static class RequestText
+{
+    public static string Happened(string kind, string status, string side) => (kind, status, side) switch
+    {
+        ("created", _, _) => "New request",
+        ("offer", _, _) => "You sent an offer",
+        (_, RequestStatus.InProgress, _) => "You started talking",
+        (_, RequestStatus.Confirmed, "partner") => "You confirmed",
+        (_, RequestStatus.Confirmed, _) => "The group accepted your offer",
+        (_, RequestStatus.Declined, _) => "You declined",
+        (_, RequestStatus.Withdrawn, _) => "The group withdrew",
+        (_, RequestStatus.Cancelled, _) => "You cancelled",
+        (_, RequestStatus.Expired, _) => "Expired without an answer",
+        _ => "The group chose someone else"
+    };
+}

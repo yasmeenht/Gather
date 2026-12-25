@@ -1,13 +1,48 @@
-@model WorkspaceViewModel
-@if (Model.Events is null)
-{
-    <partial name="_RequestBoard" model="Model" />
+@model RequestListViewModel
+@{
+    Layout = "~/Views/Partners/_PortalLayout.cshtml";
+    ViewData["Title"] = "Requests | Gather Partners";
+    var filter = Model.Filter;
+    object At(string? view = null, int page = 1) => new { view = view ?? filter.View, q = filter.Q, sort = filter.Sort == "newest" ? null : filter.Sort, page = page == 1 ? (int?)null : page };
+    var empty = filter.Q is not null ? "No request matches your search." : filter.View switch
+    {
+        "waiting" => "Nobody is waiting for you.", "upcoming" => "No confirmed bookings ahead.", "past" => "Past bookings will be kept here.",
+        "ended" => "Nothing was declined, withdrawn or cancelled.", _ => "Requests from groups will appear here."
+    };
 }
-else
-{
-    <partial name="_EventRequests" model="Model" />
-}
-@if (ViewData["OpenRequest"] is int open && !Model.ReadOnly)
-{
-    <i hidden data-open-dialog="@Url.Action("Reply", new { id = open })"></i>
-}
+<main>
+    <header class="pgHead"><h1>Requests</h1></header>
+    <nav class="rqViews" aria-label="Kinds of requests">@foreach (var (id, label) in RequestFilter.Views)
+        {<a asp-action="Requests" asp-all-route-data="@(new RouteValueDictionary(At(id)).Where(pair => pair.Value is not null).ToDictionary(pair => pair.Key, pair => pair.Value!.ToString()))" aria-current="@(filter.View == id ? "page" : null)">@label <i>@Model.Counts[id]</i></a>}</nav>
+    <form class="rqTools" method="get" asp-action="Requests" data-swap="#portalPage" role="search">
+        <input type="hidden" name="view" value="@filter.View">
+        <label class="rqSearch"><span class="sr">Search requests</span>@Html.Icon("search")<input id="requestSearch" type="search" name="q" value="@filter.Q" maxlength="80" placeholder="Group, person or note"></label>
+        <label class="rqSort"><span>Sort by</span><select name="sort" data-submit>@foreach (var (id, label) in RequestFilter.Sorts)
+            {<option value="@id" selected="@(filter.Sort == id)">@label</option>}</select></label>
+        <button class="btn s w">Search</button>
+    </form>
+    @if (Model.Rows.Count == 0)
+    {
+        <div class="pgEmpty">@Html.Icon("mail")<p>@empty</p>@if (filter.Q is not null) {<a asp-action="Requests" asp-route-view="@filter.View">Clear the search</a>}</div>
+    }
+    else
+    {
+        <ul class="rqList">@foreach (var row in Model.Rows)
+            {
+                <li class="@row.Tone"><a asp-action="Conversation" asp-route-id="@row.Id">
+                    <span class="rqDate"><b>@row.Date.Day</b><small>@row.Date.ToString("MMM", System.Globalization.CultureInfo.InvariantCulture)</small></span>
+                    <span class="rqMain"><b>@row.Room</b><span>@(row.LastMessage ?? row.Detail ?? "Asked by " + row.From)</span></span>
+                    <span class="rqFacts"><b>@row.People @(row.People == 1 ? "person" : "people")</b><span>@row.Date.ToString("ddd", System.Globalization.CultureInfo.InvariantCulture)@(row.Time is null ? "" : ", " + PartnerText.Clock(row.Time))</span></span>
+                    <span class="rqState"><em class="pill @row.Tone">@row.Label</em>@if (row.Unread) {<strong>New message</strong>} else {<small>@PageText.Ago(row.CreatedAt)</small>}</span></a></li>
+            }</ul>
+        @if (Model.Pages > 1)
+        {
+            <nav class="pgPages" aria-label="Pages">
+                @if (filter.Page > 1) {<a class="btn s w" href="@Url.Action("Requests", At(page: filter.Page - 1))">Earlier page</a>}
+                <span>Page @filter.Page of @Model.Pages</span>
+                @if (filter.Page < Model.Pages) {<a class="btn s w" href="@Url.Action("Requests", At(page: filter.Page + 1))">Next page</a>}
+            </nav>
+        }
+    }
+</main>
+@section Scripts { <partial name="_Scripts" /> }

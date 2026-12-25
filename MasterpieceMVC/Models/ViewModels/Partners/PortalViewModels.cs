@@ -3,10 +3,10 @@ using MasterpieceMVC.Services.Partners;
 namespace MasterpieceMVC.Models.ViewModels.Partners;
 
 /// <summary>The sidebar of the partner portal. It has its own small queries, so no page loads everything just to draw it.</summary>
-public sealed record PortalNav(int PartnerId, string Name, PartnerTypeInfo Type, bool Live, bool Suspended, int NewRequests, IReadOnlyList<PortalSection> Sections)
+public sealed record PortalNav(int PartnerId, string Name, PartnerTypeInfo Type, bool Live, bool Suspended, bool Paused, int NewRequests, int Notices, IReadOnlyList<PortalSection> Sections)
 {
     /// <summary>What the coloured dot under the business name says.</summary>
-    public string State => Suspended ? "Suspended" : Live ? "Live on Gather" : "Not visible yet";
+    public string State => Suspended ? "Suspended" : Paused ? "Requests paused" : Live ? "Live on Gather" : "Not visible yet";
 }
 
 /// <summary>One item of the sidebar. More than one page means tabs above the content.</summary>

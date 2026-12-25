@@ -16,7 +16,7 @@ public class PortalTests
     public void EveryKindOfPartnerHasItsOwnListingsButTheSameOrder(string type, string listings)
     {
         var sections = PortalService.Sections(type);
-        Assert.Equal(["Overview", "Requests", listings, "Business"], sections.Select(section => section.Label));
+        Assert.Equal(["Overview", "Requests", "Calendar", listings, "Business"], sections.Select(section => section.Label));
         Assert.Equal(type == "activity", sections.Any(section => section.Has("Sessions")));
         Assert.Equal(type != "events", sections.Any(section => section.Has("Gallery")));
     }
@@ -41,7 +41,7 @@ public class PortalTests
         Assert.Equal(["1", "1"], overview.Figures.Take(2).Select(figure => figure.Value));
         // Two bookings are too few for "a usual group".
         Assert.DoesNotContain(overview.Figures, figure => figure.Label.Contains("usual"));
-        Assert.Contains(overview.Tasks, task => task.Urgent && task.Link == "/Workspace/Requests");
+        Assert.Contains(overview.Tasks, task => task.Urgent && task.Link.StartsWith("/Workspace/Conversation/"));
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public class PortalTests
     [Fact]
     public void APartThatWasNotLoadedFailsLoudly()
     {
-        var get = typeof(WorkspaceViewModel).GetProperty("Requests")!;
+        var get = typeof(WorkspaceViewModel).GetProperty("Gallery")!;
         var empty = System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(WorkspaceViewModel));
         Assert.IsType<InvalidOperationException>(Assert.Throws<System.Reflection.TargetInvocationException>(() => get.GetValue(empty)).InnerException);
     }

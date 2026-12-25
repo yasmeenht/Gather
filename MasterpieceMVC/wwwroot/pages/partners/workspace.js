@@ -41,6 +41,9 @@
         saving.then(() => location.assign(link.href));
     });
 
+    // A choice that filters a list sends its form at once.
+    document.addEventListener('change', event => { if (event.target.matches('[data-submit]')) event.target.form.requestSubmit(); });
+
     // ---------- profile panels ----------
     function showPanel(number, animate) {
         const buttons = [...document.querySelectorAll('[data-profile-section]')];
