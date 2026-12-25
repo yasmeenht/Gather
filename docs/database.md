@@ -98,5 +98,5 @@ Never edit a migration that has already been applied.
 | `tour_departures` | A fixed date with its seats. A cancelled date stays, with the reason |
 | `recommendations.tour_id`, `departure_id`; the same on `partner_requests` | The tour and date a group chose or asked for |
 | `rooms.wants_guide`, `self_guided_by`, `self_guided_at` | The trip looks for a tour, or who decided to go without a guide and when |
-| `places.opens_at`, `closes_at`, `closed_on` | Opening hours of a destination. Empty means not known |
+| `places.opens_at`, `closes_at`, `closed_weekdays` | Opening hours of a destination. Empty means not known |
 | `partners.tour_notice_hours`, `tours_per_day` | How early a group must ask and how many tours the guide leads on one day |
