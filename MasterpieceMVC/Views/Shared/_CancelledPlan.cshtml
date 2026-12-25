@@ -3,7 +3,7 @@
     <span class="planOffMark" aria-hidden="true">@Html.Icon("bell")</span>
     <div>
         <h2 id="planOffTitle">This session was cancelled</h2>
-        <p>@Model.Partner cancelled @Model.Activity.@(Model.Reason is null ? "" : $" “{Model.Reason}”")</p>
+        <p>@Model.Partner cancelled @(Model.Activity == Model.Partner ? "your session" : Model.Activity).@(Model.Reason is null ? "" : $" “{Model.Reason}”")</p>
         @if (Model.Replacement is not null)
         {
             <p><b>They suggest:</b> @Model.Replacement</p>

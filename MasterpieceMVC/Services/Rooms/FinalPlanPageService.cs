@@ -59,7 +59,7 @@ public class FinalPlanPageService(PlanPageService plans, VotingService voting, R
         if (plan is not null) model.Reservation = await details.ReservationAsync(plan, winner, token);
         model.Cancelled = await sessions.CancelledPlanAsync(int.Parse(room.Id), token);
         // A cancelled session cannot be asked for again.
-        if (model.Cancelled is not null && model.Reservation is not null) model.Reservation.CanAsk = false;
+        if (model.Cancelled is not null && model.Reservation is not null) (model.Reservation.CanAsk, model.Reservation.SessionGone) = (false, true);
         if (room.Type == "tourism") await AddGuidesAsync(model, plan, token);
         return true;
     }

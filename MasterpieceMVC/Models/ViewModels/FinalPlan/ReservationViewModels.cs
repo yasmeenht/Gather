@@ -12,6 +12,8 @@ public class ReservationStateViewModel
     public bool IsGuide { get; set; }
     /// <summary>The manager may ask when there is no request yet, or the last one was declined.</summary>
     public bool CanAsk { get; set; }
+    /// <summary>The session itself was cancelled, so asking again makes no sense.</summary>
+    public bool SessionGone { get; set; }
     /// <summary>The newest request to this provider.</summary>
     public RoomReservationDto? Request { get; set; }
 }

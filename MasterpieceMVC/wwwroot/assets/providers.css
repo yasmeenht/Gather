@@ -178,3 +178,5 @@ body:has(.provider-dialog[open]){overscroll-behavior:none}
 .provider-group-offers p { margin-top: 4px; }
 .provider-group-offers small { display: block; margin-top: 5px; }
 .guide-place-list .guide-offer-note { color: #69511d; background: #fff4d2; padding: 4px 8px; border-radius: 6px; width: fit-content; }
+
+@media (max-width: 620px) { .provider-plan-services summary { grid-template-columns: auto minmax(0, 1fr); flex-wrap: wrap; } .provider-plan-services .provider-summary-action { grid-column: 1 / -1; flex-basis: 100%; text-align: center; } }

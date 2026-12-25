@@ -17,7 +17,7 @@
 <p class="reservation-status-title"><b>@title</b></p>
 @if (!RequestStatus.IsLive(request.Status))
 {
-    <p>@(request.Status switch { "withdrawn" => "The room manager took it back.", "cancelled" => $"{Model.ProviderName} had to cancel.", "expired" => $"{Model.ProviderName} did not answer in time.", _ => $"{Model.ProviderName} can’t take this one." }) The room manager can send a new request.</p>
+    <p>@(request.Status switch { "withdrawn" => "The room manager took it back.", "cancelled" => $"{Model.ProviderName} had to cancel.", "expired" => $"{Model.ProviderName} did not answer in time.", _ => $"{Model.ProviderName} can’t take this one." })@(Model.SessionGone ? "" : " The room manager can send a new request.")</p>
     @if (hasReply)
     {
         <p>Last message from @Model.ProviderName: @request.LatestReply</p>

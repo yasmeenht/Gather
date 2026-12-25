@@ -39,8 +39,8 @@ calls a place allergy-safe; explanations describe the option, not a member; at m
 |---|---|---|
 | 0 | Setup, tracker, baseline: 488 unit tests, 23 LocalDB tests (1 outdated test repaired) | done |
 | 1 | Request history, correct statuses | done |
-| 2 | Session cancel and move, guide experience, skipped answers, closing time | in progress |
-| 3 | Portal design, sidebar, Overview | |
+| 2 | Session cancel and move, guide experience, skipped answers, closing time | done |
+| 3 | Portal design, sidebar, Overview | in progress |
 | 4 | Search, filters, calendar, pause, blocked dates, notifications, expiry, view tracking | |
 | 5 | Confirmed wishes, attributes, scoring version 2 | |
 | 6 | Activity information, walk-ins, planning again | |
@@ -56,13 +56,13 @@ Batch 12 (production readiness) is explained to the owner and not approved yet.
 
 | # | Issue | Batch | State |
 |---|---|---|---|
-| 1 | Session cancelled without telling the group | 2 | |
-| 2 | Booked session moved silently | 2 | |
+| 1 | Session cancelled without telling the group | 2 | fixed |
+| 2 | Booked session moved silently | 2 | fixed |
 | 3 | Restaurant offers invisible to guests | 7 | |
 | 4 | Restaurant overbooking | 7 | |
-| 5 | Invented guide experience (5 years) | 2 | |
-| 6 | Skipped intensity becomes "Chill" | 2 | |
-| 7 | Closing time after midnight not checked | 2 | |
+| 5 | Invented guide experience (5 years) | 2 | fixed |
+| 6 | Skipped intensity becomes "Chill" | 2 | fixed |
+| 7 | Closing time after midnight not checked | 2 | fixed |
 | 8 | Cancel, withdraw and decline mixed | 1 | fixed |
 | 9 | No request history | 1 | fixed |
 | 10 | No walk-in management | 6 | |
@@ -98,3 +98,6 @@ Batch 12 (production readiness) is explained to the owner and not approved yet.
 
 - Batch 1: change a request only with `PartnerRequest.MoveTo` (status and history together). `RequestStatus` holds the names and lists. The
   migration `RequestHistory` corrects old "declined" rows only where a notice or a released booking proves the cause.
+- Batch 2: `SessionService` owns all session changes. A used session is never reopened, moved or deleted, only cancelled. Cancelling ends the live
+  requests, frees the seats and tells every member of the groups that asked for it or planned it. `CancelledPlanAsync` gives the warning on the
+  final plan and room page; batch 6 adds the "plan again" button there. A skipped answer is stored as no answer.

@@ -146,3 +146,4 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
     @media (max-width: 600px) {
         .setup-progress{ gap: 12px; }
     }
+.h-modal-body p.mut{margin:4px 0 16px}

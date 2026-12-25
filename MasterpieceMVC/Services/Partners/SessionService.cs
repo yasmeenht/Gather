@@ -67,7 +67,8 @@ public sealed class SessionService(GatherDbContext db)
         if (session is null || session.Status != "open" || HasStarted(session)) return null;
 
         var groups = await RequestsOf(id).Select(row => row.RoomId).Union(PlansWith(id).Select(row => row.RoomId)).CountAsync(token);
-        var walkIns = await db.SessionBookings.Where(row => row.SessionId == id && row.RequestId == null && row.ReleasedAt == null)
+        // Every booked seat that no Gather request holds came by phone or at the door.
+        var walkIns = session.SeatsBooked - await db.SessionBookings.Where(row => row.SessionId == id && row.RequestId != null && row.ReleasedAt == null)
             .SumAsync(row => (int)row.Seats, token);
         var others = await Mine(partner).AsNoTracking().Where(row => row.Id != id && row.Status == "open" &&
                 row.SessionDate >= PartnerVisibility.AmmanToday() && row.SeatsBooked < row.Capacity)
