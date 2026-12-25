@@ -30,6 +30,9 @@ public class FinalPlanViewModel
     /// <summary>Null when this place cannot be asked for a reservation.</summary>
     public ReservationStateViewModel? Reservation { get; set; }
 
+    /// <summary>Set after the partner cancelled the session of this plan.</summary>
+    public CancelledPlanViewModel? Cancelled { get; set; }
+
     /// <summary>Only for a trip.</summary>
     public GuideListViewModel? Guides { get; set; }
     public int GuideCount { get; set; }

@@ -28,6 +28,9 @@ public class RoomDetailsViewModel
     /// <summary>The link people join with. Only the manager has it.</summary>
     public string? JoinLink { get; set; }
 
+    /// <summary>Set after the partner cancelled the session of the locked plan.</summary>
+    public CancelledPlanViewModel? Cancelled { get; set; }
+
     public bool IsEvent => Room.Type == "other";
     public bool CanRemind => Me.Host && (Room.Stage is "setup" or "prefs" or "recs");
     public bool HasNextPage => Status.Link != Helpers.PageLinks.Room(Room.Id);

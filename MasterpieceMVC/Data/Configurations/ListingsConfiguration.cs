@@ -152,7 +152,11 @@ public class ActivitySessionConfiguration : IEntityTypeConfiguration<ActivitySes
         builder.Property(x => x.Status).HasMaxLength(20).HasColumnType("varchar(20)").HasDefaultValue("open");
         builder.Property(x => x.RowVersion).IsRowVersion();
 
+        builder.Property(x => x.CancelledAt).HasColumnType("datetime2(0)");
+        builder.Property(x => x.CancelReason).HasMaxLength(500);
+
         builder.HasOne(x => x.Activity).WithMany(x => x.ActivitySessions).HasForeignKey(x => x.ActivityId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_activity_sessions_activity_id");
+        builder.HasOne(x => x.ReplacementSession).WithMany().HasForeignKey(x => x.ReplacementSessionId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_activity_sessions_replacement_session_id");
 
         builder.HasIndex(x => new { x.ActivityId, x.SessionDate, x.StartTime }).HasDatabaseName("IX_activity_sessions_activity_id_session_date_start_time");
     }

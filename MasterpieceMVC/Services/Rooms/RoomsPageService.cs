@@ -2,12 +2,13 @@ using MasterpieceMVC.Helpers;
 using MasterpieceMVC.Models.Dtos.Rooms;
 using MasterpieceMVC.Models.ViewModels.Rooms;
 using MasterpieceMVC.Models.ViewModels.Shared;
+using MasterpieceMVC.Services.Partners;
 using MasterpieceMVC.Services.Requests;
 
 namespace MasterpieceMVC.Services.Rooms;
 
 /// <summary>Builds the ViewModels of the rooms list, the room page, the invitation and the invite page.</summary>
-public class RoomsPageService(RoomQueryService rooms, ConversationService conversations, DesignCatalog design)
+public class RoomsPageService(RoomQueryService rooms, ConversationService conversations, DesignCatalog design, SessionService sessions)
 {
     private static readonly string[] InviteColors = ["#FFE17A", "#8CE7C0", "#C9C2FF", "#FFB8A6", "#A9D4FF", "#F7C6E8"];
 
@@ -56,7 +57,8 @@ public class RoomsPageService(RoomQueryService rooms, ConversationService conver
             Percent = (int)Math.Round(submitted * 100m / joined.Count, MidpointRounding.AwayFromZero),
             StageIndex = Math.Max(0, Array.FindIndex(RoomStageInfo.All, stage => stage.Key == room.Stage)),
             GroupFacts = GroupText.For(room),
-            Conversations = threads?.Count ?? 0
+            Conversations = threads?.Count ?? 0,
+            Cancelled = room.Stage == "final" ? await sessions.CancelledPlanAsync(int.Parse(room.Id), token) : null
         };
     }
 

@@ -1,0 +1,13 @@
+@model CancelledPlanViewModel
+<section class="planOff" role="status" aria-labelledby="planOffTitle">
+    <span class="planOffMark" aria-hidden="true">@Html.Icon("bell")</span>
+    <div>
+        <h2 id="planOffTitle">This session was cancelled</h2>
+        <p>@Model.Partner cancelled @Model.Activity.@(Model.Reason is null ? "" : $" “{Model.Reason}”")</p>
+        @if (Model.Replacement is not null)
+        {
+            <p><b>They suggest:</b> @Model.Replacement</p>
+        }
+        <p class="sm">Your plan stays here as the group decided it. Nothing was changed for you.</p>
+    </div>
+</section>

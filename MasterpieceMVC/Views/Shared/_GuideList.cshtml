@@ -20,7 +20,10 @@
             <article class="provider-service-card">
                 <div class="provider-service-cover"><partial name="_ProviderPhoto" model="(guide.Photo?.Url, guide.Photo?.Caption ?? guide.Name)" /><span class="provider-service-badge">Local guide</span></div>
                 <div>
-                    <span class="provider-eyebrow">@guide.Years years exploring together</span>
+                    @if (guide.Years is > 0)
+                    {
+                        <span class="provider-eyebrow">@guide.Years @(guide.Years == 1 ? "year" : "years") of guiding experience</span>
+                    }
                     <h3>@guide.Name</h3><p>@guide.Scope</p>
                     <div class="guide-place-list">@foreach (var place in guide.Places) {<partial name="_GuidePlace" model="place" />}</div>
                     <p class="guide-languages">@guide.Languages</p>

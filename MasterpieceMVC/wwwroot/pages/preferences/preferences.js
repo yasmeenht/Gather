@@ -104,7 +104,7 @@
         const question = button.closest('[data-question]');
         const box = question.querySelector(`input[value="${button.dataset.answer}"]`);
         if (question.dataset.many === 'true') box.checked = !box.checked;
-        else question.querySelectorAll('input').forEach(input => { input.checked = input === box; });
+        else question.querySelectorAll('input').forEach(input => { input.checked = input === box && !input.checked; }); // Press again to clear.
         drawAnswers();
     }
 

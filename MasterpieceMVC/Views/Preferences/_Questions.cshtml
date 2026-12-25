@@ -4,7 +4,7 @@
 <p class="pfsub">Tap everything that sounds good. Selections feed the soft wishes — more overlap, higher match.</p>
 @foreach (var question in Model.Questions)
 {
-    <div class="lbl">@question.Title<small>@(question.AllowsMany ? "pick any" : "pick one")</small></div>
+    <div class="lbl">@question.Title<small>@(question.AllowsMany ? "pick any" : "pick one, or skip")</small></div>
     if (question.Key == "act")
     {
         <p class="sm mut" style="margin:-8px 0 16px">Sports & courts includes padel, football, tennis and more. Pick broad interests or stay open to anything.</p>

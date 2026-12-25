@@ -43,7 +43,8 @@ public class GuideCardViewModel
     public string Id { get; set; } = "";
     public string Name { get; set; } = "";
     public string? Scope { get; set; }
-    public int Years { get; set; }
+    /// <summary>What the guide entered. Null when they did not say.</summary>
+    public int? Years { get; set; }
     public string Languages { get; set; } = "";
     public ProviderPhotoDto? Photo { get; set; }
     public List<ProviderGuidePlaceDto> Places { get; set; } = [];

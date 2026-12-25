@@ -318,7 +318,7 @@ public class CandidateService(GatherDbContext db)
 
     // ---------- shared helpers ----------
 
-    private sealed record OpeningHours(byte Weekday, bool IsClosed, TimeOnly? OpensAt, TimeOnly? ClosesAt);
+    internal sealed record OpeningHours(byte Weekday, bool IsClosed, TimeOnly? OpensAt, TimeOnly? ClosesAt);
 
     /// <summary>
     /// Earliest common start that fits the entire visit and known opening hours.
@@ -391,16 +391,26 @@ public class CandidateService(GatherDbContext db)
     /// partner_hours for that weekday (0 = Sunday, like DayOfWeek): not closed, open by the start, and still open at the end.
     /// No row means the hours are unknown: open. Closing at or before opening means after midnight.
     /// </summary>
-    private static bool IsOpen(IReadOnlyList<OpeningHours> hours, DateOnly day, TimeOnly start, int minutes)
+    internal static bool IsOpen(IReadOnlyList<OpeningHours> hours, DateOnly day, TimeOnly start, int minutes)
     {
         var today = hours.FirstOrDefault(h => h.Weekday == (byte)day.DayOfWeek);
         if (today is null) return true;
-        if (today.IsClosed) return false;
-        if (today.OpensAt is { } opens && start < opens) return false;
-        if (today.ClosesAt is { } closes && closes > (today.OpensAt ?? TimeOnly.MinValue))
-            return start.ToTimeSpan().TotalMinutes + minutes <= closes.ToTimeSpan().TotalMinutes;
-        return true;
+        var from = start.ToTimeSpan().TotalMinutes;
+        if (!today.IsClosed)
+        {
+            var opens = (today.OpensAt ?? TimeOnly.MinValue).ToTimeSpan().TotalMinutes;
+            // Without a closing time only the start can be checked.
+            var closes = today.ClosesAt?.ToTimeSpan().TotalMinutes ?? double.MaxValue;
+            if (closes <= opens) closes += MinutesInDay;
+            if (from >= opens && from + minutes <= closes) return true;
+        }
+        // Shortly after midnight the place may still be open from the evening before.
+        var evening = hours.FirstOrDefault(h => h.Weekday == (byte)day.AddDays(-1).DayOfWeek);
+        return evening is { IsClosed: false, OpensAt: { } opened, ClosesAt: { } closed } && closed <= opened &&
+            from + minutes <= closed.ToTimeSpan().TotalMinutes;
     }
+
+    private const int MinutesInDay = 24 * 60;
 
     /// <summary>The "len" answer: the most chosen length, the shorter one on a tie. Half day 240, Full day / Weekend 480.</summary>
     private static int TripMinutes(IEnumerable<string> lengths)

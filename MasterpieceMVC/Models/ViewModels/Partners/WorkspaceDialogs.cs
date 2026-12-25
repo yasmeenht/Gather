@@ -10,6 +10,9 @@ public sealed record MenuItemDialog(WorkspaceMenuItem? Item, IReadOnlyList<Works
 public sealed record OfferDialog(WorkspaceOffer? Offer, IReadOnlyList<WorkspaceMenuItem> Dishes, DateOnly Today);
 public sealed record ActivityDialog(WorkspaceActivity? Activity, Partner Partner);
 public sealed record SessionDialog(WorkspaceSession? Session, IReadOnlyList<WorkspaceActivity> Activities, int? ActivityId, DateOnly Tomorrow);
+/// <summary>Who is affected by cancelling a session, and the sessions the partner can suggest instead.</summary>
+public sealed record SessionCancelDialog(int Id, string Activity, string When, int Groups, int WalkIns, IReadOnlyList<SessionChoice> Others);
+public sealed record SessionChoice(int Id, string Text);
 public sealed record GuidePlaceDialog(WorkspaceGuidePlace? Place, int? PlaceId, IReadOnlyList<WorkspaceDestination> Destinations);
 public sealed record ReplyDialog(int RequestId, string From, IReadOnlyList<ConversationMessageDto> Messages);
 public sealed record EventPhotoDialog(EventPhotoDto Photo, EventPhotoOwner Owner, int OwnerId);

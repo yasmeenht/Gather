@@ -114,9 +114,22 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnType("int")
                         .HasColumnName("activity_id");
 
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("cancel_reason");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("cancelled_at");
+
                     b.Property<short>("Capacity")
                         .HasColumnType("smallint")
                         .HasColumnName("capacity");
+
+                    b.Property<int?>("ReplacementSessionId")
+                        .HasColumnType("int")
+                        .HasColumnName("replacement_session_id");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
@@ -148,6 +161,8 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnName("status");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ReplacementSessionId");
 
                     b.HasIndex("ActivityId", "SessionDate", "StartTime")
                         .HasDatabaseName("IX_activity_sessions_activity_id_session_date_start_time");
@@ -5101,7 +5116,15 @@ namespace MasterpieceMVC.Data.Migrations
                         .IsRequired()
                         .HasConstraintName("FK_activity_sessions_activity_id");
 
+                    b.HasOne("MasterpieceMVC.Models.Entities.ActivitySession", "ReplacementSession")
+                        .WithMany()
+                        .HasForeignKey("ReplacementSessionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_activity_sessions_replacement_session_id");
+
                     b.Navigation("Activity");
+
+                    b.Navigation("ReplacementSession");
                 });
 
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.Album", b =>

@@ -90,75 +90,6 @@ public sealed class ListingService(GatherDbContext db)
         return RoomResult.Ok;
     }
 
-    public async Task<RoomResult> SessionAsync(Partner partner, int? id, HubSessionInput input, CancellationToken token)
-    {
-        if (partner.PartnerType != "activity") return RoomResult.NotFound;
-        if (!await ForPartner(partner).AnyAsync(row => row.Id == input.ActivityId && row.Kind == "activity", token))
-            return RoomResult.NotFound;
-
-        if (input.Date < PartnerVisibility.AmmanToday() || input.Date > DateOnly.MaxValue.AddDays(-49))
-            return RoomResult.Invalid("Choose a valid session date on or after today.");
-        if (id.HasValue)
-        {
-            var session = await SessionQuery(partner).SingleOrDefaultAsync(row => row.Id == id, token);
-            if (session is null) return RoomResult.NotFound;
-            if (input.Capacity < session.SeatsBooked) return RoomResult.Invalid("Capacity cannot be less than booked seats.");
-            if (session.SeatsBooked > 0 && session.ActivityId != input.ActivityId)
-                return RoomResult.Conflict("A session with bookings cannot change activity.");
-            session.ActivityId = input.ActivityId;
-            session.SessionDate = input.Date;
-            session.StartTime = input.Time;
-            session.Capacity = input.Capacity;
-        }
-        else
-        {
-            for (var week = 0; week < input.Repeat; week++)
-                db.ActivitySessions.Add(new ActivitySession
-                {
-                    ActivityId = input.ActivityId, SessionDate = input.Date.AddDays(week * 7),
-                    StartTime = input.Time, Capacity = input.Capacity
-                });
-        }
-        return RoomResult.Ok;
-    }
-
-    public Task<short?> BookedSeatsAsync(Partner partner, int sessionId, CancellationToken token) =>
-        SessionQuery(partner).Where(row => row.Id == sessionId).Select(row => (short?)row.SeatsBooked).SingleOrDefaultAsync(token);
-
-    public async Task<RoomResult> SessionStatusAsync(Partner partner, int id, string status, CancellationToken token)
-    {
-        if (partner.PartnerType != "activity") return RoomResult.NotFound;
-        var session = await SessionQuery(partner).SingleOrDefaultAsync(row => row.Id == id, token);
-        if (session is null) return RoomResult.NotFound;
-        if (status == "delete")
-        {
-            if (session.SeatsBooked != 0 || await db.SessionBookings.AnyAsync(row => row.SessionId == id, token) ||
-                await db.PartnerRequests.AnyAsync(row => row.SessionId == id, token) ||
-                await db.Recommendations.AnyAsync(row => row.SessionId == id, token))
-                session.Status = "cancelled";
-            else db.ActivitySessions.Remove(session);
-        }
-        else
-        {
-            if (status == "open" && session.SessionDate < PartnerVisibility.AmmanToday())
-                return RoomResult.Invalid("A past session cannot be reopened.");
-            session.Status = status;
-        }
-        return RoomResult.Ok;
-    }
-
-    public async Task<RoomResult> BookAsync(Partner partner, int id, HubBookingInput input, CancellationToken token)
-    {
-        if (partner.PartnerType != "activity") return RoomResult.NotFound;
-        var session = await SessionQuery(partner).SingleOrDefaultAsync(row => row.Id == id, token);
-        if (session is null) return RoomResult.NotFound;
-        if (session.Status != "open" || session.SessionDate < PartnerVisibility.AmmanToday() || input.Seats > session.Capacity - session.SeatsBooked)
-            return RoomResult.Conflict("This session does not have enough available seats.");
-        session.SeatsBooked += input.Seats;
-        db.SessionBookings.Add(new SessionBooking { SessionId = id, GuestName = input.Name.Trim(), Seats = input.Seats });
-        return RoomResult.Ok;
-    }
-
     public async Task<RoomResult> OfferAsync(Partner partner, int? id, HubOfferInput input, CancellationToken token)
     {
         if (partner.PartnerType != "restaurant") return RoomResult.NotFound;
@@ -260,6 +191,8 @@ public sealed class ListingService(GatherDbContext db)
         if (listing.Activity is { } activity)
         {
             var sessions = db.ActivitySessions.Where(row => row.ActivityId == id);
+            if (await sessions.AnyAsync(row => row.Status == "open" && row.SeatsBooked > 0 && row.SessionDate >= PartnerVisibility.AmmanToday(), token))
+                return RoomResult.Conflict("People booked upcoming sessions of this activity. Cancel those sessions first, so they are told.");
             retain |= await sessions.AnyAsync(row => row.SeatsBooked > 0 || row.SessionBookings.Any() ||
                 row.PartnerRequests.Any() || row.Recommendations.Any(), token);
             if (!retain) db.Activities.Remove(activity);
@@ -418,9 +351,9 @@ public sealed class ListingService(GatherDbContext db)
         return matched;
     }
 
-    private IQueryable<Listing> ForPartner(Partner partner) => db.Listings.Where(row => row.PartnerId == partner.Id &&
-        (row.HiddenReason == null || row.HiddenReason != RemovedReason));
+    private IQueryable<Listing> ForPartner(Partner partner) => Current(db, partner);
 
-    private IQueryable<ActivitySession> SessionQuery(Partner partner) => db.ActivitySessions
-        .Where(row => ForPartner(partner).Any(listing => listing.Id == row.ActivityId));
+    /// <summary>The partner's listings without the removed ones.</summary>
+    internal static IQueryable<Listing> Current(GatherDbContext db, Partner partner) => db.Listings.Where(row => row.PartnerId == partner.Id &&
+        (row.HiddenReason == null || row.HiddenReason != RemovedReason));
 }

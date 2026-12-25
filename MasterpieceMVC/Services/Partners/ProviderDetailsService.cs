@@ -63,7 +63,7 @@ public class ProviderDetailsService(ProviderCatalog catalog)
                 Id = guide.Id,
                 Name = guide.Name,
                 Scope = guide.Workspace.Service?.Scope,
-                Years = guide.Workspace.Profile.Experience is > 0 ? guide.Workspace.Profile.Experience.Value : 5,
+                Years = guide.Workspace.Profile.Experience,
                 Languages = string.Join(" · ", guide.Workspace.Profile.Languages),
                 Photo = guide.Photos.FirstOrDefault(),
                 Places = PlacesOf(guide).Where(entry => string.IsNullOrEmpty(wanted) || SamePlace(entry.Name, wanted)).ToList(),

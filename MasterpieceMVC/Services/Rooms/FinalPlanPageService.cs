@@ -8,7 +8,7 @@ namespace MasterpieceMVC.Services.Rooms;
 
 /// <summary>Prepares the final plan page. Locking and completing are in FinalPlanService.</summary>
 public class FinalPlanPageService(PlanPageService plans, VotingService voting, ReservationPageService reservations,
-    ProviderDetailsService details, ConversationService conversations)
+    ProviderDetailsService details, ConversationService conversations, SessionService sessions)
 {
     public async Task<FinalPlanViewModel?> BuildAsync(RoomDto room, int userId, CancellationToken token)
     {
@@ -57,6 +57,9 @@ public class FinalPlanPageService(PlanPageService plans, VotingService voting, R
 
         var plan = await reservations.ForRoomAsync(room, options, userId, token);
         if (plan is not null) model.Reservation = await details.ReservationAsync(plan, winner, token);
+        model.Cancelled = await sessions.CancelledPlanAsync(int.Parse(room.Id), token);
+        // A cancelled session cannot be asked for again.
+        if (model.Cancelled is not null && model.Reservation is not null) model.Reservation.CanAsk = false;
         if (room.Type == "tourism") await AddGuidesAsync(model, plan, token);
         return true;
     }

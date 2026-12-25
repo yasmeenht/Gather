@@ -80,6 +80,7 @@ builder.Services.AddScoped<EventOfferService>();
 builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<EventProfileService>();
 builder.Services.AddScoped<ListingService>();
+builder.Services.AddScoped<SessionService>();
 builder.Services.AddScoped<CandidateService>();
 builder.Services.AddScoped<RecommendationService>();
 builder.Services.AddOptions<AiOptions>().BindConfiguration("Ai")

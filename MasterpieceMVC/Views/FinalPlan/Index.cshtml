@@ -44,6 +44,10 @@
             </div>
         </section>
         <div class="wrap" style="padding-bottom:100px">
+            @if (Model.Cancelled is not null)
+            {
+                <partial name="_CancelledPlan" model="Model.Cancelled" />
+            }
             <div class="bigticket rv vis z">
                 <div><div class="cap mut">Date</div><div class="v">@room.Date</div></div>
                 <div><div class="cap mut">Time</div><div class="v">@(string.IsNullOrEmpty(room.Time) && Model.IsEvent ? "To be arranged" : room.Time)</div></div>

@@ -120,9 +120,7 @@ public class PreferencesPageService(PreferenceService preferences, DesignCatalog
                     Chosen = chosen.Contains(option.Label)
                 }).ToList()
             };
-            // A skipped "pick one" question counts as "Either" where that exists, so it costs no points; else the first answer.
-            if (!question.AllowsMany && !question.Answers.Any(answer => answer.Chosen))
-                (question.Answers.FirstOrDefault(answer => answer.Label == "Either") ?? question.Answers[0]).Chosen = true;
+            // A skipped question stays empty. An empty answer never counts as a wish.
             questions.Add(question);
         }
         return questions;

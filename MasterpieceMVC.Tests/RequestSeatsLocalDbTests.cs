@@ -98,6 +98,36 @@ public class RequestSeatsLocalDbTests(VotingLocalDbFixture database)
         Assert.Equal(2, await db.Notifications.CountAsync(row => row.RequestId != null && requestIds.Contains(row.RequestId.Value)));
         await CheckSecondVersionConflictAsync(requests[1 - winner].Id);
         await CheckWithdrawVersusConfirmAsync(requests[1 - winner], owner.Id, session.Id);
+        await CheckCancelVersusConfirmAsync(requests[winner], owner.Id, session.Id);
+    }
+
+    /// <summary>The partner confirms in one tab and cancels the session in another. Nobody may keep a seat on a cancelled session.</summary>
+    private async Task CheckCancelVersusConfirmAsync(PartnerRequest earlier, int ownerId, int sessionId)
+    {
+        await using var db = database.CreateContext();
+        var pending = new PartnerRequest
+        {
+            RoomId = earlier.RoomId, PartnerId = earlier.PartnerId, RequestedBy = earlier.RequestedBy, SessionId = sessionId,
+            RequestedDate = earlier.RequestedDate, RequestedTime = earlier.RequestedTime, GroupSize = 1, TotalBudget = 30
+        };
+        db.PartnerRequests.Add(pending);
+        await db.SaveChangesAsync();
+
+        await using var first = database.CreateContext();
+        await using var second = database.CreateContext();
+        var hub = new HubService(second, null!, null!, null!, null!, Microsoft.Extensions.Logging.Abstractions.NullLogger<HubService>.Instance, null!);
+        var outcomes = await Task.WhenAll(
+            new RequestService(first).MoveAsync(pending.PartnerId, pending.Id, ownerId, ReservationAction.Confirm, default),
+            hub.WriteAsync(pending.PartnerId, ownerId, partner => new SessionService(second).CancelAsync(partner, sessionId, "Closed.", null, default), default));
+        Assert.Contains(outcomes, outcome => outcome.Outcome == RoomOutcome.Ok);
+
+        var status = await db.PartnerRequests.AsNoTracking().Where(row => row.Id == pending.Id).Select(row => row.Status).SingleAsync();
+        var session = await db.ActivitySessions.AsNoTracking().SingleAsync(row => row.Id == sessionId);
+        var held = await db.SessionBookings.CountAsync(row => row.RequestId == pending.Id && row.ReleasedAt == null);
+        if (outcomes[1].Outcome == RoomOutcome.Ok)
+            Assert.Equal(("cancelled", 0, 0, false), (session.Status, session.SeatsBooked, held, status is "new" or "confirmed"));
+        else
+            Assert.Equal(("open", 1, "confirmed"), (session.Status, held, status));
     }
 
     private async Task CheckWithdrawVersusConfirmAsync(PartnerRequest pending, int ownerId, int sessionId)

@@ -1,0 +1,8 @@
+/* A locked plan whose session was cancelled: a torn ticket, not an error box. */
+.planOff { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: start; margin: 28px 0; padding: 22px 24px; background: var(--but-l); color: var(--ink); border-radius: 22px; border-left: 6px dashed var(--but-d); }
+.planOff h2 { font-size: 1.5rem; margin: 0 0 6px; }
+.planOff p { margin: 4px 0 0; overflow-wrap: anywhere; }
+.planOffMark { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--but); }
+@media (prefers-reduced-motion: no-preference) { .planOffMark { animation: planOffRing .9s ease-out .4s 1; } }
+@keyframes planOffRing { 20% { rotate: 14deg } 40% { rotate: -12deg } 60% { rotate: 7deg } 80% { rotate: -4deg } }
+@media (max-width: 520px) { .planOff { grid-template-columns: 1fr; padding: 18px; } }

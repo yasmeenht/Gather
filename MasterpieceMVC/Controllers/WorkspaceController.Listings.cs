@@ -146,22 +146,27 @@ public partial class WorkspaceController
     public Task<IActionResult> Session(int? id, HubSessionInput input, short? booked, CancellationToken token) =>
         SaveAsync(async partner =>
         {
-            if (id.HasValue && await listings.BookedSeatsAsync(partner, id.Value, token) is { } seats && booked != seats)
+            if (id.HasValue && await sessions.BookedSeatsAsync(partner, id.Value, token) is { } seats && booked != seats)
                 return RoomResult.Invalid("Use Record a booking to add booked seats.");
-            return await listings.SessionAsync(partner, id, input with { Repeat = Math.Clamp(input.Repeat, 1, 8) }, token);
+            return await sessions.SaveAsync(partner, id, input with { Repeat = Math.Clamp(input.Repeat, 1, 8) }, token);
         }, id is null ? "Session added." : "Session updated.", token);
 
+    [HttpGet]
+    public async Task<IActionResult> CancelSession(int id, CancellationToken token) =>
+        await hub.MineAsync(User.UserId(), token) is { } partner && await sessions.CancelDialogAsync(partner, id, token) is { } dialog
+            ? PartialView("_CancelSession", dialog) : NotFound();
+
     [HttpPost]
-    public Task<IActionResult> CancelSession(int id, CancellationToken token) =>
-        SaveAsync(partner => listings.SessionStatusAsync(partner, id, "cancelled", token), "Session cancelled.", token);
+    public Task<IActionResult> CancelSession(int id, string? reason, int? replacementId, CancellationToken token) =>
+        SaveAsync(partner => sessions.CancelAsync(partner, id, reason, replacementId, token), "Session cancelled.", token);
 
     [HttpPost]
     public Task<IActionResult> ReopenSession(int id, CancellationToken token) =>
-        SaveAsync(partner => listings.SessionStatusAsync(partner, id, "open", token), "Session reopened.", token);
+        SaveAsync(partner => sessions.ReopenAsync(partner, id, token), "Session reopened.", token);
 
     [HttpPost]
     public Task<IActionResult> DeleteSession(int id, CancellationToken token) =>
-        SaveAsync(partner => listings.SessionStatusAsync(partner, id, "delete", token), "Session removed from the open calendar.", token);
+        SaveAsync(partner => sessions.DeleteAsync(partner, id, token), "Session deleted.", token);
 
     [HttpGet]
     public Task<IActionResult> Booking(int id, CancellationToken token) =>
@@ -169,7 +174,7 @@ public partial class WorkspaceController
 
     [HttpPost]
     public Task<IActionResult> Booking(int id, HubBookingInput input, CancellationToken token) =>
-        SaveAsync(partner => listings.BookAsync(partner, id, input, token), "Booking recorded.", token);
+        SaveAsync(partner => sessions.BookAsync(partner, id, input, token), "Booking recorded.", token);
 
     // ---------- the places and the service of a guide ----------
 
