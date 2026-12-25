@@ -44,6 +44,7 @@ if (Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyCon
 $env:ASPNETCORE_ENVIRONMENT = "Development"
 $env:ConnectionStrings__Gather = $connection
 $env:App__PublicOrigin = $url
+${env:Logging__LogLevel__Microsoft.EntityFrameworkCore} = "Warning"
 $env:Ai__Enabled = if ($WithAi) { "true" } else { "false" }
 
 Push-Location $PSScriptRoot
@@ -65,7 +66,9 @@ try {
         $password = "Gather-" + [guid]::NewGuid().ToString("N").Substring(0, 10) + "-A1"
         & $program --contentRoot (Split-Path $project) --import-demo-providers
         Assert-Success "Importing the example places"
-        & $program --contentRoot (Split-Path $project) --seed-demo "--Demo:Password=$password"
+        $env:Demo__Password = $password
+        & $program --contentRoot (Split-Path $project) --seed-demo
+        $env:Demo__Password = $null
         Assert-Success "Preparing the example rooms"
         Set-Content -Path $accounts -Encoding utf8 -Value @(
             "# Example accounts for $url (invented people, this database only)", "",
