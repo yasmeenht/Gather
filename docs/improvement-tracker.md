@@ -40,7 +40,7 @@ calls a place allergy-safe; explanations describe the option, not a member; at m
 | 0 | Setup, tracker, baseline: 488 unit tests, 23 LocalDB tests (1 outdated test repaired) | done |
 | 1 | Request history, correct statuses | done |
 | 2 | Session cancel and move, guide experience, skipped answers, closing time | done |
-| 3 | Portal design, sidebar, Overview | in progress |
+| 3 | Portal design, sidebar, Overview | done |
 | 4 | Search, filters, calendar, pause, blocked dates, notifications, expiry, view tracking | |
 | 5 | Confirmed wishes, attributes, scoring version 2 | |
 | 6 | Activity information, walk-ins, planning again | |
@@ -68,7 +68,7 @@ Batch 12 (production readiness) is explained to the owner and not approved yet.
 | 10 | No walk-in management | 6 | |
 | 11 | No search, filters, sorting or pages for requests | 4 | |
 | 12 | Requests never expire | 4 | |
-| 13 | `HubService` loads everything for each tab | 3, 4 | |
+| 13 | `HubService` loads everything for each tab | 3, 4 | parts per page since batch 3 |
 | 14 | Public directory loads everything | 11 | |
 | 15 | `partner_daily_stats` unused | 4, 10 | |
 | 16 | Points for dates and hours have no effect | 5 | |
@@ -101,3 +101,6 @@ Batch 12 (production readiness) is explained to the owner and not approved yet.
 - Batch 2: `SessionService` owns all session changes. A used session is never reopened, moved or deleted, only cancelled. Cancelling ends the live
   requests, frees the seats and tells every member of the groups that asked for it or planned it. `CancelledPlanAsync` gives the warning on the
   final plan and room page; batch 6 adds the "plan again" button there. A skipped answer is stored as no answer.
+- Batch 3: every portal page uses `_PortalLayout` (sidebar, tabs, sheet; styles in `workspace/portal.css`). `PortalService.Sections` is the only list of
+  pages. The Overview has its own queries. `WorkspaceParts` says what a tab loads; reading a part that was not loaded throws. Calendar joins the
+  sidebar in batch 4 and Insights in batch 10, when they have something to show.

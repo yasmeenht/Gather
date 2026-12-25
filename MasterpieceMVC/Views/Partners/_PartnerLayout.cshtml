@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="~/pages/partners/workspace/hub.css" asp-append-version="true">
     <link rel="stylesheet" href="~/assets/providers.css" asp-append-version="true">
     <link rel="stylesheet" href="~/assets/partner-ui.css" asp-append-version="true">
+    @await RenderSectionAsync("Head", required: false)
 }
 <div id="hub" role="@ViewData["HubRole"]" data-keep-dialog="@(TempData["KeepDialog"] is true ? "true" : null)">
     @RenderBody()

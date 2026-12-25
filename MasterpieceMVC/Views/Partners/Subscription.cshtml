@@ -2,6 +2,8 @@
 @{
     ViewData["Title"] = "Subscription | Gather Partners";
     ViewData["PageMotion"] = false;
+    ViewData["PortalPartner"] = (int?)Model.PartnerId;
+    Layout = "_PortalLayout";
     var state = Model.State;
     var plans = Model.Partner.Plans;
     string Day(DateOnly? day) => day is null ? "—" : PageText.LongDate(day.Value.ToDateTime(TimeOnly.MinValue));
@@ -30,15 +32,7 @@
     <script src="~/pages/partners/subscription.js" asp-append-version="true" defer></script>
 }
 
-<div class="nav">
-    <div class="bar">
-        <a class="brand" asp-controller="Home" asp-action="Index"><span class="mark"><i></i><i></i><i></i></span>Gather</a>
-        <span class="sub-partner" id="partnerName">@Model.Partner.Name</span>
-        <a class="btn s" asp-controller="Workspace" asp-action="Index">My workspace</a>
-    </div>
-</div>
-
-<main class="page flush sub-page">
+<main class="sub-page">
     <section class="sub-hero">
         <div class="wide">
             <div class="cap">Partner subscription</div>
@@ -105,5 +99,4 @@
             }
         </div>
     </section>
-    <partial name="_PublicFooter" />
 </main>

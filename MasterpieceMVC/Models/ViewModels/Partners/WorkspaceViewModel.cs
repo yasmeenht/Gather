@@ -51,6 +51,10 @@ public sealed record WorkspaceDay(string Name, bool Closed, string Open, string 
 /// <summary>Something the partner still has to do before the listing can go live. Tab is where it is done.</summary>
 public sealed record MissingItem(string Label, string Hint, string Tab);
 
+/// <summary>What a page needs next to the basics. A part that was not loaded throws when it is read, so a mistake shows at once.</summary>
+[Flags]
+public enum WorkspaceParts { Basics = 0, Gallery = 1, Listings = 2, Requests = 4, All = Gallery | Listings | Requests }
+
 /// <summary>The signed-in owner's workspace. Tab is the page that is open; the other options belong to one tab.</summary>
 public sealed class WorkspaceViewModel
 {
@@ -59,10 +63,18 @@ public sealed class WorkspaceViewModel
     public required string City { get; init; }
     public required ILookup<string, string> Tags { get; init; }
     public required IReadOnlyList<WorkspaceDay> Hours { get; init; }
-    public required IReadOnlyList<WorkspacePhoto> Gallery { get; init; }
+    public IReadOnlyList<WorkspacePhoto> Gallery { get => gallery ?? throw NotLoaded(); init => gallery = value; }
     public required IReadOnlyList<WorkspaceNotice> Notices { get; init; }
-    public required IReadOnlyList<HubInquiryDto> Requests { get; init; }
-    public required WorkspaceListings Listings { get; init; }
+    public IReadOnlyList<HubInquiryDto> Requests { get => requests ?? throw NotLoaded(); init => requests = value; }
+    public WorkspaceListings Listings { get => listings ?? throw NotLoaded(); init => listings = value; }
+    /// <summary>How many listings a moderator hid.</summary>
+    public required int HiddenListings { get; init; }
+
+    private readonly IReadOnlyList<WorkspacePhoto>? gallery;
+    private readonly IReadOnlyList<HubInquiryDto>? requests;
+    private readonly WorkspaceListings? listings;
+    private static InvalidOperationException NotLoaded([System.Runtime.CompilerServices.CallerMemberName] string part = "") =>
+        new($"This page did not load {part}. Add it to the page's WorkspaceParts.");
     public required SubscriptionStateDto Subscription { get; init; }
     public EventSectionsDto? Events { get; init; }
 
@@ -84,29 +96,11 @@ public sealed class WorkspaceViewModel
     public bool ReadOnly => Partner.Status != "active";
     public bool SetupDone => Partner.SetupStep == 5 || Partner.SetupDoneAt.HasValue;
     public bool Subscribed => Subscription.Status == "active";
-    public int NewRequests => Requests.Count(request => request.Status == "New");
     public IReadOnlyList<WorkspaceMenuItem> VisibleDishes => Listings.Menu.Items.Where(item => !item.Moderation.Hidden).ToList();
     public IReadOnlyList<WorkspaceActivity> ActiveActivities => Listings.Activities.Where(item => item.Status == "active" && !item.Moderation.Hidden).ToList();
     public IReadOnlyList<WorkspaceSession> UpcomingSessions => Listings.Sessions.Where(item => item.Status == "open" && item.Date >= Today).ToList();
 
     public string Address => string.Join(", ", new[] { Partner.StreetAddress, Partner.Area, City }.Where(text => !string.IsNullOrEmpty(text)));
-
-    public IReadOnlyList<(string Action, string Label)> Tabs => Type.Id switch
-    {
-        "restaurant" => [("Profile", "Profile"), ("Gallery", "Gallery"), ("Menu", "Menu Studio"), ("Offers", "Offers"), ("Requests", "Inquiries")],
-        "activity" => [("Profile", "Profile"), ("Gallery", "Gallery"), ("Activities", "Activities"), ("Sessions", "Sessions"), ("Requests", "Requests")],
-        "guide" => [("Profile", "Profile"), ("Gallery", "Portfolio"), ("Services", "Service details"), ("Requests", "Trip requests")],
-        _ => [("About", "About"), ("Packages", "Packages"), ("PastEvents", "Past events"), ("Features", "Features"), ("Requests", "Event requests")]
-    };
-
-    /// <summary>How many listings Gather hid. Restaurants count their offers; dishes show their own note.</summary>
-    public int HiddenListings => Type.Id switch
-    {
-        "restaurant" => Listings.Offers.Count(item => item.Moderation.Hidden),
-        "activity" => Listings.Activities.Count(item => item.Moderation.Hidden),
-        "guide" => Listings.Places.Count(item => item.Moderation.Hidden),
-        _ => 0
-    };
 
     public IReadOnlyList<MissingItem> Missing
     {

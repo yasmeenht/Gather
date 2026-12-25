@@ -1,0 +1,75 @@
+@model OverviewViewModel
+@{
+    Layout = "~/Views/Partners/_PortalLayout.cshtml";
+    ViewData["Title"] = "Overview | Gather Partners";
+    var today = DateOnly.FromDateTime(Model.Now);
+    var next = Model.Next;
+    var busiest = Math.Max(1, Model.Days.Max(day => Math.Max(day.People, day.Room ?? 0)));
+    var urgent = Model.Tasks.Count(task => task.Urgent);
+    var missing = Model.Ready.Where(item => !item.Done).ToList();
+}
+<main class="ov">
+    <header class="ovHello">
+        <div><p class="hand">@Model.Greeting</p><h1>@(urgent == 1 ? "One thing needs you." : urgent > 1 ? "A few things need you." : next is null ? "Your place is ready." : "All set for today.")</h1></div>
+        <p class="ovDate">@PageText.FullDay(today)</p>
+    </header>
+
+    <div class="ovTop">
+        @if (next is not null)
+        {
+            <section class="ovTicket" aria-label="Next booking">
+                <div class="ovStub"><span>@next.Date.ToString("ddd", System.Globalization.CultureInfo.InvariantCulture)</span><b>@next.Date.Day</b><span>@next.Date.ToString("MMM", System.Globalization.CultureInfo.InvariantCulture)</span></div>
+                <div class="ovNext"><span class="hand">next up · @next.Countdown(today).ToLowerInvariant()</span><h2>@next.Title</h2>
+                    <p>@(next.Time is null ? "Time not set" : PartnerText.Clock(next.Time)) · @next.People @(next.People == 1 ? "person" : "people")@(next.Detail is null ? "" : " · " + next.Detail)</p>
+                    @if (next.RequestId is int request) {<a asp-action="Index" asp-route-request="@request">Open the conversation @Html.Icon("arrow")</a>}</div>
+            </section>
+        }
+        else
+        {
+            <section class="ovTicket empty" aria-label="Next booking">
+                <div class="ovStub"><b>?</b></div>
+                <div class="ovNext"><span class="hand">next up</span><h2>No confirmed bookings yet</h2><p>@(missing.Count > 0 ? "Groups choose places they can picture. Completing your page is the best next step." : "When you confirm a request, it appears here with its date and group size.")</p></div>
+            </section>
+        }
+        <dl class="ovFigures">@foreach (var figure in Model.Figures)
+            {<div><dt>@figure.Label@if (figure.Note is not null) {<small>@figure.Note</small>}</dt><dd>@figure.Value</dd></div>}</dl>
+    </div>
+
+    <section class="ovWeeks" aria-labelledby="weeksTitle">
+        <div class="ovTitle"><h2 id="weeksTitle">The next two weeks</h2><p>@(Model.Days.Any(day => day.Room.HasValue) ? "Booked seats, with your open seats behind them." : Model.Days.All(day => day.People == 0) ? "Nothing booked yet. Confirmed groups will fill these days." : "People you confirmed, day by day.")</p></div>
+        <ol class="ovRibbon @(Model.Days.All(day => day.People == 0 && day.Room is null) ? "quiet" : null)">@foreach (var day in Model.Days)
+            {
+                var weekday = day.Date.ToString("ddd", System.Globalization.CultureInfo.InvariantCulture);
+                <li class="@(day.Date == today ? "today" : null) @(day.People > 0 ? "busy" : null)" style="--fill:@PageText.Number(day.People * 100m / busiest);--room:@PageText.Number((day.Room ?? 0) * 100m / busiest);--i:@(day.Date.DayNumber - today.DayNumber)">
+                    <span class="sr">@PageText.FullDay(day.Date): @day.People people@(day.Room is int room ? $" of {room} seats" : "")</span>
+                    <span class="ovBar" aria-hidden="true"><i></i><u></u></span><b aria-hidden="true">@(day.People > 0 ? day.People : "")</b><small aria-hidden="true">@weekday<br>@day.Date.Day</small></li>
+            }</ol>
+    </section>
+
+    <div class="ovSplit">
+        <section aria-labelledby="needTitle"><div class="ovTitle"><h2 id="needTitle">Needs you</h2></div>
+            @if (Model.Tasks.Count == 0)
+            {
+                <p class="ovClear"><span aria-hidden="true">@Html.Icon("check")</span>Nothing is waiting. Enjoy the quiet.</p>
+            }
+            else
+            {
+                <ul class="ovTasks">@foreach (var task in Model.Tasks)
+                    {<li class="@(task.Urgent ? "urgent" : null)"><span aria-hidden="true">@Html.Icon(task.Icon)</span><div><b>@task.Title</b><p>@task.Text</p></div><a class="btn s @(task.Urgent ? "" : "w")" href="@task.Link">@task.Button</a></li>}</ul>
+            }
+            @if (Model.Recent.Count > 0)
+            {
+                <div class="ovTitle"><h2>Lately</h2></div>
+                <ol class="ovRecent">@foreach (var line in Model.Recent)
+                    {<li class="@line.Tone"><a asp-action="Index" asp-route-request="@line.RequestId"><b>@line.Text</b> <span>@line.Room</span></a><time datetime="@line.At.ToString("s")Z">@PageText.Ago(line.At)</time></li>}</ol>
+            }
+        </section>
+        <section class="ovReady" aria-labelledby="readyTitle">
+            <div class="ovRing" style="--p:@Model.ReadyPercent" role="img" aria-label="@Model.ReadyPercent percent complete"><b>@Model.ReadyPercent<small>%</small></b></div>
+            <h2 id="readyTitle">@(missing.Count == 0 ? "Your page is complete" : missing.Count == 1 ? "One step to a complete page" : $"{missing.Count} steps to a complete page")</h2>
+            <ul>@foreach (var item in Model.Ready.OrderBy(item => item.Done))
+                {<li class="@(item.Done ? "done" : null)">@if (item.Done) {@Html.Icon("check")<span>@item.Label</span>} else {@Html.Icon("plus")<a asp-action="@item.Action">@item.Label</a>}</li>}</ul>
+        </section>
+    </div>
+</main>
+@section Scripts { <partial name="_Scripts" /> }

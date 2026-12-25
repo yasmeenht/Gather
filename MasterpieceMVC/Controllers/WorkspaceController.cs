@@ -18,7 +18,7 @@ namespace MasterpieceMVC.Controllers;
 [Authorize]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public partial class WorkspaceController(HubService hub, ListingService listings, SessionService sessions, EventProfileService events, RequestService requests,
-    EventOfferService offers, ConversationService conversations, PartnerApplicationService applications) : Controller
+    EventOfferService offers, ConversationService conversations, PartnerApplicationService applications, PortalService portal) : Controller
 {
     private const int PhotoRequestLimit = HubService.PhotoLimit + 65536;
 
@@ -27,7 +27,17 @@ public partial class WorkspaceController(HubService hub, ListingService listings
     {
         if (await hub.MineAsync(User.UserId(), token) is not { } partner) return RedirectToAction("Index", "Partners");
         if (request.HasValue) return RedirectToAction(nameof(Requests), new { open = request });
-        return RedirectToAction(partner.PartnerType == "events" ? nameof(About) : nameof(Profile));
+        return RedirectToAction(nameof(Overview));
+    }
+
+    /// <summary>What needs an answer, what is coming and what is missing. It has its own queries instead of the whole workspace.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Overview(CancellationToken token)
+    {
+        if (await hub.MineAsync(User.UserId(), token) is not { } partner) return RedirectToAction("Index", "Partners");
+        if (partner.PartnerType != "events" && partner.Status == "active" && partner.SetupStep != 5 && partner.SetupDoneAt is null)
+            return RedirectToAction(nameof(Setup));
+        return View(await portal.OverviewAsync(partner, User.FullName(), token));
     }
 
     // ---------- profile ----------
@@ -178,15 +188,24 @@ public partial class WorkspaceController(HubService hub, ListingService listings
 
     // ---------- shared by every action ----------
 
-    private async Task<WorkspaceViewModel?> ModelAsync(CancellationToken token) =>
-        await hub.MineAsync(User.UserId(), token) is { } partner ? await hub.WorkspaceAsync(partner, token) : null;
+    private async Task<WorkspaceViewModel?> ModelAsync(CancellationToken token, WorkspaceParts parts = WorkspaceParts.All) =>
+        await hub.MineAsync(User.UserId(), token) is { } partner ? await hub.WorkspaceAsync(partner, token, parts) : null;
+
+    private static WorkspaceParts PartsOf(string tab) => tab switch
+    {
+        nameof(Profile) or nameof(About) => WorkspaceParts.Basics,
+        nameof(Gallery) => WorkspaceParts.Gallery,
+        nameof(Requests) => WorkspaceParts.Requests | WorkspaceParts.Listings,
+        nameof(Preview) => WorkspaceParts.All,
+        _ => WorkspaceParts.Listings
+    };
 
     /// <summary>One tab. A new partner first finishes the setup.</summary>
     private async Task<IActionResult> ShowAsync(string tab, CancellationToken token, Action<WorkspaceViewModel>? options = null)
     {
-        if (await ModelAsync(token) is not { } model) return RedirectToAction("Index", "Partners");
+        if (await ModelAsync(token, PartsOf(tab)) is not { } model) return RedirectToAction("Index", "Partners");
         if (model.Events is null && !model.ReadOnly && !model.SetupDone) return RedirectToAction(nameof(Setup));
-        if (tab != nameof(Preview) && model.Tabs.All(item => item.Action != tab)) return RedirectToAction(nameof(Index));
+        if (tab != nameof(Preview) && PortalService.Sections(model.Type.Id).All(section => !section.Has(tab))) return RedirectToAction(nameof(Index));
         model.Tab = tab;
         model.PublishRefused = TempData["PublishRefused"] is true;
         options?.Invoke(model);

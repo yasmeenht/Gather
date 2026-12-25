@@ -13,6 +13,18 @@ public static class PageText
         return string.Concat(words.Take(2).Select(word => word[0])).ToUpperInvariant();
     }
 
+    /// <summary>"3 hours ago"; after two weeks the date.</summary>
+    public static string Ago(DateTime utc) => (DateTime.UtcNow - utc) switch
+    {
+        { TotalMinutes: < 2 } => "just now",
+        { TotalMinutes: < 60 } gone => $"{(int)gone.TotalMinutes} minutes ago",
+        { TotalHours: < 2 } => "an hour ago",
+        { TotalHours: < 24 } gone => $"{(int)gone.TotalHours} hours ago",
+        { TotalDays: < 2 } => "yesterday",
+        { TotalDays: < 14 } gone => $"{(int)gone.TotalDays} days ago",
+        _ => "on " + LongDate(utc)
+    };
+
     /// <summary>4.50 → "4.5"</summary>
     public static string Number(decimal value) => value.ToString("0.##", En);
 

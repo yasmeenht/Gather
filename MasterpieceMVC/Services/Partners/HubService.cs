@@ -69,8 +69,8 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
         return await db.Partners.AsNoTracking().FirstOrDefaultAsync(row => row.ApplicationId == application && row.OwnerId == userId, token);
     }
 
-    /// <summary>Everything the workspace shows. Every tab uses the same model, because the navigation counts all of it.</summary>
-    public async Task<WorkspaceViewModel> WorkspaceAsync(Partner partner, CancellationToken token)
+    /// <summary>The model of the workspace pages. Each page names the parts it shows, so opening one tab does not read all the others.</summary>
+    public async Task<WorkspaceViewModel> WorkspaceAsync(Partner partner, CancellationToken token, WorkspaceParts parts = WorkspaceParts.All)
     {
         var tags = await db.PartnerTags.Where(row => row.PartnerId == partner.Id)
             .Select(row => new { row.Tag.Kind, row.Tag.Name }).OrderBy(row => row.Name).ToListAsync(token);
@@ -82,15 +82,16 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
             City = await db.Cities.Where(row => row.Id == partner.CityId).Select(row => row.Name).SingleAsync(token),
             Tags = tags.ToLookup(row => row.Kind, row => row.Name),
             Hours = Days.Select((name, index) => WorkspaceDay.For(name, hours.GetValueOrDefault((byte)index))).ToList(),
-            Gallery = await db.GalleryPhotos.Where(row => row.PartnerId == partner.Id).OrderBy(row => row.SortOrder).ThenBy(row => row.Id)
+            Gallery = !parts.HasFlag(WorkspaceParts.Gallery) ? null! : await db.GalleryPhotos.Where(row => row.PartnerId == partner.Id).OrderBy(row => row.SortOrder).ThenBy(row => row.Id)
                 .Select(row => new WorkspacePhoto(row.Id, row.Url, row.Scene, row.Palette, row.Caption, row.IsCover)).ToListAsync(token),
             Notices = await db.Notifications.Where(row => row.PartnerId == partner.Id && row.UserId == partner.OwnerId &&
                     row.Kind == "partner_notice" && row.ReadAt == null).OrderByDescending(row => row.CreatedAt)
                 .Select(row => new WorkspaceNotice(row.Id, row.Detail == null ? row.Title : row.Title + ": " + row.Detail)).ToListAsync(token),
-            Requests = await reservationRequests.WorkspaceInquiriesAsync(partner, token),
-            Listings = await listings.ReadAsync(partner, token),
+            Requests = !parts.HasFlag(WorkspaceParts.Requests) ? null! : await reservationRequests.WorkspaceInquiriesAsync(partner, token),
+            Listings = !parts.HasFlag(WorkspaceParts.Listings) ? null! : await listings.ReadAsync(partner, token),
+            HiddenListings = await db.Listings.CountAsync(row => row.PartnerId == partner.Id && row.Moderation == "hidden" && row.ModeratedBy != null, token),
             Subscription = (await subscriptions.MineAsync(partner.Id, partner.OwnerId, token))!.State,
-            Events = partner.PartnerType == "events" ? await events.SectionsAsync(partner.Id, true, token) : null
+            Events = partner.PartnerType != "events" ? null : !parts.HasFlag(WorkspaceParts.Listings) ? EventSectionsDto.Empty : await events.SectionsAsync(partner.Id, true, token)
         };
     }
 

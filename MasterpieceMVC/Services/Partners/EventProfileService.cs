@@ -13,7 +13,10 @@ public sealed record EventPackageDto(int Id, string Title, string Included, deci
 public sealed record PastEventDto(int Id, string Title, DateOnly HeldOn, string Description, IReadOnlyList<EventPhotoDto> Photos);
 public sealed record EventFeatureDto(int Id, string Name, decimal Price, string Unit, bool IsHidden);
 public sealed record EventSectionsDto(IReadOnlyList<EventPackageDto> Packages, IReadOnlyList<PastEventDto> PastEvents,
-    IReadOnlyList<EventFeatureDto> Features);
+    IReadOnlyList<EventFeatureDto> Features)
+{
+    public static readonly EventSectionsDto Empty = new([], [], []);
+}
 public sealed record EventOrganizerCard(int Id, string Name, string Area, short? Max, string[] Occasions);
 public sealed record PublicEventAbout(int Id, string Name, string? Tagline, string? Description, string Email, string Phone,
     string? Whatsapp, string City, string? Area, string? StreetAddress, string? MapLocation, decimal? Latitude, decimal? Longitude);
