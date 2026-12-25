@@ -8,7 +8,7 @@ using MasterpieceMVC.Services.Requests;
 namespace MasterpieceMVC.Services.Rooms;
 
 /// <summary>Builds the ViewModels of the rooms list, the room page, the invitation and the invite page.</summary>
-public class RoomsPageService(RoomQueryService rooms, ConversationService conversations, DesignCatalog design, SessionService sessions)
+public class RoomsPageService(RoomQueryService rooms, ConversationService conversations, DesignCatalog design, ReplanService replan)
 {
     private static readonly string[] InviteColors = ["#FFE17A", "#8CE7C0", "#C9C2FF", "#FFB8A6", "#A9D4FF", "#F7C6E8"];
 
@@ -58,7 +58,9 @@ public class RoomsPageService(RoomQueryService rooms, ConversationService conver
             StageIndex = Math.Max(0, Array.FindIndex(RoomStageInfo.All, stage => stage.Key == room.Stage)),
             GroupFacts = GroupText.For(room),
             Conversations = threads?.Count ?? 0,
-            Cancelled = room.Stage == "final" ? await sessions.CancelledPlanAsync(int.Parse(room.Id), token) : null
+            Cancelled = room.Stage == "final" ? await replan.CancelledPlanAsync(int.Parse(room.Id), userId, token) : null,
+            YoungestAge = room.Type == "activity" ? await rooms.YoungestAgeAsync(int.Parse(room.Id), token) : null,
+            Replaces = await replan.ReplacedAsync(int.Parse(room.Id), userId, token)
         };
     }
 

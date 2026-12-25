@@ -26,7 +26,7 @@
                 {
                     if (row.Left == 0) {<button type="button" data-hub-toast="This session is full.">+ Booking</button>}
                     else {<button type="button" data-hub-dialog="@Url.Action("Booking", new { id = row.Id })">+ Booking</button>}
-                }<button type="button" data-hub-dialog="@Url.Action("Session", new { id = row.Id })">Edit</button>@if (off)
+                }<button type="button" data-hub-dialog="@Url.Action("SessionBookings", new { id = row.Id })">Who is coming</button><button type="button" data-hub-dialog="@Url.Action("Session", new { id = row.Id })">Edit</button>@if (off)
                 {<form class="plainForm" method="post" asp-action="ReopenSession" asp-route-id="@row.Id" data-swap="#hub"><button>Reopen</button></form>}
                 else if (!past)
                 {<button type="button" data-hub-dialog="@Url.Action("CancelSession", new { id = row.Id })">Cancel</button>}@if (row.Booked > 0 && row.Status == "open" && !past)

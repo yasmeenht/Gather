@@ -1,5 +1,39 @@
+@using MasterpieceMVC.Services.Matching
 @model ActivityDialog
-@{ var item = Model.Activity; var mode = item?.Mode ?? "ask_first"; }
+@{
+    var item = Model.Activity;
+    var mode = item?.Mode ?? "ask_first";
+    bool Has(string name) => item?.Traits.Contains(name, StringComparer.OrdinalIgnoreCase) == true;
+    var groups = WishCatalogue.For("activity");
+}
 <form novalidate method="post" asp-action="Activity" asp-route-id="@item?.Id" data-swap="#hub"><partial name="_DialogHead" model='("", item is null ? "Describe an activity" : "Edit activity")' />
-    <div class="h-modal-body"><input type="hidden" name="MinAge" value="@(item?.MinAge ?? 0)"><label class="field"><span>What can people do?</span><input class="in" name="Name" type="text" value="@item?.Name" placeholder="e.g. One game of bowling" required><em>Required</em></label><label class="field"><span>Your category — use your own words</span><input class="in" name="Category" type="text" value="@(item?.Category ?? Model.Partner.Category)" placeholder="e.g. Bowling, Pottery, Climbing" required><em>Required</em></label><label class="field"><span>What does the experience include?</span><textarea class="in" name="Description" rows="3" placeholder="e.g. One game, shoe rental and lane access" required>@item?.Description</textarea><em>Required</em></label><label class="field"><span>Starting price per person (JOD)</span><input class="in" name="Price" type="number" min="0" value="@(item is null ? "" : PageText.Number(item.Price))" required><em>Required</em></label><label class="field"><span>Typical duration in minutes</span><input class="in" name="Duration" type="number" min="1" value="@item?.Duration" required><em>Required</em></label><label class="field"><span>Minimum people</span><input class="in" name="MinGroup" type="number" min="1" value="@(item?.MinGroup ?? Model.Partner.MinGroup)" required><em>Required</em></label><label class="field"><span>Maximum people</span><input class="in" name="MaxGroup" type="number" min="1" value="@(item?.MaxGroup ?? Model.Partner.MaxGroup)" required><em>Required</em></label><label class="field"><span>How do people visit?</span><select class="in" name="Mode">@foreach (var (code, text) in VisitModes.All) {<option value="@code" selected="@(code == mode)">@text</option>}</select></label><label class="field"><span>Useful details (comma separated)</span><input class="in" name="details" type="text" value="@(item is null ? "" : string.Join(", ", item.Tags))" placeholder="e.g. Indoor, Beginners welcome, Equipment included"><em>Required</em></label>
+    <div class="h-modal-body">
+        <label class="field"><span>What can people do?</span><input class="in" name="Name" type="text" maxlength="120" value="@item?.Name" placeholder="e.g. One game of bowling" required><em>Required</em></label>
+        <label class="field"><span>Your category, in your own words</span><input class="in" name="Category" type="text" maxlength="80" value="@(item?.Category ?? Model.Partner.Category)" placeholder="e.g. Bowling, Pottery, Climbing" required><em>Required</em></label>
+        <label class="field"><span>What does the experience include?</span><textarea class="in" name="Description" rows="3" maxlength="1000" placeholder="e.g. One game, shoe rental and lane access" required>@item?.Description</textarea><em>Required</em></label>
+        <div class="h-pair">
+            <label class="field"><span>Starting price per person (JOD)</span><input class="in" name="Price" type="number" min="0" step="0.01" value="@(item is null ? "" : PageText.Number(item.Price))" required><em>Required</em></label>
+            <label class="field"><span>Typical duration in minutes</span><input class="in" name="Duration" type="number" min="1" value="@item?.Duration" required><em>Required</em></label>
+            <label class="field"><span>Minimum people</span><input class="in" name="MinGroup" type="number" min="1" value="@(item?.MinGroup ?? Model.Partner.MinGroup)" required><em>Required</em></label>
+            <label class="field"><span>Maximum people</span><input class="in" name="MaxGroup" type="number" min="1" value="@(item?.MaxGroup ?? Model.Partner.MaxGroup)" required><em>Required</em></label>
+            <label class="field"><span>Minimum age (empty if there is none)</span><input class="in" name="MinAge" type="number" min="0" max="99" value="@(item?.MinAge > 0 ? item.MinAge : null)" placeholder="e.g. 12"></label>
+            <label class="field"><span>How do people visit?</span><select class="in" name="Mode">@foreach (var (code, text) in VisitModes.All) {<option value="@code" selected="@(code == mode)">@text</option>}</select></label>
+        </div>
+        <fieldset class="h-words"><legend>What is it like?</legend>
+            <p class="mut">Groups wish for these words. Tick only what is true for this activity. Where you tick nothing, Gather uses what your business page says.</p>
+            @foreach (var group in groups)
+            {
+                <div class="h-word-row" role="group" aria-label="@group.Title"><b>@group.Title</b><div class="h-tags">
+                    @if (group.Kind == "intensity")
+                    {
+                        <label class="chip"><input type="radio" name="Traits" value="" checked="@(!group.Names.Any(Has))"> As on my page</label>
+                    }
+                    @foreach (var name in group.Names)
+                    {
+                        <label class="chip"><input type="@(group.Kind == "intensity" ? "radio" : "checkbox")" name="Traits" value="@name" checked="@Has(name)"> @name</label>
+                    }
+                </div></div>
+            }
+        </fieldset>
+        <label class="field"><span>Other useful details, separated by commas (optional)</span><input class="in" name="details" type="text" value="@(item is null ? "" : string.Join(", ", item.Tags))" placeholder="e.g. Equipment included, Bring water"></label>
         <partial name="_DialogActions" model='"Save"' /></div></form>

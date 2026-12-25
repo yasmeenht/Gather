@@ -382,6 +382,23 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         return result;
     }
 
+    /// <summary>The top 3 is saved once, so the age can change only before it.</summary>
+    public async Task<RoomResult> SetYoungestAgeAsync(int roomId, int userId, byte? age)
+    {
+        if (age > 99) return RoomResult.Invalid("Enter an age from 0 to 99.");
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        if (await RoomLock.TakeAsync(db, roomId) is null) return RoomResult.NotFound;
+        var (room, fail) = await ManagedRoomAsync(roomId, userId);
+        if (fail is not null) return fail;
+        if (room!.GatherType != "activity") return RoomResult.Invalid("Only activities ask for an age.");
+        if (await db.Recommendations.AnyAsync(row => row.RoomId == roomId))
+            return RoomResult.Conflict("The top 3 is already found, so the age stays as it is.");
+        room.YoungestAge = age;
+        var result = await SaveAsync();
+        if (result.Outcome == RoomOutcome.Ok) await transaction.CommitAsync();
+        return result;
+    }
+
     /// <summary>Set the optional online call. At is Amman time; it is stored in UTC.</summary>
     public async Task<RoomResult> SetMeetingAsync(int roomId, int userId, MeetingRequest request)
     {

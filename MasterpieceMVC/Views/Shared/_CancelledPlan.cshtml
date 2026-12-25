@@ -2,12 +2,20 @@
 <section class="planOff" role="status" aria-labelledby="planOffTitle">
     <span class="planOffMark" aria-hidden="true">@Html.Icon("bell")</span>
     <div>
-        <h2 id="planOffTitle">This session was cancelled</h2>
-        <p>@Model.Partner cancelled @(Model.Activity == Model.Partner ? "your session" : Model.Activity).@(Model.Reason is null ? "" : $" “{Model.Reason}”")</p>
+        <h2 id="planOffTitle">@Model.Title</h2>
+        <p>@Model.What@(Model.Reason is null ? "" : $" “{Model.Reason}”")</p>
         @if (Model.Replacement is not null)
         {
             <p><b>They suggest:</b> @Model.Replacement</p>
         }
         <p class="sm">Your plan stays here as the group decided it. Nothing was changed for you.</p>
+        @if (Model.NextId is not null)
+        {
+            <a class="btn s mt16" href="@PageLinks.Room(Model.NextId.ToString()!)">Go to the new plan: @Model.NextName @Html.Icon("arrow")</a>
+        }
+        else if (Model.CanReplan)
+        {
+            <a class="btn s mt16" asp-controller="Rooms" asp-action="PlanAgain" asp-route-id="@Model.RoomId">Plan again with the same group @Html.Icon("arrow")</a>
+        }
     </div>
 </section>

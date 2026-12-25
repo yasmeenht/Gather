@@ -8,3 +8,11 @@
 @media (prefers-reduced-motion: no-preference) { .planOffMark { animation: planOffRing .9s ease-out .4s 1; } }
 @keyframes planOffRing { 20% { rotate: 14deg } 40% { rotate: -12deg } 60% { rotate: 7deg } 80% { rotate: -4deg } }
 @media (max-width: 520px) { .planOff { grid-template-columns: 1fr; padding: 18px; } }
+/* A Gather that continues from a cancelled one, and the page that starts it. */
+.planAgain { display: flex; align-items: flex-start; gap: 10px; margin: 28px 0 0; padding: 14px 18px; border-radius: 16px; background: var(--fog); font-weight: 600; } .planAgain a { text-decoration: underline; text-underline-offset: 3px; }
+.replan { max-width: 860px; } .replan h1 { font-size: clamp(2.4rem, 6vw, 4.4rem); line-height: 1; } .replanLead { max-width: 56ch; margin: 16px 0 0; font-size: 1.15rem; }
+.replanSteps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 32px 0; padding: 0; list-style: none; counter-reset: step; }
+.replanSteps li { display: grid; gap: 6px; align-content: start; padding-top: 14px; border-top: 3px dashed var(--but-d); counter-increment: step; } .replanSteps b::before { content: counter(step) ". "; } .replanSteps span { color: var(--mut); }
+.replanForm { display: grid; gap: 18px; padding: 28px; } .replanDates { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; } .replanForm p { margin: 0; }
+.ageRow { flex-wrap: wrap; } .ageRow .in { width: 110px; }
+@media (max-width: 720px) { .replanSteps { grid-template-columns: 1fr; gap: 16px; } .replanForm { padding: 20px; } }

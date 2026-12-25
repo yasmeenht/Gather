@@ -90,6 +90,7 @@
         // A trip asks for a region and may add a guide; every other plan asks for a city.
         plan.querySelectorAll('[data-trip-only]').forEach(element => { element.hidden = !isTrip(); });
         plan.querySelectorAll('[data-city-only]').forEach(element => { element.hidden = isTrip(); });
+        plan.querySelectorAll('[data-activity-only]').forEach(element => { element.hidden = plan.GatherType.value !== 'activity'; });
         const area = plan.Area;
         area.dataset.cityPlaceholder ||= area.placeholder;
         area.placeholder = isTrip() ? area.dataset.tripPlaceholder : area.dataset.cityPlaceholder;

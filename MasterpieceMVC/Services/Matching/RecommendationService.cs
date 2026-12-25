@@ -227,6 +227,7 @@ public class RecommendationService(
                 SessionDate = r.Session != null ? r.Session.SessionDate : (DateOnly?)null,
                 StartTime = r.Session != null ? r.Session.StartTime : (TimeOnly?)null,
                 Duration = r.Session != null ? r.Session.Activity.DurationMinutes : (short?)null,
+                MinAge = r.Session != null ? r.Session.Activity.MinAge : (byte?)null,
                 Rating = r.Place != null ? r.Place.Rating : null,
                 Reviews = r.Place != null ? r.Place.RatingCount : null,
                 PartnerPhoto = r.Partner != null
@@ -290,7 +291,9 @@ public class RecommendationService(
                 rule?.DurationMinutes ?? r.Duration, r.City, currentIds?.Contains(r.Id),
                 currentIds != null && !currentIds.Contains(r.Id)
                     ? "This option no longer meets the group’s availability or eligibility requirements." : null,
-                currentPrice, priceChanged, OptionFacts.Stated(room.GatherType, r.Tags.Concat(r.ListingTags).Concat(r.PlaceTags).ToList()),
+                currentPrice, priceChanged, r.ActivityCategory is not null
+                    ? OptionFacts.StatedByActivity(WishCatalogue.ActivityWords(r.Tags, r.ListingTags, r.ActivityCategory), r.MinAge ?? 0)
+                    : OptionFacts.Stated(room.GatherType, r.Tags.Concat(r.PlaceTags).ToList()),
                 rule?.Version ?? 1));
         }
 

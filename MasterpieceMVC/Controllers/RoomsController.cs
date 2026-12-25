@@ -113,6 +113,7 @@ public class RoomsController(GatherDbContext db, RoomQueryService roomQuery, Roo
             EndDate = model.EndDate!.Value,
             Stage = "setup",
             WantsGuide = model.WantsGuide,
+            YoungestAge = model.GatherType == "activity" ? model.YoungestAge : null,
             OccasionId = occasionId,
             EventBudget = model.EventBudget,
             GuestCount = model.GuestCount,
@@ -213,6 +214,42 @@ public class RoomsController(GatherDbContext db, RoomQueryService roomQuery, Roo
             sent = [.. sent, memberId];
         }
         TempData["Reminded"] = sent;
+        return Finish(result, RedirectToAction(nameof(Details), new { id }));
+    }
+
+    // ---------- after a cancelled plan ----------
+
+    /// <summary>The page where the manager checks the dates before the group plans again.</summary>
+    [HttpGet]
+    public async Task<IActionResult> PlanAgain(int id, [FromServices] ReplanService replan, CancellationToken token)
+    {
+        if (await FindAsync(id, token) is not RoomDto room) return NotFound();
+        if (!PlanPageService.IsManager(room)) return StatusCode(StatusCodes.Status403Forbidden);
+        return await replan.FormAsync(id, User.UserId(), token) is { } form ? View(form) : RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> PlanAgain(int id, ReplanViewModel input, [FromServices] ReplanService replan, CancellationToken token)
+    {
+        var (result, created) = await replan.StartAsync(id, User.UserId(), input, token);
+        if (result.Outcome == RoomOutcome.Invalid && await replan.FormAsync(id, User.UserId(), token) is { } form)
+        {
+            // Show the same page with what the manager typed.
+            (form.Name, form.StartDate, form.EndDate, form.YoungestAge) = (input.Name, input.StartDate, input.EndDate, input.YoungestAge);
+            ModelState.Clear();
+            ModelState.AddModelError("", result.Message!);
+            return View(form);
+        }
+        if (created is not null) ShowToast("Your group can plan again");
+        return Finish(result, RedirectToAction(nameof(Details), new { id = created ?? id }));
+    }
+
+    /// <summary>The manager says how old the youngest person is, until the top 3 is found.</summary>
+    [HttpPost]
+    public async Task<IActionResult> YoungestAge(int id, byte? age)
+    {
+        var result = ModelState.IsValid ? await roomService.SetYoungestAgeAsync(id, User.UserId(), age) : RoomResult.Invalid("Enter an age from 0 to 99.");
+        if (result.Outcome == RoomOutcome.Ok) ShowToast("Saved");
         return Finish(result, RedirectToAction(nameof(Details), new { id }));
     }
 

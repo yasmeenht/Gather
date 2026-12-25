@@ -15,6 +15,7 @@ dotnet test MasterpieceMVC.Tests/MasterpieceMVC.Tests.csproj --filter "FullyQual
 |---|---|
 | `GroupScorerTests`, `ScoringComparisonTests`, `RuleScorerTests`, `RoomMaximaTests`, `WeightedRankingTests`, `FairnessTests`, `MatchingRulesTests`, `RoomCityTests` | Filtering and points |
 | `AiResponseValidatorTests`, `AiQuotaTests`, `WishReaderTests`, `WishServiceTests` and the other AI tests | Checks, limits and fallbacks, with **simulated** AI answers |
+| `SessionTests`, `ActivityInformationTests`, `ReplanTests` | Sessions, bookings by hand, minimum age, planning again |
 | `VoteTallyTests`, `VotingProjectionTests` | Counting and secrecy |
 | `RoomStageGuardTests`, `PlanningLifecycleTests`, `FinalPlanServiceTests` | Room stages |
 | `PlanningAuthorizationTests`, `RoleSeparationTests`, `NotificationAccessTests`, `SecurityWiringTests` | Permissions |

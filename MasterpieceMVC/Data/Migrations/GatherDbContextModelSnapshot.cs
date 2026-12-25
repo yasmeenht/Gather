@@ -4025,6 +4025,10 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnType("varchar(20)")
                         .HasColumnName("region");
 
+                    b.Property<int?>("ReplacesRoomId")
+                        .HasColumnType("int")
+                        .HasColumnName("replaces_room_id");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -4055,6 +4059,10 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("wants_guide");
 
+                    b.Property<byte?>("YoungestAge")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("youngest_age");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CityId");
@@ -4068,6 +4076,11 @@ namespace MasterpieceMVC.Data.Migrations
                     b.HasIndex("MeetingBy");
 
                     b.HasIndex("OccasionId");
+
+                    b.HasIndex("ReplacesRoomId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_rooms_replaces_room_id")
+                        .HasFilter("[replaces_room_id] IS NOT NULL");
 
                     b.HasIndex("Stage", "Moderation")
                         .HasDatabaseName("IX_rooms_stage_moderation");
@@ -4094,9 +4107,13 @@ namespace MasterpieceMVC.Data.Migrations
 
                             t.HasCheckConstraint("CK_rooms_region", "[region] IN ('north', 'central', 'south')");
 
+                            t.HasCheckConstraint("CK_rooms_replaces", "replaces_room_id <> id");
+
                             t.HasCheckConstraint("CK_rooms_stage", "[stage] IN ('setup', 'prefs', 'recs', 'vote', 'final', 'done')");
 
                             t.HasCheckConstraint("CK_rooms_support", "[support] IN ('full', 'venue_setup', 'decorations', 'space_only')");
+
+                            t.HasCheckConstraint("CK_rooms_youngest_age", "youngest_age IS NULL OR (gather_type = 'activity' AND youngest_age <= 99)");
                         });
                 });
 
@@ -6256,6 +6273,12 @@ namespace MasterpieceMVC.Data.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .HasConstraintName("FK_rooms_occasion_id");
 
+                    b.HasOne("MasterpieceMVC.Models.Entities.Room", "ReplacesRoom")
+                        .WithMany()
+                        .HasForeignKey("ReplacesRoomId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_rooms_replaces_room_id");
+
                     b.Navigation("City");
 
                     b.Navigation("CreatedByUser");
@@ -6263,6 +6286,8 @@ namespace MasterpieceMVC.Data.Migrations
                     b.Navigation("MeetingByUser");
 
                     b.Navigation("Occasion");
+
+                    b.Navigation("ReplacesRoom");
                 });
 
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.RoomMember", b =>

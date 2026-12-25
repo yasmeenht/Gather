@@ -55,6 +55,23 @@ public static class WishCatalogue
     public static IEnumerable<Trait> All(string gatherType) =>
         For(gatherType).SelectMany(group => group.Names.Select(name => new Trait(group.Kind, name)));
 
+    /// <summary>What an activity can say about itself: everything a member can wish for.</summary>
+    public static readonly IReadOnlySet<string> ActivityKinds = Activity.Select(group => group.Kind).ToHashSet();
+
+    /// <summary>
+    /// The words of one activity. What the activity says about a group of words (its effort, for example) replaces what
+    /// its business says in general; for the other groups the business speaks.
+    /// </summary>
+    public static List<string> ActivityWords(IEnumerable<string> business, IEnumerable<string> activity, string category)
+    {
+        var own = activity.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var replaced = Activity.Where(group => group.Names.Any(own.Contains)).SelectMany(group => group.Names).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        // "Pottery · Workshops" are two words.
+        return business.Where(word => !replaced.Contains(word)).Concat(own)
+            .Concat(category.Split('·', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
     /// <summary>What a member can give extra weight in their own score. The keys are the scoring categories.</summary>
     public static readonly IReadOnlyList<(string Key, string Name)> Priorities =
         [("budget", "A low price"), ("city", "The area"), ("interests", "What we do there"), ("setting", "Indoor or outdoor")];

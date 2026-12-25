@@ -13,6 +13,9 @@ namespace MasterpieceMVC.Services.Rooms;
 public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, VotingService voting, JitsiMeetings? jitsi = null)
 {
     private const string Me = "me";
+
+    public Task<byte?> YoungestAgeAsync(int roomId, CancellationToken token) =>
+        db.Rooms.Where(row => row.Id == roomId).Select(row => row.YoungestAge).SingleOrDefaultAsync(token);
     private static readonly TimeZoneInfo Amman = TimeZoneInfo.FindSystemTimeZoneById("Asia/Amman");
     private static readonly CultureInfo En = CultureInfo.InvariantCulture;
     private static readonly string[] VisibleStatuses = ["joined", "invited"];

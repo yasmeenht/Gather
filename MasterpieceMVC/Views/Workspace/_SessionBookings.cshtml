@@ -1,0 +1,49 @@
+@model SessionBookingsDialog
+@{
+    var active = Model.Rows.Where(row => row.ReleasedAt is null).ToList();
+    var ended = Model.Rows.Where(row => row.ReleasedAt is not null).ToList();
+    var left = Math.Max(0, Model.Capacity - Model.Booked);
+}
+<div class="h-bookings"><partial name="_DialogHead" model='($"{Model.Booked} of {Model.Capacity} seats taken", $"Who is coming · {Model.When}")' />
+    <div class="h-modal-body">
+        <p><b>@Model.Activity</b></p>
+        @if (active.Count == 0 && Model.Unnamed == 0) {<p class="mut">Nobody booked this session yet.</p>}
+        <ul class="h-people">
+            @foreach (var row in active)
+            {
+                <li>
+                    @if (row.RequestId is not null)
+                    {
+                        <div class="h-person"><span class="chip cob sm">Gather</span><b>@row.Name</b><span>@row.Seats @(row.Seats == 1 ? "seat" : "seats")</span><a class="link sm" asp-action="Conversation" asp-route-id="@row.RequestId">Open request</a></div>
+                    }
+                    else if (Model.CanChange)
+                    {
+                        <form class="h-person" novalidate method="post" asp-action="ChangeBooking" asp-route-id="@row.Id" data-swap="#hub">
+                            <label class="field"><span class="sr">Who booked</span><input class="in" name="Name" type="text" maxlength="100" value="@row.Name" required><em>Required</em></label>
+                            <label class="field h-seats"><span class="sr">Seats</span><input class="in" name="Seats" type="number" min="1" max="@(left + row.Seats)" value="@row.Seats" required><em>1 to @(left + row.Seats)</em></label>
+                            <button class="btn small">Save</button>
+                        </form>
+                        <form method="post" asp-action="CancelBooking" asp-route-id="@row.Id" data-swap="#hub" data-confirm="Cancel the booking of @row.Name?" data-confirm-text="@row.Seats @(row.Seats == 1 ? "seat becomes" : "seats become") free. Gather cannot tell them, so please call." data-confirm-yes="Cancel booking"><button class="btn ghost small">Cancel booking</button></form>
+                    }
+                    else
+                    {
+                        <div class="h-person"><span class="chip sm">By hand</span><b>@row.Name</b><span>@row.Seats @(row.Seats == 1 ? "seat" : "seats")</span></div>
+                    }
+                </li>
+            }
+            @if (Model.Unnamed > 0)
+            {
+                <li>
+                    <div class="h-person"><span class="chip but sm">No name</span><b>@Model.Unnamed @(Model.Unnamed == 1 ? "seat" : "seats") without a name</b></div>
+                    @if (Model.CanChange)
+                    {
+                        <form class="h-person" novalidate method="post" asp-action="FreeSeats" asp-route-id="@Model.Id" data-swap="#hub"><label class="field h-seats"><span>Seats to free</span><input class="in" name="seats" type="number" min="1" max="@Model.Unnamed" value="1" required><em>1 to @Model.Unnamed</em></label><button class="btn ghost small">Free them</button></form>
+                    }
+                </li>
+            }
+        </ul>
+        @if (ended.Count > 0)
+        {
+            <details class="h-ended"><summary>@ended.Count cancelled @(ended.Count == 1 ? "booking" : "bookings")</summary><ul>@foreach (var row in ended) {<li>@row.Name · @row.Seats @(row.Seats == 1 ? "seat" : "seats")</li>}</ul></details>
+        }
+        <div class="h-actions"><button type="button" class="btn ghost" data-ui="close">Close</button>@if (Model.CanChange && left > 0) {<button type="button" class="btn" data-hub-dialog="@Url.Action("Booking", new { id = Model.Id })">+ Record a booking</button>}</div></div></div>

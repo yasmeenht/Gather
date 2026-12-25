@@ -40,7 +40,7 @@ public class SessionTests
 
         // The plan is still the group's plan, with a warning above it.
         Assert.True((await s.Db.Recommendations.SingleAsync()).IsFinal);
-        var warning = await service.CancelledPlanAsync(s.Room.Id, default);
+        var warning = await new ReplanService(s.Db).CancelledPlanAsync(s.Room.Id, Manager, default);
         Assert.Equal("The court is flooded.", warning!.Reason);
         Assert.Contains("Pottery", warning.Replacement);
 
@@ -129,7 +129,7 @@ public class SessionTests
         Assert.False(CandidateService.IsOpen(hours, Day, new(19, 0), 60));
     }
 
-    private static async Task<(Partner, ActivitySession, ActivitySession)> SessionsAsync(PlanningScenario s)
+    internal static async Task<(Partner, ActivitySession, ActivitySession)> SessionsAsync(PlanningScenario s)
     {
         var partner = new Partner
         {
@@ -143,7 +143,7 @@ public class SessionTests
         return (partner, sessions[0], sessions[1]);
     }
 
-    private static async Task<PartnerRequest> RequestAsync(PlanningScenario s, Partner partner, ActivitySession session, string status)
+    internal static async Task<PartnerRequest> RequestAsync(PlanningScenario s, Partner partner, ActivitySession session, string status)
     {
         var request = new PartnerRequest
         {
@@ -155,7 +155,7 @@ public class SessionTests
         return request;
     }
 
-    private static async Task LockPlanAsync(PlanningScenario s, Partner partner, ActivitySession session)
+    internal static async Task LockPlanAsync(PlanningScenario s, Partner partner, ActivitySession session)
     {
         await s.Db.Rooms.ExecuteUpdateAsync(set => set.SetProperty(row => row.Stage, "final"));
         s.Db.Recommendations.Add(new Recommendation { RoomId = s.Room.Id, PartnerId = partner.Id, SessionId = session.Id, Rank = 1, IsFinal = true });

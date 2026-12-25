@@ -2,6 +2,7 @@ using System.Globalization;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Models.ViewModels.Partners;
+using MasterpieceMVC.Services.Matching;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,8 +22,9 @@ public sealed class ListingService(GatherDbContext db)
             .Select(row => new WorkspaceActivity(row.Id, row.Activity!.Name, row.Activity.Category, row.Activity.Description,
                 row.Activity.Price, row.Activity.DurationMinutes, row.Activity.MinGroup, row.Activity.MaxGroup, row.Activity.MinAge,
                 row.Activity.VisitMode, row.Activity.PhotoUrl, row.Activity.Status,
-                row.ListingTags.OrderBy(tag => tag.Tag.Name).Select(tag => tag.Tag.Name).ToList(),
-                new Moderation(row.Moderation, row.HiddenReason, row.ReviewRequestedAt != null))).ToListAsync(token);
+                row.ListingTags.Where(tag => tag.Tag.Kind == "detail").OrderBy(tag => tag.Tag.Name).Select(tag => tag.Tag.Name).ToList(),
+                new Moderation(row.Moderation, row.HiddenReason, row.ReviewRequestedAt != null),
+                row.ListingTags.Where(tag => tag.Tag.Kind != "detail").OrderBy(tag => tag.Tag.Id).Select(tag => tag.Tag.Name).ToList())).ToListAsync(token);
         var sessions = await db.ActivitySessions.Where(row => owned.Any(listing => listing.Id == row.ActivityId))
             .OrderBy(row => row.SessionDate).ThenBy(row => row.StartTime).ThenBy(row => row.Id)
             .Select(row => new WorkspaceSession(row.Id, row.ActivityId, row.SessionDate, row.StartTime, row.Capacity,
@@ -61,6 +63,13 @@ public sealed class ListingService(GatherDbContext db)
         var tags = await ResolveTagsAsync("detail", (input.Tags ?? []).Where(name => !imported.Contains(name)).ToArray(), token);
         if (tags is null) return RoomResult.Invalid("Enter tags of 1–60 characters.");
 
+        // The words groups wish for come only from Gather's own list.
+        var names = (input.Traits ?? []).Where(name => !string.IsNullOrWhiteSpace(name)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var words = WishCatalogue.All("activity").Where(word => names.Contains(word.Name, StringComparer.OrdinalIgnoreCase)).ToList();
+        if (words.Count != names.Length) return RoomResult.Invalid("Choose from the list.");
+        if (words.Count(word => word.Kind == "intensity") > 1) return RoomResult.Invalid("Choose one level of effort.");
+        var wordIds = (await WishService.TagIdsAsync(db, words, token)).Values.ToHashSet();
+
         activity.Name = input.Name.Trim();
         activity.Category = input.Category.Trim();
         activity.Description = input.Description.Trim();
@@ -68,12 +77,15 @@ public sealed class ListingService(GatherDbContext db)
         activity.DurationMinutes = input.Duration;
         activity.MinGroup = input.MinGroup;
         activity.MaxGroup = input.MaxGroup;
-        activity.MinAge = input.MinAge;
+        activity.MinAge = input.MinAge ?? 0;
         activity.VisitMode = input.Mode;
         var existing = listing.ListingTags.ToArray();
         var retained = tags.Where(tag => tag.Id != 0).Select(tag => tag.Id).ToHashSet();
-        // Preserve imported taxonomy. The modal owns the descriptive tags it displays and submits.
-        db.ListingTags.RemoveRange(existing.Where(tag => tag.Tag.Kind == "detail" && !retained.Contains(tag.TagId)));
+        // The dialog owns the tags it shows: the details and the words of the list. Any other kind stays.
+        db.ListingTags.RemoveRange(existing.Where(tag => tag.Tag.Kind == "detail" ? !retained.Contains(tag.TagId)
+            : WishCatalogue.ActivityKinds.Contains(tag.Tag.Kind) && !wordIds.Contains(tag.TagId)));
+        foreach (var tagId in wordIds.Where(tagId => existing.All(link => link.TagId != tagId)))
+            listing.ListingTags.Add(new ListingTag { TagId = tagId });
         foreach (var tag in tags.Where(tag => tag.Id == 0 || existing.All(link => link.TagId != tag.Id)))
             listing.ListingTags.Add(new ListingTag { Tag = tag });
         if (!id.HasValue) db.Listings.Add(listing);

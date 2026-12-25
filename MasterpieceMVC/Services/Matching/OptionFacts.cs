@@ -83,6 +83,10 @@ public static class OptionFacts
         return facts;
     }
 
+    /// <summary>The same for an activity, with its minimum age. 0 in the database means the provider gave none.</summary>
+    public static List<StatedFactDto> StatedByActivity(IReadOnlyCollection<string> words, byte minAge) =>
+        [.. Stated("activity", words), new StatedFactDto("Minimum age", minAge == 0 ? null : $"{minAge} and over")];
+
     private static string Price(RecommendationItemDto item) =>
         item.PriceChanged ? PageText.Money(item.CurrentPricePerPerson) + " per person now" : item.Price;
 

@@ -14,7 +14,8 @@ public sealed record WorkspaceMenu(IReadOnlyList<WorkspaceMenuCategory> Categori
     public static readonly WorkspaceMenu Empty = new([], []);
 }
 public sealed record WorkspaceActivity(int Id, string Name, string Category, string Description, decimal Price, short Duration,
-    short MinGroup, short MaxGroup, byte MinAge, string Mode, string? Url, string Status, IReadOnlyList<string> Tags, Moderation Moderation);
+    short MinGroup, short MaxGroup, byte MinAge, string Mode, string? Url, string Status, IReadOnlyList<string> Tags, Moderation Moderation,
+    IReadOnlyList<string> Traits);
 public sealed record WorkspaceSession(int Id, int ActivityId, DateOnly Date, TimeOnly Time, short Capacity, short Booked, string Status)
 {
     public int Left => Math.Max(0, Capacity - Booked);

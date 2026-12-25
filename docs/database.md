@@ -75,6 +75,7 @@ Video calls need no new column: `rooms.meeting_link` holds a secret room key, ne
 | An email is invited once per room | `UX_room_members_email_once` |
 | One set of hours per member and day | unique index on `preference_slots` |
 | Booked seats cannot exceed capacity | check constraint `CK_activity_sessions_seats` |
+| A cancelled plan is planned again at most once | filtered unique index `UX_rooms_replaces_room_id` |
 
 The services check the same rules first and give a friendly message. The database is the safety net when two
 requests arrive at the same moment.

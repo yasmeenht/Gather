@@ -28,8 +28,13 @@ public class RoomDetailsViewModel
     /// <summary>The link people join with. Only the manager has it.</summary>
     public string? JoinLink { get; set; }
 
-    /// <summary>Set after the partner cancelled the session of the locked plan.</summary>
+    /// <summary>Set after the partner of the locked plan cancelled or refused.</summary>
     public CancelledPlanViewModel? Cancelled { get; set; }
+    /// <summary>The Gather this one was started from.</summary>
+    public ReplacedRoom? Replaces { get; set; }
+    /// <summary>Activities only. Null when nobody said.</summary>
+    public byte? YoungestAge { get; set; }
+    public bool CanSetAge => IsManager && Room.Type == "activity" && Room.Stage is "setup" or "prefs";
 
     public bool IsEvent => Room.Type == "other";
     public bool CanRemind => Me.Host && (Room.Stage is "setup" or "prefs" or "recs");

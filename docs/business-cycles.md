@@ -55,5 +55,6 @@ partner), monthly, yearly. No online payment is taken.
 | Time | first shared slot inside opening hours | the exact session | first shared slot | the room's start date, no time |
 | Voting | yes | yes | yes | no: the manager accepts an offer |
 | After locking | reserve a table | reserve the session | ask a guide | already confirmed |
+| If the partner cancels or refuses | warning on the plan, the manager can plan again | the same | choose another guide | choose another offer |
 
 Results of the latest browser regression: [browser-regression.md](reports/browser-regression.md).

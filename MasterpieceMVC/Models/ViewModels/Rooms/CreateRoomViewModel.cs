@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace MasterpieceMVC.Models.ViewModels.Rooms;
 
@@ -37,6 +37,10 @@ public class CreateRoomViewModel : IValidatableObject
     public DateOnly? EndDate { get; set; }
 
     public bool WantsGuide { get; set; }
+
+    /// <summary>Activities only, optional: activities for older people are then left out.</summary>
+    [Range(0, 99, ErrorMessage = "Enter an age from 0 to 99.")]
+    public byte? YoungestAge { get; set; }
 
     // Event fields: only for GatherType "other".
 

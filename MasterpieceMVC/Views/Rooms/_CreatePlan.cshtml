@@ -66,6 +66,7 @@
                     </div>
                     <div class="mapbox rv vis z" style="height:400px"><partial name="_CreateMap" /><div class="hud" style="left:16px;top:16px" title="Illustrative area preview"><span class="sticker " style="background:#fff;color:var(--ink)">@Html.Icon("pin") <span data-show="spot"></span></span></div></div>
                 </div>
+                <label class="field mt24 youngest" data-activity-only><span>Age of the youngest person <small class="mut">(optional)</small></span><input class="in" type="number" inputmode="numeric" name="YoungestAge" min="0" max="99" value="@Model.YoungestAge" placeholder="e.g. 9"><small>Activities for older people are then left out. If nobody says, you will see each minimum age.</small></label>
                 <label class="field mt24" data-trip-only><span class="row g8"><input type="checkbox" name="WantsGuide" value="true" checked="@Model.WantsGuide"> Add a local guide to the plan</span><small>Choose the destination together first. Contact a guide after the vote.</small></label>
             </div>
 

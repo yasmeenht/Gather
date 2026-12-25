@@ -41,8 +41,8 @@ public sealed record HubActivityInput(
     [Required, StringLength(120)] string Name, [Required, StringLength(80)] string Category,
     [Required, StringLength(1000)] string Description, [Range(0, 99999999.99)] decimal Price,
     [Range(1, short.MaxValue)] short Duration, [Range(1, short.MaxValue)] short MinGroup,
-    [Range(1, short.MaxValue)] short MaxGroup, byte MinAge, [Required, StringLength(20)] string Mode,
-    [MaxLength(30)] string[]? Tags);
+    [Range(1, short.MaxValue)] short MaxGroup, [Range(0, 99)] byte? MinAge, [Required, StringLength(20)] string Mode,
+    [MaxLength(30)] string[]? Tags, [MaxLength(40)] string[]? Traits = null);
 
 public sealed record HubSessionInput([Range(1, int.MaxValue)] int ActivityId, DateOnly Date, TimeOnly Time,
     [Range(1, short.MaxValue)] short Capacity, int Repeat = 1);

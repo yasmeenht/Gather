@@ -51,6 +51,10 @@
         {
             <div class="wrap"><partial name="_CancelledPlan" model="Model.Cancelled" /></div>
         }
+        @if (Model.Replaces is not null)
+        {
+            <div class="wrap"><p class="planAgain">@Html.Icon("clock")<span>This Gather continues from <a href="@PageLinks.Room(Model.Replaces.Id.ToString())">@Model.Replaces.Name</a>.@(Model.Me.Prefs ? "" : " Your earlier answers are filled in: check them and send them.")</span></p></div>
+        }
         <div class="wrap" style="padding:50px 0 100px"><div class="split@(Model.IsEvent && room.EventPlan is null ? " eventSetup" : "")">
             <div class="col" style="gap:28px">
                 @if (room.EventPlan is not null)
@@ -94,6 +98,14 @@
                             @foreach (var fact in Model.GroupFacts)
                             {
                                 <div class="k"><span class="row g8 mut">@Html.Icon(fact.Icon)@fact.Label</span><b class="d" style="font-size:1.15rem;text-align:right">@fact.Value</b></div>
+                            }
+                            @if (Model.CanSetAge)
+                            {
+                                <form class="k ageRow" method="post" asp-action="YoungestAge" asp-route-id="@room.Id"><label for="youngestAge" class="row g8 mut">@Html.Icon("users")Youngest person’s age</label><span class="row g8"><input id="youngestAge" class="in" type="number" inputmode="numeric" name="age" min="0" max="99" value="@Model.YoungestAge" placeholder="Not said"><button class="btn s w">Save</button></span></form>
+                            }
+                            else if (Model.YoungestAge is not null)
+                            {
+                                <div class="k"><span class="row g8 mut">@Html.Icon("users")Youngest person’s age</span><b class="d" style="font-size:1.15rem;text-align:right">@Model.YoungestAge</b></div>
                             }
                         </div>
                     </div>

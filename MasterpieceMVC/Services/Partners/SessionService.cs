@@ -157,21 +157,68 @@ public sealed class SessionService(GatherDbContext db)
         return RoomResult.Ok;
     }
 
-    /// <summary>The warning on a locked plan whose session was cancelled. Null when the plan still stands.</summary>
-    public async Task<CancelledPlanViewModel?> CancelledPlanAsync(int roomId, CancellationToken token)
+    /// <summary>Who holds the seats of one session: groups from Gather, and people the partner wrote down.</summary>
+    public async Task<SessionBookingsDialog?> BookingsAsync(Partner partner, int id, CancellationToken token)
     {
-        var row = await db.Recommendations.AsNoTracking()
-            .Where(plan => plan.RoomId == roomId && plan.IsFinal && plan.Room.Stage == "final" && plan.Session != null && plan.Session.Status == "cancelled")
-            .Select(plan => new
-            {
-                plan.Session!.Activity.Name, Partner = plan.Session.Activity.Listing.Partner.Name, plan.Session.CancelReason,
-                Next = plan.Session.ReplacementSession == null || plan.Session.ReplacementSession.Status != "open" ? null
-                    : new { plan.Session.ReplacementSession.Activity.Name, plan.Session.ReplacementSession.SessionDate, plan.Session.ReplacementSession.StartTime }
-            }).SingleOrDefaultAsync(token);
-        if (row is null) return null;
-        var replacement = row.Next is null || row.Next.SessionDate.ToDateTime(row.Next.StartTime) <= PartnerVisibility.AmmanNow() ? null
-            : $"{row.Next.Name} · {PageText.ShortDay(row.Next.SessionDate)} · {PartnerText.Clock(row.Next.StartTime)}";
-        return new(row.Name, row.Partner, row.CancelReason, replacement);
+        var session = await Mine(partner).AsNoTracking().Include(row => row.Activity).SingleOrDefaultAsync(row => row.Id == id, token);
+        if (session is null) return null;
+        var rows = await db.SessionBookings.AsNoTracking().Where(row => row.SessionId == id).OrderBy(row => row.CreatedAt).ThenBy(row => row.Id)
+            .Select(row => new BookedSeats(row.Id, row.RequestId, row.RequestId == null ? row.GuestName ?? "Walk-in" : row.Request!.Room.Name,
+                row.Seats, row.CreatedAt, row.ReleasedAt)).ToListAsync(token);
+        var held = rows.Where(row => row.ReleasedAt == null).Sum(row => row.Seats);
+        return new(id, session.Activity.Name, When(session), session.Capacity, session.SeatsBooked, Math.Max(0, session.SeatsBooked - held),
+            session.Status == "open" && session.SessionDate >= PartnerVisibility.AmmanToday(), rows);
+    }
+
+    /// <summary>Corrects a booking the partner wrote down. The seats of a Gather group change only through its request.</summary>
+    public async Task<RoomResult> ChangeBookingAsync(Partner partner, int bookingId, HubBookingInput input, CancellationToken token)
+    {
+        var (booking, session, fail) = await WalkInAsync(partner, bookingId, token);
+        if (fail is not null) return fail;
+        if (input.Seats - booking!.Seats > session!.Capacity - session.SeatsBooked)
+            return RoomResult.Conflict("This session does not have enough available seats.");
+        session.SeatsBooked += (short)(input.Seats - booking.Seats);
+        booking.GuestName = input.Name.Trim();
+        booking.Seats = input.Seats;
+        return RoomResult.Ok;
+    }
+
+    /// <summary>Frees the seats and keeps the line as a cancelled booking.</summary>
+    public async Task<RoomResult> CancelBookingAsync(Partner partner, int bookingId, CancellationToken token)
+    {
+        var (booking, session, fail) = await WalkInAsync(partner, bookingId, token);
+        if (fail is not null) return fail;
+        session!.SeatsBooked = (short)Math.Max(0, session.SeatsBooked - booking!.Seats);
+        booking.ReleasedAt = DateTime.UtcNow;
+        return RoomResult.Ok;
+    }
+
+    /// <summary>Sessions from before bookings had names can hold seats nobody is written down for. The partner may free some of them.</summary>
+    public async Task<RoomResult> FreeUnnamedSeatsAsync(Partner partner, int id, short seats, CancellationToken token)
+    {
+        if (partner.PartnerType != "activity") return RoomResult.NotFound;
+        var session = await Mine(partner).SingleOrDefaultAsync(row => row.Id == id, token);
+        if (session is null) return RoomResult.NotFound;
+        if (Closed(session)) return RoomResult.Conflict(ClosedMessage);
+        var held = await db.SessionBookings.Where(row => row.SessionId == id && row.ReleasedAt == null).SumAsync(row => (int)row.Seats, token);
+        if (seats < 1 || seats > session.SeatsBooked - held) return RoomResult.Conflict("There are not that many seats without a name.");
+        session.SeatsBooked -= seats;
+        return RoomResult.Ok;
+    }
+
+    private const string ClosedMessage = "The bookings of a past or cancelled session stay as they were.";
+
+    private static bool Closed(ActivitySession session) => session.Status != "open" || session.SessionDate < PartnerVisibility.AmmanToday();
+
+    private async Task<(SessionBooking? Booking, ActivitySession? Session, RoomResult? Fail)> WalkInAsync(Partner partner, int bookingId, CancellationToken token)
+    {
+        if (partner.PartnerType != "activity") return (null, null, RoomResult.NotFound);
+        var booking = await db.SessionBookings.Include(row => row.Session)
+            .SingleOrDefaultAsync(row => row.Id == bookingId && Mine(partner).Any(session => session.Id == row.SessionId), token);
+        if (booking is null) return (null, null, RoomResult.NotFound);
+        if (booking.RequestId is not null) return (null, null, RoomResult.Conflict("This group booked with Gather. Change it from their request."));
+        if (booking.ReleasedAt is not null) return (null, null, RoomResult.Conflict("This booking is already cancelled."));
+        return Closed(booking.Session) ? (null, null, RoomResult.Conflict(ClosedMessage)) : (booking, booking.Session, null);
     }
 
     /// <summary>Ends the live requests of this session and leaves one notice for every member of each group that asked for it or planned it.</summary>

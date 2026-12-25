@@ -24,6 +24,10 @@ public class Room
     public string Moderation { get; set; } = "active";
     public string? ModerationReason { get; set; }
     public bool WantsGuide { get; set; }
+    /// <summary>Activities only: the age of the youngest person coming. Null means nobody said.</summary>
+    public byte? YoungestAge { get; set; }
+    /// <summary>The Gather this one was started from, after its plan was cancelled.</summary>
+    public int? ReplacesRoomId { get; set; }
     /// <summary>Event brief: a tag of kind “occasion”</summary>
     public int? OccasionId { get; set; }
     /// <summary>Event brief: total for the group</summary>
@@ -44,6 +48,7 @@ public class Room
 
     public ApplicationUser CreatedByUser { get; set; } = null!;
     public City? City { get; set; }
+    public Room? ReplacesRoom { get; set; }
     public Tag? Occasion { get; set; }
     public ApplicationUser? MeetingByUser { get; set; }
 

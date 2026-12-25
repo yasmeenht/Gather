@@ -1,0 +1,36 @@
+@model ReplanViewModel
+@{
+    ViewData["Title"] = "Plan again | Gather";
+    var today = MasterpieceMVC.Services.Partners.PartnerVisibility.AmmanToday().ToString("yyyy-MM-dd");
+    var problem = ViewData.ModelState.Values.SelectMany(value => value.Errors).FirstOrDefault()?.ErrorMessage;
+}
+@section Head {
+    <partial name="_RoomPageHead" />
+}
+<div id="dashboardNavbar"><partial name="_PlanNavbar" model='"rooms"' /></div>
+<main id="app" class="roomBody">
+    <div class="page wrap replan">
+        <a class="link sm" asp-action="Details" asp-route-id="@Model.RoomId">@Html.Icon("back") Back to the old plan</a>
+        <h1 class="mt16">Same people, new plan</h1>
+        <p class="replanLead">@Model.Cancelled?.What Start a new Gather for the @Model.People of you. The old plan stays where it is.</p>
+        <ol class="replanSteps">
+            <li><b>Everyone comes along</b><span>All @Model.People members are in the new Gather and get a notification.</span></li>
+            <li><b>Answers are filled in</b><span>Each person finds their own earlier answers, checks them and sends them again. Only they can see them.</span></li>
+            <li><b>A fresh top 3 and vote</b><span>Gather searches again, and the group votes from the start.</span></li>
+        </ol>
+        <form method="post" asp-action="PlanAgain" asp-route-id="@Model.RoomId" class="card replanForm">
+            <label class="field"><span>Gather name</span><input class="in" name="Name" maxlength="100" required value="@Model.Name"></label>
+            <div class="replanDates">
+                <label class="field"><span>From</span><input class="in" type="date" name="StartDate" min="@today" required value="@Model.StartDate?.ToString("yyyy-MM-dd")"></label>
+                <label class="field"><span>To</span><input class="in" type="date" name="EndDate" min="@today" required value="@Model.EndDate?.ToString("yyyy-MM-dd")"></label>
+                @if (Model.GatherType == "activity")
+                {
+                    <label class="field"><span>Youngest person’s age <small class="mut">(optional)</small></span><input class="in" type="number" name="YoungestAge" min="0" max="99" value="@Model.YoungestAge"></label>
+                }
+            </div>
+            <p class="sm mut">Free times outside these dates are not copied.</p>
+            <p class="createError" role="alert">@problem</p>
+            <div class="row g8 w mt16"><button class="btn c">Start planning again @Html.Icon("arrow")</button><a class="btn ghost" asp-action="Details" asp-route-id="@Model.RoomId">Not now</a></div>
+        </form>
+    </div>
+</main>

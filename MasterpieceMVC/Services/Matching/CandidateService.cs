@@ -15,7 +15,8 @@ public sealed record GroupContext(
     int TripMinutes,
     GroupFacts Facts,
     IReadOnlyCollection<string> DietNeeds,        // dietary tags any member needs: a place must have all of them
-    bool NeedsStepFree = false);                  // someone needs step-free access: stairs are out, "not stated" stays
+    bool NeedsStepFree = false,                   // someone needs step-free access: stairs are out, "not stated" stays
+    byte? YoungestAge = null);                    // activities for older people are out
 
 /// <summary>One option that passed every hard filter, with what the pages show about it.</summary>
 public sealed record Candidate(
@@ -67,7 +68,7 @@ public class CandidateService(GatherDbContext db)
             "restaurant" => (await RestaurantsAsync(group, today, cancellationToken), "restaurant",
                 $"No restaurant fits the group and everyone’s price limit."),
             "activity" => (await ActivitiesAsync(group, today, cancellationToken, specificSession), "activity",
-                $"No open session fits your dates, your group of {group.GroupSize} and everyone’s price limit."),
+                $"No open session fits your dates, your group of {group.GroupSize}{(group.YoungestAge is null ? "" : $", the youngest age ({group.YoungestAge})")} and everyone’s price limit."),
             "tourism" => (await DestinationsAsync(group, cancellationToken), "destination",
                 $"No destination {(group.Region is null ? "" : "in your region ")}has a known price within everyone’s limit."),
             _ => (new List<Candidate>(), "", RecommendationService.EventMessage)
@@ -129,7 +130,7 @@ public class CandidateService(GatherDbContext db)
             .Where(r => r.Id == roomId)
             .Select(r => new
             {
-                r.GatherType, r.StartDate, r.EndDate, r.Region,
+                r.GatherType, r.StartDate, r.EndDate, r.Region, r.YoungestAge,
                 City = r.City != null ? r.City.Name : null,
                 Joined = r.RoomMembers.Count(m => m.Status == "joined")
             })
@@ -188,7 +189,7 @@ public class CandidateService(GatherDbContext db)
 
         return new GroupContext(roomId, room.GatherType, room.Region, Math.Max(1, room.Joined),
             TripMinutes(choices.Where(c => c.Question == "len").Select(c => c.Label)), facts, dietNeeds,
-            answers.Any(a => a.NeedsStepFree));
+            answers.Any(a => a.NeedsStepFree), room.YoungestAge);
     }
 
     // ---------- restaurants ----------
@@ -231,7 +232,7 @@ public class CandidateService(GatherDbContext db)
     private async Task<List<Candidate>> ActivitiesAsync(GroupContext group, DateOnly today, CancellationToken cancellationToken, int? specificSession)
     {
         var (budget, size) = (group.Facts.LowestBudget, (short)group.GroupSize);
-        var (start, end) = (group.Facts.StartDate, group.Facts.EndDate);
+        var (start, end, youngest) = (group.Facts.StartDate, group.Facts.EndDate, group.YoungestAge);
 
         // Filters in SQL: visible activity partner -> visible listing -> active activity under the price cap and
         // group size -> open session inside the room's dates with enough free seats.
@@ -244,6 +245,7 @@ public class CandidateService(GatherDbContext db)
                             && activity.Listing.Kind == "activity"
                             && activity.Listing.Moderation == "visible" && activity.Status == "active"
                             && activity.Price + partner.MandatoryFeePerPerson <= budget && activity.MinGroup <= size && activity.MaxGroup >= size
+                            && (youngest == null || activity.MinAge <= youngest)
                             && session.Status == "open" && session.SessionDate >= start && session.SessionDate <= end
                             && (session.SessionDate > today || (session.SessionDate == today && session.StartTime >= now))
                             && session.Capacity - session.SeatsBooked >= size
@@ -271,8 +273,7 @@ public class CandidateService(GatherDbContext db)
         var options = sessions
             .Select(s =>
             {
-                var tags = partnerTags[s.PartnerId].Concat(listingTags[s.ListingId]).Append(s.Category)
-                    .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                var tags = WishCatalogue.ActivityWords(partnerTags[s.PartnerId], listingTags[s.ListingId], s.Category);
                 var facts = new CandidateFacts(s.City, s.Price, s.SessionDate, s.StartTime, s.DurationMinutes,
                     tags.Contains("Outdoor", StringComparer.OrdinalIgnoreCase), tags, s.Area, Geography.Point(s.Latitude, s.Longitude));
                 return (s.ListingId,

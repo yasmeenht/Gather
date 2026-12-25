@@ -202,3 +202,12 @@ html:has(.portal) { scrollbar-gutter: auto; }
     .calPause { flex-direction: column; align-items: flex-start; gap: 12px; } .calGrid { gap: 4px; } .calDay { min-height: 58px; padding: 5px; border-radius: 13px; } .calMarks { display: flex; gap: 3px; } .calMarks i { padding: 0 5px; } .calMarks u { display: none; }
     .ntList button { grid-template-columns: 44px minmax(0, 1fr); } .ntList time { grid-column: 2; }
 }
+
+/* The activity dialog and the people on a session. */
+.h-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 16px; align-items: end; }
+.h-words { border: 0; padding: 0; margin: 8px 0 20px; min-width: 0; } .h-words legend { font-weight: 700; padding: 0; } .h-words > p { margin: 4px 0 6px; }
+.h-word-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--rule); } .h-word-row .h-tags { margin: 0; }
+.h-people { list-style: none; margin: 12px 0; padding: 0; } .h-people li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 0; border-top: 1px solid var(--rule); }
+.h-person { display: flex; flex: 1 1 260px; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; } .h-person b { overflow-wrap: anywhere; } .h-person .field { flex: 1 1 140px; margin: 0; } .h-person .h-seats { flex: 0 0 92px; }
+.h-ended { color: var(--mut); } .h-ended summary { cursor: pointer; }
+@media (max-width: 520px) { .h-word-row { grid-template-columns: 1fr; gap: 6px; } }

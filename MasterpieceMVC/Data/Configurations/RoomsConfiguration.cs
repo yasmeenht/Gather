@@ -22,6 +22,8 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
             table.HasCheckConstraint("CK_rooms_event_values", "event_budget > 0 AND guest_count BETWEEN 1 AND 100");
             table.HasCheckConstraint("CK_rooms_meeting", "(meeting_at IS NULL AND meeting_link IS NULL AND meeting_by IS NULL) OR (meeting_at IS NOT NULL AND meeting_by IS NOT NULL AND meeting_link IS NOT NULL AND meeting_link LIKE 'https://%')");
             table.HasCheckConstraint("CK_rooms_dates", "end_date >= start_date");
+            table.HasCheckConstraint("CK_rooms_youngest_age", "youngest_age IS NULL OR (gather_type = 'activity' AND youngest_age <= 99)");
+            table.HasCheckConstraint("CK_rooms_replaces", "replaces_room_id <> id");
             table.HasCheckConstraint("CK_rooms_done", "stage <> 'done' OR completed_at IS NOT NULL");
         });
         builder.HasKey(x => x.Id);
@@ -42,6 +44,8 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
         builder.Property(x => x.Moderation).HasMaxLength(20).HasColumnType("varchar(20)").HasDefaultValue("active");
         builder.Property(x => x.ModerationReason).HasMaxLength(300).HasColumnType("nvarchar(300)");
         builder.Property(x => x.WantsGuide).HasColumnType("bit").HasDefaultValue(false);
+        builder.Property(x => x.YoungestAge).HasColumnType("tinyint");
+        builder.Property(x => x.ReplacesRoomId).HasColumnType("int");
         builder.Property(x => x.OccasionId).HasColumnType("int");
         builder.Property(x => x.EventBudget).HasColumnType("decimal(10,2)");
         builder.Property(x => x.GuestCount).HasColumnType("smallint");
@@ -59,6 +63,10 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
         builder.HasOne(x => x.Occasion).WithMany().HasForeignKey(x => x.OccasionId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_rooms_occasion_id");
         builder.HasOne(x => x.MeetingByUser).WithMany().HasForeignKey(x => x.MeetingBy).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_rooms_meeting_by");
 
+        builder.HasOne(x => x.ReplacesRoom).WithMany().HasForeignKey(x => x.ReplacesRoomId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_rooms_replaces_room_id");
+
+        // A cancelled plan is planned again once.
+        builder.HasIndex(x => x.ReplacesRoomId).IsUnique().HasFilter("[replaces_room_id] IS NOT NULL").HasDatabaseName("UX_rooms_replaces_room_id");
         builder.HasIndex(x => x.JoinCode).IsUnique().HasDatabaseName("UQ_rooms_join_code");
         builder.HasIndex(x => new { x.Stage, x.Moderation }).HasDatabaseName("IX_rooms_stage_moderation");
     }

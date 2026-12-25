@@ -43,7 +43,7 @@ calls a place allergy-safe; explanations describe the option, not a member; at m
 | 3 | Portal design, sidebar, Overview | done |
 | 4 | Search, filters, calendar, pause, blocked dates, notifications, expiry, view tracking | done |
 | 5 | Confirmed wishes, attributes, scoring version 2 | done |
-| 6 | Activity information, walk-ins, planning again | |
+| 6 | Activity information, walk-ins, planning again | done |
 | 7 | Restaurant capacity and offers | |
 | 8 | Private tours, then fixed departures | |
 | 9 | Event Studio, then live updates | |
@@ -65,7 +65,7 @@ Batch 12 (production readiness) is explained to the owner and not approved yet.
 | 7 | Closing time after midnight not checked | 2 | fixed |
 | 8 | Cancel, withdraw and decline mixed | 1 | fixed |
 | 9 | No request history | 1 | fixed |
-| 10 | No walk-in management | 6 | |
+| 10 | No walk-in management | 6 | fixed |
 | 11 | No search, filters, sorting or pages for requests | 4 | fixed |
 | 12 | Requests never expire | 4 | fixed |
 | 13 | `HubService` loads everything for each tab | 3, 4 | parts per page since batch 3 |
@@ -77,7 +77,7 @@ Batch 12 (production readiness) is explained to the owner and not approved yet.
 | 19 | Raw wish read twice by AI | 5 | fixed |
 | 20 | H5: wishes partly understood | 5 | fixed |
 | 21 | H7: unnecessary matching retry | 5 | fixed |
-| 22 | Free-text activity categories | 5, 6 | |
+| 22 | Free-text activity categories | 5, 6 | fixed: free text for people, the word list for matching |
 | 23 | Walking level ignored | 8 | |
 | 24 | `WantsGuide` has no effect | 8 | |
 | 25 | Guide fee added after voting | 8 | |
@@ -111,4 +111,7 @@ Batch 12 (production readiness) is explained to the owner and not approved yet.
 - Batch 5: `WishCatalogue` is the only list of words that can be compared; each one needs a system tag (a test checks it). The AI reads a text before the
   member submits (`WishService`), rows with `from_text` are its proposals. `GroupScorer` is version 2, `RuleScorer` + `RoomMaxima` version 1; delete version 1,
   `MatchingOptions` and `MemberWants.Focus/Interests` after the final review. `attributes.json` holds what each example place states.
-  Batch 6 adds the same attributes to a single activity.
+- Batch 6: `WishCatalogue.ActivityWords` joins the words of an activity and its business: for each group of words the activity wins if it says anything.
+  `rooms.youngest_age` (optional, manager, before the top 3) leaves out activities with a higher minimum age. `SessionService` also edits and cancels
+  bookings written by hand; the seats of a Gather group change only through its request. `ReplanService` shows the warning on a locked plan (session
+  cancelled, booking cancelled or refused) and starts one new Gather per old one (`rooms.replaces_room_id`, unique). Answers become drafts.

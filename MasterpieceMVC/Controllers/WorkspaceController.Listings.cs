@@ -147,7 +147,7 @@ public partial class WorkspaceController
         SaveAsync(async partner =>
         {
             if (id.HasValue && await sessions.BookedSeatsAsync(partner, id.Value, token) is { } seats && booked != seats)
-                return RoomResult.Invalid("Use Record a booking to add booked seats.");
+                return RoomResult.Conflict("Someone booked while this was open. Look again and save once more.");
             return await sessions.SaveAsync(partner, id, input with { Repeat = Math.Clamp(input.Repeat, 1, 8) }, token);
         }, id is null ? "Session added." : "Session updated.", token);
 
@@ -175,6 +175,24 @@ public partial class WorkspaceController
     [HttpPost]
     public Task<IActionResult> Booking(int id, HubBookingInput input, CancellationToken token) =>
         SaveAsync(partner => sessions.BookAsync(partner, id, input, token), "Booking recorded.", token);
+
+    /// <summary>Everyone who holds seats on a session.</summary>
+    [HttpGet]
+    public async Task<IActionResult> SessionBookings(int id, CancellationToken token) =>
+        await hub.MineAsync(User.UserId(), token) is { } partner && await sessions.BookingsAsync(partner, id, token) is { } dialog
+            ? PartialView("_SessionBookings", dialog) : NotFound();
+
+    [HttpPost]
+    public Task<IActionResult> ChangeBooking(int id, HubBookingInput input, CancellationToken token) =>
+        SaveAsync(partner => sessions.ChangeBookingAsync(partner, id, input, token), "Booking changed.", token);
+
+    [HttpPost]
+    public Task<IActionResult> CancelBooking(int id, CancellationToken token) =>
+        SaveAsync(partner => sessions.CancelBookingAsync(partner, id, token), "Booking cancelled.", token);
+
+    [HttpPost]
+    public Task<IActionResult> FreeSeats(int id, short seats, CancellationToken token) =>
+        SaveAsync(partner => sessions.FreeUnnamedSeatsAsync(partner, id, seats, token), "Seats freed.", token);
 
     // ---------- the places and the service of a guide ----------
 
