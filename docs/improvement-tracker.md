@@ -128,3 +128,5 @@ Batch 12 (production readiness) is explained to the owner and not approved yet.
   `StudioViewService` builds the page for both sides, `EventBriefService` asks organisers. Lock order: event, organiser, then requests by id; two events with one
   organiser deadlocked before that. `StudioSignal` only says "changed". The migration `AddEventStudio` turns older offers into studios with the same versions.
   Item drawings live in `EventArt`, their styles in `assets/event-items.css`. `EventOfferService` and the old offer page are gone.
+- The start script gives the example partners (`@gather.demo`) the example password of that computer (`--open-demo-partners`, Development only), and lists them in
+  `docs/test-accounts.md`, which Git ignores.

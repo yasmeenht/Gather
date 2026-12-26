@@ -196,6 +196,18 @@ if (args.Contains(DemoProviderImporter.Flag))
     return 0;
 }
 
+// dotnet run --project MasterpieceMVC -- --open-demo-partners : give the example partners Demo:Password, then exit.
+if (args.Contains(DemoPartnerAccess.Flag))
+{
+    if (!app.Environment.IsDevelopment())
+    {
+        Console.Error.WriteLine("The example partners can be opened only in Development.");
+        return 1;
+    }
+    await DemoPartnerAccess.RunAsync(app.Services);
+    return 0;
+}
+
 // dotnet run --project MasterpieceMVC -- --seed-demo : prepare the demo rooms (Development only, needs Demo:Password
 // in user-secrets), then exit without starting the server. Never runs on a normal start.
 if (args.Contains(DemoDataSeeder.Flag))

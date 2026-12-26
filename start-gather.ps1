@@ -78,6 +78,20 @@ try {
             "Password for both: $password", "", "The administrator uses the AdminSeed values in your user secrets.")
     }
 
+    # The example partners use the same password, so every partner portal can be opened too.
+    $saved = [regex]::Match((Get-Content $accounts -Raw), 'Gather-[0-9a-f]{10}-A1').Value
+    if ($saved) {
+        $env:Demo__Password = $saved
+        & $program --contentRoot (Split-Path $project) --open-demo-partners
+        $env:Demo__Password = $null
+        Assert-Success "Opening the example partners"
+        if (-not (Select-String -Path $accounts -Pattern "events1@gather.demo" -Quiet)) {
+            Add-Content -Path $accounts -Encoding utf8 -Value @("", "Partners, with the same password:", "",
+                "- restaurant-0@gather.demo (restaurant)", "- provider-pottery@gather.demo (activities)", "- guide1@gather.demo (tour guide)",
+                "- events1@gather.demo, events3@gather.demo (event organisers in Amman)")
+        }
+    }
+
     $app = Start-Process $program -ArgumentList "--urls", $url, "--contentRoot", "`"$(Split-Path $project)`"" -NoNewWindow -PassThru
     $null = $app.Handle
     try {
