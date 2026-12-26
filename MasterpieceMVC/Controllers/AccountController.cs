@@ -212,11 +212,13 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
 
     private string CreateRoomUrl => Url.Action("Create", "Rooms")!;
 
-    /// <summary>The form posts ReturnUrl again; the links between Log in and Create account carry Next.</summary>
+    /// <summary>The form posts ReturnUrl again; the links between Log in and Create account carry Next or the address itself.</summary>
     private void KeepReturnUrl(string? returnUrl)
     {
         ViewData["ReturnUrl"] = returnUrl;
         ViewData["Next"] = returnUrl == CreateRoomUrl ? "create" : null;
+        ViewData["LinkReturnUrl"] = returnUrl == CreateRoomUrl ? null : returnUrl;
+        ViewData["PartnerApplication"] = returnUrl?.StartsWith(Url.Action("Apply", "Partners")!, StringComparison.OrdinalIgnoreCase) == true;
     }
 
     private IActionResult AfterSignIn(string? returnUrl) =>

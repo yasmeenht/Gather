@@ -39,13 +39,16 @@
                 <div class="box">
                     <a class="brand" asp-controller="Home" asp-action="Index"><span class="mark"><i></i><i></i><i></i></span>Gather</a>
 
-                    <nav class="provider-signin-tabs" aria-label="Account type">
-                        <a asp-controller="Account" asp-action="Login" aria-current="page">Personal</a>
-                        <a asp-controller="Partners" asp-action="Login">For providers</a>
-                    </nav>
+                    @if (ViewData["PartnerApplication"] is not true)
+                    {
+                        <nav class="provider-signin-tabs" aria-label="Account type">
+                            <a asp-controller="Account" asp-action="Login" aria-current="page">Personal</a>
+                            <a asp-controller="Partners" asp-action="Login">For providers</a>
+                        </nav>
+                    }
 
                     <h2 id="authHeading" aria-level="1">Welcome back</h2>
-                    <p class="mut">Log in to see what your groups are planning.</p>
+                    <p class="mut">@(ViewData["PartnerApplication"] is true ? "Log in to continue your partner application. No account yet? Create one below, and you come straight back to the form." : "Log in to see what your groups are planning.")</p>
 
                     @* ----- Login form ----- *@
                     <form data-form="login" class="mt24" id="loginForm" method="post" asp-action="Login">
@@ -78,7 +81,7 @@
                         <partial name="_AuthFormError" />
                     </form>
 
-                    <p class="center mt24 sm">New here? <a class="link" asp-controller="Account" asp-action="Register" asp-route-next="@ViewData["Next"]">Create an account</a></p>
+                    <p class="center mt24 sm">New here? <a class="link" asp-controller="Account" asp-action="Register" asp-route-next="@ViewData["Next"]" asp-route-returnUrl="@ViewData["LinkReturnUrl"]">Create an account</a></p>
                 </div>
             </div>
 

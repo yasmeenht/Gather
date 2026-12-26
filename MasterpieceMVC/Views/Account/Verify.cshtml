@@ -35,7 +35,7 @@
     <form id="resendCodeForm" method="post" asp-action="ResendCode" hidden><input type="hidden" name="email" value="@Model.Email"><input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]"></form>
     <div class="mt24 sm verifyHelp"><b>No email after a minute?</b>
      <ul><li>Look in your spam folder. Only the newest code works.</li>
-     <li>Already have an account? You get a short note instead of a code. <a class="link" asp-action="Login">Log in</a> or <a class="link" asp-action="Forgot" asp-route-email="@Model.Email">reset your password</a>.</li>
+     <li>Already have an account? You get a short note instead of a code. <a class="link" asp-action="Login" asp-route-next="@ViewData["Next"]" asp-route-returnUrl="@ViewData["LinkReturnUrl"]">Log in</a> or <a class="link" asp-action="Forgot" asp-route-email="@Model.Email">reset your password</a>.</li>
      <li>After several requests or wrong codes there is a pause. Try again later: up to an hour for new codes, ten minutes after wrong ones.</li></ul></div>
     <p class="center mt16 sm">Didn’t get it? <button class="link" id="resendCodeButton" type="submit" form="resendCodeForm" data-act="resend">Resend code</button>
     </p>

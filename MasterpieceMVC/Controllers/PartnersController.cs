@@ -37,7 +37,8 @@ public class PartnersController(PartnerApplicationService applications, Subscrip
 
     // ---------- the application ----------
 
-    [Authorize, HttpGet]
+    /// <summary>Open to everyone: a visitor first sees what they can apply for. The form itself needs an account.</summary>
+    [HttpGet]
     public async Task<IActionResult> Choose(CancellationToken token) =>
         await MineAsync(token) is null ? View() : RedirectToAction(nameof(Status));
 

@@ -154,6 +154,44 @@ public class WebAppLocalDbTests(WebAppFixture fixture) : IClassFixture<WebAppFix
         Assert.DoesNotContain(app.Log.Lines, line => line.Text.Contains(email) || line.Text.Contains(code));
     }
 
+    /// <summary>The buttons of the partner page lead to the form, also for somebody without an account.</summary>
+    [Theory]
+    [InlineData("restaurant")]
+    [InlineData("activity")]
+    [InlineData("guide")]
+    [InlineData("events")]
+    public async Task APartnerApplicationSurvivesSignUp(string type)
+    {
+        var (visitor, email) = (app.Visit(), $"partner-{Guid.NewGuid():N}@example.test");
+        string Link(string html, string page) => WebUtility.HtmlDecode(Regex.Match(html, $"href=\"(/Account/{page}[^\"]*)\"").Groups[1].Value);
+
+        Assert.Contains("<form id=\"chooseForm\" method=\"get\" action=\"/Partners/Choose\"", await visitor.ReadAsync("/Partners"));
+        Assert.Contains($"name=\"type\" value=\"{type}\"", await visitor.ReadAsync("/Partners/Choose"));
+
+        var asked = (await visitor.GetAsync($"/Partners/Apply?type={type}")).Headers.Location!;
+        var login = await visitor.ReadAsync(asked.IsAbsoluteUri ? asked.PathAndQuery : asked.OriginalString);
+        Assert.Contains("continue your partner application", login);
+        var register = Link(login, "Register");
+        Assert.Contains("returnUrl", register, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("returnUrl", Link(await visitor.ReadAsync(register), "Login"), StringComparison.OrdinalIgnoreCase);
+
+        var back = $"/Partners/Apply?type={type}";
+        var sent = await visitor.SendFormAsync(register, new()
+        {
+            ["FullName"] = "Partner Test", ["Email"] = email, ["Password"] = GatherWebApp.Password, ["ConfirmPassword"] = GatherWebApp.Password, ["returnUrl"] = back
+        }, "/Account/Register");
+        var verify = await visitor.ReadAsync(sent.Headers.Location!.OriginalString);
+        Assert.Contains($"name=\"returnUrl\" value=\"{back}\"", WebUtility.HtmlDecode(verify));
+        var token = Regex.Match(verify, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+        var code = Regex.Match(app.Mail.Sent.Last(mail => mail.To == email).Body, @"\d{6}").Value;
+        var entered = await visitor.PostAsync("/Account/Verify", new FormUrlEncodedContent(code.Select(digit => KeyValuePair.Create("Digits", digit.ToString())).Concat(
+        [
+            new("Email", email), new("FullName", "Partner Test"), new("Password", GatherWebApp.Password), new("returnUrl", back), new("__RequestVerificationToken", token)
+        ])));
+        Assert.Equal(back, entered.Headers.Location!.OriginalString);
+        Assert.Contains("id=\"applyForm\"", await visitor.ReadAsync(back));
+    }
+
     [Theory]
     [InlineData("https://evil.example/", "/Dashboard")]
     [InlineData("//evil.example/", "/Dashboard")]
