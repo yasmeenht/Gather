@@ -36,6 +36,7 @@
     <link rel="stylesheet" href="~/assets/fonts.css" asp-append-version="true">
     <link rel="stylesheet" href="~/assets/mvc.css" asp-append-version="true">
     <title>@(ViewData["Title"] ?? "Gather")</title>
+    <script src="~/assets/photo-state.js" asp-append-version="true"></script>
     <script src="~/assets/app-state.js" asp-append-version="true"></script>
     <script src="~/assets/nav-avatar.js" asp-append-version="true"></script>
     @if (ViewData["PageMotion"] as bool? ?? true)
@@ -43,6 +44,7 @@
         <link rel="stylesheet" href="~/assets/page-motion.css" asp-append-version="true">
         <script src="~/assets/page-motion.js" asp-append-version="true" defer></script>
     }
+    <link rel="stylesheet" href="~/assets/gather.css" asp-append-version="true">
     @await RenderSectionAsync("Head", required: false)
     @if (appTab is not null)
     {

@@ -85,10 +85,10 @@ public class ProviderDetailsService(ProviderCatalog catalog)
 
     /// <summary>The reservation of the place that won; null when it takes no reservations or is no longer public.</summary>
     public async Task<ReservationStateViewModel?> ReservationAsync(RoomReservations plan, RecommendationItemDto winner, CancellationToken token) =>
-        await catalog.FindAsync(winner, token) is { } provider ? plan.For(provider) : null;
+        await catalog.FindAsync(winner.ProviderId, token) is { } provider ? plan.For(provider) : null;
 
-    private async Task<List<ProviderDto>> AllGuidesAsync(CancellationToken token) => (await catalog.AllAsync(token))
-        .Where(provider => provider.Type == "guide" && provider.Workspace.Service?.Active != false).ToList();
+    private async Task<List<ProviderDto>> AllGuidesAsync(CancellationToken token) => (await catalog.GuidesAsync(token))
+        .Where(guide => guide.Workspace.Service?.Active != false).ToList();
 
     public static bool GuideCovers(ProviderDto provider, string place) =>
         provider.Type == "guide" && PlacesOf(provider).Any(entry => SamePlace(entry.Name, place));

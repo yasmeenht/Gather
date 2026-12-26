@@ -16,10 +16,7 @@
     };
 }
 @section Head {
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@@12..96,200..800&family=Caveat:wght@@400..700&family=Instrument+Sans:wght@@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="~/assets/public/public.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/assets/scenes.css" asp-append-version="true"><link rel="stylesheet" href="~/assets/public/public.css" asp-append-version="true">
     <link rel="stylesheet" href="~/pages/dashboard/dashboard.css" asp-append-version="true">
     <link rel="stylesheet" href="~/assets/empty-state.css" asp-append-version="true">
 <script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
@@ -113,7 +110,7 @@
                         {
                             var room = Model.Completed[i];
                             <a class="pol-card rv dashboardArchiveCard dashboardReveal" href="@room.Link" style="--r:@(tilts[i % tilts.Length])deg;--animationIndex:@i">
-                                <img src="@room.Image" alt="@room.Name" onerror="this.onerror=null;this.src='/assets/img/sunset.jpg'">
+                                <img src="@room.Image" alt="@room.Name" data-photo="/assets/img/sunset.jpg">
                                 <h3>@room.Name</h3>
                                 <p>@room.Date · @room.Photos @(room.Photos == 1 ? "photo" : "photos")</p>
                             </a>

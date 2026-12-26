@@ -134,7 +134,7 @@ body:has(.studio) { margin: 0; overflow: hidden; background: var(--ink); }
     .stBar { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); background: #fff; border-radius: 24px 24px 0 0; }
     .stBar [data-shelf-open] { display: none; } .stBarSum { flex: 1; display: grid; line-height: 1.2; text-align: right; color: var(--ink); text-decoration: none; } .stBarSum small { color: var(--mut); font-size: 12px; } .stBarSum b { font: 800 20px var(--disp); }
 }
-@media (max-width: 899.98px) {
+@media (max-width: 900px) {
     .studio { grid-template-columns: minmax(0, 1fr); }
     .stHead { gap: 8px; padding: 8px 10px; } .stTitle h1 { font-size: 18px; } .stTitle p { font-size: 13px; } .stState { padding: 6px 12px; font-size: 13px; max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .stTable { padding: 24px 12px 10px; } .cloth { border-radius: 30px; padding: 22px 12px; } .toks { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
@@ -144,5 +144,5 @@ body:has(.studio) { margin: 0; overflow: hidden; background: var(--ink); }
     .shelfTop { position: relative; } .shelfShut { position: absolute; top: 10px; right: 12px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; } .shelfShut svg { width: 16px; height: 16px; }
     .stSide { inset: auto 0 0; width: auto; max-height: 88dvh; border-radius: 28px 28px 0 0; translate: 0 102%; } .sidePanel { border-radius: 26px 26px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
 }
-@media (max-height: 640px) and (max-width: 899.98px) { .seatOrganiser { display: none; } }
+@media (max-height: 640px) and (max-width: 900px) { .seatOrganiser { display: none; } }
 @media (prefers-reduced-motion: reduce) { .studio *, .studio *::before { animation: none !important; transition: none !important; } }

@@ -10,7 +10,8 @@ The current rules in one place. Background and G-numbers: [reports/security-audi
 | Open a room | – | own rooms | own rooms | – | through admin pages only |
 | Answer preferences, vote | – | ✓ | ✓ | – | – |
 | Invite, find the top 3, open voting, lock, request a partner, withdraw a request | – | – | ✓ | – | – |
-| Answer requests, edit a listing | – | – | – | own business | – |
+| Answer requests, edit a listing, read Insights | – | – | – | own business | – |
+| Work in an Event Studio | – | – | the customer of the event | the organiser of that studio | – |
 | Approve partners, suspend accounts, partners and rooms, hide a listing, answer reports | – | – | – | – | ✓ |
 
 "Member" and "manager" are roles **in one room** (`room_members`), not account types. Admin is an Identity role.
@@ -41,6 +42,8 @@ The current rules in one place. Background and G-numbers: [reports/security-audi
 
 - Every POST, PUT and DELETE needs an antiforgery token (a global filter in `Program.cs`).
 - Text from users is escaped before it is put in a page.
+- Every answer carries a **Content-Security-Policy** (`Middleware/SecurityHeaders.cs`): scripts only from Gather's own files, frames only from the configured call
+  server, and no other site may put Gather in a frame. Styles written inside a page are still allowed, because many pages set small values there.
 - Outside Development: HTTPS only, HSTS, and only the configured host name.
 - Links in emails always use `App:PublicOrigin`, never the address from the request.
 
@@ -52,6 +55,8 @@ The current rules in one place. Background and G-numbers: [reports/security-audi
 - **Budgets, scores and distances:** the planning pages and the top 3 answer contain no budget amount, no score and no distance, for the manager too.
   The page says that a limit exists, never what it is.
   A restaurant, activity or guide sees the group size, not a budget. Only an **event** has a budget the organisers can read: the manager typed it for them.
+- **Event Studio:** an organiser never sees another studio, its prices or its messages. The server counts every total; a price sent by the browser is ignored.
+- **Insights:** a partner sees only totals about their own business. "Chose you" appears after at least five groups, so no single group can be recognised.
 - **What can still be concluded:** the prices of the three options. Everyone's limit is at least the highest of them.
 - **Photos:** album and partner photos go through controllers that check access. A member's own photo is visible to that member, to people who
   share a room, and to admins; everyone else gets 404 and the page shows initials.

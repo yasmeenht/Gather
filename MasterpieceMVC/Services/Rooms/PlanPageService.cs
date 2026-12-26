@@ -37,7 +37,7 @@ public class PlanPageService(RoomQueryService rooms, RecommendationService recom
 
     public async Task<OptionViewModel> OptionAsync(RoomDto room, RecommendationItemDto item, IReadOnlyList<RecommendationItemDto> all, CancellationToken token)
     {
-        var provider = await providers.FindAsync(item, token);
+        var provider = await providers.FindAsync(item.ProviderId, all.Select(option => option.ProviderId), token);
         var photoKey = string.IsNullOrEmpty(item.Ph) ? design.Type(room.Type).Ph : item.Ph;
 
         return new OptionViewModel

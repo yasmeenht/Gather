@@ -22,6 +22,10 @@ public record ProviderDto(
     ProviderWorkspaceDto Workspace,
     string? TownSection = null);
 
+/// <summary>What the homepage and the town pages show of a partner or place.</summary>
+public record ProviderCardDto(string Id, string Type, string Name, string? City, string? Area, string? Category, string? PlanType, bool Destination,
+    IReadOnlyList<string> Tags, string? Photo, string? Price, string? TownSection);
+
 public record ProviderPhotoDto(string Id, string Url, string? Caption, bool Cover, string? Kind, string? Palette);
 
 public record ProviderWorkspaceDto(

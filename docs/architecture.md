@@ -30,7 +30,7 @@ Browser ── GET page ─────► Controllers/  or  Areas/Admin/    ask
 | Controller | Finds out who is calling, checks the form, calls a service, chooses the view or the redirect | Hold rules |
 | Page service (`…PageService`) | Collects what one page shows into its ViewModel | Change data |
 | Service | Checks role, room stage and input; changes data in a transaction | Know about HTML |
-| `Middleware/` | Maintenance mode, before a request reaches a controller | |
+| `Middleware/` | The security header and maintenance mode, before a request reaches a controller | |
 | `Data/Seeding/` | First admin, demo places, demo rooms. Runs at start-up or by a command, never from a page | |
 | EF Core configuration | Table names, relationships, unique rules, check constraints | |
 
@@ -46,7 +46,7 @@ If a page hides a button, the service still refuses the action. The page is a co
 
 ```
 setup ──► prefs ──► recs ──► vote ──► final ──► done
-   └────────────────────────────────► final          event rooms only, when an offer is accepted
+   └────────────────────────────────► final          event rooms only, when the customer confirms the approved version
 ```
 
 (`setup → recs` is also allowed.) A stage never moves backwards. A revote opens a new round inside `vote`.
@@ -69,18 +69,29 @@ More: [ai-features.md](ai-features.md).
 
 | File in `wwwroot/assets/` | Used for |
 |---|---|
-| `fonts.css` | The three font families, once for the whole site |
-| `shared-pages.css` | Base styles shared by the member pages |
+| `gather.css` | The design system: colours, type, buttons, cards, fields. `_Layout` loads it on every page |
+| `fonts.css`, `fonts/` | The three font families, served by Gather itself |
+| `scenes.css` | The larger shared scenes (covers, polaroids, timelines) of the public, sign-in and member pages |
+| `shared-pages.css` | The few rules only the member pages share |
 | `planning-pages.css` | Extra styles shared by the planning pages |
 | `memory-pages.css` | Extra styles shared by gallery, archive and profile |
-| `design-base.css` | Base styles of the partner pages and the admin area |
+| `design-base.css` | Extra styles of the partner pages and the admin area |
+| `photo-state.js` | Shows a picture when it has loaded, or its replacement when it is missing |
 | `gather-forms.js` | Sends forms and swaps the part of the page they change; loads the slow parts |
 | `page-dialog.js`, `confirm-dialog.js`, `provider-dialog.js` | Dialogs, the "are you sure?" box, the details of a partner or place |
 | `nav-avatar.js`, `plan-messages.js` | The picture and the bell in the top bar |
 | `page-motion.js` | Page transitions and confetti |
 
 A page's own folder holds only what that page needs: `wwwroot/pages/vote/vote.js` and `vote.css`.
-Load order in a view: shared CSS first, page CSS after it, so a page can override a shared rule.
+Load order: `gather.css`, then `scenes.css` if the page needs it, then the shared file, then the page's own CSS. A later file can override an earlier one.
+For small screens use `max-width` 900, 760 or 560 px (tablet, large phone, phone); other values only where a page really needs one.
+Use the colour names of `gather.css` (`var(--ink)`), not written-out colours.
+
+**Scripts:** the security header blocks scripts written inside a page and attributes such as `onclick`. Put code in a file, and data in `data-…` attributes.
+A test (`SecurityHeadersTests`) finds violations.
+
+**Live updates:** the Event Studio uses SignalR only to say "something changed". The page then loads again with the usual access check, and also looks by itself
+every 15 seconds, so nothing depends on the connection.
 
 **All data comes from the server.** No page contains sample data or saves only in the browser. The demo places for the import command
 (`--import-demo-providers`) are in `Data/Seeding/Fixtures/providers.json`, outside the public folder.

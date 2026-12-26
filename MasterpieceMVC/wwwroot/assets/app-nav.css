@@ -24,7 +24,7 @@
         gap: 4px;
         padding: 6px max(8px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-right, 0px));
         background: #fff;
-        border-top: 2px solid var(--ink, #0E1630);
+        border-top: 2px solid var(--ink, var(--ink));
         box-shadow: 0 -10px 30px #0e163014;
         font-family: var(--body, system-ui, sans-serif);
     }
@@ -38,7 +38,7 @@
         min-height: 52px;
         min-width: 44px;
         border-radius: 16px;
-        color: var(--mut, #5B6585);
+        color: var(--mut, var(--mut));
         font-size: 12px;
         font-weight: 700;
         text-decoration: none;
@@ -56,25 +56,25 @@
     }
 
     .appTabBar a[aria-current="page"] {
-        background: var(--ink, #0E1630);
+        background: var(--ink, var(--ink));
         color: #fff;
     }
 
     .appTabBar a:focus-visible {
-        outline: 3px solid var(--cob, #3347FF);
+        outline: 3px solid var(--cob, var(--cob));
         outline-offset: 2px;
     }
 
     /* "+ New" is the chunky yellow Gather button. */
     .appTabBar .appTabBarNew {
-        background: var(--but, #FFE17A);
-        color: var(--ink, #0E1630);
-        box-shadow: 0 4px 0 var(--but-d, #D9AE1E);
+        background: var(--but, var(--but));
+        color: var(--ink, var(--ink));
+        box-shadow: 0 4px 0 var(--but-d, var(--but-d));
     }
 
     .appTabBar .appTabBarNew[aria-current="page"] {
-        background: var(--ink, #0E1630);
-        color: var(--but, #FFE17A);
+        background: var(--ink, var(--ink));
+        color: var(--but, var(--but));
         box-shadow: 0 4px 0 #000;
     }
 

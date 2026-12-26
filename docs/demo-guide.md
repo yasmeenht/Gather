@@ -1,5 +1,8 @@
 # Demo guide (about 12 minutes)
 
+> This guide belongs to the **submitted version** (`submission/final`). The present version has no prepared demonstration yet: in it, event offers became the
+> Event Studio, trips are complete tours, and "Inquiries" is now **Requests**.
+
 This is the walkthrough of the prepared demonstration: database `GatherFinalDemo`, address `http://localhost:5300`.
 The prepared database, its photos and its passwords are private and are **not** in this repository. After a new clone, use
 `--import-demo-providers` and `--seed-demo` instead ([README](../README.md#getting-started)).

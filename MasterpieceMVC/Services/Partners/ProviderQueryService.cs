@@ -2,6 +2,7 @@ using System.Globalization;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Helpers;
 using MasterpieceMVC.Models.Dtos.Providers;
+using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Services.Tours;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,7 +10,8 @@ namespace MasterpieceMVC.Services.Partners;
 
 /// <summary>
 /// Reads the public directory: visible partners (PartnerVisibility) and live curated places,
-/// in the shape the member pages already read. Read-only; public fields only.
+/// in the shape the member pages already read. Read-only; public fields only. A page asks only for what it shows:
+/// the details of a few partners, all guides, or a small card of everything.
 /// </summary>
 public class ProviderQueryService(GatherDbContext db)
 {
@@ -20,11 +22,63 @@ public class ProviderQueryService(GatherDbContext db)
 
     private static readonly IReadOnlyList<object> None = [];
 
-    public async Task<IReadOnlyList<ProviderDto>> GetVisibleAsync(CancellationToken cancellationToken)
+    /// <summary>The full details of these partners and places ("partner-12", "place-4"). One that is not public is left out.</summary>
+    public async Task<IReadOnlyList<ProviderDto>> GetAsync(IEnumerable<string> ids, CancellationToken token)
+    {
+        var (partners, places) = (new List<int>(), new List<int>());
+        foreach (var id in ids.Distinct())
+        {
+            if (Number(id, "partner-") is { } partner) partners.Add(partner);
+            else if (Number(id, "place-") is { } place) places.Add(place);
+        }
+        List<ProviderDto> found = [];
+        if (partners.Count > 0) found.AddRange(await PartnersAsync(rows => rows.Where(row => partners.Contains(row.Id)), token));
+        if (places.Count > 0) found.AddRange(await PlacesAsync(places, token));
+        return found;
+    }
+
+    /// <summary>Every public guide with their places and tours.</summary>
+    public Task<IReadOnlyList<ProviderDto>> GuidesAsync(CancellationToken token) => PartnersAsync(rows => rows.Where(row => row.PartnerType == "guide"), token);
+
+    /// <summary>A small card of every public partner and place, for the homepage and the town pages.</summary>
+    public async Task<IReadOnlyList<ProviderCardDto>> CardsAsync(CancellationToken token)
+    {
+        var today = PartnerVisibility.AmmanToday();
+        var partners = await PartnerVisibility.PublicDirectory(db.Partners.AsNoTracking(), today).OrderBy(row => row.Id).Select(row => new
+        {
+            row.Id, row.PartnerType, row.Name, row.Category, City = row.City.Name, row.Area,
+            Tags = row.PartnerTags.Select(tag => tag.Tag.Name).ToList(),
+            Photo = row.GalleryPhotos.OrderByDescending(photo => photo.IsCover).ThenBy(photo => photo.SortOrder).Select(photo => photo.Url).FirstOrDefault(),
+            MenuFrom = row.MenuItems.Where(item => item.Listing.Moderation == "visible").Min(item => (decimal?)item.Price),
+            MenuTo = row.MenuItems.Where(item => item.Listing.Moderation == "visible").Max(item => (decimal?)item.Price),
+            ActivityFrom = row.Listings.Where(item => item.Kind == "activity" && item.Moderation == "visible" && item.Activity != null).Min(item => (decimal?)item.Activity!.Price),
+            Pricing = row.PartnerService != null && row.PartnerService.Listing.Moderation == "visible" ? row.PartnerService.Pricing : null
+        }).AsSplitQuery().ToListAsync(token);
+        var tours = (await TourFacts.LoadAsync(TourFacts.Offered(db, today), token)).ToLookup(tour => tour.GuideId);
+        var places = await db.Places.AsNoTracking().Where(row => row.Status == "live").OrderBy(row => row.Id).Select(row => new
+        {
+            row.Id, row.Kind, row.TownSection, row.Name, row.Category, City = row.City != null ? row.City.Name : null, row.Area, row.PriceLabel,
+            Tags = row.PlaceTags.Select(tag => tag.Tag.Name).ToList(),
+            Photo = row.GalleryPhotos.OrderByDescending(photo => photo.IsCover).ThenBy(photo => photo.SortOrder).Select(photo => photo.Url).FirstOrDefault()
+        }).AsSplitQuery().ToListAsync(token);
+
+        return
+        [
+            .. partners.Select(row => new ProviderCardDto("partner-" + row.Id, row.PartnerType, row.Name, row.City, row.Area, row.Category, PlanType(row.PartnerType, row.Category), false,
+                [.. row.Tags.Distinct()], row.Photo, PriceLabel(row.PartnerType, row.MenuFrom, row.MenuTo, row.ActivityFrom, tours[row.Id], row.Pricing), null)),
+            .. places.Select(row => new ProviderCardDto("place-" + row.Id, "activity", row.Name, row.City, row.Area, row.Category, null, row.Kind == "destination",
+                row.Tags, row.Photo, row.PriceLabel, row.TownSection))
+        ];
+    }
+
+    private static int? Number(string id, string kind) =>
+        id.StartsWith(kind, StringComparison.Ordinal) && int.TryParse(id.AsSpan(kind.Length), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : null;
+
+    private async Task<IReadOnlyList<ProviderDto>> PartnersAsync(Func<IQueryable<Partner>, IQueryable<Partner>> which, CancellationToken cancellationToken)
     {
         var today = PartnerVisibility.AmmanToday();
 
-        var partners = await PartnerVisibility.PublicDirectory(db.Partners.AsNoTracking(), today)
+        var partners = await which(PartnerVisibility.PublicDirectory(db.Partners.AsNoTracking(), today))
             .OrderBy(p => p.Id)
             .Select(p => new PartnerRow(
                 p.Id, p.PartnerType, p.Name, p.Tagline, p.Description, p.Category, p.City.Name, p.Area, p.Landmark,
@@ -62,10 +116,17 @@ public class ProviderQueryService(GatherDbContext db)
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
 
-        var tours = (await TourFacts.LoadAsync(TourFacts.Offered(db, today), cancellationToken)).ToLookup(tour => tour.GuideId);
+        var guides = partners.Where(row => row.Type == "guide").Select(row => row.Id).ToList();
+        var tours = (guides.Count == 0 ? [] : await TourFacts.LoadAsync(TourFacts.Offered(db, today).Where(tour => guides.Contains(tour.PartnerId)), cancellationToken))
+            .ToLookup(tour => tour.GuideId);
+        return [.. partners.Select(partner => ToDto(partner, [.. tours[partner.Id]]))];
+    }
+
+    private async Task<IReadOnlyList<ProviderDto>> PlacesAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken)
+    {
         var places = await db.Places
             .AsNoTracking()
-            .Where(p => p.Status == "live")
+            .Where(p => p.Status == "live" && ids.Contains(p.Id))
             .OrderBy(p => p.Id)
             .Select(p => new PlaceRow(
                 p.Id, p.Kind, p.TownSection, p.Name, p.Category, p.Description, p.City != null ? p.City.Name : null, p.Area, p.PriceLabel,
@@ -75,14 +136,14 @@ public class ProviderQueryService(GatherDbContext db)
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
 
-        return [.. partners.Select(partner => ToDto(partner, [.. tours[partner.Id]])), .. places.Select(ToDto)];
+        return [.. places.Select(ToDto)];
     }
 
     private static ProviderDto ToDto(PartnerRow p, IReadOnlyList<TourFacts> tours)
     {
         var id = "partner-" + p.Id;
         var tags = p.Tags.Select(t => t.Name).Distinct().ToList();
-        var planType = p.Type == "activity" ? (VenueCategories.Contains(p.Category) ? "other" : "activity") : null;
+        var planType = PlanType(p.Type, p.Category);
         var photos = p.Photos.Select(Photo).ToList();
 
         var activities = p.Activities.Select(a => new ProviderActivityDto(
@@ -107,7 +168,7 @@ public class ProviderQueryService(GatherDbContext db)
 
         var profile = new ProviderProfileDto(
             p.Name, p.Tagline, p.Description, p.City, p.Area, p.Landmark, p.Category,
-            PriceLabel(p, service),
+            PriceLabel(p.Type, p.MenuItems.Min(m => (decimal?)m.Price), p.MenuItems.Max(m => (decimal?)m.Price), p.Activities.Min(a => (decimal?)a.Price), tours, service?.Pricing),
             tags,
             p.Tags.Where(t => t.Kind == "cuisine").Select(t => t.Name).Distinct().ToList(),
             languages.Select(t => t.Name).ToList(),
@@ -152,19 +213,17 @@ public class ProviderQueryService(GatherDbContext db)
     }
 
     /// <summary>The price line a card shows, built from real prices.</summary>
-    private static string? PriceLabel(PartnerRow p, ProviderServiceDto? service)
+    private static string? PriceLabel(string type, decimal? menuFrom, decimal? menuTo, decimal? activityFrom, IEnumerable<TourFacts> tours, string? pricing)
     {
-        if (p.Type == "restaurant" && p.MenuItems.Count > 0)
-        {
-            var min = p.MenuItems.Min(m => m.Price);
-            var max = p.MenuItems.Max(m => m.Price);
-            return min == max ? $"{Jd(min)} JD pp" : $"{Jd(min)}–{Jd(max)} JD pp";
-        }
-        if (p.Activities.Count > 0) return $"{Jd(p.Activities.Min(a => a.Price))} JD per person";
+        if (type == "restaurant" && menuFrom is { } min && menuTo is { } max) return min == max ? $"{Jd(min)} JD pp" : $"{Jd(min)}–{Jd(max)} JD pp";
+        if (activityFrom is { } price) return $"{Jd(price)} JD per person";
         // The lowest price a group can really get: the cheapest tour with a full group.
-        if (service?.Tours.Select(tour => tour.Price?.PerPerson(tour.MaxGroup)).Min() is { } lowest) return $"Tours from {Jd(lowest)} JD per person";
-        return service?.Pricing;
+        if (tours.Select(tour => tour.Price?.PerPerson(tour.MaxGroup)).Min() is { } lowest) return $"Tours from {Jd(lowest)} JD per person";
+        return pricing;
     }
+
+    private static string? PlanType(string type, string? category) =>
+        type == "activity" ? (VenueCategories.Contains(category) ? "other" : "activity") : null;
 
     private static string Jd(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 

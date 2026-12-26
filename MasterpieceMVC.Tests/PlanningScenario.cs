@@ -178,7 +178,7 @@ internal sealed class PlanningScenario : IDisposable
     }
 
     // The web root next to this test project's source folder, wherever the tests were built to.
-    private static string FindWebRoot([System.Runtime.CompilerServices.CallerFilePath] string thisFile = "") =>
+    internal static string FindWebRoot([System.Runtime.CompilerServices.CallerFilePath] string thisFile = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "MasterpieceMVC", "wwwroot"));
 
     public void Dispose() => Db.Dispose();

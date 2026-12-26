@@ -32,4 +32,6 @@
 
 - The pages are drawn by Razor. JavaScript is left for movement, dialogs and for changing one part of a page without a reload
   (`gather-forms.js`). Without JavaScript the forms still post, but dialogs and those partial updates do not work.
-- `assets/shared-pages.css` still holds some rules that only one page uses.
+- Many views still set small styles inside the page, so the security header must allow inline styles (not scripts).
+- Example photos of places come from Unsplash when no local copy exists; those pages need the internet for the picture.
+- The table `promotions` exists but no page uses it. It stays, because a paid place in the list would work against fair suggestions ([database.md](database.md)).

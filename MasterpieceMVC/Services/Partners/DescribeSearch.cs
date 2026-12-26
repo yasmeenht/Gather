@@ -43,7 +43,7 @@ public sealed partial class DescribeSearch(GatherDbContext db, ProviderQueryServ
         var source = tags is { Count: > 0 } ? "ai" : "keywords";
         if (tags is not { Count: > 0 }) tags = Keywords(clean, allowed);
 
-        var visible = await providers.GetVisibleAsync(token);
+        var visible = await providers.CardsAsync(token);
         return new DescribeSearchDto(tags, Rank(visible.Select(p => (p.Id, p.Name, p.Area ?? p.City, p.Tags)), tags), source);
     }
 

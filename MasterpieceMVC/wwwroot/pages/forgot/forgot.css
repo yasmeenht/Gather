@@ -3,7 +3,7 @@
     padding:36px clamp(30px,4vw,72px) 36px;
     justify-content:space-between;
     gap:36px;
-    background:radial-gradient(ellipse at 12% 0%,#5261ff 0,transparent 52%),linear-gradient(150deg,#3347ff,#1b2ab0);
+    background:radial-gradient(ellipse at 12% 0%,#5261ff 0,transparent 52%),linear-gradient(150deg,var(--cob),var(--cob-d));
     min-height:100vh;
 }
 .recoveryPanel::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#ffffff22 1px,transparent 1px);background-size:24px 24px;mask-image:linear-gradient(to bottom,black,transparent 65%)}

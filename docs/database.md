@@ -64,6 +64,13 @@ rooms ── albums ─< photos ─< photo_tags, photo_likes
 Added on 23 Dec 2026 (one migration): `users.weekly_digest_opt_in` (off by default) and `users.last_digest_week`, the last week a member got the summary.
 Video calls need no new column: `rooms.meeting_link` holds a secret room key, never the call's real address.
 
+## Kept but not used
+
+| Table | Why it is still there |
+|---|---|
+| `promotions` | Made for paid visibility. No page writes it (only the deletion of a listing checks that nothing points to it): Gather orders options only by how well they fit the group. Removing it needs a migration and gives nothing back today |
+| `guide_places` | Places a guide listed before tours existed. Only older requests point to it |
+
 ## Rules the database enforces itself
 
 | Rule | How |

@@ -48,7 +48,7 @@ calls a place allergy-safe; explanations describe the option, not a member; at m
 | 8 | Private tours, then fixed departures | done |
 | 9 | Event Studio, then live updates | done |
 | 10 | Insights | done |
-| 11 | Security header, styles, documentation, partner guides | |
+| 11 | Security header, styles, documentation, partner guides | done |
 
 Batch 12 (production readiness) is explained to the owner and not approved yet.
 
@@ -69,7 +69,7 @@ Batch 12 (production readiness) is explained to the owner and not approved yet.
 | 11 | No search, filters, sorting or pages for requests | 4 | fixed |
 | 12 | Requests never expire | 4 | fixed |
 | 13 | `HubService` loads everything for each tab | 3, 4 | parts per page since batch 3 |
-| 14 | Public directory loads everything | 11 | |
+| 14 | Public directory loads everything | 11 | fixed: each page asks only for the partners it shows |
 | 15 | `partner_daily_stats` unused | 4, 10 | fixed: views counted since batch 4, shown in Insights |
 | 16 | Points for dates and hours have no effect | 5 | fixed |
 | 17 | Wishes change weight, not content | 5 | fixed |
@@ -84,13 +84,13 @@ Batch 12 (production readiness) is explained to the owner and not approved yet.
 | 26 | Generic destination tags, assumed durations, no opening hours | 5, 8 | fixed: hours are entered by an administrator or shown as "not stated" |
 | 27 | Shared partner lock allows two confirmations over capacity | 7 | fixed |
 | 28 | Event guest limit of 100, no event time | 9 | fixed: 1,000 guests, a start time, organisers state their own largest event |
-| 29 | No Content-Security-Policy | 11 | |
-| 30 | CSS duplication, colours, breakpoints | 3, 11 | |
-| 31 | External font requests | 11 | |
-| 32 | Outdated documentation, no partner guides | 11 | |
+| 29 | No Content-Security-Policy | 11 | fixed for scripts and frames; inline styles stay allowed |
+| 30 | CSS duplication, colours, breakpoints | 3, 11 | fixed: one design system, nine copies removed |
+| 31 | External font requests | 11 | fixed: the fonts are files of Gather |
+| 32 | Outdated documentation, no partner guides | 11 | fixed; the Word and PowerPoint files still describe the submitted version |
 | 33 | LocalDB tests not run since the MVC conversion | 0 | fixed |
 | 34 | AI quotas and caches in memory | | kept: right for one server |
-| 35 | `promotions` table unused | 11 | keep and document |
+| 35 | `promotions` table unused | 11 | kept and documented |
 | 36 | One account per partner | | postponed |
 | 37 | A confirmed reservation could not be cancelled with a reason | 1 | fixed |
 
@@ -132,3 +132,6 @@ Batch 12 (production readiness) is explained to the owner and not approved yet.
   `docs/test-accounts.md`, which Git ignores.
 - Batch 10: `InsightsService` reads, `InsightMath` calculates; the meaning of each number is in [insights.md](insights.md). No new table was needed: the request history,
   the saved options, the sessions, the studios and `partner_daily_stats` hold everything.
+- Batch 11: `SecurityHeaders` sets the header; the call server comes from `Jitsi:Origin`. Never put a script or an `onclick` in a view. `gather.css` replaced nine
+  copies of the same rules; each page's computed styles were compared with the old look. `ProviderCatalog` and `ProviderQueryService` read by id or by kind.
+- At the final merge: change the branch in the README clone command, and remove scoring version 1 (batch 5) after the owner has seen the comparison.

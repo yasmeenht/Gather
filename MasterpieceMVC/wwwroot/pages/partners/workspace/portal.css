@@ -2,7 +2,7 @@
    grows into the sheet like the tab of a folder. --tc is the colour of the kind of partner. */
 .portal {
     --desk: color-mix(in srgb, var(--tc) 14%, #fff);
-    --deep: color-mix(in srgb, var(--tc) 62%, #0e1630);
+    --deep: color-mix(in srgb, var(--tc) 62%, var(--ink));
     --soft: color-mix(in srgb, var(--tc) 8%, #fff);
     --rule: #e4e8f3;
     display: grid; grid-template-columns: 244px minmax(0, 1fr); padding: 0; background: var(--desk);
@@ -285,5 +285,5 @@ html:has(.portal) { scrollbar-gutter: auto; }
 .catPick label { position: relative; display: grid; justify-items: center; gap: 6px; padding: 9px 4px; border-radius: 18px; text-align: center; cursor: pointer; transition: background .2s; } .catPick .ePic { width: 52px; height: 52px; border-radius: 16px; } .catPick b { font-size: 13px; line-height: 1.2; font-weight: 600; } .catPick input { position: absolute; opacity: 0; } .catPick label:hover { background: var(--fog); } .catPick label:has(:checked) { background: var(--cob-l); box-shadow: inset 0 0 0 2px var(--cob); } .catPick label:has(:focus-visible) { outline: 3px solid var(--cob); outline-offset: 2px; }
 .catPrice { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .ruleForm { max-width: 720px; } .ruleForm label { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 20px 0; border-top: 1px solid #e4e8f3; } .ruleForm label > span:first-child { display: grid; gap: 3px; } .ruleForm small { color: var(--mut); font-size: 14px; } .ruleForm .in { width: 120px; } .ruleUnit { display: flex; align-items: center; gap: 10px; flex: none; } .ruleForm .ruleText { display: grid; gap: 12px; } .ruleForm .ruleText .in { width: 100%; } .ruleForm .btn { margin-top: 12px; }
-@media (max-width: 599.98px) { .catPrice { grid-template-columns: 1fr; gap: 0; } .ruleForm label { flex-wrap: wrap; gap: 10px; } }
+@media (max-width: 600px) { .catPrice { grid-template-columns: 1fr; gap: 0; } .ruleForm label { flex-wrap: wrap; gap: 10px; } }
 .rqHint { margin: 22px 0 0; padding: 14px 18px; border-radius: 16px; background: var(--soft); font-size: 15px; }

@@ -160,6 +160,7 @@ static Task RedirectOrStatus(RedirectContext<CookieAuthenticationOptions> contex
 }
 
 var app = builder.Build();
+app.UseGatherHeaders();
 
 if (!app.Environment.IsDevelopment())
 {

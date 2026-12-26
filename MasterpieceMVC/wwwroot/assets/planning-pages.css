@@ -75,7 +75,7 @@
 
 /* Facts compared next to each other (GatherOptionFacts in plan-context.js). */
 .optionTableWrap { overflow-x: auto; margin-top: 16px; }
-.optionTableWrap:focus-visible { outline: 3px solid var(--cob, #3347ff); outline-offset: 3px; border-radius: 8px; }
+.optionTableWrap:focus-visible { outline: 3px solid var(--cob, var(--cob)); outline-offset: 3px; border-radius: 8px; }
 .optionTable { width: 100%; min-width: 440px; border-collapse: collapse; font-size: 14px; }
 .optionTable th, .optionTable td { text-align: left; vertical-align: top; padding: 9px 10px 9px 0; border-bottom: 1px solid var(--fog2, #e6e6e6); }
 .optionTable tbody th { width: 86px; color: var(--ink2, #4d5670); font-weight: 600; }

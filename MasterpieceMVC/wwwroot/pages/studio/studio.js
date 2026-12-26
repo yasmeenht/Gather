@@ -4,7 +4,7 @@
 (() => {
     'use strict';
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
-    const phone = matchMedia('(max-width: 899.98px)');
+    const phone = matchMedia('(max-width: 900px)');
     const money = value => (Math.round(value * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
     const keyOf = line => line.kind + '-' + line.id;
     let root, state, lines, timer, saving = Promise.resolve(), dirty = false, drag = null, tab = 'panelBill';

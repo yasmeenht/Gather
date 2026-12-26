@@ -1,8 +1,8 @@
 /* Timings and colors from the supplied Gather reference. */
 #gather-page-wipe { position:fixed; inset:0; z-index:200; pointer-events:none; display:grid; grid-template-columns:repeat(3,1fr); visibility:hidden; overflow:hidden; }
-#gather-page-wipe i { display:block; background:var(--cob,#3347ff); translate:0 101%; transition:translate .42s var(--ease,cubic-bezier(.22,1,.36,1)); }
-#gather-page-wipe i:nth-child(2) { background:var(--but,#ffe17a); transition-delay:.05s; }
-#gather-page-wipe i:nth-child(3) { background:var(--ink,#0e1630); transition-delay:.1s; }
+#gather-page-wipe i { display:block; background:var(--cob,var(--cob)); translate:0 101%; transition:translate .42s var(--ease,cubic-bezier(.22,1,.36,1)); }
+#gather-page-wipe i:nth-child(2) { background:var(--but,var(--but)); transition-delay:.05s; }
+#gather-page-wipe i:nth-child(3) { background:var(--ink,var(--ink)); transition-delay:.1s; }
 #gather-page-wipe.go, #gather-page-wipe.out { visibility:visible; }
 #gather-page-wipe.go i { translate:0 0; }
 #gather-page-wipe.out i { translate:0 -101%; }
