@@ -1,0 +1,4 @@
+@model IReadOnlyList<InsightRow>
+@{ var most = Math.Max(1, Model.Max(row => row.Of ?? row.Value)); }
+<ul class="inRows">@foreach (var row in Model)
+    {<li style="--p:@PageText.Number(row.Value * 100 / (row.Of is > 0 ? row.Of.Value : most));--i:@Model.ToList().IndexOf(row)"><b>@row.Name</b><span>@row.Text</span><i aria-hidden="true" class="@(row.Of is null ? "free" : null)"><u></u></i></li>}</ul>

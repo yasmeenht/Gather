@@ -16,7 +16,7 @@ public class PortalTests
     public void EveryKindOfPartnerHasItsOwnListingsButTheSameOrder(string type, string listings)
     {
         var sections = PortalService.Sections(type);
-        Assert.Equal(["Overview", "Requests", "Calendar", listings, "Business"], sections.Select(section => section.Label));
+        Assert.Equal(["Overview", "Requests", "Calendar", listings, "Insights", "Business"], sections.Select(section => section.Label));
         Assert.Equal(type == "activity", sections.Any(section => section.Has("Sessions")));
         Assert.Equal(type != "events", sections.Any(section => section.Has("Gallery")));
     }

@@ -7,7 +7,7 @@ dotnet test MasterpieceMVC.Tests/MasterpieceMVC.Tests.csproj --filter "FullyQual
 ```
 
 - Uses SQLite in memory: no database to prepare, a few seconds to run.
-- Latest result: **588 passed, 2 skipped, 0 failed** (26 Dec 2026), and 36 of 36 `LocalDb` tests. The skipped tests call the real AI and need `GATHER_LIVE_AI=1`.
+- Latest result: **603 passed, 2 skipped, 0 failed** (26 Dec 2026), and 36 of 36 `LocalDb` tests. The skipped tests call the real AI and need `GATHER_LIVE_AI=1`.
 - **Always keep the filter.** Tests with `LocalDb` in their name create and delete databases on a real SQL Server.
 - If Visual Studio is running the app and the build says a file is locked, add `-p:OutDir=<another folder>/`.
 
@@ -23,6 +23,7 @@ dotnet test MasterpieceMVC.Tests/MasterpieceMVC.Tests.csproj --filter "FullyQual
 | `EmailSecurityTests`, `SmtpDeliveryTests` | Email rules |
 | `TourTests`, `ToursLocalDbTests` | Tour price, the guide's time, going without a guide, and two groups that want the same guide |
 | `EventStudioTests`, `EventStudioLocalDbTests` | Turns, prices, approvals, the budget, cancelling, and two confirmations at the same moment |
+| `InsightsTests` | Own numbers only, hidden steps, no percentage from a few rows, unknown days |
 | `RestaurantSeatsTests`, `RestaurantSeatsLocalDbTests` | Seats, offers, and two confirmations at the same moment |
 
 SQLite does not support SQL Server's locks, so simultaneous requests are covered only by the `LocalDb` tests and

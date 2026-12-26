@@ -16,6 +16,12 @@ public static class PartnerVisibility
     /// <summary>Today's date in Amman (subscriptions start and end on Amman dates).</summary>
     public static DateOnly AmmanToday() => DateOnly.FromDateTime(AmmanNow());
 
+    /// <summary>A saved UTC time as the clock shows it in Amman.</summary>
+    public static DateTime ToAmman(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Amman);
+
+    /// <summary>The moment an Amman day begins, in UTC.</summary>
+    public static DateTime DayStartUtc(DateOnly day) => TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(TimeOnly.MinValue), Amman);
+
     // The public directory must not advertise accounts reserved for audit fixtures.
     // Owner tools and administrative lists still need to see these records.
     public static IQueryable<Partner> PublicDirectory(IQueryable<Partner> partners, DateOnly today) =>

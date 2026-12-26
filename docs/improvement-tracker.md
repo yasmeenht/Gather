@@ -47,7 +47,7 @@ calls a place allergy-safe; explanations describe the option, not a member; at m
 | 7 | Restaurant capacity and offers | done |
 | 8 | Private tours, then fixed departures | done |
 | 9 | Event Studio, then live updates | done |
-| 10 | Insights | |
+| 10 | Insights | done |
 | 11 | Security header, styles, documentation, partner guides | |
 
 Batch 12 (production readiness) is explained to the owner and not approved yet.
@@ -70,7 +70,7 @@ Batch 12 (production readiness) is explained to the owner and not approved yet.
 | 12 | Requests never expire | 4 | fixed |
 | 13 | `HubService` loads everything for each tab | 3, 4 | parts per page since batch 3 |
 | 14 | Public directory loads everything | 11 | |
-| 15 | `partner_daily_stats` unused | 4, 10 | views counted since batch 4, shown in batch 10 |
+| 15 | `partner_daily_stats` unused | 4, 10 | fixed: views counted since batch 4, shown in Insights |
 | 16 | Points for dates and hours have no effect | 5 | fixed |
 | 17 | Wishes change weight, not content | 5 | fixed |
 | 18 | One matching tag gives full interest points | 5 | fixed |
@@ -130,3 +130,5 @@ Batch 12 (production readiness) is explained to the owner and not approved yet.
   Item drawings live in `EventArt`, their styles in `assets/event-items.css`. `EventOfferService` and the old offer page are gone.
 - The start script gives the example partners (`@gather.demo`) the example password of that computer (`--open-demo-partners`, Development only), and lists them in
   `docs/test-accounts.md`, which Git ignores.
+- Batch 10: `InsightsService` reads, `InsightMath` calculates; the meaning of each number is in [insights.md](insights.md). No new table was needed: the request history,
+  the saved options, the sessions, the studios and `partner_daily_stats` hold everything.

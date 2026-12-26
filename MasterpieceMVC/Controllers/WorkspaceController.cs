@@ -41,6 +41,11 @@ public partial class WorkspaceController(HubService hub, ListingService listings
         return View(await portal.OverviewAsync(partner, User.FullName(), token));
     }
 
+    /// <summary>What the recorded requests, views and sessions say. period: weeks, quarter or year.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Insights(string? period, [FromServices] InsightsService insights, CancellationToken token) =>
+        await hub.MineAsync(User.UserId(), token) is { } partner ? View(await insights.BuildAsync(partner, period, token)) : RedirectToAction("Index", "Partners");
+
     // ---------- profile ----------
 
     [HttpGet]

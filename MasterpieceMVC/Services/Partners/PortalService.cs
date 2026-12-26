@@ -54,6 +54,7 @@ public sealed class PortalService(GatherDbContext db, SubscriptionService subscr
                 _ => [new("Calendar", "Calendar")]
             }),
             offers,
+            new("Insights", "chart", [new("Insights", "Insights")]),
             new("Business", "user", business)
         ];
     }

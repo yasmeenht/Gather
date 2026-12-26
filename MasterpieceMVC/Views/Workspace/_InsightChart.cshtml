@@ -1,0 +1,18 @@
+@model InsightChart
+@* Columns over time: the whole column is the total, the dark foot is a part of it. The same numbers are in the table below it. *@
+@{ var step = Math.Max(1, (int)Math.Ceiling(Model.Buckets.Count / 7m)); }
+<div class="inChart">
+    <p class="inKey"><span><i></i>@Model.Part</span><span><i class="rest"></i>@Model.Rest</span></p>
+    <div class="inPlot"><span class="inMax" aria-hidden="true">@Model.Most</span>
+        <ol aria-hidden="true">@for (var i = 0; i < Model.Buckets.Count; i++)
+            {
+                var bucket = Model.Buckets[i];
+                var unknown = Model.Since is null && Model.Id == "views" || bucket.To < Model.Since;
+                <li class="@(i * 2 >= Model.Buckets.Count ? "late" : "early") @(unknown ? "unknown" : null)" style="--all:@PageText.Number(bucket.Total * 100m / Math.Max(1, Model.Most));--part:@PageText.Number(bucket.Part * 100m / Math.Max(1, bucket.Total));--i:@i">
+                    <span class="inCol">@if (bucket.Total > 0) {<i><u></u></i>}</span><small>@(i % step == 0 ? bucket.Label : "")</small>
+                    <span class="inTip"><b>@bucket.Name</b>@if (unknown) {<span>Not counted yet</span>} else {<span>@bucket.Total @Model.Total</span><span>@bucket.Part @Model.Part.ToLowerInvariant()</span>}</span></li>
+            }</ol></div>
+    <details class="inTable"><summary>See the numbers</summary><div><table><thead><tr><th scope="col">When</th><th scope="col">@(char.ToUpperInvariant(Model.Total[0]) + Model.Total[1..])</th><th scope="col">@Model.Part</th></tr></thead>
+        <tbody>@foreach (var bucket in Model.Buckets.Where(bucket => bucket.Total > 0).Reverse())
+            {<tr><th scope="row">@bucket.Name</th><td>@bucket.Total</td><td>@bucket.Part</td></tr>}</tbody></table></div></details>
+</div>

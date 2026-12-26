@@ -1,0 +1,79 @@
+@model InsightsViewModel
+@{
+    Layout = "~/Views/Partners/_PortalLayout.cshtml";
+    ViewData["Title"] = "Insights | Gather Partners";
+    var events = Model.Type.Id == "events";
+    var who = events ? "customer" : "group";
+    var weekdays = new[] { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
+}
+@section Head { <link rel="stylesheet" href="~/pages/partners/workspace/insights.css" asp-append-version="true"> }
+<main class="insights">
+    <header class="ovHello">
+        <div><p class="hand">the last @Model.Period.Label</p>
+            <h1>@(Model.Requests == 0 ? "Nobody asked in this time." : $"{InsightMath.Count(Model.Groups, who)} asked for you.")</h1></div>
+        <nav class="inPeriod" aria-label="Period">@foreach (var (key, label) in InsightPeriod.Choices)
+            {<a asp-action="Insights" asp-route-period="@key" aria-current="@(key == Model.Period.Key ? "true" : null)">@label</a>}</nav>
+    </header>
+
+    @if (Model.IsEmpty)
+    {
+        <section class="inNothing"><span aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><h2>Your story starts with the first request</h2>
+            <p>Gather counts real requests, visits and views. Nothing is estimated, so this page stays quiet until something happens.</p><a class="btn" asp-action="Preview">See how groups see you</a></section>
+    }
+    else
+    {
+        <dl class="inFigures">@foreach (var figure in Model.Figures)
+            {<div><dd>@figure.Value</dd><dt>@figure.Label @if (figure.Change is int change) {<small class="@(change > 0 ? "up" : null)">@(change > 0 ? $"{change}% more" : change < 0 ? $"{-change}% fewer" : "the same as") @(change == 0 ? "" : "than ")the @Model.Period.Label before</small>}
+                else if (figure.Note is not null) {<small>@figure.Note</small>}</dt></div>}</dl>
+
+        <div class="inTop @(Model.Tips.Count == 0 ? "one" : null)">
+            <section aria-labelledby="trendTitle"><div class="ovTitle"><h2 id="trendTitle">Requests</h2><p>On the day they were sent.</p></div>
+                @if (Model.Requests == 0) {<p class="inQuiet">No request in this time. Choose a longer period to look further back.</p>}
+                else {<partial name="_InsightChart" model="@(new InsightChart("requests", Model.Trend, "requests", "Confirmed", "Not confirmed"))" />}</section>
+            @if (Model.Tips.Count > 0)
+            {
+                <section class="inTips" aria-labelledby="tipTitle"><p class="hand" id="tipTitle">worth a look</p>
+                    <ul>@foreach (var tip in Model.Tips) {<li><b>@tip.Title</b><p>@tip.Text</p><a href="@tip.Link">@tip.Button @Html.Icon("arrow")</a></li>}</ul></section>
+            }
+        </div>
+
+        <section class="inPath" aria-labelledby="pathTitle"><div class="ovTitle"><h2 id="pathTitle">@Model.Path.Title</h2><p>@Model.Path.Note</p></div>
+            @if (Model.Path.Steps.Count > 0)
+            {
+                <ol>@for (var i = 0; i < Model.Path.Steps.Count; i++)
+                    {
+                        var row = Model.Path.Steps[i];
+                        var next = i + 1 < Model.Path.Steps.Count ? Model.Path.Steps[i + 1] : row;
+                        <li style="--a:@PageText.Number(row.Value * 100 / Math.Max(1, row.Of!.Value));--b:@PageText.Number(next.Value * 100 / Math.Max(1, row.Of!.Value));--i:@i"><strong>@PageText.Number(row.Value)</strong><b>@row.Name</b><small>@row.Text</small><i aria-hidden="true"></i></li>
+                    }</ol>
+            }
+            else {<p class="inQuiet">@(Model.Path.Suggested == 0 ? (events ? "No request in this time." : "No group had you in their options in this time.") : $"{InsightMath.Count(Model.Path.Suggested, "group")} had you in their options so far.")</p>}</section>
+
+        <div class="inPair">
+            <section aria-labelledby="timesTitle"><div class="ovTitle"><h2 id="timesTitle">When they want to come</h2></div>
+                @if (Model.Times.Enough)
+                {
+                    <div class="inHeat"><table><caption class="sr">Requests by weekday and time of day</caption><thead><tr><td></td>@foreach (var day in weekdays) {<th scope="col">@day</th>}</tr></thead><tbody>
+                        @for (var part = 0; part < InsightTimes.Parts.Length; part++)
+                        {<tr><th scope="row">@InsightTimes.Parts[part]</th>@foreach (var count in Model.Times.Cells[part])
+                            {<td style="--p:@(count == 0 ? 0 : 10 + count * 45 / Math.Max(1, Model.Times.Most))">@(count == 0 ? Html.Raw("<span class=\"sr\">0</span>") : count)</td>}</tr>}
+                    </tbody></table></div>
+                }
+                else {<p class="inQuiet">You see your popular days here after @InsightMath.Enough requests with a time. So far: @Model.Times.Counted.</p>}</section>
+            <section aria-labelledby="endTitle"><div class="ovTitle"><h2 id="endTitle">How requests ended</h2></div>
+                @if (Model.Outcomes.Count == 0) {<p class="inQuiet">No request in this time.</p>} else {<partial name="_InsightRows" model="Model.Outcomes" />}</section>
+        </div>
+
+        <section aria-labelledby="viewsTitle"><div class="ovTitle"><h2 id="viewsTitle">Views of your page</h2>
+                <p>@(Model.Views.Since is { } since && since > Model.Period.From ? $"Counted since {PageText.ShortDay(since)}. " : "")One person counts once a day. You and Gather are not counted.</p></div>
+            @if (Model.Views.Total == 0) {<p class="inQuiet">Nobody opened your page in this time.</p>}
+            else if (Model.Views.Known < 3) {<p class="inQuiet"><b>@InsightMath.Count(Model.Views.Total, "view")</b>, @Model.Views.FromPlans of them from a group’s options. Choose a shorter time to see them day by day.</p>}
+            else {<partial name="_InsightChart" model="@(new InsightChart("views", Model.Views.Buckets, "views", "From a group’s options", "From elsewhere", Model.Views.Since))" />}</section>
+
+        <div class="inPair">@foreach (var block in Model.Blocks)
+            {<section><div class="ovTitle"><h2>@block.Title</h2><p>@block.Note</p></div>
+                @if (block.Rows.Count == 0) {<p class="inQuiet">@block.Empty</p>} else {<partial name="_InsightRows" model="block.Rows" />}</section>}</div>
+        <p class="inPromise">@Html.Icon("shield") You see your own business only. Votes, wishes and personal budgets stay private to each group.</p>
+    }
+</main>
+@section Scripts { <partial name="_Scripts" /> }
