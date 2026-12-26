@@ -19,12 +19,11 @@ public class DashboardService(RoomQueryService rooms, AlbumService albums, Desig
         // Each room goes into exactly one section, in this order: your turn, coming up, completed, in progress.
         var yourTurn = all.Where(room => RoomStatus.For(room).NeedsYou).ToList();
         var joined = all.Except(yourTurn).OfType<RoomDto>().ToList();
-        // The soonest locked plan comes first; plans without a date go last.
-        var upcoming = joined.Where(room => room.Stage == "final")
-            .OrderBy(room => room.PlannedDate ?? DateOnly.MaxValue).FirstOrDefault();
+        var today = DateOnly.FromDateTime(now);
+        var upcoming = NextPlan(joined, today);
         var completed = joined.Where(room => room.Stage == "done")
             .OrderByDescending(room => ToAmman(room.CompletedAt).Date).ToList();
-        var inProgress = joined.Where(room => room != upcoming && room.Stage != "done").ToList();
+        var inProgress = joined.Where(room => room != upcoming && room.Stage != "done").OrderBy(room => HasPassed(room, today)).ToList();
 
         return new DashboardViewModel
         {
@@ -65,6 +64,12 @@ public class DashboardService(RoomQueryService rooms, AlbumService albums, Desig
             Members = members
         };
     }
+
+    /// <summary>The soonest locked plan from today on; plans without a date go last. A plan whose day has passed is not coming up any more.</summary>
+    internal static RoomDto? NextPlan(IEnumerable<RoomDto> rooms, DateOnly today) =>
+        rooms.Where(room => room.Stage == "final" && !HasPassed(room, today)).OrderBy(room => room.PlannedDate ?? DateOnly.MaxValue).FirstOrDefault();
+
+    private static bool HasPassed(RoomDto room, DateOnly today) => room.Stage == "final" && (room.PlannedDate ?? room.EndDate) < today;
 
     private UpcomingPlanViewModel Upcoming(RoomDto room)
     {
