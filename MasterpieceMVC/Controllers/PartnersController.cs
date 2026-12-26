@@ -37,7 +37,7 @@ public class PartnersController(PartnerApplicationService applications, Subscrip
 
     // ---------- the application ----------
 
-    /// <summary>Open to everyone: a visitor first sees what they can apply for. The form itself needs an account.</summary>
+    /// <summary>Open to everyone: a visitor first sees what they can apply for.</summary>
     [HttpGet]
     public async Task<IActionResult> Choose(CancellationToken token) =>
         await MineAsync(token) is null ? View() : RedirectToAction(nameof(Status));
@@ -50,8 +50,11 @@ public class PartnersController(PartnerApplicationService applications, Subscrip
             : View(new ApplicationStatusViewModel(PartnerTypeCatalog.Find(application.TypeId)!, application));
     }
 
-    /// <summary>The form. It is filled in again when an earlier application of the same type was not approved.</summary>
-    [Authorize, HttpGet]
+    /// <summary>
+    /// The form. A visitor makes or opens an account in its first step (PartnerAccountController); sending it needs that account.
+    /// It is filled in again when an earlier application of the same type was not approved.
+    /// </summary>
+    [HttpGet]
     public async Task<IActionResult> Apply(string? type, CancellationToken token)
     {
         if (PartnerTypeCatalog.Find(type) is not { } info) return RedirectToAction(nameof(Choose));
@@ -150,7 +153,7 @@ public class PartnersController(PartnerApplicationService applications, Subscrip
     private async Task<ApplyViewModel> ApplyModelAsync(PartnerTypeInfo type, PartnerApplicationForm form, PartnerApplicationDto? earlier,
         CancellationToken token) => new()
     {
-        Type = type, Form = form, Cities = await applications.CitiesAsync(token),
+        Type = type, Form = form, NeedsAccount = User.Identity?.IsAuthenticated != true, Cities = await applications.CitiesAsync(token),
         Proofs = earlier?.TypeId == type.Id ? earlier.Proof : new Dictionary<string, PartnerProofDto>()
     };
 }

@@ -218,7 +218,6 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
         ViewData["ReturnUrl"] = returnUrl;
         ViewData["Next"] = returnUrl == CreateRoomUrl ? "create" : null;
         ViewData["LinkReturnUrl"] = returnUrl == CreateRoomUrl ? null : returnUrl;
-        ViewData["PartnerApplication"] = returnUrl?.StartsWith(Url.Action("Apply", "Partners")!, StringComparison.OrdinalIgnoreCase) == true;
     }
 
     private IActionResult AfterSignIn(string? returnUrl) =>

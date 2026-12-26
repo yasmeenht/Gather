@@ -4,7 +4,7 @@ For the owner of a restaurant, an activity, a guide business or an event busines
 
 ## Start
 
-1. Open **For partners**, choose your kind of business and apply. An administrator reads the application. You see the answer, and the reason if it is a no, on the page of your application.
+1. Open **For partners**, choose your kind of business and fill in the five steps. In the first step you make a Gather account and confirm your email, or log in. An administrator reads the application. You see the answer, and the reason if it is a no, on the page of your application.
 2. After the yes, ask for a subscription. The first month is free, once. Gather takes no online payment; an administrator activates it.
 3. Fill your page with the short setup, then press **Publish**. If something is missing, a checklist says what, with a link to the right place.
 

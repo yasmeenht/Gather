@@ -39,6 +39,7 @@ Gather uses the ordinary MVC route: `/{controller}/{action}/{id}`. A `GET` actio
 
 | Controller | What it does |
 |---|---|
+| `PartnerAccount` | The account inside the first step of the partner application: `Start`, `Verify`, `Resend`, `LogIn` |
 | `Partners` | Landing page, `Choose`, `Apply`, `Status`, `Subscription`, public organisers |
 | `Workspace` | The partner's own workspace: one page per tab (`Overview`, `Requests`, `Calendar`, the offer pages, `Insights`, the business pages), one form per change. It always works on the partner of the signed-in owner; no address carries a partner number |
 

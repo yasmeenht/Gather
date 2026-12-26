@@ -16,10 +16,32 @@
             <ol class="h-progress">@for (var i = 0; i < steps.Length; i++) {<li class="@(i == 0 ? "now" : "")"><i></i>@steps[i]</li>}</ol>
 
             <div class="h-step enter" data-step>
+                <div data-you>
                 <div class="hand">hi there</div><h2>First, who are you?</h2>
                 <label class="field"><span>Your full name</span><input class="in" asp-for="Form.Owner" data-required placeholder="Layla Haddad"><em>Please check this one</em></label>
                 <label class="field"><span>Email</span><input class="in" asp-for="Form.Email" type="text" data-required="email" placeholder='@("you@business.com")'><em>Please check this one</em></label>
                 <label class="field"><span>Phone</span><input class="in" asp-for="Form.Phone" data-required placeholder="07 9000 0000"><em>Please check this one</em></label>
+                @if (Model.NeedsAccount)
+                {
+                    <div class="h-account" data-account="@Url.Content("~/PartnerAccount")">
+                        <p class="h-private"><span data-for="new">Your application and documents are kept in your own Gather account. Choose a password of 8 characters or more, with a capital letter, a small letter and a number. We’ll email you a code.</span><span data-for="member" hidden>Log in with the email above. Your application and documents are kept in this account.</span></p>
+                        <label class="field"><span><span data-for="new">Choose a password</span><span data-for="member" hidden>Your Gather password</span></span><input class="in" id="applyPassword" type="password" autocomplete="new-password" maxlength="100" data-required="password"><em><span data-for="new">Use at least 8 characters, with a capital letter, a small letter and a number</span><span data-for="member" hidden>Enter your password</span></em></label>
+                        <p class="h-account-links"><span data-for="new">Already have a Gather account? <button type="button" class="link" data-account-do="member">Log in here</button></span><span data-for="member" hidden>New to Gather? <button type="button" class="link" data-account-do="new">Create an account</button> · <a class="link" asp-controller="Account" asp-action="Forgot" target="_blank" rel="noopener">Forgot password? (opens a new tab)</a></span></p>
+                        <p class="h-account-error" role="alert" data-account-error hidden></p>
+                    </div>
+                }
+                </div>
+                @if (Model.NeedsAccount)
+                {
+                    <div data-code-step hidden>
+                        <div class="hand">nearly there</div><h2>Check your inbox.</h2>
+                        <p class="h-private">If <b data-code-email></b> is waiting to be confirmed, a six-digit code is on its way. Look in your spam folder too. Only the newest code works.</p>
+                        <label class="field"><span>Six-digit code</span><input class="in h-code" id="applyCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10"><em>Enter all six digits</em></label>
+                        <p class="h-account-links"><button type="button" class="link" data-account-do="resend">Send a new code</button> · <button type="button" class="link" data-account-do="edit">Change my email</button></p>
+                        <p class="h-account-links">Already have an account? You get a short note instead of a code. <button type="button" class="link" data-account-do="member">Log in here</button></p>
+                        <p class="h-account-error" role="alert" data-account-error hidden></p>
+                    </div>
+                }
             </div>
 
             <div class="h-step" data-step hidden>
@@ -117,5 +139,6 @@
 </template>
 @section Scripts {
     <script src="~/assets/partner-location.js" asp-append-version="true"></script>
+    <script src="~/pages/partners/apply-account.js" asp-append-version="true"></script>
     <script src="~/pages/partners/apply.js" asp-append-version="true"></script>
 }

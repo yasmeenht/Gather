@@ -185,7 +185,7 @@ All names are in [secrets.example.json](docs/secrets.example.json), and the deta
 dotnet test MasterpieceMVC.Tests/MasterpieceMVC.Tests.csproj --filter "FullyQualifiedName!~LocalDb"
 ```
 
-Latest result, 26 December 2026: **614 passed, 0 failed, 2 skipped**, and 63 of 63 tests on SQL Server, which also run the whole application. GitHub repeats them after every push. The skipped tests call the real AI. The filter leaves out
+Latest result, 26 December 2026: **614 passed, 0 failed, 2 skipped**, and 65 of 65 tests on SQL Server, which also run the whole application. GitHub repeats them after every push. The skipped tests call the real AI. The filter leaves out
 tests that need SQL Server LocalDB. More: [testing](docs/testing.md).
 
 ## Security and privacy

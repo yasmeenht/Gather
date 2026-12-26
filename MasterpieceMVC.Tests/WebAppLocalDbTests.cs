@@ -93,7 +93,7 @@ public class WebAppLocalDbTests(WebAppFixture fixture) : IClassFixture<WebAppFix
     public void OnlyTheseControllersHaveAddressesWithoutSignIn()
     {
         var open = Actions.Where(action => !NeedsSignIn(action)).Select(action => action.ControllerName).Distinct().Order();
-        Assert.Equal(["Account", "Error", "Home", "HubPhotos", "OldAddresses", "Partners", "Pricing", "Providers"], open);
+        Assert.Equal(["Account", "Error", "Home", "HubPhotos", "OldAddresses", "PartnerAccount", "Partners", "Pricing", "Providers"], open);
     }
 
     // ---------- pages of every role ----------
@@ -154,42 +154,123 @@ public class WebAppLocalDbTests(WebAppFixture fixture) : IClassFixture<WebAppFix
         Assert.DoesNotContain(app.Log.Lines, line => line.Text.Contains(email) || line.Text.Contains(code));
     }
 
-    /// <summary>The buttons of the partner page lead to the form, also for somebody without an account.</summary>
+    // ---------- the partner application ----------
+
+    private static string Token(string html) => Regex.Match(html, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+    private static string Json(string text, string name) => System.Text.Json.JsonDocument.Parse(text).RootElement.TryGetProperty(name, out var value) ? value.GetString() ?? "" : "";
+
+    private static async Task<(HttpStatusCode Status, string Text)> AccountAsync(Visitor visitor, string action, string token, params (string Name, string Value)[] fields)
+    {
+        var answer = await visitor.PostAsync("/PartnerAccount/" + action, new FormUrlEncodedContent(fields.Select(field => KeyValuePair.Create(field.Name, field.Value))
+            .Append(new("__RequestVerificationToken", token))));
+        return (answer.StatusCode, await answer.Content.ReadAsStringAsync());
+    }
+
+    /// <summary>One whole application form with its documents, the way the wizard sends it.</summary>
+    private async Task<MultipartFormDataContent> ApplicationAsync(string type, string email, string token)
+    {
+        var city = await app.DataAsync(db => db.Cities.Select(row => row.Id).FirstAsync());
+        var form = new MultipartFormDataContent();
+        void Add(string name, string value) => form.Add(new StringContent(value), name);
+        foreach (var (name, value) in new[] { ("TypeId", type), ("Owner", "Partner Test"), ("Email", email), ("Phone", "0790000000"), ("Business", "Test " + type),
+            ("CityId", city.ToString()), ("Whatsapp", "+962790000000"), ("Area", "Jabal Amman"), ("MapLocation", "31.9515, 35.9239"), ("Consent", "true"),
+            ("Authority", "Ministry of Tourism"), ("Portfolio", "https://example.test/work") }) Add("Form." + name, value);
+        var info = MasterpieceMVC.Services.Partners.PartnerTypeCatalog.Find(type)!;
+        foreach (var question in info.Questions) Add($"Form.Choices[{question.Key}]", question.Options[0]);
+        foreach (var proof in info.Proofs.Where(proof => proof.IsDocument))
+        {
+            var file = new ByteArrayContent("%PDF-1.4 test"u8.ToArray());
+            file.Headers.ContentType = new("application/pdf");
+            form.Add(file, proof.Key, proof.Key + ".pdf");
+        }
+        Add("__RequestVerificationToken", token);
+        return form;
+    }
+
+    /// <summary>A visitor stays in the wizard: the account is made in its first step and the application belongs to that account.</summary>
     [Theory]
     [InlineData("restaurant")]
     [InlineData("activity")]
     [InlineData("guide")]
     [InlineData("events")]
-    public async Task APartnerApplicationSurvivesSignUp(string type)
+    public async Task ANewPartnerAppliesWithoutLeavingTheWizard(string type)
     {
         var (visitor, email) = (app.Visit(), $"partner-{Guid.NewGuid():N}@example.test");
-        string Link(string html, string page) => WebUtility.HtmlDecode(Regex.Match(html, $"href=\"(/Account/{page}[^\"]*)\"").Groups[1].Value);
-
         Assert.Contains("<form id=\"chooseForm\" method=\"get\" action=\"/Partners/Choose\"", await visitor.ReadAsync("/Partners"));
         Assert.Contains($"name=\"type\" value=\"{type}\"", await visitor.ReadAsync("/Partners/Choose"));
+        var page = await visitor.ReadAsync($"/Partners/Apply?type={type}");
+        Assert.Contains("data-account=\"/PartnerAccount\"", page);
+        Assert.Equal(5, Regex.Matches(page, "class=\"h-step[^\"]*\" data-step").Count);
+        var open = Token(page);
 
-        var asked = (await visitor.GetAsync($"/Partners/Apply?type={type}")).Headers.Location!;
-        var login = await visitor.ReadAsync(asked.IsAbsoluteUri ? asked.PathAndQuery : asked.OriginalString);
-        Assert.Contains("continue your partner application", login);
-        var register = Link(login, "Register");
-        Assert.Contains("returnUrl", register, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("returnUrl", Link(await visitor.ReadAsync(register), "Login"), StringComparison.OrdinalIgnoreCase);
-
-        var back = $"/Partners/Apply?type={type}";
-        var sent = await visitor.SendFormAsync(register, new()
+        // Nothing can be sent before the email is confirmed.
+        async Task<bool> Refused(string token)
         {
-            ["FullName"] = "Partner Test", ["Email"] = email, ["Password"] = GatherWebApp.Password, ["ConfirmPassword"] = GatherWebApp.Password, ["returnUrl"] = back
-        }, "/Account/Register");
-        var verify = await visitor.ReadAsync(sent.Headers.Location!.OriginalString);
-        Assert.Contains($"name=\"returnUrl\" value=\"{back}\"", WebUtility.HtmlDecode(verify));
-        var token = Regex.Match(verify, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+            var answer = await visitor.PostAsync("/Partners/Apply", await ApplicationAsync(type, email, token));
+            return answer.StatusCode == HttpStatusCode.Redirect && answer.Headers.Location!.OriginalString.Contains("/Account/Login");
+        }
+        Assert.True(await Refused(open));
+        Assert.Equal(HttpStatusCode.OK, (await AccountAsync(visitor, "Start", open, ("Email", email), ("FullName", "Partner Test"),
+            ("Password", GatherWebApp.Password), ("ConfirmPassword", GatherWebApp.Password))).Status);
+        Assert.True(await Refused(open));
+
         var code = Regex.Match(app.Mail.Sent.Last(mail => mail.To == email).Body, @"\d{6}").Value;
-        var entered = await visitor.PostAsync("/Account/Verify", new FormUrlEncodedContent(code.Select(digit => KeyValuePair.Create("Digits", digit.ToString())).Concat(
-        [
-            new("Email", email), new("FullName", "Partner Test"), new("Password", GatherWebApp.Password), new("returnUrl", back), new("__RequestVerificationToken", token)
-        ])));
-        Assert.Equal(back, entered.Headers.Location!.OriginalString);
-        Assert.Contains("id=\"applyForm\"", await visitor.ReadAsync(back));
+        Task<(HttpStatusCode Status, string Text)> Verify(string digits) => AccountAsync(visitor, "Verify", open, ("Email", email), ("Digits", digits),
+            ("FullName", "Partner Test"), ("Password", GatherWebApp.Password), ("Type", type));
+        var wrong = await Verify(code == "000000" ? "111111" : "000000");
+        Assert.Equal(HttpStatusCode.BadRequest, wrong.Status);
+        Assert.NotEmpty(Json(wrong.Text, "error"));
+        Assert.True(await Refused(open));
+        var verified = await Verify(code);
+        Assert.Equal(HttpStatusCode.OK, verified.Status);
+        Assert.Empty(Json(verified.Text, "next"));
+
+        // The page of the visitor is still open: only the new token lets it send the form.
+        Assert.Equal(HttpStatusCode.BadRequest, (await visitor.PostAsync("/Partners/Apply", await ApplicationAsync(type, email, open))).StatusCode);
+        var sent = await visitor.PostAsync("/Partners/Apply", await ApplicationAsync(type, email, Json(verified.Text, "token")));
+        Assert.Equal("/Partners/Status", sent.Headers.Location?.OriginalString);
+
+        var saved = await app.DataAsync(db => db.PartnerApplications.AsNoTracking().Include(row => row.User).Include(row => row.ApplicationProofs).SingleAsync(row => row.Email == email));
+        Assert.Equal(("pending", email, true), (saved.Status, saved.User!.Email, saved.User.EmailConfirmed));
+        var document = $"/Partners/Proof/{saved.ApplicationProofs.First(proof => proof.FilePath != null).Id}";
+        Assert.Equal(HttpStatusCode.OK, (await visitor.GetAsync(document)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await (await app.SignInAsync(Lina)).GetAsync(document)).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await app.Visit().GetAsync(document)).StatusCode);
+    }
+
+    [Fact]
+    public async Task AnExistingAccountLogsInInsideTheWizard()
+    {
+        async Task<(HttpStatusCode Status, string Text)> LogIn(string email, string password)
+        {
+            var visitor = app.Visit();
+            return await AccountAsync(visitor, "LogIn", Token(await visitor.ReadAsync("/Partners/Apply?type=guide")), ("Email", email), ("Password", password), ("Type", "guide"));
+        }
+        var member = await LogIn(Rami, GatherWebApp.Password);
+        Assert.Equal(HttpStatusCode.OK, member.Status);
+        Assert.NotEmpty(Json(member.Text, "token"));
+        Assert.Empty(Json(member.Text, "next"));
+        // Somebody who already is a partner is shown that application.
+        Assert.Equal("/Partners/Apply?type=guide", Json((await LogIn("restaurant-0@gather.demo", GatherWebApp.Password)).Text, "next"));
+
+        var (wrong, unknown) = (await LogIn(Rami, "Not-The-Password-1"), await LogIn("nobody@example.test", "Not-The-Password-1"));
+        Assert.Equal(HttpStatusCode.BadRequest, wrong.Status);
+        Assert.Equal(wrong, unknown);
+        Assert.Equal(HttpStatusCode.BadRequest, (await LogIn(GatherWebApp.Admin, GatherWebApp.Password)).Status);
+    }
+
+    /// <summary>Signing up with the email of somebody else gives the same answer, sends them a note and changes nothing.</summary>
+    [Fact]
+    public async Task TheWizardDoesNotTellWhoHasAnAccount()
+    {
+        var visitor = app.Visit();
+        var token = Token(await visitor.ReadAsync("/Partners/Apply?type=events"));
+        Task<(HttpStatusCode Status, string Text)> Start(string email) => AccountAsync(visitor, "Start", token, ("Email", email), ("FullName", "Somebody Else"),
+            ("Password", "Another-Pass-1"), ("ConfirmPassword", "Another-Pass-1"));
+        Assert.Equal(await Start($"new-{Guid.NewGuid():N}@example.test"), await Start(Lina));
+        Assert.Equal(HttpStatusCode.BadRequest, (await AccountAsync(visitor, "Verify", token, ("Email", Lina), ("Digits", "123456"),
+            ("FullName", "Somebody Else"), ("Password", "Another-Pass-1"))).Status);
+        Assert.Contains("Lina", await (await app.SignInAsync(Lina)).ReadAsync("/Dashboard"));
     }
 
     [Theory]

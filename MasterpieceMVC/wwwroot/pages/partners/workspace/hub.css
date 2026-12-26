@@ -49,6 +49,8 @@ html, body{ height: auto; overflow: auto; margin: 0; background: var(--fog, #F4F
 .h-private{ background: var(--but-l, var(--but-l)); padding: 10px 14px; border-radius: 14px; font-size: 14px; margin: 0 0 14px; }
 .h-actions{ display: flex; justify-content: space-between; gap: 10px; margin-top: 22px; } .h-actions .btn:not(.ghost):not(.y):not(.danger){ background: var(--tc, var(--cob)); --edge: color-mix(in srgb, var(--tc, var(--cob)) 68%, #000); }
 .h-review{ display: grid; grid-template-columns: 120px 1fr; gap: 6px 14px; margin: 0 0 14px; } .h-review dt{ color: var(--mut); text-transform: capitalize; font-size: 14px; } .h-review dd{ margin: 0; font-weight: 600; }
+.h-account-links{ font-size: 14px; color: var(--mut); margin: 0 0 12px; } .h-account-links .link{ color: var(--ink); }
+.h-account-error{ color: #d6361b; font-size: 14px; font-weight: 600; margin: 0; } .h-code{ font-size: 24px; font-weight: 700; letter-spacing: 8px; max-width: 240px; }
 .h-consent{ display: flex; gap: 10px; font-size: 14px; } .h-consent.bad{ color: #d6361b; }
 .h-live-col{ color: #fff; position: sticky; top: 24px; } .h-live-col .hand{ font-size: 24px; margin-bottom: 14px; display: block; }
 .h-tilt{ transform: rotate(3deg); transition: transform .4s var(--spring); max-width: 340px; } .h-tilt:hover{ transform: rotate(0) scale(1.02); }

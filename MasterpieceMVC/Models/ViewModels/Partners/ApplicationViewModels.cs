@@ -13,6 +13,8 @@ public sealed class ApplyViewModel
     public required PartnerTypeInfo Type { get; init; }
     public required PartnerApplicationForm Form { get; init; }
     public required IReadOnlyList<PartnerCityDto> Cities { get; init; }
+    /// <summary>A visitor: the first step also makes or opens an account.</summary>
+    public bool NeedsAccount { get; init; }
     public IReadOnlyDictionary<string, PartnerProofDto> Proofs { get; init; } = new Dictionary<string, PartnerProofDto>();
 
     public IReadOnlyList<string> Answers(string question) => Form.Choices.GetValueOrDefault(question) ?? [];

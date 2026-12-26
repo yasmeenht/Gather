@@ -142,5 +142,6 @@ calls a place allergy-safe; explanations describe the option, not a member; at m
   `/Workspace/ReadNotice` (since batch 4), so a partner could not open a notification; the banner uses `DismissNotice` now. `PhotoPrivacy` cleans every uploaded photo.
   `dialog-focus.js` holds the focus in a dialog (the older `confirm-dialog.js` and `provider-dialog.js` do it themselves). The test package `Microsoft.AspNetCore.Mvc.Testing` was added to the test project only.
 - Waiting for the owner: approval of the new scoring after manual testing (then version 1 goes), the merge, the decisions in [privacy.md](privacy.md), public deployment.
-- Found by the owner on 26 Dec: the buttons of the partner page ended on the member sign-in, and "Create an account" there forgot the application. `Partners/Choose` is
-  open to visitors now, the form asks for the account, and Log in, Create account and Verify pass the address on (`LinkReturnUrl` in `AccountController`).
+- Found by the owner on 26 Dec: the buttons of the partner page ended on the member sign-in. Their decision: applicants never leave the wizard. `Partners/Choose` and
+  `Partners/Apply` are open to visitors; step 1 makes the account, confirms the email or logs in (`PartnerAccountController`, `apply-account.js`) with the rules and limits of the
+  normal pages. Sending an application and opening its documents still need a signed-in account with a confirmed email, checked on the server.

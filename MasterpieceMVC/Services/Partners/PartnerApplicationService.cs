@@ -2,6 +2,7 @@ using MasterpieceMVC.Services.Accounts;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using MasterpieceMVC.Data;
+using MasterpieceMVC.Models;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.EntityFrameworkCore;
@@ -85,6 +86,9 @@ public sealed class PartnerApplicationService(GatherDbContext db, IWebHostEnviro
 
     public async Task<RoomResult> SubmitAsync(int userId, PartnerApplicationForm form, IFormFileCollection files, CancellationToken token)
     {
+        // Documents and applications always belong to an account with a confirmed email.
+        if (!await db.Users.AnyAsync(user => user.Id == userId && user.EmailConfirmed && user.Status == UserStatuses.Active, token))
+            return RoomResult.Invalid("Confirm your email before you send an application.");
         var owner = form.Owner.Trim();
         // A guide may give a public or business name; without one, the guide is listed under their own name.
         var business = form.TypeId == "guide" ? Clean(form.Business) ?? owner : form.Business?.Trim();

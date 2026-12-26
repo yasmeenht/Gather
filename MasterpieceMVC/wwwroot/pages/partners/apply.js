@@ -57,6 +57,8 @@
 
     // ---------- what is missing ----------
     const rules = {
+        // The same rule as the server, so a weak password does not use up one of the few codes per hour.
+        password: text => text.length >= 8 && /[a-z]/.test(text) && /[A-Z]/.test(text) && /\d/.test(text),
         email: text => /^\S+@\S+\.\S+$/.test(text),
         whatsapp: text => /^\+?[\d ()-]{9,20}$/.test(text) && text.replace(/\D/g, '').length >= 9,
         map: text => Boolean(GatherPartnerLocation.url(text))
@@ -149,7 +151,13 @@
     // "Continue" checks one step. The last step sends the whole form; when the server refuses it, nothing typed is lost.
     form.addEventListener('submit', async event => {
         event.preventDefault();
-        if (missing(steps[current])) return;
+        if (next.disabled || missing(steps[current])) return;
+        if (current === 0 && window.gatherApplyAccount) {
+            next.disabled = true;
+            const ready = await gatherApplyAccount.proceed();
+            next.disabled = false;
+            if (!ready) return;
+        }
         if (current < steps.length - 1) { show(current + 1); return; }
         next.disabled = true;
         try {

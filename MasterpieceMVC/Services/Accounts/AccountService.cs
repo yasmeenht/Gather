@@ -131,6 +131,22 @@ public sealed class AccountService(
         return AccountResult.Success;
     }
 
+    /// <summary>Logs a member in from inside another form. An administrator uses the normal log in page.</summary>
+    public async Task<AccountResult> LogInMemberAsync(string address, string password)
+    {
+        const string wrong = "Email or password is incorrect.";
+        var user = await users.FindByEmailAsync(address.Trim());
+        if (user is null || user.Status != UserStatuses.Active) return AccountResult.Fail(wrong);
+
+        var result = await signIn.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);
+        if (result.IsLockedOut) return AccountResult.Fail("Too many attempts. Try again in a few minutes.");
+        if (!result.Succeeded) return AccountResult.Fail(wrong);
+        if (await users.IsInRoleAsync(user, AppRoles.Admin)) return AccountResult.Fail("An administrator account can’t apply. Use a personal account.");
+
+        await signIn.SignInAsync(user, isPersistent: false);
+        return AccountResult.Success;
+    }
+
     /// <summary>Emails a reset link when the account exists and is confirmed. The caller always shows the same answer.</summary>
     public async Task SendPasswordResetAsync(string address)
     {
