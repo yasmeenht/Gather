@@ -4,6 +4,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>96be0997-557f-40af-9d2c-62180dafd889</UserSecretsId>
+    <!-- F5 always asks for a build, so the step at the end of this file runs every time. -->
+    <DisableFastUpToDateCheck>true</DisableFastUpToDateCheck>
   </PropertyGroup>
   <ItemGroup>
     <Content Update="Data/Seeding/Fixtures/*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
@@ -20,4 +22,8 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
   </ItemGroup>
+  <!-- Visual Studio only: a copy that already runs from this folder would lock the program and use the port. -->
+  <Target Name="FreePortForVisualStudio" BeforeTargets="BeforeBuild" Condition="'$(BuildingInsideVisualStudio)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(OS)' == 'Windows_NT'">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\tools\free-port.ps1&quot; -Program &quot;$(MSBuildProjectDirectory)\$(OutputPath)MasterpieceMVC.exe&quot;" />
+  </Target>
 </Project>

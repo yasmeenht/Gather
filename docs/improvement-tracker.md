@@ -2,6 +2,9 @@
 
 Base: `submission/final` at 71612fe. Work: branch `claude/project-thread-16hg5y`, folder `GatherRepo\improvements`.
 Checked version: folder `GatherRepo\latest`, tag `gather-verified`, <http://localhost:5330>, `start-gather.ps1`.
+The owner opens `GatherRepo\latest\Masterpiece-MVC.sln` and presses F5: same folder, commit, port and database (`GatherLatest`). Before a build,
+Visual Studio stops a copy that already runs from that folder (`tools/free-port.ps1`). After every verified fix: move the tag, then run `start-gather.ps1`,
+which also updates the database. F5 alone does not update the database or the commit.
 
 ## Rules that stay in force
 
