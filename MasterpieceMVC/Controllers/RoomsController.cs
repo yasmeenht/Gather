@@ -92,6 +92,7 @@ public class RoomsController(GatherDbContext db, RoomQueryService roomQuery, Roo
             model.Occasion = null;
             model.EventBudget = null;
             model.GuestCount = null;
+            model.EventTime = null;
             model.PlanningStage = null;
             model.Support = null;
         }
@@ -117,6 +118,7 @@ public class RoomsController(GatherDbContext db, RoomQueryService roomQuery, Roo
             OccasionId = occasionId,
             EventBudget = model.EventBudget,
             GuestCount = model.GuestCount,
+            EventTime = model.EventTime,
             PlanningStage = model.PlanningStage,
             Support = model.Support
         };
@@ -125,7 +127,8 @@ public class RoomsController(GatherDbContext db, RoomQueryService roomQuery, Roo
         if (created.Outcome != RoomOutcome.Ok) return Forbid();
 
         // Post/Redirect/Get: F5 on the Invite page won't create a second room.
-        return RedirectToAction(nameof(Invite), new { id = room.Id });
+        // An event has no group to invite yet: its customer first chooses who organises it.
+        return room.GatherType == "other" ? RedirectToAction("Index", "EventOffers", new { id = room.Id }) : RedirectToAction(nameof(Invite), new { id = room.Id });
     }
 
     // ---------- one room ----------
@@ -231,6 +234,7 @@ public class RoomsController(GatherDbContext db, RoomQueryService roomQuery, Roo
     [HttpPost]
     public async Task<IActionResult> PlanAgain(int id, ReplanViewModel input, [FromServices] ReplanService replan, CancellationToken token)
     {
+        var isEvent = (await replan.FormAsync(id, User.UserId(), token))?.GatherType == "other";
         var (result, created) = await replan.StartAsync(id, User.UserId(), input, token);
         if (result.Outcome == RoomOutcome.Invalid && await replan.FormAsync(id, User.UserId(), token) is { } form)
         {
@@ -240,7 +244,8 @@ public class RoomsController(GatherDbContext db, RoomQueryService roomQuery, Roo
             ModelState.AddModelError("", result.Message!);
             return View(form);
         }
-        if (created is not null) ShowToast("Your group can plan again");
+        if (created is not null) ShowToast("You can plan again");
+        if (created is not null && isEvent) return RedirectToAction("Index", "EventOffers", new { id = created });
         return Finish(result, RedirectToAction(nameof(Details), new { id = created ?? id }));
     }
 
@@ -321,6 +326,7 @@ public class RoomsController(GatherDbContext db, RoomQueryService roomQuery, Roo
     {
         if (await FindAsync(id, token) is not RoomDto room || room.Members.Any(member => member.Id == "me" && member.Guest))
             return NotFound();
+        if (room.Type == "other" && room.Stage is not ("final" or "done")) return RedirectToAction("Index", "EventOffers", new { id });
         var joinLink = room.JoinCode is null ? "" : JoinLink(room.JoinCode);
         return View(await page.InviteAsync(room, User.UserId(), joinLink, token));
     }

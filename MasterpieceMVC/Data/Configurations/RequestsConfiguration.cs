@@ -70,7 +70,7 @@ public class RequestEventConfiguration : IEntityTypeConfiguration<RequestEvent>
         const string statuses = "('new', 'in_progress', 'confirmed', 'declined', 'withdrawn', 'cancelled', 'expired', 'closed')";
         builder.ToTable("request_events", table =>
         {
-            table.HasCheckConstraint("CK_request_events_kind", "[kind] IN ('created', 'status', 'offer', 'imported')");
+            table.HasCheckConstraint("CK_request_events_kind", "[kind] IN ('created', 'status', 'offer', 'imported', 'opened', 'approved', 'taken_back')");
             table.HasCheckConstraint("CK_request_events_side", "[side] IN ('group', 'partner', 'system')");
             table.HasCheckConstraint("CK_request_events_status",
                 $"to_status IN {statuses} AND (from_status IS NULL OR from_status IN {statuses})");

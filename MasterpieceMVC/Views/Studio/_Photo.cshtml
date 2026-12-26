@@ -1,0 +1,3 @@
+@model StudioItem
+@* The picture of an item: the organiser's photo, or the drawing of its category. *@
+<span class="ePic" data-tone="@Model.Category.Tone">@if (PageText.ImageUrl(Model.Photo) is { } photo) {<img src="@photo" alt="" loading="lazy" draggable="false">} else {@EventArt.Draw(Model.Category.Id, Model.Name)}</span>

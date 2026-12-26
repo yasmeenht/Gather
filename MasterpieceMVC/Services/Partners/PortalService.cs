@@ -38,7 +38,7 @@ public sealed class PortalService(GatherDbContext db, SubscriptionService subscr
             "restaurant" => new("Menu & offers", "food", [new("Menu", "Menu"), new("Offers", "Group offers")]),
             "activity" => new("Activities", "run", [new("Activities", "Activities"), new("Sessions", "Sessions")]),
             "guide" => new("Tours", "compass", [new("Tours", "Tours"), new("TourDates", "Fixed dates")]),
-            _ => new("Services", "gift", [new("Packages", "Packages"), new("Features", "Features"), new("PastEvents", "Past events")])
+            _ => new("Services", "gift", [new("Catalogue", "Catalogue"), new("Packages", "Packages"), new("EventRules", "Your rules"), new("PastEvents", "Past events")])
         };
         List<PortalPage> business = type == "events" ? [new("About", "About")] : [new("Profile", "Profile"), new("Gallery", type == "guide" ? "Portfolio" : "Photos")];
         business.Add(new("Preview", "How groups see you"));
@@ -144,7 +144,7 @@ public sealed class PortalService(GatherDbContext db, SubscriptionService subscr
         {
             var events = await db.Partners.Where(row => row.Id == partner.Id).Select(row => new
             {
-                Packages = db.EventPackages.Count(item => item.PartnerId == row.Id && !item.IsHidden),
+                Rules = db.EventSettings.Any(item => item.PartnerId == row.Id), Photos = db.EventFeatures.Count(item => item.PartnerId == row.Id && !item.IsHidden && item.ImageUrl != null),
                 Extras = db.EventFeatures.Count(item => item.PartnerId == row.Id && !item.IsHidden),
                 Past = db.PartnerEvents.Count(item => item.PartnerId == row.Id)
             }).SingleAsync(token);
@@ -152,8 +152,9 @@ public sealed class PortalService(GatherDbContext db, SubscriptionService subscr
             [
                 new("Contact details", partner.Phone != "" && partner.Email != "", "About"),
                 new("Cities you serve", partner.ServiceCityIdsJson is not (null or "[]"), "About"),
-                new("A package to start from", events.Packages > 0, "Packages"),
-                new("Three extras groups can add", events.Extras >= 3, "Features"),
+                new("Six items in your catalogue", events.Extras >= 6, "Catalogue"),
+                new("Photos of three items", events.Photos >= 3, "Catalogue"),
+                new("Your rules for events", events.Rules, "EventRules"),
                 new("One past event", events.Past > 0, "PastEvents")
             ];
         }
@@ -204,6 +205,16 @@ public sealed class PortalService(GatherDbContext db, SubscriptionService subscr
         if (waiting.Count > 0)
             tasks.Add(new("mail", waiting.Count == 1 ? $"“{waiting[0].Room}” is waiting for an answer" : $"{waiting.Count} groups are waiting for an answer",
                 $"{(waiting.Count == 1 ? "Asked" : "The first one asked")} {PageText.Ago(waiting[0].CreatedAt)}.", waiting.Count == 1 ? $"/Workspace/Conversation/{waiting[0].Id}" : "/Workspace/Requests?view=waiting", "Answer", true));
+        if (partner.PartnerType == "events")
+        {
+            var turns = await db.EventStudios.Where(row => row.Request.PartnerId == partner.Id && row.Request.Status == RequestStatus.InProgress && row.Turn == EventStudio.Organiser && row.Request.RequestedDate >= today)
+                .OrderBy(row => row.TurnSince).Select(row => new { row.RequestId, row.TurnSince, Room = row.Request.Room.Name }).ToListAsync(token);
+            if (turns.Count > 0)
+                tasks.Add(new("gift", turns.Count == 1 ? $"Your turn in the studio of “{turns[0].Room}”" : $"Your turn in {turns.Count} studios",
+                    $"Waiting for you since {PageText.Ago(turns[0].TurnSince)}.", PageLinks.Studio(turns[0].RequestId), "Open the studio", true));
+            if (partner.IsPublished && !await db.EventFeatures.AnyAsync(row => row.PartnerId == partner.Id && !row.IsHidden, token))
+                tasks.Add(new("gift", "Your catalogue is empty", "In an Event Studio, customers build their event from the items in it.", "/Workspace/Catalogue", "Add items", true));
+        }
         if (!partner.AcceptGroups)
             tasks.Add(new("moon", "New requests are paused", "Groups do not get you as a suggestion until you switch them on again.", "/Workspace/Calendar", "Calendar"));
 
@@ -248,6 +259,6 @@ public sealed class PortalService(GatherDbContext db, SubscriptionService subscr
         var rows = await db.RequestEvents.AsNoTracking().Where(row => row.Request.PartnerId == partner.Id && row.Kind != "imported")
             .OrderByDescending(row => row.CreatedAt).ThenByDescending(row => row.Id).Take(6)
             .Select(row => new { row.RequestId, row.Kind, row.ToStatus, row.Side, row.CreatedAt, Room = row.Request.Room.Name }).ToListAsync(token);
-        return rows.Select(row => new ActivityLine(row.RequestId, RequestText.Happened(row.Kind, row.ToStatus, row.Side), row.Room, row.CreatedAt, StatusTone.Of(row.ToStatus))).ToList();
+        return rows.Select(row => new ActivityLine(row.RequestId, RequestText.Happened(row.Kind, row.ToStatus, row.Side, partner.PartnerType == "events"), row.Room, row.CreatedAt, StatusTone.Of(row.ToStatus))).ToList();
     }
 }

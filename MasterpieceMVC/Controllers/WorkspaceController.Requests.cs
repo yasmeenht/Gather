@@ -1,7 +1,6 @@
 using MasterpieceMVC.Helpers;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Models.ViewModels.Partners;
-using MasterpieceMVC.Models.ViewModels.Requests;
 using MasterpieceMVC.Services.Accounts;
 using MasterpieceMVC.Services.Partners;
 using MasterpieceMVC.Services.Requests;
@@ -15,9 +14,14 @@ public partial class WorkspaceController
 {
     // ---------- requests ----------
 
+    /// <summary>For an organiser this is the yes to a new event: the customer can now open a studio.</summary>
     [HttpPost]
-    public Task<IActionResult> StartRequest(int id, CancellationToken token) =>
-        MoveAsync(id, ReservationAction.Start, "Request in progress.", token);
+    public async Task<IActionResult> StartRequest(int id, CancellationToken token)
+    {
+        if (await hub.MineAsync(User.UserId(), token) is { PartnerType: "events" })
+            return Finish(await briefs.AcceptAsync(id, User.UserId(), token), "Accepted. The customer can open your Event Studio now.");
+        return await MoveAsync(id, ReservationAction.Start, "Request in progress.", token);
+    }
 
     [HttpPost]
     public Task<IActionResult> ConfirmRequest(int id, CancellationToken token) =>
@@ -44,31 +48,19 @@ public partial class WorkspaceController
     public Task<IActionResult> DeclineRequest(int id, string? reason, CancellationToken token) =>
         MoveAsync(id, ReservationAction.Decline, "Request declined.", token, reason);
 
-    private async Task<IActionResult> MoveAsync(int id, ReservationAction action, string done, CancellationToken token, string? reason = null) =>
-        await hub.MineAsync(User.UserId(), token) is { } partner
-            ? Finish(await requests.MoveAsync(partner.Id, id, User.UserId(), action, token, reason), done) : NotFound();
+    private async Task<IActionResult> MoveAsync(int id, ReservationAction action, string done, CancellationToken token, string? reason = null)
+    {
+        if (await hub.MineAsync(User.UserId(), token) is not { } partner) return NotFound();
+        // An event is confirmed by its customer in the studio. The organiser can only say no, or cancel.
+        if (partner.PartnerType == "events")
+            return action is ReservationAction.Decline or ReservationAction.Cancel
+                ? Finish(await studio.EndAsync(id, User.UserId(), reason, token), done) : NotFound();
+        return Finish(await requests.MoveAsync(partner.Id, id, User.UserId(), action, token, reason), done);
+    }
 
     [HttpPost]
     public async Task<IActionResult> Reply(int id, string? message, CancellationToken token) =>
         Finish(await conversations.SendAsync(id, User.UserId(), message ?? "", token), "Reply sent.");
-
-    // ---------- price offers for an event ----------
-
-    [HttpGet]
-    public async Task<IActionResult> EventOffer(int id, CancellationToken token) =>
-        await ModelAsync(token, WorkspaceParts.Listings) is { Events: { } sections } model &&
-        await requests.InquiryAsync(model.Partner, id, token) is { Plan.Intent: "brief" } request
-            ? PartialView("_EventOffer", EventOfferDialog.For(request, sections)) : NotFound();
-
-    [HttpPost]
-    public async Task<IActionResult> EventOffer(int id, EventOfferInput input, CancellationToken token)
-    {
-        if (!ModelState.IsValid) return Refuse("The offer could not be saved. Check the quantities and try again.");
-        // A form sends an empty note as null; an offer keeps it as an empty text.
-        input = input with { Lines = input.Lines.Select(line => line with { Note = line.Note ?? "" }).ToArray() };
-        return await hub.MineAsync(User.UserId(), token) is { } partner
-            ? Finish(await offers.SaveOfferAsync(partner.Id, id, User.UserId(), input, token), "Offer sent.") : NotFound();
-    }
 
     // ---------- about ----------
 
@@ -77,7 +69,7 @@ public partial class WorkspaceController
     {
         var cities = await applications.CitiesAsync(token);
         var served = await hub.MineAsync(User.UserId(), token) is { } partner
-            ? await offers.GetCoverageAsync(partner.Id, User.UserId(), token) : null;
+            ? await coverage.GetAsync(partner.Id, User.UserId(), token) : null;
         return await ShowAsync(nameof(About), token, model => { model.Cities = cities; model.ServiceCityIds = served ?? []; });
     }
 
@@ -95,7 +87,7 @@ public partial class WorkspaceController
     [HttpPost]
     public async Task<IActionResult> ServiceCities(int[]? cityIds, CancellationToken token) =>
         await hub.MineAsync(User.UserId(), token) is { } partner
-            ? Finish(await offers.SaveCoverageAsync(partner.Id, User.UserId(), cityIds ?? [], token), "Cities saved.") : NotFound();
+            ? Finish(await coverage.SaveAsync(partner.Id, User.UserId(), cityIds ?? [], token), "Cities saved.") : NotFound();
 
     // ---------- packages, past events and features ----------
 
@@ -105,8 +97,24 @@ public partial class WorkspaceController
     [HttpGet]
     public Task<IActionResult> PastEvents(CancellationToken token) => ShowAsync(nameof(PastEvents), token);
 
+    /// <summary>The items customers can put in their basket.</summary>
     [HttpGet]
-    public Task<IActionResult> Features(CancellationToken token) => ShowAsync(nameof(Features), token);
+    public Task<IActionResult> Catalogue(CancellationToken token) => ShowAsync(nameof(Catalogue), token);
+
+    /// <summary>The address before the catalogue had its own page.</summary>
+    [HttpGet]
+    public IActionResult Features() => RedirectToActionPermanent(nameof(Catalogue));
+
+    [HttpGet]
+    public async Task<IActionResult> EventRules(CancellationToken token)
+    {
+        var rules = await hub.MineAsync(User.UserId(), token) is { PartnerType: "events" } partner ? await events.RulesAsync(partner.Id, token) : null;
+        return await ShowAsync(nameof(EventRules), token, model => model.EventRules = rules);
+    }
+
+    [HttpPost]
+    public Task<IActionResult> EventRules(EventRulesInput input, CancellationToken token) =>
+        SaveEventAsync(partner => events.SaveRulesAsync(partner.Id, input, token), "Your rules are saved.", token);
 
     [HttpGet]
     public Task<IActionResult> Package(int? id, CancellationToken token) => DialogAsync("_Package", model => id is null
@@ -135,11 +143,11 @@ public partial class WorkspaceController
 
     [HttpGet]
     public Task<IActionResult> Feature(int? id, CancellationToken token) => DialogAsync("_Feature", model => id is null
-        ? new EventFeatureDto(0, "", 0, "per_event", false) : model.Events?.Features.FirstOrDefault(row => row.Id == id), token);
+        ? new EventFeatureDto(0, "", 0, "per_item", false, "furniture") : model.Events?.Features.FirstOrDefault(row => row.Id == id), token);
 
-    [HttpPost]
+    [HttpPost, RequestSizeLimit(PhotoRequestLimit)]
     public Task<IActionResult> Feature(int? id, EventFeatureInput input, CancellationToken token) =>
-        SaveEventAsync(partner => events.FeatureAsync(partner.Id, id, input, token), "Feature saved.", token);
+        SaveEventAsync(partner => events.FeatureAsync(partner.Id, id, input, hub.StorePhotoAsync, hub.RetirePhoto, token), "Item saved.", token);
 
     [HttpPost]
     public Task<IActionResult> ShowFeature(int id, bool hidden, CancellationToken token) =>

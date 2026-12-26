@@ -89,7 +89,7 @@ public class RoomsPageService(RoomQueryService rooms, ConversationService conver
     public InvitationViewModel Invitation(JoinLinkDto room)
     {
         var type = design.Type(room.Type);
-        return new InvitationViewModel { RoomId = room.Id, RoomName = room.Name, Type = type, Photo = design.Photo(type.Ph, 1600) };
+        return new InvitationViewModel { RoomId = room.Id, RoomName = room.Name, IsEventGuest = room.Type == "other", Type = type, Photo = design.Photo(type.Ph, 1600) };
     }
 
     public async Task<InviteViewModel> InviteAsync(RoomDto room, int userId, string joinLink, CancellationToken token)
@@ -105,6 +105,7 @@ public class RoomsPageService(RoomQueryService rooms, ConversationService conver
             RoomId = room.Id,
             RoomName = room.Name,
             IsManager = isManager,
+            IsEvent = room.Type == "other",
             JoinLink = joinLink,
             Joined = joined,
             Pending = pending,

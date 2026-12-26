@@ -37,6 +37,8 @@ public class Room
     /// <summary>Event brief: total for the group</summary>
     public decimal? EventBudget { get; set; }
     public short? GuestCount { get; set; }
+    /// <summary>Events: when it starts. The end is agreed with the organiser.</summary>
+    public TimeOnly? EventTime { get; set; }
     /// <summary>One of: scratch, venue_chosen, finishing.</summary>
     public string? PlanningStage { get; set; }
     /// <summary>One of: full, venue_setup, decorations, space_only.</summary>

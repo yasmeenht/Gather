@@ -1,16 +1,17 @@
 @using MasterpieceMVC.Models.Dtos.Rooms
 @model RoomDto
-@* The accepted offer of an event room. *@
+@* What the customer and the organiser agreed on. Guests get it without prices. *@
 @{
     var plan = Model.EventPlan!;
 }
 <div class="card rv vis">
-    <h3>Confirmed event</h3>
-    <p class="mt16"><b>@plan.Organizer</b> · @Model.Date · @PageText.Number(plan.Total) JD total</p>
+    <h3>@(plan.Cancelled ? "What was planned" : "Confirmed event")</h3>
+    <p class="mt16"><b>@plan.Organizer</b> · @Model.Date@(string.IsNullOrEmpty(Model.Time) ? "" : ", " + Model.Time)@(plan.Total is { } total ? $" · {PageText.Number(total)} JD total" : "")</p>
     <ul class="mt16">
         @foreach (var line in plan.Lines)
         {
-            <li>@line.Label × @line.Quantity@(string.IsNullOrEmpty(line.Note) ? "" : " · " + line.Note)</li>
+            <li>@line.Label@(line.Quantity > 1 ? $" × {line.Quantity}" : "")@(string.IsNullOrEmpty(line.Note) ? "" : " · " + line.Note)</li>
         }
     </ul>
+    @if (plan.RequestId is { } studio) {<a class="btn s w mt16" href="@PageLinks.Studio(studio)">Open the Event Studio @Html.Icon("arrow")</a>}
 </div>

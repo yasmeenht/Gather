@@ -96,8 +96,12 @@ public record RoomDto(
 public record RoomVotingDto(int Round, string Status, bool Complete, bool Revote,
     int Total, int Voted, bool HasVoted, string NextAction);
 
-public record EventPlanDto(string Organizer, int PartnerId, DateOnly Date, decimal Total, IReadOnlyList<EventPlanLineDto> Lines);
-public record EventPlanLineDto(string Label, short Quantity, string? Note, decimal Total);
+/// <summary>The confirmed event. RequestId and the prices are only there for the customer, not for guests.</summary>
+public record EventPlanDto(string Organizer, int PartnerId, DateOnly Date, TimeOnly? Time, decimal? Total, IReadOnlyList<EventPlanLineDto> Lines, int? RequestId, bool Cancelled)
+{
+    public EventPlanDto ForGuest() => this with { Total = null, RequestId = null, Lines = Lines.Select(line => line with { Total = null, Note = null }).ToList() };
+}
+public record EventPlanLineDto(string Label, short Quantity, string? Note, decimal? Total);
 public record EventRsvpCountsDto(int Going, int NotGoing, int Awaiting);
 
 

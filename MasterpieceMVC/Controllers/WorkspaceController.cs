@@ -18,7 +18,7 @@ namespace MasterpieceMVC.Controllers;
 [Authorize]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public partial class WorkspaceController(HubService hub, ListingService listings, SessionService sessions, EventProfileService events, RequestService requests,
-    EventOfferService offers, ConversationService conversations, PartnerApplicationService applications, PortalService portal,
+    Services.Events.EventBriefService briefs, Services.Events.StudioService studio, Services.Events.EventCoverage coverage, ConversationService conversations, PartnerApplicationService applications, PortalService portal,
     RequestListService lists, PartnerCalendarService calendar, PartnerSeatService seats, NotificationService notifications) : Controller
 {
     private const int PhotoRequestLimit = HubService.PhotoLimit + 65536;
@@ -194,7 +194,7 @@ public partial class WorkspaceController(HubService hub, ListingService listings
 
     private static WorkspaceParts PartsOf(string tab) => tab switch
     {
-        nameof(Profile) or nameof(About) or nameof(Availability) => WorkspaceParts.Basics,
+        nameof(Profile) or nameof(About) or nameof(Availability) or nameof(EventRules) => WorkspaceParts.Basics,
         nameof(Gallery) => WorkspaceParts.Gallery,
         nameof(Preview) => WorkspaceParts.All,
         _ => WorkspaceParts.Listings

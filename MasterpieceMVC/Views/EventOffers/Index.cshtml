@@ -1,55 +1,114 @@
-@model EventOffersViewModel
+@model EventOverviewViewModel
 @{
-    ViewData["Title"] = "Recommendations | Gather";
-    var plan = Model.Event;
-    var offers = plan.Offers;
-    string Plural(int count, string word) => $"{count} {word}{(count == 1 ? "" : "s")}";
+    var m = Model;
+    ViewData["Title"] = m.RoomName + " | Gather";
+    var open = m.Open.ToList();
+    var first = m.Studios.Count == 0;
+    string Items(int count) => count == 1 ? "1 item" : $"{count} items";
+    var compared = m.Compared;
 }
 @section Head {
-    <partial name="_TopThreeHead" />
-    <script src="~/pages/offers/offers.js" asp-append-version="true" defer></script>
+    <partial name="_PlanPageHead" />
+    <link rel="stylesheet" href="~/assets/confirm-dialog.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/assets/providers.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/assets/event-items.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/pages/offers/offers.css" asp-append-version="true">
+    <partial name="_PlanPageScripts" />
+    <script src="~/lib/signalr/signalr.min.js" asp-append-version="true" defer></script>
+    <script src="~/pages/studio/live.js" asp-append-version="true" defer></script>
+    <script src="~/pages/offers/overview.js" asp-append-version="true" defer></script>
 }
 <div id="dashboardNavbar"><partial name="_PlanNavbar" model='"rooms"' /></div>
-<main id="app">
-    <div class="page wrap event-offers-page"><a class="chip" href="@PageLinks.Room(Model.RoomId)">← @Model.RoomName</a>
-        <h1 class="mt24" style="font-size:clamp(2rem,4vw,3.4rem)">@(offers.Count > 0 ? "Your event offers" : plan.Sent > 0 ? "Your request is out." : "Share your event brief")</h1>
-        <p class="mut mt16">@plan.Occasion · @PageText.LongDay(plan.Date) · @Plural(plan.Guests, "guest") · @PageText.Number(plan.Budget) JD total budget</p>
-        <div class="event-offer-progress mt24"><span>@Plural(offers.Count, "offer") received · sent to @Plural(plan.Sent, "event manager")</span><form class="plainForm" method="get" asp-action="Index" asp-route-id="@Model.RoomId" data-swap="#app"><button class="provider-open">Check for offers ↻</button></form></div>
-        <p class="sm mut mt16" role="alert">@(Model.OpenOffer is null ? Model.Message : null)</p>
-        @if (plan.CanSend)
+<main id="app" data-live="event" data-live-id="@m.RoomId" data-live-stamp="@ViewData["Stamp"]" data-live-url="@Url.Action("Stamp", new { id = m.RoomId })" data-live-part="#app">
+    <partial name="_Toast" />
+    <div class="page wrap evPage">
+        <a class="link sm" href="@PageLinks.Room(m.RoomId.ToString())">@Html.Icon("back") @m.RoomName</a>
+        <header class="evHead"><h1>@(m.Confirmed ? "Your event is set" : open.Count > 0 ? "Your Event Studios" : first ? "Who should organise it?" : "Your organisers")</h1>
+            <p>@m.Occasion on @PageText.LongDay(m.Date)@(m.Time is { } at ? " at " + PartnerText.Clock(at) : "")@(m.City is null ? "" : ", " + m.City)@(string.IsNullOrEmpty(m.Area) ? "" : " · " + m.Area). @m.Guests guests, @PageText.Number(m.Budget) JD.</p></header>
+
+        @if (open.Count > 0)
         {
-            <form class="plainForm" method="post" asp-action="SendBrief" asp-route-id="@Model.RoomId" data-swap="#app"><button class="btn mt16">Send event brief →</button></form>
-        }
-        @if (offers.Count > 0)
-        {
-            <div class="event-offer-grid mt32">
-                @foreach (var offer in offers)
+            <ul class="evStudios">@foreach (var card in open)
                 {
-                    <article class="card event-offer-card">
-                        <span class="chip sm lil">@(offer.Total <= plan.Budget ? "Within budget" : "Above budget")</span>
-                        <h2>@offer.PartnerName</h2><p class="event-offer-price">@PageText.Number(offer.Total) <span>JD total</span></p>
-                        <p>Available for @PageText.LongDay(offer.Date)</p>
-                        @if (!offer.CanRequestChanges && plan.CanRequestChanges)
+                    var over = (card.Total ?? 0) - m.Budget;
+                    var confirmed = card.Status == RequestStatus.Confirmed;
+                    <li class="evStudio @(card.MyTurn ? "mine" : null) @(confirmed ? "done" : null)">
+                        <a class="evTable" asp-controller="Studio" asp-action="Index" asp-route-id="@card.RequestId">
+                            <span class="evPics" aria-hidden="true">@foreach (var line in card.Lines.Take(4)) {<i>@line.Label[..1].ToUpperInvariant()</i>}@if (card.Lines.Count > 4) {<i>+@(card.Lines.Count - 4)</i>}@if (card.Lines.Count == 0) {<em>The table is still empty</em>}</span>
+                            <span class="evWhat"><b>@card.Organiser</b><small>@(confirmed ? "Confirmed" : card.Ready ? "Ready for you to confirm" : card.MyTurn ? "Your turn" : card.Started ? "Working on it now" : PageText.Own(card.Organiser) + " turn")</small></span>
+                            <span class="evCost">@if (card.Total is { } total) {<b>@PageText.Number(total) JD</b><small class="@(over > 0 ? "over" : null)">@(over > 0 ? PageText.Number(over) + " JD above your budget" : PageText.Number(-over) + " JD left")</small>} else {<small>No price yet</small>}</span>
+                            <span class="evGo">@Html.Icon("arrow")</span></a>
+                        @if (!confirmed) {<form class="plainForm" method="post" asp-action="Close" asp-route-id="@m.RoomId" data-swap="#app" data-confirm="Close this studio?" data-confirm-text="@($"{card.Organiser} is told. You can still read it, but not change it any more.")" data-confirm-yes="Close it" data-confirm-keep="Keep it"><input type="hidden" name="requestId" value="@card.RequestId"><button class="evClose">Close</button></form>}
+                    </li>
+                }</ul>
+        }
+
+        @if (compared.Count > 1)
+        {
+            var labels = compared.SelectMany(card => card.Lines).Select(line => line.Label).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            <details class="evCompare"><summary>Compare them side by side</summary>
+                <div class="evScroll" tabindex="0" role="region" aria-label="Comparison"><table><thead><tr><th scope="col"><span class="sr">What</span></th>@foreach (var card in compared) {<th scope="col">@card.Organiser</th>}</tr></thead>
+                    <tbody>
+                        <tr class="strong"><th scope="row">Total</th>@foreach (var card in compared) {<td>@PageText.Number(card.Total!.Value) JD</td>}</tr>
+                        <tr><th scope="row">For each guest</th>@foreach (var card in compared) {<td>@PageText.Number(Math.Round(card.Total!.Value / Math.Max(1, m.Guests), 2)) JD</td>}</tr>
+                        <tr><th scope="row">Prices hold until</th>@foreach (var card in compared) {<td>@(card.Agreed && card.ValidUntil is { } until ? PageText.DayAndTime(until) : "Not agreed yet")</td>}</tr>
+                        @foreach (var label in labels)
                         {
-                            <p class="sm mut">This offer can no longer be changed or accepted.</p>
+                            <tr><th scope="row">@label</th>@foreach (var card in compared) {var line = card.Lines.FirstOrDefault(row => row.Label.Equals(label, StringComparison.OrdinalIgnoreCase));<td>@if (line is null) {<span class="mut">–</span>} else {<text>@PageText.Number(line.LineTotal) JD@(line.Unit is "per_item" && line.Quantity > 1 ? $" for {line.Quantity}" : "")</text>}</td>}</tr>
                         }
-                        <a class="provider-open" href="#offer-@offer.RequestId">Photos & details ↗</a>
-                    </article>
+                    </tbody></table></div></details>
+        }
+
+        @if (m.Accepted.Any())
+        {
+            <section class="evAnswers"><h2>They want to plan it with you</h2>
+                <ul>@foreach (var card in m.Accepted)
+                    {
+                        <li><span><b>@card.Organiser</b>@if (card.Tagline is not null) {<small>@card.Tagline</small>}</span>
+                            <form class="plainForm" method="post" asp-action="Open" asp-route-id="@m.RoomId"><input type="hidden" name="requestId" value="@card.RequestId"><button class="btn s" disabled="@(!m.CanOpenMore || !m.CanPlan)">Open the studio</button></form>
+                            <form class="plainForm" method="post" asp-action="Close" asp-route-id="@m.RoomId" data-swap="#app"><input type="hidden" name="requestId" value="@card.RequestId"><button class="evClose">No, thanks</button></form></li>
+                    }</ul>
+                @if (!m.CanOpenMore) {<p class="mut sm">You have @m.MaxOpen open studios. Close one to open another.</p>}</section>
+        }
+
+        @if (m.Waiting.Any())
+        {
+            <section class="evAnswers"><h2>Waiting for an answer</h2>
+                <ul>@foreach (var card in m.Waiting)
+                    {<li><span><b>@card.Organiser</b><small>Has your request</small></span><form class="plainForm" method="post" asp-action="Close" asp-route-id="@m.RoomId" data-swap="#app"><input type="hidden" name="requestId" value="@card.RequestId"><button class="evClose">Take it back</button></form></li>}</ul></section>
+        }
+
+        @if (m.CanPlan)
+        {
+            <section class="evChoose"><h2>@(first ? "Free on your day" : "Ask someone else too")</h2>
+                @if (m.Organisers.Count == 0)
+                {
+                    <p class="mut">@(first ? $"No organiser in {m.City} is free on this day. Try another day in the settings of your Gather." : "You have asked every organiser who is free on this day.")</p>
                 }
-            </div>
+                else
+                {
+                    @if (first) {<p class="mut evHow">Choose one or more. Each of them answers you, and with the ones you like you plan at your own private table. They never see each other.</p>}
+                    <form method="post" asp-action="Ask" asp-route-id="@m.RoomId" data-swap="#app" data-pick>
+                        <label class="evAll"><input type="checkbox" data-pick-all><span>All @m.Organisers.Count</span></label>
+                        <ul class="evPeople">@foreach (var person in m.Organisers)
+                            {
+                                <li><label class="evPerson"><input type="checkbox" name="partners" value="@person.Id">
+                                        <span class="evFace">@if (PageText.ImageUrl(person.Photo) is { } photo) {<img src="@photo" alt="" loading="lazy">} else {@EventArt.Draw(person.Categories.FirstOrDefault()?.Id ?? "package")}</span>
+                                        <span class="evAbout"><b>@person.Name</b>@if (person.Tagline is not null) {<small>@person.Tagline</small>}
+                                            <span class="evDoes">@foreach (var category in person.Categories.Take(6)) {<i title="@category.Name" data-tone="@category.Tone">@EventArt.Draw(category.Id)</i>}</span>
+                                            <small>@(person.Items == 0 ? "No catalogue yet" : Items(person.Items) + " to choose from")@(person.Minimum is { } minimum ? $" · from {PageText.Number(minimum)} JD" : "")</small></span></label>
+                                    <button type="button" class="evLook" data-provider-open="@Url.Action("Details", "Providers", new { id = person.Id, room = m.RoomId })">Look closer</button></li>
+                            }</ul>
+                        <div class="evSend"><button class="btn" data-pick-send>Send my request @Html.Icon("arrow")</button><span class="sm mut">Free, and you can still say no.</span></div>
+                    </form>
+                }</section>
         }
-        else if (plan.Sent > 0)
+
+        @if (m.Ended.Any())
         {
-            <div class="card mt32"><h2>Waiting for event managers</h2><p class="mut mt16">Each manager can review your event and send an offer.</p></div>
+            <details class="evEnded"><summary>Ended (@m.Ended.Count())</summary><ul>@foreach (var card in m.Ended)
+                {<li><b>@(card.Turn is null ? card.Organiser : "")@if (card.Turn is not null) {<a asp-controller="Studio" asp-action="Index" asp-route-id="@card.RequestId">@card.Organiser</a>}</b> <span>@RequestStatus.Label(card.Status)@(card.Reason is null ? "" : ": " + card.Reason)</span></li>}</ul></details>
         }
-        @foreach (var offer in offers)
-        {
-            <partial name="_Offer" model="offer" view-data='new ViewDataDictionary(ViewData) { ["Page"] = Model }' />
-        }
-        @if (Model.PlanIsLocked)
-        {
-            <a class="btn mt24" href="@PageLinks.FinalPlan(Model.RoomId)">Open final plan →</a>
-        }
-        <a class="provider-open mt24" href="@PageLinks.Messages(Model.RoomId)">Offers & replies →</a>
+        @if (m.Confirmed) {<div class="row g8 w mt24"><a class="btn" asp-controller="Rooms" asp-action="Invite" asp-route-id="@m.RoomId">Invite your guests</a><a class="btn ghost" href="@PageLinks.FinalPlan(m.RoomId.ToString())">See the event page</a></div>}
     </div>
 </main>

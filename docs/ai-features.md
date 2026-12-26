@@ -26,7 +26,7 @@ How the numbers work: [recommendation-scoring.md](recommendation-scoring.md).
 - **Conflict finding** (`ConflictFinder`): is there a shared time, and are there enough options. It never says whose answer, or which kind of answer, is in the way.
 - **Vote counting and ties** (`VoteTally`); anonymous ballots (`VotingService`).
 - **Final plan facts, share link, calendar (.ics)** (`PlanBriefService`, `FinalPlanService`).
-- **Event offer totals** (`EventOfferService`): calculated on the server from package and feature prices.
+- **Event totals** (`StudioBasket`): calculated on the server from the catalogue of the organiser.
 
 ## How an AI answer is made safe
 

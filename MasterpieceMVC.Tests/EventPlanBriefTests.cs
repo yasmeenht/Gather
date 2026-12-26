@@ -11,18 +11,18 @@ namespace MasterpieceMVC.Tests;
 public class EventPlanBriefTests
 {
     [Fact]
-    public void EventShareAlwaysKeepsTotalAndACompleteLink()
+    public void EventShareNeverNamesAPriceAndKeepsACompleteLink()
     {
         var facts = new PlanFacts(100, "Event", "Venue", null, Day, null, null, null,
-            "https://example.test/" + new string('x', 800), "https://example.test/plan", 91.25m);
+            "https://example.test/" + new string('x', 800), "https://example.test/plan", IsEvent: true);
         var template = PlanBriefService.Template(facts);
-        Assert.Contains("91.25 JD total", template.Share);
+        Assert.DoesNotContain("JD", template.Share + string.Join(" ", template.Lines));
+        Assert.DoesNotContain("rice", template.Share);
         Assert.EndsWith(facts.PlanLink, template.Share);
         Assert.DoesNotContain("Map:", template.Share);
         Assert.Null(PlanBriefService.Accept("""{"share":"{place} on {date} {map}"}""", facts));
         var ai = PlanBriefService.Accept("""{"share":"{place} on {date}"}""", facts);
-        Assert.Contains("91.25 JD total", ai!.Share);
-        Assert.EndsWith(facts.PlanLink, ai.Share);
+        Assert.EndsWith(facts.PlanLink, ai!.Share);
         Assert.Contains("DTEND;VALUE=DATE:20300511", PlanBriefService.Calendar(facts, DateTime.UtcNow));
     }
 
@@ -50,14 +50,10 @@ public class EventPlanBriefTests
         await s.Db.SaveChangesAsync();
         Assert.Null(await service.FactsAsync(s.Room.Id, Third));
         Assert.Null(await service.FactsAsync(s.Room.Id, 999));
+        // The place is the place of the event, not the organiser's shop.
+        await s.Db.Rooms.ExecuteUpdateAsync(u => u.SetProperty(r => r.Area, "First"));
         Assert.Contains("First", (await service.BriefAsync(s.Room.Id, Member))!.Share);
-        row.Partner.Area = "Second";
-        await s.Db.SaveChangesAsync();
+        await s.Db.Rooms.ExecuteUpdateAsync(u => u.SetProperty(r => r.Area, "Second"));
         Assert.Contains("Second", (await service.BriefAsync(s.Room.Id, Member))!.Share);
-        var duplicate = Offer(Third);
-        duplicate.OfferVersion = 2;
-        s.Db.Add(duplicate);
-        await s.Db.SaveChangesAsync();
-        Assert.Null(await service.FactsAsync(s.Room.Id, Manager));
     }
 }

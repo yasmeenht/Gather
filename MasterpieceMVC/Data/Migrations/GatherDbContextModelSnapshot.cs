@@ -631,6 +631,32 @@ namespace MasterpieceMVC.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("AlwaysIncluded")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("always_included");
+
+                    b.Property<int?>("Available")
+                        .HasColumnType("int")
+                        .HasColumnName("available");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("varchar(20)")
+                        .HasDefaultValue("other")
+                        .HasColumnName("category");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("ImageUrl")
+                        .HasColumnType("varchar(300)")
+                        .HasColumnName("image_url");
+
                     b.Property<bool>("IsHidden")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
@@ -662,9 +688,13 @@ namespace MasterpieceMVC.Data.Migrations
 
                     b.ToTable("event_features", null, t =>
                         {
+                            t.HasCheckConstraint("CK_event_features_available", "available IS NULL OR available >= 0");
+
+                            t.HasCheckConstraint("CK_event_features_category", "category IN ('furniture', 'decoration', 'flowers', 'balloons', 'lighting', 'sound', 'photography', 'catering', 'entertainment', 'staff', 'delivery', 'other')");
+
                             t.HasCheckConstraint("CK_event_features_price", "price > 0");
 
-                            t.HasCheckConstraint("CK_event_features_unit", "unit IN ('per_event', 'per_guest')");
+                            t.HasCheckConstraint("CK_event_features_unit", "unit IN ('per_item', 'per_guest', 'per_event', 'per_hour')");
                         });
                 });
 
@@ -716,6 +746,156 @@ namespace MasterpieceMVC.Data.Migrations
                     b.ToTable("event_packages", null, t =>
                         {
                             t.HasCheckConstraint("CK_event_packages_price", "price > 0");
+                        });
+                });
+
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.EventProposal", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AuthorId")
+                        .HasColumnType("int")
+                        .HasColumnName("author_id");
+
+                    b.Property<string>("CancellationPolicy")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("cancellation_policy");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("CustomerApprovedAt")
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("customer_approved_at");
+
+                    b.Property<decimal?>("ExtraAccepted")
+                        .HasColumnType("decimal(10,2)")
+                        .HasColumnName("extra_accepted");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("note");
+
+                    b.Property<DateTime?>("OrganiserApprovedAt")
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("organiser_approved_at");
+
+                    b.Property<int>("RequestId")
+                        .HasColumnType("int")
+                        .HasColumnName("request_id");
+
+                    b.Property<string>("Side")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("side");
+
+                    b.Property<decimal>("Total")
+                        .HasColumnType("decimal(10,2)")
+                        .HasColumnName("total");
+
+                    b.Property<DateTime?>("ValidUntil")
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("valid_until");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorId");
+
+                    b.HasIndex("RequestId", "Version")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_event_proposals_request_id_version");
+
+                    b.ToTable("event_proposals", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_event_proposals_side", "side IN ('customer', 'organiser')");
+
+                            t.HasCheckConstraint("CK_event_proposals_values", "version >= 1 AND total > 0 AND (extra_accepted IS NULL OR extra_accepted > 0)");
+                        });
+                });
+
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.EventSettings", b =>
+                {
+                    b.Property<int>("PartnerId")
+                        .HasColumnType("int")
+                        .HasColumnName("partner_id");
+
+                    b.Property<string>("CancellationPolicy")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("cancellation_policy");
+
+                    b.Property<byte>("EventsPerDay")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("events_per_day");
+
+                    b.Property<decimal?>("MinimumOrder")
+                        .HasColumnType("decimal(10,2)")
+                        .HasColumnName("minimum_order");
+
+                    b.Property<byte>("OfferDays")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("offer_days");
+
+                    b.HasKey("PartnerId");
+
+                    b.ToTable("event_settings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_event_settings_events_per_day", "events_per_day BETWEEN 1 AND 20");
+
+                            t.HasCheckConstraint("CK_event_settings_minimum_order", "minimum_order IS NULL OR minimum_order > 0");
+
+                            t.HasCheckConstraint("CK_event_settings_offer_days", "offer_days BETWEEN 1 AND 60");
+                        });
+                });
+
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.EventStudio", b =>
+                {
+                    b.Property<int>("RequestId")
+                        .HasColumnType("int")
+                        .HasColumnName("request_id");
+
+                    b.Property<string>("Draft")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("draft");
+
+                    b.Property<DateTime?>("DraftAt")
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("draft_at");
+
+                    b.Property<DateTime>("OpenedAt")
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("opened_at");
+
+                    b.Property<int>("Stamp")
+                        .HasColumnType("int")
+                        .HasColumnName("stamp");
+
+                    b.Property<string>("Turn")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("turn");
+
+                    b.Property<DateTime>("TurnSince")
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("turn_since");
+
+                    b.HasKey("RequestId");
+
+                    b.ToTable("event_studios", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_event_studios_turn", "turn IN ('customer', 'organiser')");
                         });
                 });
 
@@ -1299,7 +1479,7 @@ namespace MasterpieceMVC.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_offer_items_kind", "[kind] IN ('package', 'feature')");
 
-                            t.HasCheckConstraint("CK_offer_items_unit", "[unit] IN ('per_event', 'per_guest')");
+                            t.HasCheckConstraint("CK_offer_items_unit", "[unit] IN ('per_item', 'per_guest', 'per_event', 'per_hour')");
 
                             t.HasCheckConstraint("CK_offer_items_values", "[version] >= 1 AND [unit_price] > 0 AND [quantity] >= 1");
                         });
@@ -4001,7 +4181,7 @@ namespace MasterpieceMVC.Data.Migrations
 
                     b.ToTable("request_events", null, t =>
                         {
-                            t.HasCheckConstraint("CK_request_events_kind", "[kind] IN ('created', 'status', 'offer', 'imported')");
+                            t.HasCheckConstraint("CK_request_events_kind", "[kind] IN ('created', 'status', 'offer', 'imported', 'opened', 'approved', 'taken_back')");
 
                             t.HasCheckConstraint("CK_request_events_side", "[side] IN ('group', 'partner', 'system')");
 
@@ -4113,6 +4293,10 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnType("decimal(10,2)")
                         .HasColumnName("event_budget");
 
+                    b.Property<TimeOnly?>("EventTime")
+                        .HasColumnType("time(0)")
+                        .HasColumnName("event_time");
+
                     b.Property<string>("GatherType")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -4162,8 +4346,8 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnName("name");
 
                     b.Property<string>("Note")
-                        .HasMaxLength(240)
-                        .HasColumnType("nvarchar(240)")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
                         .HasColumnName("note");
 
                     b.Property<int?>("OccasionId")
@@ -4258,7 +4442,9 @@ namespace MasterpieceMVC.Data.Migrations
 
                             t.HasCheckConstraint("CK_rooms_event_brief", "(occasion_id IS NULL AND event_budget IS NULL) OR (gather_type = 'other' AND occasion_id IS NOT NULL AND event_budget IS NOT NULL)");
 
-                            t.HasCheckConstraint("CK_rooms_event_values", "event_budget > 0 AND guest_count BETWEEN 1 AND 100");
+                            t.HasCheckConstraint("CK_rooms_event_time", "event_time IS NULL OR gather_type = 'other'");
+
+                            t.HasCheckConstraint("CK_rooms_event_values", "event_budget > 0 AND guest_count BETWEEN 1 AND 1000");
 
                             t.HasCheckConstraint("CK_rooms_gather_type", "[gather_type] IN ('restaurant', 'activity', 'tourism', 'other')");
 
@@ -5762,6 +5948,51 @@ namespace MasterpieceMVC.Data.Migrations
                     b.Navigation("Partner");
                 });
 
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.EventProposal", b =>
+                {
+                    b.HasOne("MasterpieceMVC.Models.Entities.ApplicationUser", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_event_proposals_author_id");
+
+                    b.HasOne("MasterpieceMVC.Models.Entities.PartnerRequest", "Request")
+                        .WithMany("Proposals")
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_event_proposals_request_id");
+
+                    b.Navigation("Author");
+
+                    b.Navigation("Request");
+                });
+
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.EventSettings", b =>
+                {
+                    b.HasOne("MasterpieceMVC.Models.Entities.Partner", "Partner")
+                        .WithOne()
+                        .HasForeignKey("MasterpieceMVC.Models.Entities.EventSettings", "PartnerId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_event_settings_partner_id");
+
+                    b.Navigation("Partner");
+                });
+
+            modelBuilder.Entity("MasterpieceMVC.Models.Entities.EventStudio", b =>
+                {
+                    b.HasOne("MasterpieceMVC.Models.Entities.PartnerRequest", "Request")
+                        .WithOne("Studio")
+                        .HasForeignKey("MasterpieceMVC.Models.Entities.EventStudio", "RequestId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_event_studios_request_id");
+
+                    b.Navigation("Request");
+                });
+
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.GalleryPhoto", b =>
                 {
                     b.HasOne("MasterpieceMVC.Models.Entities.EventPackage", "EventPackage")
@@ -7149,11 +7380,15 @@ namespace MasterpieceMVC.Data.Migrations
 
                     b.Navigation("OfferItems");
 
+                    b.Navigation("Proposals");
+
                     b.Navigation("Recommendations");
 
                     b.Navigation("RequestMessages");
 
                     b.Navigation("SessionBooking");
+
+                    b.Navigation("Studio");
                 });
 
             modelBuilder.Entity("MasterpieceMVC.Models.Entities.Photo", b =>

@@ -1,19 +1,17 @@
 using MasterpieceMVC.Helpers;
-using MasterpieceMVC.Models.ViewModels.Recommendations;
-using MasterpieceMVC.Models.ViewModels.Requests;
 using MasterpieceMVC.Services.Accounts;
-using MasterpieceMVC.Services.Requests;
+using MasterpieceMVC.Services.Events;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MasterpieceMVC.Controllers;
 
-/// <summary>An event room has no top 3: the manager sends a brief and compares offers of event managers.</summary>
+/// <summary>An event has no top 3 and no votes: its customer asks organisers and plans with each of them in a private studio.</summary>
 [Authorize]
 [TypeFilter<ParticipantFilter>]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class EventOffersController(PlanPageService plans, EventOfferService offers) : RoomPageController
+public class EventOffersController(PlanPageService plans, EventBriefService briefs, StudioService studio, StudioViewService view) : RoomPageController
 {
     [HttpGet]
     public async Task<IActionResult> Index(int? id, CancellationToken token)
@@ -22,53 +20,45 @@ public class EventOffersController(PlanPageService plans, EventOfferService offe
         var room = await plans.JoinedRoomAsync(id.Value, User.UserId(), User.FullName(), token);
         if (room is null) return NotFound();
         if (room.Type != "other") return RedirectToAction("Index", "Recommendations", new { id });
-
-        var result = await offers.GetAsync(id.Value, User.UserId(), token);
-        if (result is null) return NotFound();
-        return View(new EventOffersViewModel
-        {
-            RoomId = room.Id,
-            RoomName = room.Name,
-            PlanIsLocked = room.Stage is "final" or "done",
-            Event = result,
-            OpenOffer = TempData["OpenOffer"] as int?,
-            Message = TempData["OfferMessage"] as string,
-            MustReview = TempData["OfferChanged"] is true
-        });
+        // Prices and talks belong to the customer. A guest sees the event itself.
+        // The number is read first: a change in between then loads the page once more, instead of being missed.
+        ViewData["Stamp"] = await view.EventStampAsync(id.Value, User.UserId(), token);
+        return await briefs.OverviewAsync(id.Value, User.UserId(), token) is { } model ? View(model) : RedirectToAction("Details", "Rooms", new { id });
     }
 
-    [HttpPost]
-    public async Task<IActionResult> SendBrief(int id, CancellationToken token) =>
-        BackToOffers(id, null, await offers.SendBriefAsync(id, User.UserId(), token));
+    [HttpGet]
+    public async Task<IActionResult> Stamp(int id, CancellationToken token) =>
+        await view.EventStampAsync(id, User.UserId(), token) is { } stamp ? Json(stamp) : NotFound();
 
-    /// <summary>version is the one the manager has read; a newer offer must be reviewed first.</summary>
+    /// <summary>Sends the request to the ticked organisers.</summary>
     [HttpPost]
-    public async Task<IActionResult> Accept(int id, int requestId, int version, CancellationToken token)
+    public async Task<IActionResult> Ask(int id, int[]? partners, CancellationToken token)
     {
-        var result = await offers.AcceptAsync(id, requestId, User.UserId(), token, version);
-        if (result.Outcome == RoomOutcome.Ok) return Redirect(PageLinks.FinalPlan(id.ToString()));
-        if (result.Outcome != RoomOutcome.Conflict) return BackToOffers(id, requestId, result);
-
-        TempData["OpenOffer"] = requestId;
-        TempData["OfferChanged"] = true;
-        TempData["OfferMessage"] = (result.Message ?? "The offer changed.") + " This is the latest version. Check it before accepting.";
-        return RedirectToAction(nameof(Index), new { id });
+        var (result, sent) = await briefs.SendAsync(id, User.UserId(), partners ?? [], token);
+        return Finish(result, RedirectToAction(nameof(Index), new { id }), $"Sent to {sent} organiser{(sent == 1 ? "" : "s")}.");
     }
 
-    /// <summary>Asks the organizer to add or to remove one extra.</summary>
     [HttpPost]
-    public async Task<IActionResult> Change(int id, int requestId, EventOfferChangeInput change, CancellationToken token)
+    public async Task<IActionResult> Open(int id, int requestId, CancellationToken token) =>
+        Finish(await studio.OpenAsync(requestId, User.UserId(), token), RedirectToAction("Index", "Studio", new { id = requestId }), RedirectToAction(nameof(Index), new { id }));
+
+    /// <summary>Takes back a request, or closes a studio.</summary>
+    [HttpPost]
+    public async Task<IActionResult> Close(int id, int requestId, CancellationToken token) =>
+        Finish(await studio.EndAsync(requestId, User.UserId(), null, token), RedirectToAction(nameof(Index), new { id }), "Closed. The organiser has been told.");
+
+    private IActionResult Finish(RoomResult result, IActionResult back, string done)
     {
-        if (!ModelState.IsValid) return BadRequest();
-        var result = await offers.RequestChangeAsync(id, requestId, User.UserId(), change, token);
-        return BackToOffers(id, requestId, result, "Change requested. The organizer can send a new version.");
+        if (result.Outcome == RoomOutcome.Ok) TempData["Toast"] = done;
+        return Finish(result, back, back);
     }
 
-    private IActionResult BackToOffers(int id, int? requestId, RoomResult result, string? success = null)
+    private IActionResult Finish(RoomResult result, IActionResult done, IActionResult back)
     {
         if (result.Outcome == RoomOutcome.NotFound) return NotFound();
-        if (requestId is not null) TempData["OpenOffer"] = requestId;
-        TempData["OfferMessage"] = result.Outcome == RoomOutcome.Ok ? success : result.Message;
-        return RedirectToAction(nameof(Index), new { id });
+        if (result.Outcome == RoomOutcome.Forbidden) return Forbid();
+        if (result.Outcome == RoomOutcome.Ok) return done;
+        TempData["Toast"] = result.Message;
+        return back;
     }
 }

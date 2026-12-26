@@ -1,3 +1,4 @@
+using MasterpieceMVC.Services.Events;
 using MasterpieceMVC.Controllers;
 using MasterpieceMVC.Services.Requests;
 using MasterpieceMVC.Services.Partners;
@@ -51,11 +52,11 @@ public class CoverageAndRecoveryTests
     [Fact]
     public void ExistingOrganisersAreLimitedToHomeCityAndExplicitCoverageIsAuthoritative()
     {
-        Assert.True(EventOfferService.Covers(1, null, 1));
-        Assert.False(EventOfferService.Covers(1, null, 2));
-        Assert.False(EventOfferService.Covers(1, "[2]", 1));
-        Assert.True(EventOfferService.Covers(1, "[2]", 2));
-        Assert.False(EventOfferService.Covers(1, "malformed", 1));
+        Assert.True(EventCoverage.Covers(1, null, 1));
+        Assert.False(EventCoverage.Covers(1, null, 2));
+        Assert.False(EventCoverage.Covers(1, "[2]", 1));
+        Assert.True(EventCoverage.Covers(1, "[2]", 2));
+        Assert.False(EventCoverage.Covers(1, "malformed", 1));
     }
 
     [Fact]

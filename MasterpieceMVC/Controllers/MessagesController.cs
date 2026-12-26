@@ -17,6 +17,7 @@ public class MessagesController(ConversationService conversations) : Controller
     [HttpGet]
     public async Task<IActionResult> Index(int? id, int? request, CancellationToken token)
     {
+        if (request is { } studio && await conversations.HasStudioAsync(studio, token)) return RedirectToAction("Index", "Studio", new { id = studio });
         var model = await BuildAsync(id, request, token);
         return model is null ? NotFound() : View(model);
     }

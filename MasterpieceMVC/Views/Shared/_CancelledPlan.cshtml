@@ -8,14 +8,14 @@
         {
             <p><b>They suggest:</b> @Model.Replacement</p>
         }
-        <p class="sm">Your plan stays here as the group decided it. Nothing was changed for you.</p>
+        <p class="sm">@(Model.IsEvent ? "Everything that was agreed stays here to read." : "Your plan stays here as the group decided it. Nothing was changed for you.")</p>
         @if (Model.NextId is not null)
         {
             <a class="btn s mt16" href="@PageLinks.Room(Model.NextId.ToString()!)">Go to the new plan: @Model.NextName @Html.Icon("arrow")</a>
         }
         else if (Model.CanReplan)
         {
-            <a class="btn s mt16" asp-controller="Rooms" asp-action="PlanAgain" asp-route-id="@Model.RoomId">Plan again with the same group @Html.Icon("arrow")</a>
+            <a class="btn s mt16" asp-controller="Rooms" asp-action="PlanAgain" asp-route-id="@Model.RoomId">@(Model.IsEvent ? "Plan the event again" : "Plan again with the same group") @Html.Icon("arrow")</a>
         }
     </div>
 </section>

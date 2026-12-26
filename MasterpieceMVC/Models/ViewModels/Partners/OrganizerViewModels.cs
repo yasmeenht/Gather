@@ -5,7 +5,7 @@ namespace MasterpieceMVC.Models.ViewModels.Partners;
 public sealed record OrganizerProfileViewModel(PublicEventProfile Profile, string Tab, bool FromDirectory)
 {
     public static readonly (string Id, string Label)[] Tabs =
-        [("about", "About"), ("packages", "Packages"), ("past-events", "Past events"), ("features", "Features")];
+        [("about", "About"), ("packages", "Packages"), ("past-events", "Past events"), ("features", "Catalogue")];
 
     public static string TabOrFirst(string? tab) => Tabs.Any(item => item.Id == tab) ? tab! : Tabs[0].Id;
 }

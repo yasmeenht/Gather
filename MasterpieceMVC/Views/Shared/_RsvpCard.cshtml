@@ -1,10 +1,10 @@
 @model RsvpViewModel
-@* An event's guest list: totals for the manager, two buttons for a guest, nothing for everybody else. *@
+@* An event's guest list: totals for the manager, two buttons for a guest, nothing for everybody else or for a cancelled event. *@
 @{
     var room = Model.Room;
     var open = room.Stage == "final";
 }
-@if (room.EventPlan is not null && room.RsvpCounts is { } counts)
+@if (room.EventPlan is { Cancelled: false } && room.RsvpCounts is { } counts)
 {
     <div class="card rv vis mt32">
         <h3>Guest RSVPs</h3>
@@ -15,7 +15,7 @@
         }
     </div>
 }
-else if (room.EventPlan is not null && room.Members.Any(member => member.Id == "me" && member.Guest))
+else if (room.EventPlan is { Cancelled: false } && room.Members.Any(member => member.Id == "me" && member.Guest))
 {
     <div class="card rv vis mt32">
         <h3>Your RSVP</h3>

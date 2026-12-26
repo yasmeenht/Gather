@@ -2,10 +2,9 @@ namespace MasterpieceMVC.Models.Dtos.Requests;
 
 public sealed record ConversationThreadDto(int Id, string Name, string Room, int RoomId,
     string Status, DateOnly Date, string? Time, short Size, decimal? Budget, string? Note,
-    string Occasion, string Place, bool OfferReady);
+    string Occasion, string Place);
 
-public sealed record ConversationMessageDto(int Id, string Side, string Text, DateTime At, DateTime? ReadAt, int? OfferVersion,
-    IReadOnlyList<EventOfferLineDto>? OfferLines = null);
+public sealed record ConversationMessageDto(int Id, string Side, string Text, DateTime At, DateTime? ReadAt);
 
 public sealed record ConversationDto(string Side, IReadOnlyList<ConversationMessageDto> Messages);
 

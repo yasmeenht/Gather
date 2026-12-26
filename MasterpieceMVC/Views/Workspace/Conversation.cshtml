@@ -8,13 +8,17 @@
 }
 <main class="rq">
     <a class="pgBack" asp-action="Requests" asp-route-id="">@Html.Icon("back")All requests</a>
-    <header class="rqHead"><div><em class="pill @tone">@(Model.IsBrief && request.Quote is not null && Model.CanAnswer ? "Offer sent" : RequestStatus.Label(Model.Status))</em><h1>@request.Room</h1>
+    <header class="rqHead"><div><em class="pill @tone">@(Model.IsBrief && Model.Status == RequestStatus.InProgress ? Model.Turn switch { null => "Accepted", EventStudio.Organiser => "Your turn", _ => "Their turn" } : RequestStatus.Label(Model.Status))</em><h1>@request.Room</h1>
         <p>@(request.Plan?.Occasion ?? "Request") · asked by @request.From</p></div>
-        <div class="rqActions">@if (Model.CanAnswer && Model.Events && Model.IsBrief)
+        <div class="rqActions">@if (Model.Events)
             {
-                var label = request.Quote is null ? "Send an offer" : "Change the offer";
-                if (Model.HasPackage) {<button type="button" class="btn" data-hub-dialog="@Url.Action("EventOffer", new { id = Model.Id })">@label</button>}
-                else {<a class="btn" asp-action="Packages" asp-route-id="">Add a package first</a>}
+                if (isNew && Model.CanAnswer)
+                {
+                    <button type="button" class="btn w" data-hub-dialog="@Url.Action("DeclineRequest", new { id = Model.Id })">Decline</button>
+                    <form class="plainForm" method="post" asp-action="StartRequest" asp-route-id="@Model.Id" data-swap="#hub"><button class="btn">Yes, I can do it</button></form>
+                }
+                else if (Model.Turn is not null) {<a class="btn" href="@PageLinks.Studio(Model.Id)">Open the Event Studio @Html.Icon("arrow")</a>}
+                else if (Model.CanAnswer) {<button type="button" class="btn w" data-hub-dialog="@Url.Action("DeclineRequest", new { id = Model.Id })">I cannot do it after all</button>}
             }
             else if (Model.CanAnswer && !Model.Events)
             {
@@ -35,19 +39,21 @@
         @if (Model.Price is { } price) {<div><dt>Price they saw</dt><dd>@PageText.Money(price) each<small>@Model.Discount</small></dd></div>}
         @if (Model.Session is not null) {<div><dt>Session</dt><dd>@Model.Session<small>@(request.Held ? "Seats held. " : "")@Model.SeatsLeft seats free</small></dd></div>}
         else if (request.Plan is { } plan && plan.Place != request.Plan.Occasion && !Model.Events) {<div><dt>@(plan.Occasion == "Group trip" ? "Tour" : "Place")</dt><dd>@plan.Place</dd></div>}
-        @if (request.Quote is { } quote) {<div><dt>Your offer</dt><dd>@PageText.Number(quote.Total) JD<small>@quote.Includes</small></dd></div>}
+        @if (request.Quote is { } quote) {<div><dt>@(Model.Status == RequestStatus.Confirmed ? "Agreed price" : "Latest version")</dt><dd>@PageText.Number(quote.Total) JD<small>@quote.Includes</small></dd></div>}
     </dl>
     @if (!string.IsNullOrEmpty(request.Note)) {<blockquote class="rqNote"><p>@request.Note</p><cite>@request.From</cite></blockquote>}
+    @if (Model.Events && Model.CanAnswer && !Model.HasItems) {<p class="rqHint">Your catalogue is empty. The customer can only choose from it, so <a asp-action="Catalogue" asp-route-id="">add a few items</a> first.</p>}
+    else if (Model.Events && Model.Status == RequestStatus.InProgress && Model.Turn is null) {<p class="rqHint">You said yes. As soon as the customer opens your Event Studio, you get a notification and fill the first basket.</p>}
     <section class="talk" aria-label="What happened">
         <ol>@foreach (var line in Model.Thread)
             {
                 if (line.Side is null) {<li class="talkEvent @line.Tone"><span>@line.Text</span><time datetime="@line.At.ToString("s")Z">@PageText.DayAndTime(line.At)</time></li>}
-                else {<li class="talkBubble @(line.Side == "partner" ? "mine" : "theirs")"><p>@line.Text</p>@if (line.Offer is { Count: > 0 }) {<ul>@foreach (var item in line.Offer) {<li><span>@item.Label@(item.Quantity > 1 ? " × " + item.Quantity : "")</span><b>@PageText.Number(item.LineTotal) JD</b></li>}</ul>}<time datetime="@line.At.ToString("s")Z">@(line.Side == "partner" ? "You" : "Group") · @PageText.DayAndTime(line.At)</time></li>}
+                else {<li class="talkBubble @(line.Side == "partner" ? "mine" : "theirs")"><p>@line.Text</p><time datetime="@line.At.ToString("s")Z">@(line.Side == "partner" ? "You" : Model.Events ? "Customer" : "Group") · @PageText.DayAndTime(line.At)</time></li>}
             }</ol>
         @if (!Model.ReadOnly)
         {
-            <form class="talkForm" method="post" asp-action="Reply" asp-route-id="@Model.Id" data-swap="#hub"><label class="sr" for="reply">Your message to the group</label>
-                <textarea id="reply" name="message" rows="1" maxlength="1000" required placeholder="Write to the group"></textarea><button class="btn s">Send</button></form>
+            <form class="talkForm" method="post" asp-action="Reply" asp-route-id="@Model.Id" data-swap="#hub"><label class="sr" for="reply">Your message to the @(Model.Events ? "customer" : "group")</label>
+                <textarea id="reply" name="message" rows="1" maxlength="1000" required placeholder="Write to the @(Model.Events ? "customer" : "group")"></textarea><button class="btn s">Send</button></form>
         }
     </section>
 </main>

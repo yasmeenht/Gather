@@ -7,6 +7,9 @@ public static class PageText
 {
     private static readonly CultureInfo En = CultureInfo.InvariantCulture;
 
+    /// <summary>"Lina’s", and "Spark Celebrations’" after an s.</summary>
+    public static string Own(string name) => name + (name.EndsWith('s') ? "’" : "’s");
+
     public static string Initials(string? name)
     {
         var words = (name ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);

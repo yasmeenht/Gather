@@ -8,7 +8,7 @@ public record EditRoomRequest(
     [Required(ErrorMessage = "Give your Gather a name.")]
     [StringLength(100, ErrorMessage = "The name can be at most 100 characters.")]
     string Name,
-    [StringLength(240, ErrorMessage = "The note can be at most 240 characters.")]
+    [StringLength(1000, ErrorMessage = "The note can be at most 1000 characters.")]
     string? Note,
     [Required(ErrorMessage = "Start date is missing.")] DateOnly? StartDate,
     [Required(ErrorMessage = "End date is missing.")] DateOnly? EndDate,

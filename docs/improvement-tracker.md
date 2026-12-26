@@ -46,7 +46,7 @@ calls a place allergy-safe; explanations describe the option, not a member; at m
 | 6 | Activity information, walk-ins, planning again | done |
 | 7 | Restaurant capacity and offers | done |
 | 8 | Private tours, then fixed departures | done |
-| 9 | Event Studio, then live updates | |
+| 9 | Event Studio, then live updates | done |
 | 10 | Insights | |
 | 11 | Security header, styles, documentation, partner guides | |
 
@@ -83,7 +83,7 @@ Batch 12 (production readiness) is explained to the owner and not approved yet.
 | 25 | Guide fee added after voting | 8 | fixed: the full price is known before voting |
 | 26 | Generic destination tags, assumed durations, no opening hours | 5, 8 | fixed: hours are entered by an administrator or shown as "not stated" |
 | 27 | Shared partner lock allows two confirmations over capacity | 7 | fixed |
-| 28 | Event guest limit of 100, no event time | 9 | |
+| 28 | Event guest limit of 100, no event time | 9 | fixed: 1,000 guests, a start time, organisers state their own largest event |
 | 29 | No Content-Security-Policy | 11 | |
 | 30 | CSS duplication, colours, breakpoints | 3, 11 | |
 | 31 | External font requests | 11 | |
@@ -124,3 +124,7 @@ Batch 12 (production readiness) is explained to the owner and not approved yet.
   (then under the lock of the partner row). `TourService` owns the changes: the route, the length and the kind of booking stay while a group uses the tour.
   Fixed dates (`tour_departures`) work like activity sessions, and `GroupNews` tells the groups of both. No fitting tour: `GuideChoiceService` lets the manager
   continue without a guide (saved in `rooms.self_guided_by` and `self_guided_at`). `guide_places` stays for old requests only. Example tours: `tours.json`.
+- Batch 9: an event is agreed between the customer and one organiser. `StudioService` owns every step, `StudioBasket` is the one rule for prices and stock,
+  `StudioViewService` builds the page for both sides, `EventBriefService` asks organisers. Lock order: event, organiser, then requests by id; two events with one
+  organiser deadlocked before that. `StudioSignal` only says "changed". The migration `AddEventStudio` turns older offers into studios with the same versions.
+  Item drawings live in `EventArt`, their styles in `assets/event-items.css`. `EventOfferService` and the old offer page are gone.

@@ -55,6 +55,7 @@ public sealed class NotificationService(GatherDbContext db)
 
     private static string? Link(string kind, int? roomId, int? requestId, int? partnerId)
     {
+        if (kind == "offer" && requestId.HasValue) return PageLinks.Studio(requestId.Value);
         if (partnerId.HasValue)
             return requestId.HasValue ? $"/Workspace/Conversation/{requestId}" : "/Workspace";
         if (roomId.HasValue && kind == "your_turn")

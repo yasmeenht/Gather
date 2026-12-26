@@ -1,3 +1,4 @@
+using MasterpieceMVC.Services.Events;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Services.Ai;
 using MasterpieceMVC.Models.ViewModels.Requests;
@@ -244,103 +245,6 @@ public class PartnerLifecycleTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task BriefSkipsPausedPartnersAndOnlyManagerCanChooseOneCurrentOffer(bool revised)
-    {
-        using var s = new PlanningScenario();
-        await s.Db.Rooms.ExecuteUpdateAsync(u => u.SetProperty(r => r.GatherType, "other")
-            .SetProperty(r => r.EventBudget, 500m).SetProperty(r => r.GuestCount, (short)10));
-        int id = await PartnerAsync(s, "events");
-        var city = new City { Name = "Amman", Region = "central" };
-        s.Db.Cities.Add(city);
-        await s.Db.SaveChangesAsync();
-        int homeCity = city.Id;
-        await s.Db.Partners.Where(p => p.Id == id).ExecuteUpdateAsync(u => u.SetProperty(p => p.CityId, homeCity));
-        await s.Db.Rooms.ExecuteUpdateAsync(u => u.SetProperty(r => r.CityId, homeCity));
-        int other = await PartnerAsync(s, "events", Third);
-        await s.Db.Partners.Where(p => p.Id == other).ExecuteUpdateAsync(u => u.SetProperty(p => p.CityId, homeCity));
-        int paused = await PartnerAsync(s, "events", Manager);
-        await s.Db.Partners.Where(p => p.Id == paused).ExecuteUpdateAsync(u => u.SetProperty(p => p.AcceptGroups, false));
-        var service = new EventOfferService(s.Db);
-        int room = s.Room.Id;
-        Assert.Equal(RoomOutcome.Forbidden, (await service.SendBriefAsync(room, Member, default)).Outcome);
-        Assert.Equal(RoomResult.Ok, await service.SendBriefAsync(room, Manager, default));
-        Assert.Equal(2, await s.Db.PartnerRequests.CountAsync());
-        Assert.False(await s.Db.PartnerRequests.AnyAsync(r => r.PartnerId == paused));
-        int request = (await s.Db.PartnerRequests.SingleAsync(r => r.PartnerId == id)).Id;
-        var package = new EventPackage { PartnerId = id, Title = "Venue", Price = 100 };
-        var extra = new EventFeature { PartnerId = id, Name = "Tea", Price = 2, Unit = "per_guest" };
-        s.Db.AddRange(package, extra);
-        await s.Db.SaveChangesAsync();
-        s.Db.ChangeTracker.Clear();
-        var input = new EventOfferInput([new("package", package.Id, 1, null), new("feature", extra.Id, 2, null)]);
-        Assert.Equal(RoomResult.NotFound, await service.SaveOfferAsync(id, request, Third, input, default));
-        Assert.Equal(RoomResult.Ok, await service.SaveOfferAsync(id, request, Member, input, default));
-        Assert.Equal(140m, (await s.Db.PartnerRequests.SingleAsync(r => r.Id == request)).OfferTotal);
-        s.Db.ChangeTracker.Clear();
-        var managerOffer = Assert.Single((await service.GetAsync(room, Manager, default))!.Offers);
-        Assert.True(managerOffer.CanAccept);
-        Assert.True(managerOffer.CanRequestChanges);
-        Assert.False(Assert.Single((await service.GetAsync(room, Member, default))!.Offers).CanAccept);
-        Task<RoomResult> Accept(int user) => service.AcceptAsync(room, request, user, default);
-        Assert.Equal(RoomResult.Ok, await service.SaveCoverageAsync(id, Member, [], default));
-        Assert.False(Assert.Single((await service.GetAsync(room, Manager, default))!.Offers).CanAccept);
-        Assert.Equal(RoomOutcome.Conflict, (await Accept(Manager)).Outcome);
-        Assert.Equal(RoomResult.Ok, await service.SaveCoverageAsync(id, Member, [homeCity], default));
-        Assert.Equal(RoomOutcome.Forbidden, (await Accept(Member)).Outcome);
-        await s.Db.Partners.Where(p => p.Id == id).ExecuteUpdateAsync(u => u.SetProperty(p => p.Status, "suspended"));
-        s.Db.ChangeTracker.Clear();
-        Assert.Equal(RoomOutcome.Forbidden, (await service.SaveCoverageAsync(id, Member, [], default)).Outcome);
-        var blocked = await service.GetAsync(room, Manager, default);
-        Assert.False(blocked!.CanRequestChanges);
-        Assert.False(Assert.Single(blocked.Offers).CanAccept);
-        Assert.Equal(RoomOutcome.Invalid, (await Accept(Manager)).Outcome);
-        s.Db.ChangeTracker.Clear();
-        await s.Db.Partners.Where(p => p.Id == id).ExecuteUpdateAsync(u => u.SetProperty(p => p.Status, "active"));
-        await s.Db.Rooms.ExecuteUpdateAsync(u => u.SetProperty(r => r.GuestCount, (short)12));
-        Assert.Equal(RoomOutcome.Invalid, (await Accept(Manager)).Outcome);
-        s.Db.ChangeTracker.Clear();
-        await s.Db.Rooms.ExecuteUpdateAsync(u => u.SetProperty(r => r.GuestCount, (short)10));
-        if (revised)
-        {
-            var revision = new EventOfferInput([new("package", package.Id, 1, null)]);
-            Assert.Equal(RoomResult.Ok, await service.SaveOfferAsync(id, request, Member, revision, default));
-            s.Db.ChangeTracker.Clear();
-            int notices = await s.Db.Notifications.CountAsync();
-            Assert.Equal(RoomOutcome.Conflict, (await Accept(Manager)).Outcome);
-            Assert.Equal(RoomOutcome.Conflict, (await service.AcceptAsync(room, request, Manager, default, managerOffer.Version)).Outcome);
-            Assert.Equal(notices, await s.Db.Notifications.CountAsync());
-            Assert.Equal("prefs", (await s.Db.Rooms.AsNoTracking().SingleAsync()).Stage);
-            Assert.False(await s.Db.PartnerRequests.AnyAsync(r => r.Status == "declined" || r.Status == "confirmed"));
-            var latest = Assert.Single((await service.GetAsync(room, Manager, default))!.Offers);
-            Assert.Equal(100m, latest.Total);
-            Assert.Equal(RoomResult.Ok, await service.AcceptAsync(room, request, Manager, default, latest.Version));
-        }
-        else
-        {
-            Assert.Equal(RoomResult.Ok, await Accept(Manager));
-        }
-        Assert.Equal(RoomOutcome.Conflict, (await Accept(Manager)).Outcome);
-        Assert.Equal("closed", (await s.Db.PartnerRequests.SingleAsync(r => r.PartnerId == other)).Status);
-        Assert.Equal("confirmed", (await s.Db.PartnerRequests.SingleAsync(r => r.Id == request)).Status);
-        Assert.Equal("final", (await s.Db.Rooms.SingleAsync()).Stage);
-        Assert.False(Assert.Single((await service.GetAsync(room, Manager, default))!.Offers).CanAccept);
-
-        var notified = await s.Db.Notifications.Where(n => n.RoomId == room && n.Kind == "plan_locked")
-            .OrderBy(n => n.UserId).Select(n => n.UserId).ToListAsync();
-        Assert.Equal(new[] { Member, Third }, notified);
-
-        // The accepted offer becomes the plan's facts: share message and calendar for event rooms too.
-        var briefs = new PlanBriefService(s.Db, s.Rooms, new AiTextClient(new AiChatClient(new HttpClient()),
-            Microsoft.Extensions.Options.Options.Create(new AiOptions { Enabled = false })), Links, new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()));
-        var facts = await briefs.FactsAsync(room, Member);
-        Assert.Equal(revised ? 100m : 140m, facts!.Total);
-        Assert.Null(facts.Time);
-        Assert.Null(facts.PricePerPerson);
-    }
-
-    [Theory]
     [InlineData("activity")]
     [InlineData("restaurant")]
     public async Task FirstPublicationRequiresOneValidOpenDay(string type)
@@ -380,9 +284,15 @@ public class PartnerLifecycleTests
         var input = new ReservationInput(restaurant, Day, new TimeOnly(14, 0), 3, null, null, null, null);
         Assert.Equal(RoomResult.NotFound, await new RequestService(s.Db).CreateAsync(s.Room.Id, Manager, input, default));
         await s.Db.Rooms.ExecuteUpdateAsync(u => u.SetProperty(r => r.GatherType, "other").SetProperty(r => r.Stage, "setup")
-            .SetProperty(r => r.EventBudget, 500m).SetProperty(r => r.GuestCount, (short)10));
-        var result = await new EventOfferService(s.Db).SendBriefAsync(s.Room.Id, Manager, default);
-        Assert.Equal(RoomOutcome.Invalid, result.Outcome);
+            .SetProperty(r => r.EventBudget, 500m).SetProperty(r => r.GuestCount, (short)10).SetProperty(r => r.StartDate, Day).SetProperty(r => r.EndDate, Day));
+        var city = new City { Name = "Amman", Region = "central" };
+        s.Db.Cities.Add(city);
+        await s.Db.SaveChangesAsync();
+        await s.Db.Rooms.ExecuteUpdateAsync(u => u.SetProperty(r => r.CityId, city.Id));
+        await s.Db.Partners.ExecuteUpdateAsync(u => u.SetProperty(p => p.CityId, city.Id));
+        var events = await s.Db.Partners.Where(p => p.PartnerType == "events").Select(p => p.Id).SingleAsync();
+        var (result, _) = await new EventBriefService(s.Db, new(s.Db), new()).SendAsync(s.Room.Id, Manager, [events], default);
+        Assert.Equal(RoomOutcome.Conflict, result.Outcome);
         Assert.Empty(s.Db.PartnerRequests);
         Assert.Equal(2, await s.Db.Partners.CountAsync());
     }

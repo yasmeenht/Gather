@@ -18,10 +18,14 @@ public class FinalPlanPageService(PlanPageService plans, VotingService voting, R
             IsManager = PlanPageService.IsManager(room),
             IsEventGuest = room.Members.Any(member => member.Id == "me" && member.Guest)
         };
-        if (!model.IsEventGuest)
+        if (!model.IsEventGuest && (room.EventPlan is null || model.IsManager))
             model.Conversations = (await conversations.ThreadsAsync(int.Parse(room.Id), userId, token))?.Count ?? 0;
 
-        if (room.EventPlan is not null) await AddEventAsync(model, room.EventPlan, token);
+        if (room.EventPlan is not null)
+        {
+            await AddEventAsync(model, room.EventPlan, token);
+            model.Cancelled = await replan.CancelledPlanAsync(int.Parse(room.Id), userId, token);
+        }
         else if (!await AddPlaceAsync(model, userId, token)) return null;
         return model;
     }
@@ -30,11 +34,11 @@ public class FinalPlanPageService(PlanPageService plans, VotingService voting, R
     {
         model.Name = plan.Organizer;
         model.Area = model.Room.Area;
-        model.Price = PageText.Number(plan.Total) + " JD total";
+        model.Price = plan.Total is { } total ? PageText.Number(total) + " JD total" : "";
         model.Photo = await plans.PhotoAsync(model.Room.Type, "partner-" + plan.PartnerId, token);
-        model.Decision = Decision(model.Room, model.Room.Members.Count);
-        model.Reasons = plan.Lines.Select(line => $"{line.Label} × {line.Quantity} · {PageText.Number(line.Total)} JD" +
-            (string.IsNullOrEmpty(line.Note) ? "" : " · " + line.Note)).ToList();
+        model.Decision = plan.Cancelled ? "Cancelled" : "Confirmed with the organiser";
+        model.Reasons = plan.Lines.Select(line => line.Label + (line.Quantity > 1 ? $" × {line.Quantity}" : "") +
+            (line.Total is { } price ? $" · {PageText.Number(price)} JD" : "") + (string.IsNullOrEmpty(line.Note) ? "" : " · " + line.Note)).ToList();
     }
 
     private async Task<bool> AddPlaceAsync(FinalPlanViewModel model, int userId, CancellationToken token)
@@ -82,10 +86,10 @@ public class FinalPlanPageService(PlanPageService plans, VotingService voting, R
         if (chosen is null) return;
         var confirmed = chosen.Request!.Status == "confirmed";
         model.GuideTitle = confirmed ? $"Your guide is {chosen.ProviderName}." : $"You asked {chosen.ProviderName} to guide you.";
-        model.GuideText = confirmed ? "Guide confirmed. Their replies are in Offers & replies."
+        model.GuideText = confirmed ? "Guide confirmed. Their replies are in Messages."
             : "Waiting for their answer. You will get a notification.";
     }
 
     private static string Decision(RoomDto room, int voters) =>
-        room.DecidedBy == "manager" ? "Picked by the manager" : $"Decided by {voters} people";
+        room.DecidedBy == "manager" ? "Picked by the manager" : voters > 1 ? $"Decided by {voters} people" : "Decided by a vote";
 }

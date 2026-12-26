@@ -25,7 +25,10 @@ internal static class LegacyHubPhotos
                 Visible = p.EventPackage == null || !p.EventPackage.IsHidden }).ToListAsync(token);
         var menu = await db.MenuItems.AsNoTracking().Where(p => p.PhotoUrl == url)
             .Select(p => new { p.PartnerId, Visible = p.Listing.Moderation == "visible" }).ToListAsync(token);
+        var items = await db.EventFeatures.AsNoTracking().Where(p => p.ImageUrl == url)
+            .Select(p => new { p.PartnerId, Visible = !p.IsHidden }).ToListAsync(token);
         var owners = gallery.Select(photo => (photo.PartnerId, photo.Visible))
+            .Concat(items.Select(photo => (PartnerId: (int?)photo.PartnerId, photo.Visible)))
             .Concat(menu.Select(photo => (PartnerId: (int?)photo.PartnerId, photo.Visible))).ToList();
         if (owners.Count == 0 || owners[0].PartnerId is not int id || owners.Any(photo => photo.PartnerId != id))
             return null;

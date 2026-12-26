@@ -6,4 +6,4 @@
 <partial name="~/Views/Partners/_EventAbout.cshtml" model="new EventAboutViewModel(p.Email, p.Phone, p.Whatsapp, p.StreetAddress, p.Area, Model.City, p.MapUrl, p.Latitude, p.Longitude)" />
 <h2>Packages</h2><partial name="~/Views/Partners/_EventPackages.cshtml" model="new EventListViewModel<EventPackageDto>(sections.Packages.Where(row => !row.IsHidden).ToList(), false)" />
 <h2>Past events</h2><partial name="~/Views/Partners/_PastEvents.cshtml" model="new EventListViewModel<PastEventDto>(sections.PastEvents, false)" />
-<h2>Features</h2><partial name="~/Views/Partners/_EventFeatures.cshtml" model="new EventListViewModel<EventFeatureDto>(sections.Features.Where(row => !row.IsHidden).ToList(), false)" />
+<h2>Catalogue</h2><partial name="~/Views/Partners/_EventFeatures.cshtml" model="new EventListViewModel<EventFeatureDto>(sections.Features.Where(row => !row.IsHidden).ToList(), false)" />

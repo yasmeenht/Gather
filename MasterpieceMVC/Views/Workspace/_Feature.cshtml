@@ -1,5 +1,15 @@
 @model EventFeatureDto
 @{ var isNew = Model.Id == 0; }
-<form novalidate method="post" asp-action="Feature" asp-route-id="@(isNew ? null : Model.Id)" data-swap="#hub"><partial name="_DialogHead" model='("", isNew ? "Add feature" : "Edit feature")' />
-    <div class="h-modal-body"><label class="field"><span>Feature name</span><input class="in" name="Name" type="text" value="@Model.Name" required><em>Required</em></label><label class="field"><span>Price in JD</span><input class="in" name="Price" type="number" step="0.01" min="0.01" value="@(isNew ? "" : PageText.Number(Model.Price))" required><em>Required</em></label><label class="field"><span>Charge</span><select class="in" name="Unit"><option value="per_event" selected="@(Model.Unit == "per_event")">Per event</option><option value="per_guest" selected="@(Model.Unit == "per_guest")">Per guest</option></select></label>
-        <partial name="_DialogActions" model='"Save feature"' /></div></form>
+<form novalidate method="post" enctype="multipart/form-data" asp-action="Feature" asp-route-id="@(isNew ? "" : Model.Id)" data-swap="#hub"><partial name="_DialogHead" model='("", isNew ? "Add an item" : "Edit " + Model.Name)' />
+    <div class="h-modal-body">
+        <fieldset class="catPick"><legend>What is it?</legend>@foreach (var category in EventCatalog.Categories)
+            {<label><input type="radio" name="Category" value="@category.Id" checked="@(category.Id == Model.Category)"><span class="ePic" data-tone="@category.Tone">@EventArt.Draw(category.Id)</span><b>@category.Name</b></label>}</fieldset>
+        <label class="field"><span>Name</span><input class="in" name="Name" type="text" maxlength="120" value="@Model.Name" placeholder="e.g. Gold chiavari chair" required><em>Required</em></label>
+        <div class="catPrice"><label class="field"><span>Price in JD</span><input class="in" name="Price" type="number" step="0.01" min="0.01" value="@(isNew ? "" : PageText.Number(Model.Price).Replace(",", ""))" required><em>Required</em></label>
+            <label class="field"><span>How you charge</span><select class="in" name="Unit">@foreach (var unit in EventCatalog.Units) {<option value="@unit.Id" selected="@(unit.Id == Model.Unit)">@unit.Name</option>}</select></label></div>
+        <label class="field"><span>Description (optional)</span><textarea class="in" name="Description" rows="2" maxlength="500" placeholder="Colour, size, what comes with it">@Model.Description</textarea></label>
+        <label class="field"><span>How many can you bring on one day? (optional)</span><input class="in" name="Available" type="number" min="0" max="100000" step="1" value="@Model.Available" placeholder="No limit"><small class="mut">Confirmed events on the same day are taken off this number.</small></label>
+        <label class="field"><span>Photo (optional)</span><input class="in" type="file" name="Photo" accept="image/*"></label>
+        @if (Model.ImageUrl is not null) {<label class="h-consent"><input type="checkbox" name="RemovePhoto" value="true"> Use the drawing instead of the photo</label>}
+        <label class="h-consent"><input type="checkbox" name="AlwaysIncluded" value="true" checked="@Model.AlwaysIncluded"> Always included, for example delivery. It is in every first basket, and only you can take it out.</label>
+        <partial name="_DialogActions" model='isNew ? "Add to catalogue" : "Save changes"' /></div></form>

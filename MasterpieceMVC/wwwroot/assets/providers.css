@@ -130,25 +130,11 @@ body:has(.provider-dialog[open]){overscroll-behavior:none}
 .guide-place-list strong { display:block; font-size:14px; line-height:1.4; font-weight:600; color:#263052; }
 .guide-place-list span, .guide-place-list small { display:block; font-size:12px; line-height:1.5; color:#52607d; margin-top:4px; }
 .guide-languages { font-size:12px!important; color:#52607d; }
-.guide-editor-list { display:grid; gap:12px; margin-top:22px; }
-.guide-editor-place { display:flex; justify-content:space-between; gap:18px; align-items:center; padding:18px; border:1px solid #e2dff2; background:#fcfbff; border-radius:18px; }
-.guide-editor-place h3 { font-size:18px; margin-bottom:6px; }.guide-editor-place p {font-size:14px;line-height:1.5;}
-.event-request-page, .event-offers-page { max-width:1120px; }.event-request-page>.mut {max-width:65ch;}
-.event-offer-progress { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; padding:18px; background:#f2efff; border-radius:18px; color:#3e4568; font-size:14px; }
-.event-offer-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; }
-.event-offer-card { padding:24px; display:flex; flex-direction:column; gap:16px; min-width:0; }
-.event-offer-card h2 {font-size:22px;line-height:1.2;}.event-offer-card>p {line-height:1.6;font-size:14px;}
-.event-offer-card .event-offer-price { font-size:30px; font-weight:650; color:#3e45c5; }.event-offer-price span {font-size:13px;font-weight:500;}
-.event-offer-card .provider-open { margin-top:auto; }
-@media(max-width:800px){.event-offer-grid{grid-template-columns:1fr}.guide-editor-place{align-items:start;flex-direction:column}.guide-filters label,.guide-filters select{width:100%}.event-request-page .grid.g2{grid-template-columns:1fr}}
+.event-request-page{ max-width:1120px; }.event-request-page>.mut {max-width:65ch;}
+@media(max-width:800px){.guide-filters label,.guide-filters select{width:100%}.event-request-page .grid.g2{grid-template-columns:1fr}}
 .guide-filters .chip { color:#30265b; }.provider-plan-services .guide-filters label {color:#d6dcf0;}
 .guide-place-list small { letter-spacing:0; font-weight:400; }
-.event-manager-requests { display:grid; gap:20px; }.event-manager-request h2 {font-size:23px;}
-.event-brief-facts {display:flex;flex-wrap:wrap;gap:12px;margin:20px 0;}.event-brief-facts span {background:#f2effb;border-radius:10px;padding:9px 12px;font-size:14px;color:#3d4564;}
 
-/* Carry the same palette into waiting and comparison views. */
-.event-offers-page>h1{letter-spacing:-.045em;}.event-offer-progress{background:linear-gradient(115deg,#e5ddff,#eef4ff);border:1px solid #d8d0f1;}.event-offer-progress .provider-open{background:#fff;border:1px solid #c7bee9;color:#51427f;}
-.event-offer-card{border:1px solid #e0d9f0;border-top:5px solid #9c8bdf;box-shadow:0 14px 35px #2a23540a;background:linear-gradient(155deg,#fff,#fbf9ff);}.event-offer-card:nth-child(2){border-top-color:#71bea0;background:linear-gradient(155deg,#fff,#f7fcf9);}.event-offer-card:nth-child(3){border-top-color:#e5ac6f;background:linear-gradient(155deg,#fff,#fffbf6);}.event-offer-card>.chip{align-self:flex-start;font-size:10px!important;padding:6px 10px;background:#eee8fc!important;color:#67528f!important;}.event-offer-card .event-offer-price{padding:14px 16px;border-radius:14px;background:#eeeafb;color:#5848b0;}.event-offer-card:nth-child(2) .event-offer-price{background:#e8f5ee;color:#39735b;}.event-offer-card:nth-child(3) .event-offer-price{background:#fff0df;color:#98612f;}
 
 /* Match the full-colour, focused steps used by Gather preferences. */
 .event-preferences {min-height:100dvh;max-width:none;padding:110px 0 0;display:flex;flex-direction:column;color:var(--ink);position:relative;overflow:hidden;}
@@ -201,3 +187,4 @@ body:has(.provider-dialog[open]){overscroll-behavior:none}
 .tripNote { display: flex; gap: 12px; padding: 14px 18px; border-radius: 18px; background: var(--mint-l); line-height: 1.5; font-size: 15px; } .tripNote svg { flex: none; width: 22px; height: 22px; margin-top: 2px; } .tripNote b { display: block; }
 @media (max-width: 720px) { .tourCard > header, .tourCardBody { grid-template-columns: minmax(0, 1fr); } .tourCardPhoto { min-height: 0; height: 190px; } .tourCard > header > div:last-child, .tourCardBody { padding: 20px; } .tourCard > footer { padding: 16px 20px; } }
 .bigticket + .tourCard { margin-top: 28px; }
+.event-when { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-top: 16px; } .event-when .field { margin: 0 !important; }

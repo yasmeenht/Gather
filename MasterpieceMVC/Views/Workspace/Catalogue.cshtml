@@ -1,0 +1,9 @@
+@model WorkspaceViewModel
+@{ var rows = Model.Events!.Features; }
+<header class="h-ws-head"><div><h1>Catalogue</h1><p>Everything a customer can put on the table in your Event Studio: chairs, flowers, music, delivery. You set the prices.</p></div><div class="h-ws-actions"><button type="button" class="btn" data-hub-dialog="@Url.Action("Feature", new { id = "" })">+ Add an item</button></div></header>
+@if (rows.Count == 0)
+{
+    <div class="catStart"><ul aria-hidden="true">@foreach (var category in EventCatalog.Categories.Take(6)) {<li class="ePic" data-tone="@category.Tone">@EventArt.Draw(category.Id)</li>}</ul>
+        <h2>What do you bring to a party?</h2><p class="mut">Start with the six things customers ask for most. A photo makes an item easier to choose.</p><button type="button" class="btn" data-hub-dialog="@Url.Action("Feature", new { id = "" })">Add your first item</button></div>
+}
+else {<partial name="~/Views/Partners/_EventFeatures.cshtml" model="new EventListViewModel<EventFeatureDto>(rows, true)" />}

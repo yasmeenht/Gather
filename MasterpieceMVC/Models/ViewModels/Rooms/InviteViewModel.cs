@@ -8,6 +8,7 @@ public class InviteViewModel
     public string RoomId { get; set; } = "";
     public string RoomName { get; set; } = "";
     public bool IsManager { get; set; }
+    public bool IsEvent { get; set; }
     public string JoinLink { get; set; } = "";
     public List<ContactViewModel> Contacts { get; set; } = [];
     public List<InvitedMemberViewModel> Members { get; set; } = [];

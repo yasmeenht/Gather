@@ -38,7 +38,9 @@ public sealed class RequestPageViewModel
     public required bool Events { get; init; }
     public required bool CanAnswer { get; init; }
     public required bool ReadOnly { get; init; }
-    public required bool HasPackage { get; init; }
+    /// <summary>Events: whose turn it is in the studio. Null while there is none.</summary>
+    public string? Turn { get; init; }
+    public required bool HasItems { get; init; }
     public required string? Session { get; init; }
     public required int? SeatsLeft { get; init; }
     /// <summary>Restaurant: seats for Gather that stay free during this visit, without this group.</summary>
@@ -54,7 +56,7 @@ public sealed class RequestPageViewModel
 }
 
 /// <summary>A message, or (when Side is null) something that happened.</summary>
-public sealed record ThreadLine(string? Side, string Text, DateTime At, string? Tone = null, IReadOnlyList<EventOfferLineDto>? Offer = null);
+public sealed record ThreadLine(string? Side, string Text, DateTime At, string? Tone = null);
 
 public static class StatusTone
 {

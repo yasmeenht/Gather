@@ -106,13 +106,14 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
             .ToDictionaryAsync(r => r.RoomId, cancellationToken);
         var eventIds = rooms.Where(r => r.GatherType == "other" && r.Stage is "final" or "done")
             .Select(r => r.Id).ToList();
+        // Only a confirmed brief becomes a reservation, and a cancelled one stays one. So this is the plan that was agreed, also after it was cancelled.
         Dictionary<int, EventPlanDto> eventPlans = eventIds.Count == 0 ? [] : await db.PartnerRequests.AsNoTracking()
             .Where(row => eventIds.Contains(row.RoomId) && row.Room.GatherType == "other" &&
-                row.Intent == "reservation" && row.Status == "confirmed" && row.OfferVersion != null &&
+                row.Intent == "reservation" && row.OfferVersion != null &&
                 row.OfferTotal != null && row.OfferDate != null)
             .Select(row => new { row.RoomId, Plan = new EventPlanDto(row.Partner.Name, row.PartnerId,
-                row.OfferDate!.Value, row.OfferTotal!.Value, row.OfferItems.Where(item => item.Version == row.OfferVersion)
-                    .OrderBy(item => item.Id).Select(item => new EventPlanLineDto(item.Label, item.Quantity, item.Note, item.LineTotal)).ToList()) })
+                row.OfferDate!.Value, row.RequestedTime, row.OfferTotal, row.OfferItems.Where(item => item.Version == row.OfferVersion)
+                    .OrderBy(item => item.Id).Select(item => new EventPlanLineDto(item.Label, item.Quantity, item.Note, item.LineTotal)).ToList(), row.Id, row.Status != RequestStatus.Confirmed) })
             .ToDictionaryAsync(row => row.RoomId, row => row.Plan, cancellationToken);
         var roomDtos = new List<RoomListItem>(rooms.Count);
         foreach (var room in rooms)
@@ -202,7 +203,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                 City: room.City ?? "",
                 Region: room.Region,
                 Area: room.Area ?? "",
-                Note: room.Note ?? "",
+                Note: room.GatherType == "other" && me.Role != "manager" ? "" : room.Note ?? "",   // an event note is written for organisers
                 Cover: room.CoverColor,
                 Stage: room.Stage,
                 StartDate: room.StartDate,
@@ -210,7 +211,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                 Created: ToAmman(room.CreatedAt).ToString("MMM d", En),
                 Window: room.StartDate == room.EndDate ? Day(room.StartDate) : $"{Day(room.StartDate)} – {Day(room.EndDate)}",
                 Date: Day(eventPlan?.Date ?? plan?.PlannedDate ?? room.StartDate),
-                Time: plan?.PlannedTime?.ToString("h:mm tt", En) ?? "",
+                Time: (plan?.PlannedTime ?? eventPlan?.Time)?.ToString("h:mm tt", En) ?? "",
                 Members: members,
                 Votes: new Dictionary<string, string>(),
                 Winner: plan is null ? null : (plan.Rank - 1).ToString(En),
@@ -223,7 +224,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                     : null,
                 DecidedBy: decidedBy,
                 PlannedDate: eventPlan?.Date ?? plan?.PlannedDate,
-                EventPlan: eventPlan,
+                EventPlan: me.Role == "manager" ? eventPlan : eventPlan?.ForGuest(),
                 MyRsvp: me.Role == "guest" ? me.Rsvp : null,
                 RsvpCounts: rsvp,
                 CompletedAt: me.Status == "joined" && room.CompletedAt is { } completed ? DateTime.SpecifyKind(completed, DateTimeKind.Utc) : null,

@@ -19,7 +19,8 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
             table.HasCheckConstraint("CK_rooms_planning_stage", "[planning_stage] IN ('scratch', 'venue_chosen', 'finishing')");
             table.HasCheckConstraint("CK_rooms_support", "[support] IN ('full', 'venue_setup', 'decorations', 'space_only')");
             table.HasCheckConstraint("CK_rooms_event_brief", "(occasion_id IS NULL AND event_budget IS NULL) OR (gather_type = 'other' AND occasion_id IS NOT NULL AND event_budget IS NOT NULL)");
-            table.HasCheckConstraint("CK_rooms_event_values", "event_budget > 0 AND guest_count BETWEEN 1 AND 100");
+            table.HasCheckConstraint("CK_rooms_event_time", "event_time IS NULL OR gather_type = 'other'");
+            table.HasCheckConstraint("CK_rooms_event_values", "event_budget > 0 AND guest_count BETWEEN 1 AND 1000");
             table.HasCheckConstraint("CK_rooms_meeting", "(meeting_at IS NULL AND meeting_link IS NULL AND meeting_by IS NULL) OR (meeting_at IS NOT NULL AND meeting_by IS NOT NULL AND meeting_link IS NOT NULL AND meeting_link LIKE 'https://%')");
             table.HasCheckConstraint("CK_rooms_dates", "end_date >= start_date");
             table.HasCheckConstraint("CK_rooms_youngest_age", "youngest_age IS NULL OR (gather_type = 'activity' AND youngest_age <= 99)");
@@ -34,7 +35,7 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
         builder.Property(x => x.CreatedBy).HasColumnType("int");
         builder.Property(x => x.Name).HasMaxLength(100).HasColumnType("nvarchar(100)");
         builder.Property(x => x.GatherType).HasMaxLength(20).HasColumnType("varchar(20)");
-        builder.Property(x => x.Note).HasMaxLength(240).HasColumnType("nvarchar(240)");
+        builder.Property(x => x.Note).HasMaxLength(1000).HasColumnType("nvarchar(1000)");
         builder.Property(x => x.CoverColor).HasMaxLength(7).HasColumnType("char(7)").HasDefaultValue("#3347FF");
         builder.Property(x => x.CityId).HasColumnType("int");
         builder.Property(x => x.Region).HasMaxLength(20).HasColumnType("varchar(20)");
@@ -52,6 +53,7 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
         builder.Property(x => x.OccasionId).HasColumnType("int");
         builder.Property(x => x.EventBudget).HasColumnType("decimal(10,2)");
         builder.Property(x => x.GuestCount).HasColumnType("smallint");
+        builder.Property(x => x.EventTime).HasColumnType("time(0)");
         builder.Property(x => x.PlanningStage).HasMaxLength(20).HasColumnType("varchar(20)");
         builder.Property(x => x.Support).HasMaxLength(20).HasColumnType("varchar(20)");
         builder.Property(x => x.MeetingAt).HasColumnType("datetime2(0)");

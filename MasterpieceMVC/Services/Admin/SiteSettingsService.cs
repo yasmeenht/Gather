@@ -45,8 +45,11 @@ public class SiteSettingsService(GatherDbContext db, IMemoryCache cache, JitsiMe
     // Call only while holding the room lock. Pending invitations do not take a seat.
     public static async Task<bool> IsFullAsync(GatherDbContext db, int roomId)
     {
-        var limit = await db.SiteSettings.Where(s => s.SettingsId == 1).Select(s => s.MaxParticipants).SingleAsync();
         var joined = await db.RoomMembers.CountAsync(m => m.RoomId == roomId && m.Status == "joined");
+        // An event has the number of guests its organiser counts on, next to its customer. The site limit is for groups that vote.
+        if (await db.Rooms.Where(row => row.Id == roomId && row.GatherType == "other").Select(row => row.GuestCount).SingleOrDefaultAsync() is { } guests)
+            return joined >= guests + 1;
+        var limit = await db.SiteSettings.Where(s => s.SettingsId == 1).Select(s => s.MaxParticipants).SingleAsync();
         return joined >= limit;
     }
 

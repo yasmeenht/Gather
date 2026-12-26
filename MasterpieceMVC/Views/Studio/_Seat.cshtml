@@ -1,0 +1,11 @@
+@model (StudioViewModel Studio, string Side)
+@* One of the two chairs at the table. The lamp is on where the turn is. *@
+@{
+    var s = Model.Studio;
+    var customer = Model.Side == EventStudio.Customer;
+    var name = customer ? s.Customer : s.Organiser;
+    var me = s.Side == Model.Side;
+    var on = s.Closed is null && s.Turn == Model.Side;
+}
+<div class="seat @(customer ? "seatCustomer" : "seatOrganiser") @(on ? "on" : null)"><span class="seatFace" aria-hidden="true">@PageText.Initials(name)</span>
+    <span class="seatText"><b>@name@(me ? " (you)" : "")</b><small>@if (on && me) {<text>Your turn</text>} else if (on) {<text>@(s.OtherStarted ? "Working on it" : "Has the turn")<i class="dots" aria-hidden="true"><i></i><i></i><i></i></i></text>} else {<text>@(customer ? "The customer" : "The organiser")</text>}</small></span></div>

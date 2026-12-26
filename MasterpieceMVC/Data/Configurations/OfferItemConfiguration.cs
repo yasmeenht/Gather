@@ -11,7 +11,7 @@ public sealed class OfferItemConfiguration : IEntityTypeConfiguration<OfferItem>
         builder.ToTable("offer_items", table =>
         {
             table.HasCheckConstraint("CK_offer_items_kind", "[kind] IN ('package', 'feature')");
-            table.HasCheckConstraint("CK_offer_items_unit", "[unit] IN ('per_event', 'per_guest')");
+            table.HasCheckConstraint("CK_offer_items_unit", "[unit] IN ('per_item', 'per_guest', 'per_event', 'per_hour')");
             table.HasCheckConstraint("CK_offer_items_values", "[version] >= 1 AND [unit_price] > 0 AND [quantity] >= 1");
         });
         builder.HasKey(row => row.Id);

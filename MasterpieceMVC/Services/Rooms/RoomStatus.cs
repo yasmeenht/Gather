@@ -21,7 +21,11 @@ public record RoomStatus(string Text, string Button, string Link, string Style =
             return new("Room suspended", "Open room", PageLinks.Room(room.Id));
 
         if (room.Type == "other" && room.Stage is not ("final" or "done"))
-            return new("Share your event and compare offers", "Event offers", PageLinks.Recommendations(room.Id), NeedsYou: true);
+            return me.Host
+                ? new("Choose organisers and plan with them", "Your Event Studios", PageLinks.EventOffers(room.Id), NeedsYou: true)
+                : new("The event is being planned", "Open room", PageLinks.Room(room.Id));
+        if (room is { Stage: "final", EventPlan.Cancelled: true })
+            return new("This event was cancelled", "Open room", PageLinks.Room(room.Id), NeedsYou: me.Host);
 
         if (room.Stage is "setup" or "prefs" or "recs")
         {

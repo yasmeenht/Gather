@@ -5,7 +5,7 @@ public class RequestEvent
 {
     public int Id { get; set; }
     public int RequestId { get; set; }
-    /// <summary>One of: created, status, offer, imported. "imported" marks a request that is older than this table.</summary>
+    /// <summary>One of: created, status, offer, opened, approved, taken_back, imported. The middle ones belong to an event studio; "imported" marks a request that is older than this table.</summary>
     public string Kind { get; set; } = "status";
     public string? FromStatus { get; set; }
     public string ToStatus { get; set; } = RequestStatus.New;

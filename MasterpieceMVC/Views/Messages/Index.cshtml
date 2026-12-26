@@ -1,6 +1,6 @@
 @model MessagesViewModel
 @{
-    ViewData["Title"] = "Offers & replies | Gather";
+    ViewData["Title"] = "Messages | Gather";
     var error = ViewData.ModelState.Values.SelectMany(value => value.Errors).FirstOrDefault()?.ErrorMessage;
     var empty = new EmptyStateViewModel
     {
@@ -34,7 +34,7 @@
         <span class="chip sm lil">Your conversations</span>
     </div>
     <h1 class="mt24" style="font-size:clamp(2rem,4vw,3.4rem)">Your conversations</h1>
-    <p class="mut mt16" style="max-width:58ch">Offers, reservation updates and provider replies arrive here, with the plan they belong to.</p>
+    <p class="mut mt16" style="max-width:58ch">Reservation updates and provider replies arrive here, with the plan they belong to.</p>
     @if (Model.Current is not { } current)
     {
         <div class="mt32"><partial name="_EmptyState" model="empty" /></div>
@@ -54,7 +54,7 @@
             <section class="card" style="padding:28px;min-width:0">
                 <div class="row sp w g16">
                     <div><h3>@current.Name</h3><p class="sm mut mt8">@current.Room</p></div>
-                    <span class="chip sm mint">@(current.OfferReady ? "Offer received" : current.Status)</span>
+                    <span class="chip sm mint">@current.Status</span>
                 </div>
                 <div class="card lil mt24" style="box-shadow:none;padding:18px">
                     <span class="cap" style="font-size:10px">The attached plan</span>
@@ -77,15 +77,6 @@
                             <div class="card @(mine ? "lil" : "mint") mt16" style="box-shadow:none;padding:18px;max-width:92%;@(mine ? "margin-left:auto" : "")">
                                 <span class="cap" style="font-size:10px">@(mine ? "You" : current.Name) · @PageText.DayAndTime(message.At)</span>
                                 <p class="sm mt8" style="white-space:pre-wrap">@message.Text</p>
-                                @if (message.OfferLines?.Count > 0)
-                                {
-                                    <ul>
-                                        @foreach (var line in message.OfferLines)
-                                        {
-                                            <li>@line.Label × @line.Quantity · @PageText.Number(line.LineTotal) JD@(string.IsNullOrEmpty(line.Note) ? "" : " · " + line.Note)</li>
-                                        }
-                                    </ul>
-                                }
                             </div>
                         }
                     }

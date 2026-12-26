@@ -1,6 +1,0 @@
-@model EventOfferLine
-@{ var package = Model.Kind == "package"; var key = package ? "package" : "feature-" + Model.SourceId; }
-<div class="h-reply" data-line="@key" data-price="@PageText.Number(Model.Price)" data-per-guest="@(Model.PerGuest ? "true" : null)"><strong>@Model.Name</strong><input type="hidden" name="Lines.Index" value="@key"><input type="hidden" name="Lines[@key].Kind" value="@Model.Kind">@if (!package) {<input type="hidden" name="Lines[@key].SourceId" value="@Model.SourceId">}
-    <label class="field"><span>Quantity</span><input class="in" required type="number" min="1" max="32767" step="1" name="Lines[@key].Quantity" value="@Model.Quantity" data-line-quantity></label>
-    <label class="field"><span>Line note (optional)</span><input class="in" maxlength="200" name="Lines[@key].Note" value="@Model.Note"></label>
-    @if (!package) {<button type="button" class="btn ghost small" data-remove-extra>Remove</button>}</div>

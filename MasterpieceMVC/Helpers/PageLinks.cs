@@ -15,6 +15,7 @@ public static class PageLinks
     public static string Recommendations(string id) => "/Recommendations/Index/" + id;
     public static string Voting(string id) => "/Voting/Index/" + id;
     public static string FinalPlan(string id) => "/FinalPlan/Index/" + id;
+    public static string Studio(int requestId) => "/Studio/Index/" + requestId;
     public static string EventOffers(string id) => "/EventOffers/Index/" + id;
     public static string Messages(string id) => "/Messages/Index/" + id;
     public static string Gallery(string id) => "/Memories/Gallery/" + id;

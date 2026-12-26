@@ -13,7 +13,8 @@ public sealed class ConversationService(GatherDbContext db)
     private IQueryable<RoomMember> Participants()
     {
         var admins = AccountRoles.AdministratorIds(db);
-        return db.RoomMembers.Where(m => m.Status == "joined" && m.Role != "guest" &&
+        // An event has one customer, its manager. Members of an older event do not read the talk with an organiser.
+        return db.RoomMembers.Where(m => m.Status == "joined" && m.Role != "guest" && (m.Room.GatherType != "other" || m.Role == "manager") &&
             m.UserId != null && !admins.Contains(m.UserId.Value));
     }
 
@@ -25,7 +26,7 @@ public sealed class ConversationService(GatherDbContext db)
         if (roomId.HasValue && !await IsJoinedAsync(roomId.Value, userId, token)) return null;
         var participants = Participants();
         var rows = await db.PartnerRequests.AsNoTracking()
-            .Where(row => (roomId == null || row.RoomId == roomId) &&
+            .Where(row => (roomId == null || row.RoomId == roomId) && row.Studio == null &&      // an event studio has its own talk
                 participants.Any(member => member.RoomId == row.RoomId && member.UserId == userId))
             .OrderByDescending(row => row.UpdatedAt).ThenByDescending(row => row.Id)
             .Select(row => new
@@ -33,16 +34,18 @@ public sealed class ConversationService(GatherDbContext db)
                 row.Id, row.RoomId, Partner = row.Partner.Name, Room = row.Room.Name, row.Room.GatherType,
                 row.Status, row.RequestedDate, row.RequestedTime, row.GroupSize, row.TotalBudget, row.Note,
                 Occasion = row.Room.Occasion == null ? null : row.Room.Occasion.Name,
-                Place = row.Tour != null ? row.Tour.Name : row.GuidePlace == null ? row.Partner.Name : row.GuidePlace.Place.Name,
-                OfferReady = row.Intent == "brief" && row.OfferTotal != null
+                Place = row.Tour != null ? row.Tour.Name : row.GuidePlace == null ? row.Partner.Name : row.GuidePlace.Place.Name
             }).ToListAsync(token);
 
         return rows.Select(row => new ConversationThreadDto(row.Id, row.Partner, row.Room, row.RoomId,
             RequestStatus.Label(row.Status),
             row.RequestedDate, row.RequestedTime?.ToString("HH:mm"), row.GroupSize, row.GatherType == "other" ? row.TotalBudget : null, row.Note,
             row.Occasion ?? (row.GatherType switch { "activity" => "Group activity", "tourism" => "Group trip", _ => "Group meal" }),
-            row.Place, row.OfferReady)).ToList();
+            row.Place)).ToList();
     }
+
+    /// <summary>True when this request has an event studio, so its talk is there.</summary>
+    public Task<bool> HasStudioAsync(int requestId, CancellationToken token) => db.EventStudios.AnyAsync(row => row.RequestId == requestId, token);
 
     public async Task<ConversationDto?> OpenAsync(int requestId, int userId, CancellationToken token)
     {
@@ -54,23 +57,15 @@ public sealed class ConversationService(GatherDbContext db)
         await db.RequestMessages.Where(row => row.RequestId == requestId && row.Side != access.Side && row.ReadAt == null)
             .ExecuteUpdateAsync(update => update.SetProperty(row => row.ReadAt, now), token);
         await db.Notifications.Where(row => row.RequestId == requestId && row.UserId == userId &&
-                row.Kind == "reply" && row.ReadAt == null)
+                (row.Kind == "reply" || row.Kind == "offer") && row.ReadAt == null)
             .ExecuteUpdateAsync(update => update.SetProperty(row => row.ReadAt, now), token);
 
         var messages = await db.RequestMessages.AsNoTracking().Where(row => row.RequestId == requestId)
             .OrderBy(row => row.CreatedAt).ThenBy(row => row.Id)
-            .Select(row => new ConversationMessageDto(row.Id, row.Side, row.Body, row.CreatedAt, row.ReadAt, row.OfferVersion))
+            .Select(row => new ConversationMessageDto(row.Id, row.Side, row.Body, row.CreatedAt, row.ReadAt))
             .ToListAsync(token);
         await transaction.CommitAsync(token);
-        var versions = messages.Where(row => row.OfferVersion.HasValue).Select(row => row.OfferVersion!.Value).Distinct().ToArray();
-        if (versions.Length == 0) return new ConversationDto(access.Side, messages);
-        var lines = await db.OfferItems.AsNoTracking().Where(row => row.RequestId == requestId && versions.Contains(row.Version))
-            .OrderBy(row => row.Id)
-            .Select(row => new { row.Version, Line = new EventOfferLineDto(row.Id, row.Kind, row.SourceId, row.Label,
-                row.UnitPrice, row.Unit, row.Quantity, row.Note, row.LineTotal) }).ToListAsync(token);
-        var byVersion = lines.ToLookup(row => row.Version, row => row.Line);
-        return new ConversationDto(access.Side, messages.Select(row => row.OfferVersion is int version
-            ? row with { OfferLines = byVersion[version].ToList() } : row).ToList());
+        return new ConversationDto(access.Side, messages);
     }
 
     public async Task<RoomResult> SendAsync(int requestId, int userId, string body, CancellationToken token)

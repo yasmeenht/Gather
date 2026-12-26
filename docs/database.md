@@ -1,6 +1,6 @@
 # Database
 
-SQL Server, created by EF Core migrations (`MasterpieceMVC/Data/Migrations`, twelve migrations). Table rules
+SQL Server, created by EF Core migrations (`MasterpieceMVC/Data/Migrations`, one per change). Table rules
 are in `Data/Configurations`, one file per area. Names in the database use `snake_case`; C# uses `PascalCase`.
 
 You do not need to learn every table. Learn the **room chain** first; the rest hangs off it.
@@ -16,7 +16,7 @@ users ─< room_members >─ rooms ─< recommendations
  preference_slots  preference_choices >─ preference_options ─< option_tags >─ tags
 
 rooms ─< partner_requests ─< request_messages
-                   ├─< offer_items          (event offers)
+                   ├── event_studios ─< event_proposals ─< offer_items   (events)
                    └── session_bookings >── activity_sessions
 rooms ── albums ─< photos ─< photo_tags, photo_likes
 ```
@@ -34,8 +34,8 @@ rooms ── albums ─< photos ─< photo_tags, photo_likes
 | Matching and voting | `recommendations`, `vote_rounds`, `vote_round_options`, `votes` |
 | Partners | `partner_applications`, `application_proofs`, `partners`, `partner_subscriptions`, `partner_hours`, `partner_tags`, `partner_daily_stats`, `partner_closed_days`, `partner_seat_windows` |
 | Listings | `listings`, `listing_tags`, `menu_categories`, `menu_items`, `activities`, `activity_sessions`, `group_offers`, `tour_packages`, `tour_stops`, `tour_departures`, `guide_places` (older requests only), `partner_services`, `promotions` |
-| Event organisers | `event_packages`, `partner_events`, `event_features` |
-| Requests | `partner_requests`, `offer_items`, `request_messages`, `session_bookings` |
+| Event organisers | `event_features` (the catalogue), `event_packages`, `event_settings`, `partner_events` |
+| Requests | `partner_requests`, `request_events` (the history), `event_studios`, `event_proposals`, `offer_items`, `request_messages`, `session_bookings` |
 | Memories | `albums`, `photos`, `photo_tags`, `photo_likes` |
 | Administration | `reports`, `site_settings`, `mail_quota_buckets` |
 
@@ -47,7 +47,7 @@ rooms ── albums ─< photos ─< photo_tags, photo_likes
 - **A preference belongs to a membership**, not to a user: the same person can want different things in different rooms.
 - **`listings` is the shared parent** of a menu item, an activity, a tour, a service or a group offer.
   Moderation (visible or hidden) is stored once, on the listing.
-- **`partner_requests` serves two flows**: a reservation (restaurant, activity, guide) and an event brief that becomes an offer. The `intent` column tells them apart.
+- **`partner_requests` serves two flows**: a reservation (restaurant, activity, guide) and an event brief that opens a studio. The `intent` column tells them apart.
 - **`recommendations` keeps two scores**: `scores` (what was used) and `rule_scores` (what C# calculated).
   See [recommendation-scoring.md](recommendation-scoring.md).
 
@@ -100,3 +100,15 @@ Never edit a migration that has already been applied.
 | `rooms.wants_guide`, `self_guided_by`, `self_guided_at` | The trip looks for a tour, or who decided to go without a guide and when |
 | `places.opens_at`, `closes_at`, `closed_weekdays` | Opening hours of a destination. Empty means not known |
 | `partners.tour_notice_hours`, `tours_per_day` | How early a group must ask and how many tours the guide leads on one day |
+
+## Added with the Event Studio
+
+| Column or table | Meaning |
+|---|---|
+| `event_studios` | One per opened request: whose turn it is, the unsent draft of that side, and `stamp`, a number that grows with every change |
+| `event_proposals` | One row per sent version: who sent it, the total, the approval time of each side, until when the prices hold, the cancellation text |
+| `event_proposals.extra_accepted` | The amount above the budget to which the customer said yes |
+| `offer_items.version` | The lines of each version, with the price copied at that moment |
+| `event_features.category`, `description`, `image_url`, `available`, `always_included` | The catalogue: `available` is the stock for one day, empty means no limit |
+| `event_settings` | Events on one day, smallest order, how long prices hold, the cancellation text |
+| `rooms.event_time` | When the event starts. Empty for events from before this change |

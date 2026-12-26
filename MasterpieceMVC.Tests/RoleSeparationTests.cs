@@ -1,3 +1,4 @@
+using MasterpieceMVC.Services.Events;
 using MasterpieceMVC.Controllers;
 using MasterpieceMVC.Services.Requests;
 using System.Security.Claims;
@@ -89,7 +90,7 @@ public class RoleSeparationTests
         Assert.Null(await reservations.ForRoomAsync(id, Manager, default));
         Assert.Equal(RoomOutcome.NotFound, (await reservations.CreateAsync(id, Manager, null!, default)).Outcome);
         await s.Db.Rooms.ExecuteUpdateAsync(u => u.SetProperty(r => r.GatherType, "other"));
-        Assert.Null(await new EventOfferService(s.Db).GetAsync(id, Manager, default));
+        Assert.Null(await new EventBriefService(s.Db, new(s.Db), new()).OverviewAsync(id, Manager, default));
         Assert.Equal(RoomOutcome.Forbidden, (await s.Membership.RsvpAsync(id, Manager, "going", default)).Outcome);
     }
 

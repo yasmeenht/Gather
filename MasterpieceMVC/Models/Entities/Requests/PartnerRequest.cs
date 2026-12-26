@@ -54,6 +54,9 @@ public class PartnerRequest
     public ICollection<RequestMessage> RequestMessages { get; set; } = [];
     public ICollection<RequestEvent> Events { get; set; } = [];
     public SessionBooking? SessionBooking { get; set; }
+    /// <summary>Events only: the workspace, once the customer opened it, and every version sent in it.</summary>
+    public EventStudio? Studio { get; set; }
+    public ICollection<EventProposal> Proposals { get; set; } = [];
 
     /// <summary>Starts the history of a new request.</summary>
     public PartnerRequest Created(int actorId)

@@ -79,6 +79,8 @@ public static partial class DemoProviderImporter
         if (attributes > 0) added["attributes_updated"] = attributes;
         var tours = await ImportToursAsync(db, contentRootPath);
         if (tours > 0) added["tour_packages"] = tours;
+        var items = await ImportCataloguesAsync(db, contentRootPath);
+        if (items > 0) added["event_features"] = items;
 
         Console.WriteLine($"Demo providers: {providers.Count} in file, {skipped} already imported (skipped).");
         Console.WriteLine("Rows added per table:");

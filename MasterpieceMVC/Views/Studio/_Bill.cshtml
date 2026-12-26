@@ -1,0 +1,3 @@
+@model StudioLine
+@{ var item = Model.Item; }
+<li data-bill="@item.Key"><span>@item.Name<small data-sum>@(item.Unit == "per_event" ? "fixed" : $"{Model.Quantity} × {PageText.Number(item.Price)}{(item.Unit == "per_guest" ? $" × {ViewData["Guests"]} guests" : item.Unit == "per_hour" ? " per hour" : "")}")</small></span><b data-line-total>@PageText.Number(Model.Total)</b></li>

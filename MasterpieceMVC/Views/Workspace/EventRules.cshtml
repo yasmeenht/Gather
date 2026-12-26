@@ -1,0 +1,11 @@
+@model WorkspaceViewModel
+@{ var rules = Model.EventRules!; }
+<header class="h-ws-head"><div><h1>Your rules</h1><p>Gather keeps to these in every Event Studio, so you do not have to repeat them.</p></div></header>
+<form class="ruleForm" method="post" asp-action="EventRules" asp-route-id="" data-swap="#hub">
+    <label><span><b>Events on one day</b><small>When a day is full, new customers do not see you for it.</small></span><input class="in" type="number" name="EventsPerDay" min="1" max="20" step="1" value="@rules.EventsPerDay" required></label>
+    <label><span><b>Largest event</b><small>Bigger events are not sent to you. Leave it empty to take every size.</small></span><span class="ruleUnit"><input class="in" type="number" name="MaxGuests" min="1" max="1000" step="1" value="@Model.Partner.MaxGroup"> guests</span></label>
+    <label><span><b>Your prices hold for</b><small>Counted from your yes. Never longer than the start of the event.</small></span><span class="ruleUnit"><input class="in" type="number" name="OfferDays" min="1" max="60" step="1" value="@rules.OfferDays" required> days</span></label>
+    <label><span><b>Smallest order</b><small>Below this amount a customer cannot send you a basket.</small></span><span class="ruleUnit"><input class="in" type="number" name="MinimumOrder" min="0.01" step="0.01" value="@(rules.MinimumOrder is { } minimum ? minimum.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "")"> JD</span></label>
+    <label class="ruleText"><span><b>If someone cancels</b><small>Each version you send keeps the text it was sent with.</small></span><textarea class="in" name="CancellationPolicy" rows="4" maxlength="1000" placeholder="e.g. Free until 7 days before. After that we ask for the flowers we already ordered.">@rules.CancellationPolicy</textarea></label>
+    <button class="btn">Save your rules</button>
+</form>

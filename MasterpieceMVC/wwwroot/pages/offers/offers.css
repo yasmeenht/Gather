@@ -1,0 +1,31 @@
+/* The customer's page of one event: which organisers to ask, and the studios that are open. */
+.evPage { max-width: 980px; }
+.evHead { margin: 18px 0 34px; } .evHead h1 { font-size: clamp(2.3rem, 5.4vw, 3.9rem); } .evHead p { margin: 14px 0 0; color: var(--mut); font-size: 17px; }
+.evPage h2 { font-size: 25px; line-height: 1.1; } .evPage ul { margin: 0; padding: 0; list-style: none; }
+.evStudios { display: grid; gap: 14px; }
+.evStudio { position: relative; display: flex; align-items: center; border-radius: 30px; background: var(--ink2); color: #fff; }
+.evTable { flex: 1; min-width: 0; display: grid; grid-template-columns: 190px minmax(0, 1fr) auto 40px; align-items: center; gap: 22px; padding: 20px 22px; border-radius: inherit; color: inherit; text-decoration: none; }
+.evTable:hover .evGo { translate: 6px 0; } .evGo { transition: translate .3s var(--spring); } .evGo svg { width: 22px; height: 22px; }
+.evStudio.mine { background: var(--but); color: var(--ink); } .evStudio.done { background: var(--mint); color: var(--ink); }
+.evPics { display: flex; align-items: center; min-height: 62px; padding: 8px 14px; border-radius: 22px; background: radial-gradient(#d9ccb0 1.2px, transparent 1.5px) 0 0 / 14px 14px, var(--paper); color: var(--ink); }
+.evPics i { display: grid; place-items: center; width: 38px; height: 38px; margin-inline-end: -5px; border: 3px solid #fff; border-radius: 13px; background: var(--lil); font: 800 14px var(--disp); rotate: -4deg; } .evPics i:nth-child(2) { background: var(--mint); rotate: 3deg; } .evPics i:nth-child(3) { background: #ffb3a1; } .evPics i:nth-child(4) { background: var(--but); rotate: 4deg; } .evPics i:nth-child(5) { background: #fff; } .evPics em { font-size: 13px; font-style: normal; color: #5d543d; }
+.evWhat, .evCost { display: grid; gap: 3px; min-width: 0; } .evWhat b { font: 800 20px/1.15 var(--disp); letter-spacing: -.02em; } .evWhat small, .evCost small { font-size: 14px; opacity: .92; } .evCost { text-align: right; } .evCost b { font: 800 22px/1.1 var(--disp); }
+.evClose { flex: none; min-height: 44px; padding: 0 16px; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } .evStudio .evClose { margin-inline-end: 10px; }
+.evCompare { margin-top: 18px; } .evCompare summary, .evEnded summary { width: max-content; min-height: 44px; padding: 10px 0; font-weight: 700; cursor: pointer; }
+.evScroll { overflow-x: auto; border-radius: 22px; background: #fff; } .evScroll table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; } .evScroll th, .evScroll td { padding: 12px 18px; border-bottom: 1px solid var(--line); text-align: left; min-width: 130px; } .evScroll tbody th { font-weight: 500; color: var(--mut); } .evScroll .strong td { font: 800 20px var(--disp); } .evScroll tr:last-child > * { border: 0; }
+.evAnswers, .evChoose, .evEnded { margin-top: 44px; } .evAnswers ul { margin-top: 12px; } .evAnswers li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 14px 0; border-bottom: 1px solid var(--line); } .evAnswers li > span { flex: 1 1 220px; display: grid; } .evAnswers small { color: var(--mut); font-size: 14px; }
+.evHow { max-width: 62ch; margin: 10px 0 0; } .evAll { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 14px; font-weight: 700; cursor: pointer; }
+.evPage input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--cob); cursor: pointer; }
+.evPeople { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 14px; margin-top: 6px !important; }
+.evPeople li { position: relative; } .evPerson { display: flex; align-items: flex-start; gap: 16px; height: 100%; padding: 18px 18px 50px; border-radius: 26px; background: #fff; box-shadow: inset 0 0 0 2px transparent; cursor: pointer; transition: box-shadow .2s, translate .2s; } .evPerson:hover { translate: 0 -2px; } .evPerson:has(:checked) { box-shadow: inset 0 0 0 3px var(--cob); } .evPerson:has(:focus-visible) { outline: 3px solid var(--cob); outline-offset: 3px; }
+.evPerson input { position: absolute; top: 18px; right: 18px; }
+.evFace { flex: none; display: grid; place-items: center; width: 84px; height: 84px; border-radius: 24px; overflow: hidden; background: var(--lil-l); --f: var(--lil); } .evFace img { width: 100%; height: 100%; object-fit: cover; }
+.evAbout { display: grid; gap: 4px; min-width: 0; padding-inline-end: 30px; } .evAbout b { font: 800 19px/1.15 var(--disp); letter-spacing: -.02em; } .evAbout small { color: var(--mut); font-size: 14px; }
+.evDoes { display: flex; gap: 5px; margin: 5px 0; } .evDoes i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--mint-l); --f: var(--mint); } .evDoes [data-tone=but] { background: var(--but-l); --f: var(--but); } .evDoes [data-tone=lil] { background: var(--lil-l); --f: var(--lil); } .evDoes [data-tone=coral] { background: var(--coral-l); --f: #ffb3a1; } .evDoes [data-tone=cob] { background: var(--cob-l); --f: #a9b3ff; }
+.evPage .eArt { width: 74%; height: 74%; fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; } .evPage .eArt .f { fill: var(--f); } .evPage .eArt .w { fill: #fff; }
+.evLook { position: absolute; left: 118px; bottom: 8px; min-height: 40px; padding: 0; border: 0; background: none; color: var(--cob-d); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; } .evLook:hover { text-decoration: underline; }
+.evSend { position: sticky; bottom: 16px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; width: max-content; max-width: 100%; margin-top: 24px; padding: 12px 22px 16px 12px; border-radius: 34px; background: #fffffff2; box-shadow: var(--sh); }
+.evEnded li { padding: 8px 0; color: var(--mut); } .evEnded li b { color: var(--ink); }
+@media (max-width: 749.98px) {
+    .evStudio { flex-wrap: wrap; } .evTable { grid-template-columns: minmax(0, 1fr) auto; gap: 14px; padding: 18px; } .evPics { grid-column: 1 / -1; } .evGo { display: none; } .evStudio .evClose { margin: -14px 6px 4px auto; } .evSend { bottom: 92px; }
+}

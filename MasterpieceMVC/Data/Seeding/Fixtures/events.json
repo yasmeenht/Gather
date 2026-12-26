@@ -1,0 +1,317 @@
+[
+  {
+    "organiser": "events1@gather.demo",
+    "cities": [
+      "Amman",
+      "Madaba",
+      "Salt"
+    ],
+    "maxGuests": 250,
+    "rules": {
+      "eventsPerDay": 2,
+      "offerDays": 7,
+      "minimumOrder": 150,
+      "cancellationPolicy": "Free until 7 days before the event. After that we ask for the flowers and food we already ordered."
+    },
+    "package": {
+      "title": "Garden birthday",
+      "included": "Setup of a garden corner with fairy lights, a dessert table and a photo wall. Two hosts for four hours.",
+      "price": 320
+    },
+    "items": [
+      {
+        "name": "White folding chair",
+        "price": 1.5,
+        "unit": "per_item",
+        "category": "furniture",
+        "description": "Clean white resin, for grass and tiles.",
+        "available": 200
+      },
+      {
+        "name": "Round table for eight",
+        "price": 9,
+        "unit": "per_item",
+        "category": "furniture",
+        "description": "With a floor-length white cloth.",
+        "available": 25
+      },
+      {
+        "name": "Balloon arch",
+        "price": 65,
+        "unit": "per_event",
+        "category": "balloons",
+        "description": "Up to four colours, about three metres wide.",
+        "available": 2
+      },
+      {
+        "name": "Helium balloons, set of ten",
+        "price": 14,
+        "unit": "per_item",
+        "category": "balloons",
+        "description": "In the colours of your party."
+      },
+      {
+        "name": "Fairy light curtain",
+        "price": 35,
+        "unit": "per_item",
+        "category": "lighting",
+        "description": "Three by three metres, warm white.",
+        "available": 6
+      },
+      {
+        "name": "Table flowers",
+        "price": 7,
+        "unit": "per_item",
+        "category": "flowers",
+        "description": "Seasonal flowers in a low vase."
+      },
+      {
+        "name": "Speakers and microphone",
+        "price": 55,
+        "unit": "per_event",
+        "category": "sound",
+        "description": "Two speakers, one wireless microphone and a cable for your phone.",
+        "available": 3
+      },
+      {
+        "name": "Photographer",
+        "price": 40,
+        "unit": "per_hour",
+        "category": "photography",
+        "description": "Edited photos within a week.",
+        "available": 2
+      },
+      {
+        "name": "Dessert table",
+        "price": 4.5,
+        "unit": "per_guest",
+        "category": "catering",
+        "description": "Small cakes, fruit and juice."
+      },
+      {
+        "name": "Face painting",
+        "price": 25,
+        "unit": "per_hour",
+        "category": "entertainment",
+        "description": "For children from three years.",
+        "available": 1
+      },
+      {
+        "name": "Host",
+        "price": 15,
+        "unit": "per_hour",
+        "category": "staff",
+        "description": "Welcomes guests and keeps the plan."
+      },
+      {
+        "name": "Delivery and setup",
+        "price": 40,
+        "unit": "per_event",
+        "category": "delivery",
+        "description": "We bring everything, build it and take it away again.",
+        "alwaysIncluded": true
+      }
+    ]
+  },
+  {
+    "organiser": "events2@gather.demo",
+    "cities": [
+      "Irbid",
+      "Ajloun",
+      "Jerash"
+    ],
+    "maxGuests": 150,
+    "rules": {
+      "eventsPerDay": 1,
+      "offerDays": 5,
+      "minimumOrder": 120,
+      "cancellationPolicy": "Free until 5 days before the event. Later we charge half of the flowers."
+    },
+    "package": {
+      "title": "Paper and petals",
+      "included": "Paper lanterns, hand-made table cards and fresh flowers for up to 60 guests.",
+      "price": 240
+    },
+    "items": [
+      {
+        "name": "Wooden chair",
+        "price": 2,
+        "unit": "per_item",
+        "category": "furniture",
+        "description": "Natural wood with a cream cushion.",
+        "available": 120
+      },
+      {
+        "name": "Long table for ten",
+        "price": 12,
+        "unit": "per_item",
+        "category": "furniture",
+        "description": "Bare wood, for a runner of flowers.",
+        "available": 12
+      },
+      {
+        "name": "Paper lanterns, set of twenty",
+        "price": 22,
+        "unit": "per_item",
+        "category": "decoration",
+        "description": "Three sizes in soft colours.",
+        "available": 10
+      },
+      {
+        "name": "Flower runner",
+        "price": 18,
+        "unit": "per_item",
+        "category": "flowers",
+        "description": "Two metres of green leaves with seasonal flowers."
+      },
+      {
+        "name": "Bouquet",
+        "price": 16,
+        "unit": "per_item",
+        "category": "flowers",
+        "description": "For the person you celebrate."
+      },
+      {
+        "name": "Candles for a table",
+        "price": 5,
+        "unit": "per_item",
+        "category": "lighting",
+        "description": "Six glass holders with real candles.",
+        "available": 40
+      },
+      {
+        "name": "Photographer",
+        "price": 35,
+        "unit": "per_hour",
+        "category": "photography",
+        "description": "One photographer, edited photos within ten days.",
+        "available": 1
+      },
+      {
+        "name": "Delivery and setup",
+        "price": 30,
+        "unit": "per_event",
+        "category": "delivery",
+        "description": "In Irbid, Ajloun and Jerash.",
+        "alwaysIncluded": true
+      }
+    ]
+  },
+  {
+    "organiser": "events3@gather.demo",
+    "cities": [
+      "Amman",
+      "Jerash",
+      "Madaba"
+    ],
+    "maxGuests": 600,
+    "rules": {
+      "eventsPerDay": 3,
+      "offerDays": 10,
+      "minimumOrder": 300,
+      "cancellationPolicy": "Free until 14 days before the event. After that 30% of the agreed price."
+    },
+    "package": {
+      "title": "Graduation evening",
+      "included": "Stage with a backdrop, sound, lights and a team of four for one evening.",
+      "price": 780
+    },
+    "items": [
+      {
+        "name": "Gold chiavari chair",
+        "price": 2.75,
+        "unit": "per_item",
+        "category": "furniture",
+        "description": "With a white seat.",
+        "available": 600
+      },
+      {
+        "name": "Dinner table for ten",
+        "price": 14,
+        "unit": "per_item",
+        "category": "furniture",
+        "description": "Cloth, napkins and numbers included.",
+        "available": 60
+      },
+      {
+        "name": "Stage, four by three metres",
+        "price": 120,
+        "unit": "per_event",
+        "category": "furniture",
+        "description": "With steps and a carpet.",
+        "available": 2
+      },
+      {
+        "name": "Photo backdrop with name",
+        "price": 70,
+        "unit": "per_event",
+        "category": "decoration",
+        "description": "Printed with the name and the date.",
+        "available": 3
+      },
+      {
+        "name": "Moving stage lights",
+        "price": 90,
+        "unit": "per_event",
+        "category": "lighting",
+        "description": "Eight lamps with an operator.",
+        "available": 2
+      },
+      {
+        "name": "DJ",
+        "price": 45,
+        "unit": "per_hour",
+        "category": "entertainment",
+        "description": "Arabic and English music, your list first.",
+        "available": 3
+      },
+      {
+        "name": "Oud player",
+        "price": 60,
+        "unit": "per_hour",
+        "category": "entertainment",
+        "description": "Quiet live music for the dinner.",
+        "available": 1
+      },
+      {
+        "name": "Sound for a hall",
+        "price": 110,
+        "unit": "per_event",
+        "category": "sound",
+        "description": "For up to 400 guests, with a technician.",
+        "available": 2
+      },
+      {
+        "name": "Buffet dinner",
+        "price": 12,
+        "unit": "per_guest",
+        "category": "catering",
+        "description": "Four warm dishes, salads, bread and water."
+      },
+      {
+        "name": "Waiter",
+        "price": 12,
+        "unit": "per_hour",
+        "category": "staff",
+        "description": "One for every twenty guests is comfortable.",
+        "available": 20
+      },
+      {
+        "name": "Photo and video team",
+        "price": 85,
+        "unit": "per_hour",
+        "category": "photography",
+        "description": "Two people, a short film after two weeks.",
+        "available": 1
+      },
+      {
+        "name": "Delivery and setup",
+        "price": 75,
+        "unit": "per_event",
+        "category": "delivery",
+        "description": "Our team starts four hours before your guests arrive.",
+        "alwaysIncluded": true
+      }
+    ]
+  }
+]

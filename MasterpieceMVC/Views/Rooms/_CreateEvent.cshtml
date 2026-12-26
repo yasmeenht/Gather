@@ -32,24 +32,25 @@
             </div>
         </div>
         <div class="formStep" data-step="2" hidden>
-            <div class="cap">Step 2 of 3</div><h1 class="pfq" tabindex="-1">When, and how much?</h1><p class="pfsub">A date to save and a total budget for the event managers to work with.</p>
+            <div class="cap">Step 2 of 3</div><h1 class="pfq" tabindex="-1">When, and how much?</h1><p class="pfsub">This is what organisers need to know before they say yes.</p>
             <div class="event-practical-grid">
                 <section>
                     <label class="field"><span>City</span><select class="in" name="City" required><option value="" disabled selected="@(string.IsNullOrEmpty(Model.City))">Choose a city</option>@foreach (var city in CreateRoomOptions.Cities) {<option selected="@(city == Model.City)">@city</option>}</select></label>
-                    <label class="field event-date-field mt16"><span>Event date</span><input class="in" name="StartDate" type="date" min="@today" required value="@Model.StartDate?.ToString("yyyy-MM-dd")"></label>
+                    <label class="field mt16"><span>Area or venue (optional)</span><input class="in" name="Area" maxlength="100" autocomplete="off" value="@Model.Area" placeholder="e.g. Abdoun, or our garden"></label>
+                    <div class="event-when"><label class="field event-date-field"><span>Event date</span><input class="in" name="StartDate" type="date" min="@today" required value="@Model.StartDate?.ToString("yyyy-MM-dd")"></label><label class="field"><span>Starts at</span><input class="in" name="EventTime" type="time" required value="@((Model.EventTime ?? new TimeOnly(18, 0)).ToString("HH:mm"))"></label></div>
                     <label class="event-budget-field"><span class="cap">Your total budget</span><span class="event-budget-number"><input name="EventBudget" type="number" min="1" step="1" required value="@Model.EventBudget?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" placeholder="0" aria-label="Total event budget in JD"><small>JD<br>total</small></span></label>
-                    <label class="field mt16"><span>How many guests?</span><input class="in" name="GuestCount" type="number" min="1" max="100" step="1" required value="@Model.GuestCount" placeholder="e.g. 12"></label>
+                    <label class="field mt16"><span>How many guests?</span><input class="in" name="GuestCount" type="number" min="1" max="1000" step="1" required value="@Model.GuestCount" placeholder="e.g. 80"></label>
                 </section>
-                <aside class="card event-budget-note"><span class="chip lil">Made for your group</span><h2>A few good possibilities.</h2><p>Every published event manager gets the same brief. They send their prices and what's included.</p><div class="row g8">@Html.Icon("wallet")<span>Offers within your budget come first.</span></div></aside>
+                <aside class="card event-budget-note"><h2>What do you have in mind?</h2><label class="field"><span>Your wishes (optional)</span><textarea class="in" name="Note" rows="6" maxlength="1000" placeholder="e.g. A garden dinner with warm lights. Two guests use a wheelchair. No loud music after ten.">@Model.Note</textarea></label><div class="row g8">@Html.Icon("lock")<span>Only the organisers you choose read this.</span></div></aside>
             </div>
         </div>
         <div class="formStep" data-step="3" hidden>
-            <div class="cap">Step 3 of 3</div><h1 class="pfq" tabindex="-1">Looks right?</h1><p class="pfsub">One last look. Then let the event managers bring you a few good offers.</p>
+            <div class="cap">Step 3 of 3</div><h1 class="pfq" tabindex="-1">Looks right?</h1><p class="pfsub">One last look. On the next page you choose who gets it.</p>
             <section class="card event-review-card">
                 <div class="row sp w"><span class="chip but" data-show="occasion"></span><span class="cap">Your event brief</span></div>
                 <h2 data-show="name"></h2>
-                <div class="event-review-details"><div><span>Where</span><b data-show="city"></b></div><div><span>When</span><b data-show="day"></b></div><div><span>Total budget</span><b data-show="budget"></b></div><div><span>Guests</span><b data-show="guests"></b></div></div>
-                <p>One request goes to every published event manager. Compare the offers they send; as the organiser, you accept one.</p>
+                <div class="event-review-details"><div><span>Where</span><b data-show="city"></b></div><div><span>When</span><b data-show="day"></b></div><div><span>Starts at</span><b data-show="time"></b></div><div><span>Total budget</span><b data-show="budget"></b></div><div><span>Guests</span><b data-show="guests"></b></div></div>
+                <p>You plan with each organiser at a private table, compare, and confirm one of them. Guests are invited after that.</p>
                 <button type="button" class="provider-open" data-edit-event>Edit details</button>
             </section>
         </div>
@@ -58,6 +59,6 @@
     <div class="pffoot">
         <button type="button" class="btn w" data-back>@Html.Icon("back")<span data-back-text>Other plans</span></button>
         <button type="button" class="btn k l" data-next>Continue @Html.Icon("arrow")</button>
-        <button class="btn k l" data-create hidden>Send event request @Html.Icon("check")</button>
+        <button class="btn k l" data-create hidden>Choose organisers @Html.Icon("check")</button>
     </div>
 </form>

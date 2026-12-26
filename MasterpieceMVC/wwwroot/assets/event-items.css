@@ -1,0 +1,14 @@
+/* The items of an event organiser: used by the portal, the public page and the Event Studio. */
+/* The picture of a thing: a photo, or a drawing on the colour of its category. */
+.ePic { --f: var(--mint); --b: var(--mint-l); flex: none; display: grid; place-items: center; width: var(--pic, 60px); height: var(--pic, 60px); border-radius: calc(var(--pic, 60px) * .28); background: var(--b); overflow: hidden; transition: rotate .3s var(--spring), scale .3s var(--spring); }
+.ePic[data-tone=but] { --f: var(--but); --b: var(--but-l); } .ePic[data-tone=lil] { --f: var(--lil); --b: var(--lil-l); }
+.ePic[data-tone=coral] { --f: #ffb3a1; --b: var(--coral-l); } .ePic[data-tone=cob] { --f: #a9b3ff; --b: var(--cob-l); }
+.ePic img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.eArt { width: 74%; height: 74%; fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } .eArt .f { fill: var(--f); } .eArt .w { fill: #fff; }
+
+/* The catalogue as a list, by category. */
+.cat { columns: 300px; column-gap: 44px; } .cat section { margin-bottom: 34px; } .cat h2 { break-after: avoid; } .cat li { break-inside: avoid; } .cat h2 { margin: 0 0 6px; font: 700 15px/1.3 var(--body); letter-spacing: 0; color: var(--mut); }
+.cat ul { margin: 0; padding: 0; list-style: none; }
+.cat li { display: flex; gap: 16px; padding: 16px 0; border-top: 1px solid #e4e8f3; } .cat li:hover .ePic { rotate: -4deg; } .cat .ePic { transition: rotate .3s var(--spring); } .cat li.off .ePic { opacity: .45; }
+.catText { min-width: 0; flex: 1; } .catText h3 { font-size: 17px; line-height: 1.25; letter-spacing: -.01em; } .catText p { margin: 3px 0 0; font-size: 15px; color: var(--mut); } .catText p b { color: var(--ink); } .catMore { overflow-wrap: anywhere; }
+.catFacts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px !important; } .catFacts .hid { color: var(--coral-d); font-weight: 700; }

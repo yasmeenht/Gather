@@ -33,7 +33,7 @@ public sealed class ReplanService(GatherDbContext db)
                         : new { row.Session.ReplacementSession.Activity.Name, row.Session.ReplacementSession.SessionDate, row.Session.ReplacementSession.StartTime }
                 }
             }).SingleOrDefaultAsync(token);
-        if (plan is null) return null;
+        if (plan is null) return await CancelledEventAsync(roomId, userId, token);
 
         CancelledPlanViewModel model;
         if (plan.Session?.Status == "cancelled")
@@ -63,12 +63,34 @@ public sealed class ReplanService(GatherDbContext db)
             else return null;
         }
 
-        var newer = await db.Rooms.AsNoTracking().Where(row => row.ReplacesRoomId == roomId)
+        return await WithNextAsync(model, userId, plan.Manager && plan.Active, token);
+    }
+
+    private async Task<CancelledPlanViewModel?> CancelledEventAsync(int roomId, int userId, CancellationToken token)
+    {
+        var plan = await db.PartnerRequests.AsNoTracking()
+            .Where(row => row.RoomId == roomId && row.Room.GatherType == "other" && row.Room.Stage == "final" && row.Intent == "reservation" &&
+                (row.Status == RequestStatus.Cancelled || row.Status == RequestStatus.Withdrawn))
+            .Select(row => new
+            {
+                row.Status, Partner = row.Partner.Name, Active = row.Room.Moderation == "active", Manager = row.Room.RoomMembers.Any(m => m.UserId == userId && m.Role == "manager" && m.Status == "joined"),
+                Reason = row.Events.Where(line => line.ToStatus == row.Status).OrderByDescending(line => line.Id).Select(line => line.Reason).FirstOrDefault()
+            }).FirstOrDefaultAsync(token);
+        if (plan is null) return null;
+        var byOrganiser = plan.Status == RequestStatus.Cancelled;
+        // Guests hear that the event is off. The reason was written for the other side of the studio.
+        return await WithNextAsync(new(roomId, "This event was cancelled", byOrganiser ? $"{plan.Partner} cancelled the event." : plan.Manager ? "You cancelled this event." : "The host cancelled the event.",
+            plan.Manager && byOrganiser ? plan.Reason : null, null, IsEvent: true), userId, plan.Manager && plan.Active, token);
+    }
+
+    private async Task<CancelledPlanViewModel> WithNextAsync(CancelledPlanViewModel model, int userId, bool mayReplan, CancellationToken token)
+    {
+        var newer = await db.Rooms.AsNoTracking().Where(row => row.ReplacesRoomId == model.RoomId)
             .Select(row => new { row.Id, row.Name, Mine = row.RoomMembers.Any(m => m.UserId == userId && m.Status == "joined") }).SingleOrDefaultAsync(token);
         return model with
         {
             NextId = newer is { Mine: true } ? newer.Id : null, NextName = newer is { Mine: true } ? newer.Name : null,
-            CanReplan = plan.Manager && plan.Active && newer is null
+            CanReplan = mayReplan && newer is null
         };
     }
 
@@ -109,8 +131,12 @@ public sealed class ReplanService(GatherDbContext db)
             return (RoomResult.Ok, existing);
         if (await CancelledPlanAsync(roomId, userId, token) is not { CanReplan: true })
             return (RoomResult.Conflict("This plan still stands, so there is nothing to plan again."), null);
+        var isEvent = old.GatherType == "other";
+        if (isEvent) input.EndDate = input.StartDate;
         if (input.StartDate is not { } start || input.EndDate is not { } end || end < start || start < PartnerVisibility.AmmanToday())
-            return (RoomResult.Invalid("Choose dates from today, with the end on or after the start."), null);
+            return (RoomResult.Invalid(isEvent ? "Choose a date from today." : "Choose dates from today, with the end on or after the start."), null);
+        // Guests of a cancelled event are invited again when the new one stands.
+        if (isEvent) members = [me];
 
         var name = (input.Name ?? "").Trim();
         if (name.Length is 0 or > 100) return (RoomResult.Invalid("Give your Gather a name of at most 100 characters."), null);
@@ -118,8 +144,8 @@ public sealed class ReplanService(GatherDbContext db)
         var room = new Room
         {
             JoinCode = JoinCode.New(), CreatedBy = userId, Name = name, GatherType = old.GatherType, Note = old.Note, CoverColor = old.CoverColor,
-            CityId = old.CityId, Region = old.Region, Area = old.Area, StartDate = start, EndDate = end, Stage = "prefs",   // everyone is in, and the answers are waiting
-           
+            CityId = old.CityId, Region = old.Region, Area = old.Area, StartDate = start, EndDate = end, Stage = isEvent ? "setup" : "prefs",   // a group is complete, and its answers are waiting
+            OccasionId = old.OccasionId, EventBudget = old.EventBudget, GuestCount = old.GuestCount, EventTime = old.EventTime, PlanningStage = old.PlanningStage, Support = old.Support,
             WantsGuide = old.GatherType == "tourism", YoungestAge = old.GatherType == "activity" ? input.YoungestAge : null, ReplacesRoomId = old.Id
         };
         var now = DateTime.UtcNow;

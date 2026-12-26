@@ -15,7 +15,7 @@ namespace MasterpieceMVC.Services.Rooms;
 /// <summary>The facts of a locked plan. Built only by C#; the AI never supplies a number.</summary>
 public sealed record PlanFacts(int RoomId, string RoomName, string Place, string? Area, DateOnly Date, TimeOnly? Time,
     int? DurationMinutes, decimal? PricePerPerson, string MapLink, string PlanLink,
-    decimal? Total = null);
+    bool IsEvent = false);
 
 /// <summary>The final plan in a few lines. Source is "ai" or "template".</summary>
 public sealed record PlanBriefDto(IReadOnlyList<string> Lines, string Share, string Source);
@@ -72,25 +72,19 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
     }
 
     /// <summary>
-    /// An event room is locked by accepting an organiser's offer, not by a recommendation. Its facts are the accepted
-    /// offer's: the organiser, the offer date and the offer total. No time or per-person price is invented.
-    /// (Accepting turns the brief into a confirmed reservation, so the intent is not "brief" any more.)
+    /// The facts of a confirmed event. This text goes to guests, so it names the event, the time and the place,
+    /// but never what the customer pays.
     /// </summary>
     private async Task<PlanFacts?> EventFactsAsync(int roomId, CancellationToken token)
     {
-        var offers = await db.PartnerRequests.AsNoTracking()
-            .Where(r => r.RoomId == roomId && r.Room.GatherType == "other" &&
-                r.Intent == "reservation" && r.Status == "confirmed" && r.OfferVersion != null && r.OfferTotal != null && r.OfferDate != null)
-            .Select(r => new { RoomName = r.Room.Name, r.Partner.Name, r.Partner.Area, r.Partner.CityId, r.OfferDate, r.OfferTotal })
-            .Take(2).ToListAsync(token);
-        if (offers.Count != 1) return null;
-        var offer = offers[0];
-        var area = string.IsNullOrWhiteSpace(offer.Area)
-            ? await db.Cities.Where(c => c.Id == offer.CityId).Select(c => c.Name).FirstOrDefaultAsync(token)
-            : offer.Area;
-        var map = "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString(offer.Name + (area is null ? "" : " " + area));
-        return new PlanFacts(roomId, offer.RoomName, offer.Name, area, offer.OfferDate!.Value, null, null, null, map,
-            new Uri(links.Origin, $"/pages/final/final.html?room={roomId}").AbsoluteUri, offer.OfferTotal);
+        var plan = await db.PartnerRequests.AsNoTracking()
+            .Where(r => r.RoomId == roomId && r.Room.GatherType == "other" && r.Intent == "reservation" && r.Status == "confirmed" && r.OfferVersion != null).OrderByDescending(r => r.Id)
+            .Select(r => new { r.Room.Name, r.Room.Area, City = r.Room.City == null ? null : r.Room.City.Name, r.RequestedDate, r.RequestedTime }).FirstOrDefaultAsync(token);
+        if (plan is null) return null;
+        var area = string.Join(", ", new[] { plan.Area, plan.City }.Where(text => !string.IsNullOrWhiteSpace(text)));
+        return new PlanFacts(roomId, plan.Name, plan.Name, area == "" ? null : area, plan.RequestedDate, plan.RequestedTime, null, null,
+            "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString(area == "" ? plan.Name : area),
+            new Uri(links.Origin, $"/pages/final/final.html?room={roomId}").AbsoluteUri, IsEvent: true);
     }
 
     /// <summary>The brief. Cached per room for 30 minutes so reloading does not call the AI again.</summary>
@@ -113,16 +107,14 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
         var values = Values(facts);
         var lines = new List<string> { values["{place}"] + (facts.Area is null ? "" : " · " + values["{area}"]) };
         lines.Add(facts.Time is null ? values["{date}"] : $"{values["{date}"]} at {values["{time}"]}");
-        if (facts.Total is null) lines.Add(CataloguePrice.PerPerson(facts.PricePerPerson, "About "));
-        if (facts.Total is { } total) lines.Add($"Accepted offer: {Money(total)} JD total");
+        if (!facts.IsEvent) lines.Add(CataloguePrice.PerPerson(facts.PricePerPerson, "About "));
         lines.Add("Map: " + facts.MapLink);
 
         var share = new StringBuilder($"Our plan is set! {values["{place}"]}");
         if (facts.Area is not null) share.Append(", ").Append(values["{area}"]);
         share.Append(" · ").Append(values["{date}"]);
         if (facts.Time is not null) share.Append(" at ").Append(values["{time}"]);
-        if (facts.Total is null) share.Append(" · ").Append(CataloguePrice.PerPerson(facts.PricePerPerson, "About "));
-        if (facts.Total is { } offerTotal) share.Append(" · ").Append(Money(offerTotal)).Append(" JD total");
+        if (!facts.IsEvent) share.Append(" · ").Append(CataloguePrice.PerPerson(facts.PricePerPerson, "About "));
         var details = " · Details: " + facts.PlanLink;
         var map = ". Map: " + facts.MapLink;
         // Percent-encoded map URLs can be very long. Omit the optional map rather than slicing a URL.
@@ -161,7 +153,6 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
         if (AiResponseValidator.HasPrivateDetails(withoutPlaceholders) || !PlainWording.UsesOnlyPlainWords(share)) return null;
         var filled = Placeholder().Replace(share, m => values[m.Value]);
         filled = char.ToUpperInvariant(filled[0]) + filled[1..];      // "hey friends!" → "Hey friends!"
-        if (facts.Total is decimal total) filled += $" · {Money(total)} JD total";
         var message = filled + " · Details: " + facts.PlanLink;
         return message.Length <= ShareLimit ? new PlanBriefDto(Template(facts).Lines, message, "ai") : null;
     }
@@ -190,8 +181,8 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
             Line("DTSTART;VALUE=DATE:" + facts.Date.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
             Line("DTEND;VALUE=DATE:" + facts.Date.AddDays(1).ToString("yyyyMMdd", CultureInfo.InvariantCulture));
         }
-        Line("SUMMARY:" + Escape($"{facts.RoomName}: {facts.Place}"));
-        Line("LOCATION:" + Escape(facts.Place + (facts.Area is null ? "" : ", " + facts.Area)));
+        Line("SUMMARY:" + Escape(facts.IsEvent ? facts.RoomName : $"{facts.RoomName}: {facts.Place}"));
+        Line("LOCATION:" + Escape(facts.IsEvent ? facts.Area ?? "" : facts.Place + (facts.Area is null ? "" : ", " + facts.Area)));
         Line("URL:" + facts.PlanLink);
         Line("DESCRIPTION:" + Escape("Map: " + facts.MapLink));
         Line("END:VEVENT");
@@ -212,8 +203,6 @@ public sealed partial class PlanBriefService(GatherDbContext db, RoomQueryServic
         if (facts.PricePerPerson is { } price) values["{price}"] = price.ToString("0.##", CultureInfo.InvariantCulture) + " JD";
         return values;
     }
-
-    private static string Money(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
 
     // RFC 5545: escape backslash, semicolon, comma and newlines; fold lines longer than 75 octets.

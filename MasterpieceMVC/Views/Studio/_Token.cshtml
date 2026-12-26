@@ -1,0 +1,20 @@
+@model StudioLine
+@* One thing on the table. studio.js copies the same markup from the catalogue when an item is added. *@
+@{
+    var item = Model.Item;
+    var editing = ViewData["Editing"] is true;
+    var one = item.Unit == "per_event";
+    var word = item.Unit == "per_hour" ? "h" : item.Unit == "per_guest" ? "per guest" : "";
+}
+<li class="tok" data-key="@item.Key" data-mark="@Model.Change?.Change.ToString().ToLowerInvariant()">
+    <span class="tokPic" data-grab><partial name="_Photo" model="item" /><em class="tokMark" data-mark-text>@Model.Change?.Text</em></span>
+    <b>@item.Name</b>
+    @if (editing && !one)
+    {
+        <span class="tokCount"><button type="button" data-less aria-label="Less of @item.Name">−</button><input type="number" inputmode="numeric" min="1" max="@item.Limit" step="1" value="@Model.Quantity" data-count aria-label="How many: @item.Name">@if (word != "") {<small>@word</small>}<button type="button" data-more aria-label="More of @item.Name">+</button></span>
+    }
+    else {<span class="tokOnce">@if (one) {<text>Fixed price</text>} else {<text>@Model.Quantity @(word != "" ? word : Model.Quantity == 1 ? "piece" : "pieces")</text>}</span>}
+    @if (editing) {<button type="button" class="tokOff" data-off aria-label="Take @item.Name off the table">@Html.Icon("x")</button>
+        <label class="tokNote"><span class="sr">Note for @item.Name</span><input type="text" maxlength="200" value="@Model.Note" data-note placeholder="Add a note"></label>}
+    else if (Model.Note is not null) {<span class="tokSaid">@Model.Note</span>}
+</li>

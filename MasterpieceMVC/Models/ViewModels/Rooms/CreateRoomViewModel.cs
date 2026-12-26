@@ -24,7 +24,7 @@ public class CreateRoomViewModel : IValidatableObject
     [StringLength(140, ErrorMessage = "The area can be at most 140 characters.")]
     public string? Area { get; set; }
 
-    [StringLength(240, ErrorMessage = "The note can be at most 240 characters.")]
+    [StringLength(1000, ErrorMessage = "The note can be at most 1000 characters.")]
     public string? Note { get; set; }
 
     [RegularExpression("^#[0-9A-Fa-f]{6}$", ErrorMessage = "Choose a valid colour.")]
@@ -50,8 +50,11 @@ public class CreateRoomViewModel : IValidatableObject
     [Range(typeof(decimal), "0.01", "100000", ErrorMessage = "Enter a budget above 0.")]
     public decimal? EventBudget { get; set; }
 
-    [Range(1, 100, ErrorMessage = "Guests must be between 1 and 100.")]
+    [Range(1, 1000, ErrorMessage = "Guests must be between 1 and 1000.")]
     public short? GuestCount { get; set; }
+
+    /// <summary>When the event starts.</summary>
+    public TimeOnly? EventTime { get; set; }
 
     [RegularExpression("^(scratch|venue_chosen|finishing)$", ErrorMessage = "Choose a valid planning stage.")]
     public string? PlanningStage { get; set; }
@@ -71,7 +74,15 @@ public class CreateRoomViewModel : IValidatableObject
                 yield return new ValidationResult("Choose an occasion.", [nameof(Occasion)]);
             if (EventBudget is null)
                 yield return new ValidationResult("Enter a budget for the event.", [nameof(EventBudget)]);
+            if (GuestCount is null)
+                yield return new ValidationResult("Enter how many guests you expect.", [nameof(GuestCount)]);
+            if (EventTime is null)
+                yield return new ValidationResult("Choose when the event starts.", [nameof(EventTime)]);
+            if (EndDate != StartDate)
+                yield return new ValidationResult("An event is on one day.", [nameof(EndDate)]);
         }
+        else if (Note is { Length: > 240 })
+            yield return new ValidationResult("The note can be at most 240 characters.", [nameof(Note)]);
         // For other types the controller clears the event fields (the page always sends defaults).
 
         // Today's date in Amman, not the server's clock (UTC can still be "yesterday").

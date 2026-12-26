@@ -78,7 +78,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         if (room.GatherType != "other" && await db.Recommendations.AnyAsync(r => r.RoomId == room.Id))
             return RoomResult.Invalid(ClosedMessage);
         var existingInvite = room.Stage == "recs" && row?.Status == "invited";
-        if (!existingInvite && CanEnter(room) is { } closed) return closed;
+        if (!existingInvite && await EnterProblemAsync(room) is { } closed) return closed;
 
         if (row?.Status == "joined") return RoomResult.Ok;
         if (row?.Status is "revoked" or "declined") return RoomResult.Invalid(InviteAgain);
@@ -113,7 +113,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         if (room.GatherType != "other" && await db.Recommendations.AnyAsync(r => r.RoomId == roomId))
             return RoomResult.Invalid(ClosedMessage);
         // Older empty recommendation attempts may have left the room in recs.
-        if (room.Stage != "recs" && CanEnter(room) is { } closed) return closed;
+        if (room.Stage != "recs" && await EnterProblemAsync(room) is { } closed) return closed;
 
         if (await SiteSettingsService.IsFullAsync(db, roomId)) return RoomResult.Invalid("This Gather is full.");
         var row = await db.RoomMembers.FirstAsync(m => m.RoomId == roomId && m.UserId == userId);
@@ -180,7 +180,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
     {
         var (room, fail) = await ManagedRoomAsync(roomId, userId);
         if (fail is not null) return fail;
-        if (CanEnter(room!) is { } closed) return closed;
+        if (await EnterProblemAsync(room!) is { } closed) return closed;
 
         var normalized = (address ?? "").Trim().ToLowerInvariant();
         if (!MailAddress.TryCreate(normalized, out var emailAddress) || emailAddress.Address != normalized)
@@ -237,7 +237,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
     {
         var (room, fail) = await ManagedRoomAsync(roomId, userId);
         if (fail is not null) return fail;
-        if (CanEnter(room!) is { } closed) return closed;
+        if (await EnterProblemAsync(room!) is { } closed) return closed;
         if (targetUserId == userId) return RoomResult.Invalid(AlreadyIn);
 
         var sharesARoom = await db.RoomMembers.AnyAsync(m =>
@@ -365,11 +365,13 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
                 (r.PlannedDate < start || r.PlannedDate > end)))
                 return RoomResult.Conflict("The dates must include the locked final plan.");
 
+            if (room.GatherType == "other" && end != start) return RoomResult.Invalid("An event is on one day.");
             if (room.GatherType == "other" && start != room.StartDate &&
                 await db.PartnerRequests.AnyAsync(r => r.RoomId == roomId && r.RequestedDate != start))
                 return RoomResult.Conflict("The event date must match the brief already sent to partners.");
         }
 
+        if (room.GatherType != "other" && request.Note is { Length: > 240 }) return RoomResult.Invalid("The note can be at most 240 characters.");
         var name = request.Name.Trim();
         if (name.Length == 0) return RoomResult.Invalid("Give your Gather a name.");
 
@@ -497,9 +499,16 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         return null;
     }
 
-    private static RoomResult? CanEnter(Room room)
+    private async Task<RoomResult?> EnterProblemAsync(Room room)
     {
         if (room.Moderation != "active") return RoomResult.Invalid(SuspendedMessage);
+        // An event is planned by its customer and an organiser. Guests come in when it stands, and not after it was cancelled.
+        if (room.GatherType == "other")
+        {
+            if (OpenStages.Contains(room.Stage)) return RoomResult.Invalid("Guests can be invited once the event is confirmed.");
+            if (room.Stage == "final" && !await db.PartnerRequests.AnyAsync(row => row.RoomId == room.Id && row.Status == RequestStatus.Confirmed))
+                return RoomResult.Invalid("This event was cancelled.");
+        }
         if (!OpenStages.Contains(room.Stage) && !IsGuestInvitationOpen(room)) return RoomResult.Invalid(ClosedMessage);
         return null;
     }

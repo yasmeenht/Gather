@@ -1,0 +1,174 @@
+@model StudioViewModel
+@{
+    var s = Model;
+    ViewData["Title"] = s.RoomName + " · Event Studio | Gather";
+    ViewData["Guests"] = s.Guests;
+    var next = s.Version + 1;
+    var editing = s.MyTurn;
+    var back = s.IsCustomer ? PageLinks.EventOffers(s.RoomId.ToString()) : Url.Action("Conversation", "Workspace", new { id = s.RequestId });
+    var edit = new ViewDataDictionary(ViewData) { ["Editing"] = editing };
+    // What the script needs to count. Prices for the bill come from the server again after every change.
+    var data = System.Text.Json.JsonSerializer.Serialize(new
+    {
+        version = s.Version, guests = s.Guests, budget = s.Budget,
+        lines = s.Lines.Select(line => new { kind = line.Item.Kind, id = line.Item.Id, quantity = line.Quantity, note = line.Note, price = line.Item.Price, unit = line.Item.Unit, name = line.Item.Name }),
+        sent = s.Versions.FirstOrDefault()?.Lines.Select(line => new { kind = line.Kind, id = line.SourceId, quantity = (int)line.Quantity, note = line.Note, name = line.Label, price = line.UnitPrice, unit = line.Unit }) ?? [],
+        items = s.Catalogue.Select(item => new { kind = item.Kind, id = item.Id, price = item.Price, unit = item.Unit, name = item.Name, limit = item.Limit, free = item.Free, @fixed = item.Fixed })
+    }, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+    var full = s.Budget <= 0 ? 0 : (int)Math.Min(100, s.Total * 100 / s.Budget);
+}
+@section Head {
+    <link rel="stylesheet" href="~/assets/colours.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/assets/design-base.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/assets/confirm-dialog.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/assets/event-items.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/pages/studio/studio.css" asp-append-version="true">
+    <script src="~/assets/confirm-dialog.js" asp-append-version="true" defer></script>
+    <script src="~/assets/gather-forms.js" asp-append-version="true" defer></script>
+    <script src="~/lib/signalr/signalr.min.js" asp-append-version="true" defer></script>
+    <script src="~/pages/studio/live.js" asp-append-version="true" defer></script>
+    <script src="~/pages/studio/studio.js" asp-append-version="true" defer></script>
+}
+<main id="studio" class="studio" data-live="studio" data-live-id="@s.RequestId" data-live-stamp="@s.Stamp" data-live-url="@Url.Action("Stamp", new { id = s.RequestId })" data-live-part="#studio"
+      data-keep="@(editing ? Url.Action("Keep", new { id = s.RequestId }) : null)" data-phase="@s.Phase.ToString().ToLowerInvariant()" data-turn="@(editing ? "mine" : "theirs")" data-from="@s.LastSide" data-side="@s.Side">
+    <partial name="_Toast" />
+    <script type="application/json" data-basket>@Html.Raw(data.Replace("<", "\\u003c"))</script>
+    <header class="stHead">
+        <a class="stBack" href="@back" aria-label="Back">@Html.Icon("back")</a>
+        <div class="stTitle"><h1>@s.RoomName</h1><p>@s.Occasion · @PageText.ShortDay(s.Date)@(s.Time is { } at ? ", " + PartnerText.Clock(at) : "") · @s.Guests guests@(s.City is null ? "" : " · " + s.City)</p></div>
+        <p class="stState" role="status" data-state>@(s.Phase switch
+        {
+            StudioPhase.Confirmed => "Confirmed",
+            StudioPhase.Ended => s.EndLabel,
+            _ when s.Closed is not null => "Closed",
+            StudioPhase.Agreed when s.Expired => "Prices have run out",
+            StudioPhase.Agreed => "Ready to confirm",
+            _ => editing ? "Your turn" : PageText.Own(s.OtherName) + " turn"
+        })</p>
+        <details class="stMore"><summary aria-label="More">@Html.Icon("dots")</summary>
+            <div>
+                @if (s.Wishes is not null) {<p class="stWish"><b>What @(s.IsCustomer ? "you asked for" : s.Customer + " asked for")</b>@s.Wishes</p>}
+                @if (s.Policy is not null) {<p class="stWish"><b>If someone cancels</b>@s.Policy</p>}
+                @if (s.CanEnd)
+                {
+                    var confirmed = s.Status == RequestStatus.Confirmed;
+                    <form method="post" asp-action="End" asp-route-id="@s.RequestId" data-swap="#studio" data-confirm="@(confirmed ? "Cancel this event?" : "Leave this studio?")" data-confirm-text="@(confirmed ? "The other side and all guests are told. This cannot be undone." : "The basket and all versions stay readable, but nobody can change them any more.")" data-confirm-yes="@(confirmed ? "Cancel the event" : "Leave")" data-confirm-keep="Stay">
+                        <label class="field"><span>@(confirmed ? "Why are you cancelling?" : "Tell them why (optional)")</span><textarea class="in" name="reason" rows="2" maxlength="1000" required="@confirmed"></textarea></label>
+                        <button class="btn s w">@(confirmed ? "Cancel the event" : "Leave this studio")</button></form>
+                }
+            </div></details>
+    </header>
+
+    <section class="stShelf" aria-label="Catalogue" data-shelf>
+        <div class="shelfTop"><h2>@(s.IsCustomer ? PageText.Own(s.Organiser) + " things" : "Your catalogue")</h2><button type="button" class="shelfShut" data-shelf-close aria-label="Close the catalogue">@Html.Icon("x")</button>
+            <label class="shelfFind">@Html.Icon("search")<span class="sr">Search the catalogue</span><input type="search" data-find placeholder="Chairs, flowers…"></label></div>
+        @if (s.Catalogue.Count == 0) {<p class="shelfNone">@if (s.IsCustomer) {<text>This organiser has no items yet. Write to them.</text>} else {<text>Your catalogue is empty. <a asp-controller="Workspace" asp-action="Catalogue" asp-route-id="">Add your first items</a></text>}</p>}
+        <div class="shelfList" tabindex="-1" data-keep-scroll="shelf">
+            @foreach (var group in s.Catalogue.GroupBy(item => item.Category))
+            {
+                <section data-group><h3>@group.Key.Name</h3><ul>
+                    @foreach (var item in group)
+                    {
+                        var none = item.Free <= 0;
+                        <li data-item="@item.Key" data-words="@($"{item.Name} {item.Category.Name}".ToLowerInvariant())">
+                            <button type="button" class="thing" data-add disabled="@(!editing || none)" aria-label="Put @item.Name on the table, @PageText.Number(item.Price) JD @EventCatalog.UnitText(item.Unit)">
+                                <partial name="_Photo" model="item" /><span class="thingText"><b>@item.Name</b><small><strong>@PageText.Number(item.Price) JD</strong> @EventCatalog.UnitText(item.Unit)@if (item.Free is { } left) {<i class="@(left == 0 ? "bad" : null)">@(left == 0 ? "taken that day" : left + " free")</i>}</small>@if (!string.IsNullOrEmpty(item.Text)) {<small class="thingMore" title="@item.Text">@item.Text</small>}</span><span class="thingAdd" aria-hidden="true">+</span></button>
+                            @if (editing) {<template data-token><partial name="_Token" model="new StudioLine(item, 1, null, 0, null)" view-data="edit" /></template><template data-bill-line><partial name="_Bill" model="new StudioLine(item, 1, null, 0, null)" /></template>}
+                        </li>
+                    }
+                </ul></section>
+            }
+        </div>
+    </section>
+
+    <section class="stTable" aria-label="The table">
+        <svg class="stLights" viewBox="0 0 800 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6C90 62 180 62 267 14S445 62 533 14 710 62 800 6" /></svg>
+        <div class="stBulbs" aria-hidden="true" data-bulbs>@for (var i = 0; i < 12; i++) {<i class="@(i < s.Lines.Count ? "lit" : null)" style="--n:@i"></i>}</div>
+        <partial name="_Seat" model="(s, EventStudio.Organiser)" />
+        <div class="cloth" data-table data-keep-scroll="table">
+            @if (s.LastNote is not null && s.Phase is StudioPhase.Building or StudioPhase.Agreed && s.LastNote is not null) {<p class="stNote" data-other-note><b>@(s.LastSide == s.Side ? "You" : s.OtherName) wrote:</b> @s.LastNote</p>}
+            <p class="clothEmpty" data-empty hidden="@(s.Lines.Count > 0)">@if (editing) {<b>An empty table.</b><span>Drag something here, or press it once.</span>} else {<b>Nothing here yet.</b><span>@s.OtherName is choosing the first things. You will see them as soon as they are sent.</span>}</p>
+            <ul class="toks" data-tokens>@foreach (var line in s.Lines) {<partial name="_Token" model="line" view-data="edit" />}</ul>
+            <div class="tookOut" data-removed hidden="@(s.Removed.Count == 0)"><span>Taken out:</span><span data-removed-list>@foreach (var gone in s.Removed) {<s>@gone.Label</s>}</span></div>
+            @if (s.Phase == StudioPhase.Confirmed) {<span class="clothStamp" aria-hidden="true">confirmed</span>}
+        </div>
+        <partial name="_Seat" model="(s, EventStudio.Customer)" />
+        <p class="sr" aria-live="polite" data-say-change></p>
+    </section>
+
+    <aside class="stSide" data-side-panel>
+        <div class="sideTabs" role="tablist" aria-label="Next to the table">
+            <button type="button" role="tab" id="tabBill" aria-controls="panelBill" aria-selected="true">Receipt</button>
+            <button type="button" role="tab" id="tabTalk" aria-controls="panelTalk" aria-selected="false" data-count-talk="@s.Messages.Count">Talk @if (s.Messages.Count > 0) {<em>@s.Messages.Count</em>}</button>
+            <button type="button" role="tab" id="tabPast" aria-controls="panelPast" aria-selected="false">Versions @if (s.Versions.Count > 0) {<em>@s.Versions.Count</em>}</button>
+        </div>
+        <div class="sidePanel" id="panelBill" role="tabpanel" aria-labelledby="tabBill">
+            <div class="paper">
+                <p class="paperTop"><span data-which="@(s.Version > 0 ? "Version " + s.Version : null)">@(editing && s.DraftAt is not null || s.Version == 0 ? "Not sent yet" : "Version " + s.Version)</span><span data-kept></span></p>
+                <ul class="bill" data-bill-lines>@foreach (var line in s.Lines) {<partial name="_Bill" model="line" />}</ul>
+                <dl class="sum"><div class="sumTotal"><dt>Total</dt><dd><span data-total>@PageText.Number(s.Total)</span> JD</dd></div>
+                    <div><dt>For each guest</dt><dd><span data-each>@PageText.Number(Math.Round(s.Total / Math.Max(1, s.Guests), 2))</span> JD</dd></div></dl>
+                <div class="budget @(s.Over > 0 ? "over" : null)" data-budget><div class="budgetBar" aria-hidden="true"><i style="width:@(full)%"></i></div>
+                    <p><b data-left>@PageText.Number(s.Over > 0 ? s.Over : s.Budget - s.Total)</b> JD <span data-left-text>@(s.Over > 0 ? "above the budget" : "left")</span><small>Budget @PageText.Number(s.Budget) JD</small></p></div>
+            </div>
+            <ul class="stops" data-problems role="alert">@foreach (var problem in s.Problems) {<li>@problem</li>}</ul>
+            @if (s.Minimum is { } minimum && s.Closed is null) {<p class="sideSmall">Smallest order: @PageText.Number(minimum) JD</p>}
+            @if (s.Phase is StudioPhase.Agreed && s.ValidUntil is { } until) {<p class="sideSmall actSame">@(s.Expired ? "The prices ran out on " : "Prices hold until ")@PageText.DayAndTime(until).</p>}
+            <div class="acts">
+                @if (editing)
+                {
+                    @if (s.CanConfirm)
+                    {
+                        <form class="actSame" method="post" asp-action="Confirm" asp-route-id="@s.RequestId" data-swap="#studio" data-confirm="Confirm this event?" data-confirm-text="@($"{s.Organiser} organises it for {PageText.Number(s.Total)} JD. Your other studios close. Gather takes no payment.")" data-confirm-yes="Confirm the event" data-confirm-keep="Not yet">
+                            <input type="hidden" name="version" value="@s.Version">
+                            @if (s.Over > 0) {<label class="overYes"><input type="checkbox" name="extra" value="@s.Over.ToString(System.Globalization.CultureInfo.InvariantCulture)" required><span>I agree to @PageText.Number(s.Over) JD more than my budget</span></label>}
+                            <button class="btn m blk">Confirm this event @Html.Icon("check")</button></form>
+                    }
+                    @if (s.CanApprove)
+                    {
+                        <form class="actSame" method="post" asp-action="Approve" asp-route-id="@s.RequestId" data-swap="#studio"><input type="hidden" name="version" value="@s.Version"><button class="btn m blk">Approve version @s.Version @Html.Icon("check")</button></form>
+                    }
+                    @if (s.CanConfirm || s.CanApprove) {<p class="sideSmall actSame">Or change something on the table and send it back.</p>}
+                    <form class="@(s.CanConfirm || s.CanApprove ? "actChanged" : null)" method="post" asp-action="Send" asp-route-id="@s.RequestId" data-swap="#studio" data-send>
+                        <input type="hidden" name="version" value="@s.Version"><input type="hidden" name="basket" data-basket-field>
+                        <label class="field"><span class="sr">A note with this version</span><textarea class="in" name="note" rows="2" maxlength="500" placeholder="Write a line with it (optional)" data-send-note></textarea></label>
+                        <button class="btn blk">Send version @next @Html.Icon("arrow")</button>
+                        @if (s.Version > 0) {<button type="button" class="startOver" data-start-over hidden>Go back to version @s.Version</button>}
+                    </form>
+                    <noscript><p class="sideSmall">Changing the table needs JavaScript. Reading, approving and confirming work without it.</p></noscript>
+                }
+                else if (s.Phase == StudioPhase.Confirmed)
+                {
+                    @if (s.Extra is { } more) {<p class="sideSmall">Agreed: @PageText.Number(more) JD above the first budget.</p>}
+                    @if (s.IsCustomer) {<a class="btn m blk" asp-controller="Rooms" asp-action="Invite" asp-route-id="@s.RoomId">Invite your guests @Html.Icon("arrow")</a><a class="btn w blk" href="@PageLinks.FinalPlan(s.RoomId.ToString())">See the event page</a>}
+                    <p class="sideSmall">This quotation is final. Agree on anything new in Talk.</p>
+                }
+                else if (s.Phase == StudioPhase.Ended) {<p class="sideSmall"><b>@(s.EndLabel).</b> @s.EndReason</p>}
+                else if (s.Closed is not null) {<p class="sideSmall">@s.Closed</p>}
+                else
+                {
+                    <p class="sideWait">@(s.OtherStarted ? s.OtherName + " is changing the table now." : s.Phase == StudioPhase.Agreed ? "You both agree. " + s.OtherName + " can confirm the event." : s.OtherName + " has the turn.") This page updates by itself.</p>
+                    @if (s.CanTakeBack) {<form method="post" asp-action="TakeBack" asp-route-id="@s.RequestId" data-swap="#studio"><input type="hidden" name="version" value="@s.Version"><button class="btn w blk">Take it back and change it</button></form>}
+                }
+            </div>
+        </div>
+        <div class="sidePanel" id="panelTalk" role="tabpanel" aria-labelledby="tabTalk" hidden>
+            <ol class="stTalk" data-talk>@if (s.Messages.Count == 0) {<li class="talkNone">Ask @s.OtherName anything about the event.</li>}
+                @foreach (var line in s.Messages) {<li class="@(line.Mine ? "mine" : null)"><p>@line.Text</p><time datetime="@line.At.ToString("s")Z">@PageText.DayAndTime(line.At)</time></li>}</ol>
+            <form class="stSay" method="post" asp-action="Message" asp-route-id="@s.RequestId" data-swap="#studio"><label class="sr" for="say">Your message</label><textarea id="say" class="in" name="text" rows="1" maxlength="1000" required placeholder="Write to @s.OtherName"></textarea><button class="btn s">Send</button></form>
+        </div>
+        <div class="sidePanel" id="panelPast" role="tabpanel" aria-labelledby="tabPast" hidden>
+            @if (s.Versions.Count == 0) {<p class="talkNone">Every basket that is sent stays here.</p>}
+            <ol class="past">@foreach (var version in s.Versions)
+                {
+                    <li><details open="@(version == s.Versions[0])"><summary><b>Version @version.Version</b><span>@PageText.Number(version.Total) JD</span><small>@(version.Side == s.Side ? "You" : s.OtherName) · @PageText.DayAndTime(version.SentAt)</small></summary>
+                        @if (version.Note is not null) {<p class="pastNote">“@version.Note”</p>}
+                        @if (version.Changes.Count > 0) {<ul class="diff">@foreach (var change in version.Changes) {<li data-mark="@change.Change.ToString().ToLowerInvariant()"><span>@change.Label</span><b>@change.Text</b></li>}</ul>}
+                        else {<ul class="diff">@foreach (var line in version.Lines) {<li><span>@line.Label</span><b>@(line.Unit == "per_event" ? "" : "× " + line.Quantity)</b></li>}</ul>}
+                        <p class="pastYes"><span class="@(version.OrganiserAgreed ? "yes" : null)">@s.Organiser</span><span class="@(version.CustomerAgreed ? "yes" : null)">@s.Customer</span></p></details></li>
+                }</ol>
+        </div>
+    </aside>
+
+    <div class="stBar"><button type="button" class="btn w s" data-shelf-open>@Html.Icon("plus")@(editing ? "Add things" : "Catalogue")</button><a href="#panelBill" class="stBarSum" data-side-open><small>Total</small><b><span data-total>@PageText.Number(s.Total)</span> JD</b></a><button type="button" class="btn s" data-side-open>@(editing ? "Finish" : "Receipt")</button></div>
+</main>

@@ -18,7 +18,7 @@
                     <span class="chip but">@Html.Icon("mail")Room invitation</span>
                     <span class="chip invitationType">@Html.Icon(Model.Type.Ic)@Model.Type.Short</span>
                 </div>
-                <p class="hand invitationGreeting rv vis mt24">a good plan, with your people.</p>
+                <p class="hand invitationGreeting rv vis mt24">@(Model.IsEventGuest ? "something to celebrate." : "a good plan, with your people.")</p>
                 <h1 class="rv vis mt16">You’re invited.</h1>
                 @if (Model.Host is { } host)
                 {
@@ -32,7 +32,7 @@
                 <article class="card invitationTicket rv vis">
                     <div class="row sp w g16"><span class="cap">Your next Gather</span>@if (Model.Joined.Count > 0) { <span class="chip mint sm">@Html.Icon("users")@Model.Joined.Count already in</span> }</div>
                     <h2 class="mt24">@Model.RoomName</h2>
-                    <p class="mut invitationIntro mt16">@(Model.IsEventGuest ? "The event plan is set. Join the room to see it and send your RSVP." : "A table, a few familiar faces, and a plan you get to make together.")</p>
+                    <p class="mut invitationIntro mt16">@(Model.IsEventGuest ? "Everything is planned. Accept to see the day and tell your host if you can come." : "A table, a few familiar faces, and a plan you get to make together.")</p>
                     @if (facts.Count > 0)
                     {
                         <div class="invitationFacts mt24">
@@ -44,19 +44,19 @@
                     }
                     @if (Model.Joined.Count > 0)
                     {
-                        <div class="row g16 mt24"><partial name="_AvatarStack" model="Model.Joined" /><span class="sm mut">Good company. One shared plan.</span></div>
+                        <div class="row g16 mt24"><partial name="_AvatarStack" model="Model.Joined" /><span class="sm mut">Good company.</span></div>
                     }
                 </article>
                 <aside class="invitationActions card cob rv vis">
                     <span class="chip but sm">@Html.Icon("spark")You’re on the list</span>
                     <h3 class="mt24">Better with<br> you there.</h3>
-                    <p class="mt16">@(Model.IsEventGuest ? "Join the room, see the event plan, and let the manager know if you’re going." : "Join the room, add your availability and preferences, then help your friends pick the place.")</p>
+                    <p class="mt16">@(Model.IsEventGuest ? "Accept, see what is planned, and tell your host if you can come." : "Join the room, add your availability and preferences, then help your friends pick the place.")</p>
                     <div class="invitationSteps mt24">
-                        <span>1</span>Join the room
+                        <span>1</span>@(Model.IsEventGuest ? "Accept the invitation" : "Join the room")
                         @if (Model.IsEventGuest)
                         {
-                            <span>2</span>@:View the plan
-                            <span>3</span>@:RSVP
+                            <span>2</span>@:See the plan
+                            <span>3</span>@:Say if you can come
                         }
                         else
                         {
@@ -88,7 +88,7 @@
                         @* A join link without an invitation behind it: nothing to save, just go back. *@
                         <a class="btn o blk mt16" asp-action="Index" asp-route-id="">Decline</a>
                     }
-                    <p class="xs invitationFootnote mt24">@(Model.IsEventGuest ? "You can update your RSVP from the room or Final Plan page." : "The place is decided together. You’ll add your preferences after joining.")</p>
+                    <p class="xs invitationFootnote mt24">@(Model.IsEventGuest ? "You can change your answer later." : "The place is decided together. You’ll add your preferences after joining.")</p>
                 </aside>
             </div>
         </div>

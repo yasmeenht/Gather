@@ -15,10 +15,10 @@
             <div class="ph" style="@Model.Photo.Style"><partial name="_PhotoLayers" model="Model.Photo" /></div>
             <div class="wrap">
                 <div class="row g16 w rv vis"><a class="chip" asp-controller="Rooms" asp-action="Details" asp-route-id="@room.Id" style="background:#ffffff26;color:#fff">@Html.Icon("back")@room.Name</a><span class="chip" style="background:var(--but);color:var(--ink)">@Model.Decision</span></div>
-                <div class="hand rv vis mt24" style="--i:1;font-size:2.6rem;color:var(--but);rotate:-2deg">we actually decided.</div>
-                <h1 class="rv vis" style="--i:2;margin-top:8px">It’s @Model.Name</h1>
+                <div class="hand rv vis mt24" style="--i:1;font-size:2.6rem;color:var(--but);rotate:-2deg">@(Model.Cancelled is not null ? "it was planned." : Model.IsEvent ? "it’s happening." : "we actually decided.")</div>
+                <h1 class="rv vis" style="--i:2;margin-top:8px">@(Model.IsEvent ? room.Name : "It’s " + Model.Name)</h1>
                 <div class="row g8 w">
-                    @if (Model.IsEvent && Model.IsManager && !Model.IsDone)
+                    @if (Model.IsEvent && Model.IsManager && !Model.IsDone && Model.Cancelled is null)
                     {
                         <a class="btn s" asp-controller="Rooms" asp-action="Invite" asp-route-id="@room.Id">Invite guests</a>
                     }
@@ -34,13 +34,17 @@
                     {
                         <button class="provider-open provider-hero-service" type="button" data-show-guides>Explore local guides · @Model.GuideCount →</button>
                     }
-                    @if (!Model.IsEventGuest)
+                    @if (Model.IsEvent)
                     {
-                        <a class="provider-open" href="@PageLinks.Messages(room.Id)">Offers &amp; replies<span>@(Model.Conversations > 0 ? $" · {Model.Conversations}" : "")</span> →</a>
+                        if (room.EventPlan!.RequestId is { } studio) {<a class="provider-open" href="@PageLinks.Studio(studio)">Open the Event Studio @Html.Icon("arrow")</a>}
+                    }
+                    else
+                    {
+                        <a class="provider-open" href="@PageLinks.Messages(room.Id)">Messages<span>@(Model.Conversations > 0 ? $" · {Model.Conversations}" : "")</span> →</a>
                     }
                 </div>
                 <p class="rv vis mt16" style="--i:3;font-size:1.35rem;opacity:.9">@room.Date@(string.IsNullOrEmpty(room.Time) ? "" : ", " + room.Time) · @Model.Area</p>
-                <div class="row g16 mt24 w rv vis" style="--i:4"><partial name="_AvatarStack" model="people" view-data='new ViewDataDictionary(ViewData) { ["Shown"] = 7 }' /><span class="stamp" style="color:var(--but);rotate:-5deg">plan locked ✓</span></div>
+                <div class="row g16 mt24 w rv vis" style="--i:4"><partial name="_AvatarStack" model="people" view-data='new ViewDataDictionary(ViewData) { ["Shown"] = 7 }' /><span class="stamp" style="color:var(--but);rotate:-5deg">@(Model.Cancelled is null ? "plan locked ✓" : "cancelled")</span></div>
             </div>
         </section>
         <div class="wrap" style="padding-bottom:100px">
@@ -51,8 +55,8 @@
             <div class="bigticket rv vis z">
                 <div><div class="cap mut">Date</div><div class="v">@room.Date</div></div>
                 <div><div class="cap mut">Time</div><div class="v">@(string.IsNullOrEmpty(room.Time) && Model.IsEvent ? "To be arranged" : room.Time)</div></div>
-                <div><div class="cap mut">@(Model.Option?.Tour is null ? "Place" : "Tour")</div><div class="v" style="font-size:1.45rem">@Model.Name</div></div>
-                <div><div class="cap mut">@(Model.Option?.Tour is null ? "Typical spend" : "Full price")</div><div class="v">@Model.Price</div></div>
+                <div><div class="cap mut">@(Model.IsEvent ? "Organised by" : Model.Option?.Tour is null ? "Place" : "Tour")</div><div class="v" style="font-size:1.45rem">@Model.Name</div></div>
+                @if (Model.Price != "") {<div><div class="cap mut">@(Model.IsEvent ? "Agreed price" : Model.Option?.Tour is null ? "Typical spend" : "Full price")</div><div class="v">@Model.Price</div></div>}
             </div>
             @if (Model.Option?.Tour is { } tour)
             {
@@ -73,7 +77,7 @@
             <div class="grid mt32" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:26px;align-items:start">
                 <div class="col" style="gap:26px">
                     <div class="card rv vis">
-                        <div class="row sp"><h3 style="font-size:1.9rem">@(Model.IsEvent ? "What the offer includes" : "Why the group landed here")</h3></div>
+                        <div class="row sp"><h3 style="font-size:1.9rem">@(Model.IsEvent ? Model.Cancelled is null ? "What is planned" : "What was planned" : "Why the group landed here")</h3></div>
                         <ul class="why mt16" style="padding:0">
                             @if (Model.IsEvent)
                             {
@@ -102,7 +106,7 @@
                 </div>
                 <div class="col" style="gap:26px">
                     <div class="card rv vis">
-                        <h3 style="font-size:1.9rem">@(Model.IsEvent ? "Room members" : "Who’s coming")</h3>
+                        <h3 style="font-size:1.9rem">@(Model.IsEvent ? "Host and guests" : "Who’s coming")</h3>
                         <div class="mt16 col" style="gap:2px">
                             @foreach (var person in people)
                             {
@@ -115,7 +119,7 @@
                         <partial name="_PlannedCall" model="room" />
                     }
                     <div data-load="@Url.Action("Brief", new { id = room.Id })" hidden></div>
-                    @if (!Model.IsEventGuest)
+                    @if (!Model.IsEventGuest && !(Model.IsEvent && Model.Cancelled is not null))
                     {
                         <div class="card cob rv vis" style="rotate:1.2deg">
                             <h3 style="font-size:1.8rem">After it happens</h3>

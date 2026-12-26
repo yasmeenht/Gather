@@ -3528,6 +3528,7 @@ footer.big a:hover {
     content: '';
     position: absolute;
     inset: 0;
+    z-index: 2;
     background: linear-gradient(0deg, #0e1630 4%, #0e163099 45%, #0e163033 100%);
 }
 .fhero .wrap {

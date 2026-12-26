@@ -21,11 +21,11 @@
         <div id="invitePage">
             @if (Model.IsManager)
             {
-                <span class="chip ink rv vis" id="inviteCreatedChip"><span class="dot live" style="color:var(--mint)"></span>Room created</span>
+                <span class="chip ink rv vis" id="inviteCreatedChip"><span class="dot live" style="color:var(--mint)"></span>@(Model.IsEvent ? "Event confirmed" : "Room created")</span>
             }
-            <h1 class="rv vis mt16" style="--i:1" id="inviteHeading">@(Model.IsManager ? "Invite your group" : "Who’s coming")</h1>
+            <h1 class="rv vis mt16" style="--i:1" id="inviteHeading">@(Model.IsManager ? Model.IsEvent ? "Invite your guests" : "Invite your group" : "Who’s coming")</h1>
             <p class="inviteLead rv vis mt16" style="--i:2" id="inviteLead">@(Model.IsManager
-                ? "Share a link, or add people directly. Everyone will be asked for their own availability and preferences."
+                ? Model.IsEvent ? "Share the link, or add people directly. They see the day, the place and what is planned, but never the price." : "Share a link, or add people directly. Everyone will be asked for their own availability and preferences."
                 : "Only the room manager can invite people. Here is everyone in this room so far.")</p>
             <p class="srOnly" id="inviteRoomName">@Model.RoomName</p>
 

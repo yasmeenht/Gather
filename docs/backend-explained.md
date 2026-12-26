@@ -35,7 +35,7 @@ tests can call directly, without a browser.
 | `Services/Matching` | Finding and scoring places | `CandidateService`, `GroupScorer`, `RecommendationService` |
 | `Services/Ai` | Everything that talks to the AI, and its fallbacks | `WishReader`, `AiTextClient`, `AiResponseValidator` |
 | `Services/Partners` | Partner applications, listings, subscriptions, the partner hub | `PartnerApplicationService` |
-| `Services/Requests` | Requests to partners, event offers, messages, notifications | `EventOfferService` |
+| `Services/Requests` | Requests to partners, messages, notifications (events: `Services/Events`) | `RequestService` |
 | `Services/Admin` | Admin screens, reports, AI health | `AiHealthService` |
 | `Services/Email` | Sending mail (file in development, SMTP in production), the weekly summary (`WeeklyDigest`, checked every five minutes by a background worker) | `GatherSecurity` |
 | `Data/` | `GatherDbContext`, table configurations, migrations, seeders | `GatherDbContext.cs` |
@@ -85,11 +85,10 @@ Private data (names, emails, phone numbers, member notes) is not sent to the AI.
 
 ## 6. Two flows worth knowing
 
-- **Event rooms** ("other" type). The group posts a brief; event organisers send offers with a
-  server-calculated total. When the manager accepts one, `EventOfferService.AcceptAsync` confirms that
-  request and moves the room to the final stage. `PlanBriefService` then builds the share message and
-  the calendar file **from the accepted offer**: organiser, date, total. It invents no time or
-  per-person price; the calendar entry is all-day.
+- **Event rooms** ("other" type). The customer asks organisers (`EventBriefService`) and builds the event with each of them in
+  a studio (`StudioService`): versions in turns, prices counted by `StudioBasket`. `StudioService.ConfirmAsync` confirms one version and
+  moves the room to the final stage. `PlanBriefService` then builds the share message and the calendar file: organiser, date, time and place.
+  It never shows the price, because guests read it too.
 - **Tour guides** can give a public or business name when they apply. If they leave it empty, their
   own name is used. The approval notification uses that name.
 

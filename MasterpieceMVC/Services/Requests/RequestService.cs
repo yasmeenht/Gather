@@ -472,10 +472,7 @@ public sealed class RequestService(GatherDbContext db)
                 row.GroupSize, row.RequestedDate, row.RequestedTime, row.TotalBudget, row.Note, row.Status,
                 row.SessionId, row.UpdatedAt, row.Intent, row.Room.GatherType, row.Partner.PartnerType,
                 Occasion = row.Room.Occasion == null ? null : row.Room.Occasion.Name,
-                row.OfferTotal, row.OfferIncludes, row.OfferVersion,
-                OfferLines = row.OfferItems.Where(item => item.Version == row.OfferVersion).OrderBy(item => item.Id)
-                    .Select(item => new EventOfferLineDto(item.Id, item.Kind, item.SourceId, item.Label, item.UnitPrice,
-                        item.Unit, item.Quantity, item.Note, item.LineTotal)).ToList(),
+                row.OfferTotal, row.OfferIncludes,
                 Place = row.Tour != null ? row.Tour.Name : row.GuidePlace != null ? row.GuidePlace.Place.Name : row.Partner.Name,
                 Area = row.Tour != null ? row.Tour.Stops.OrderBy(stop => stop.Position).Select(stop => stop.Place.Name).FirstOrDefault() : row.GuidePlace != null ? row.GuidePlace.Place.Area : row.Partner.Area,
                 Held = row.SessionBooking != null && row.SessionBooking.ReleasedAt == null,
@@ -494,6 +491,6 @@ public sealed class RequestService(GatherDbContext db)
             new HubInquiryPlanDto(row.Intent,
                 row.Occasion ?? (row.GatherType switch { "activity" => "Group activity", "tourism" => "Group trip", "other" => "Event", _ => "Group meal" }),
                 row.Place, row.Area, row.GatherType == "other" ? row.TotalBudget / row.GroupSize : null, row.GroupSize),
-            row.OfferTotal is decimal total ? new EventQuoteDto(total, row.OfferIncludes, row.OfferVersion, row.OfferLines) : null)).ToList();
+            row.OfferTotal is decimal total ? new EventQuoteDto(total, row.OfferIncludes) : null)).ToList();
     }
 }

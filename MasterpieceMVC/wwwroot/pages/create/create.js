@@ -69,7 +69,8 @@
 
         show(event, 'occasion', event.Occasion.value);
         show(event, 'name', event.Name.value);
-        show(event, 'city', event.City.value);
+        show(event, 'city', [event.City.value, event.Area.value.trim()].filter(Boolean).join(' · '));
+        show(event, 'time', event.EventTime.value);
         show(event, 'day', dayText(event.StartDate.value));
         show(event, 'budget', Number(event.EventBudget.value).toLocaleString('en-GB') + ' JD');
         show(event, 'guests', Number(event.GuestCount.value));
@@ -220,11 +221,11 @@
     }
 
     function eventBriefIsValid() {
-        const { City, StartDate, EventBudget, GuestCount } = event;
+        const { City, StartDate, EventTime, EventBudget, GuestCount } = event;
         const guests = Number(GuestCount.value);
         const valid = City.value && StartDate.value && StartDate.value >= StartDate.min && Number(EventBudget.value) > 0 &&
-            Number.isInteger(guests) && guests >= 1 && guests <= 100;
-        return valid || showError('Choose a city, an upcoming date, a budget greater than zero and 1–100 guests.');
+            Number.isInteger(guests) && guests >= 1 && guests <= 1000 && EventTime.value;
+        return valid || showError('Choose a city, an upcoming date, a start time, a budget greater than zero and 1–1000 guests.');
     }
 
     function planStepIsValid(step) {

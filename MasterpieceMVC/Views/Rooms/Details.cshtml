@@ -27,7 +27,7 @@
                     }
                 </div>
                 <h1 class="rv vis mt24" style="--i:1" tabindex="@(justJoined ? "-1" : null)" autofocus="@justJoined">@room.Name</h1>
-                @if (!string.IsNullOrEmpty(room.Note))
+                @if (!string.IsNullOrEmpty(room.Note) && !Model.IsEvent)
                 {
                     <p class="hand rv vis mt16" style="--i:2;font-size:2rem;color:var(--but)">“@room.Note”</p>
                 }
@@ -53,7 +53,7 @@
         }
         @if (Model.Replaces is not null)
         {
-            <div class="wrap"><p class="planAgain">@Html.Icon("clock")<span>This Gather continues from <a href="@PageLinks.Room(Model.Replaces.Id.ToString())">@Model.Replaces.Name</a>.@(Model.Me.Prefs ? "" : " Your earlier answers are filled in: check them and send them.")</span></p></div>
+            <div class="wrap"><p class="planAgain">@Html.Icon("clock")<span>This Gather continues from <a href="@PageLinks.Room(Model.Replaces.Id.ToString())">@Model.Replaces.Name</a>.@(Model.Me.Prefs || Model.IsEvent ? "" : " Your earlier answers are filled in: check them and send them.")</span></p></div>
         }
         <div class="wrap" style="padding:50px 0 100px"><div class="split@(Model.IsEvent && room.EventPlan is null ? " eventSetup" : "")">
             <div class="col" style="gap:28px">
@@ -113,13 +113,22 @@
             </div>
 
             <div class="col" style="gap:28px;position:sticky;top:90px">
-                <partial name="_MeetingCard" />
-                @if (!Model.Me.Guest && (room.Stage == "final" || Model.Conversations > 0))
+                @if (room.EventPlan is not { Cancelled: true }) {<partial name="_MeetingCard" />}
+                @if (Model.IsEvent ? Model.IsManager && room.Stage is ("final" or "done") : !Model.Me.Guest && (room.Stage == "final" || Model.Conversations > 0))
                 {
                     <div class="card flat rv vis">
-                        <div class="row sp w"><h3>Offers &amp; replies</h3><span class="chip sm mint">@Model.Conversations conversations</span></div>
-                        <p class="sm mut mt16">Your brief, provider offers and replies stay with this plan.</p>
-                        <a class="btn s w mt16" href="@PageLinks.Messages(room.Id)">Open conversations →</a>
+                        @if (Model.IsEvent)
+                        {
+                            <h3>Your organisers</h3>
+                            <p class="sm mut mt16">Everyone you asked, and every version you planned together.</p>
+                            <a class="btn s w mt16" asp-controller="EventOffers" asp-action="Index" asp-route-id="@room.Id">See the Event Studios @Html.Icon("arrow")</a>
+                        }
+                        else
+                        {
+                            <div class="row sp w"><h3>Messages</h3><span class="chip sm mint">@(Model.Conversations == 1 ? "1 conversation" : Model.Conversations + " conversations")</span></div>
+                            <p class="sm mut mt16">What you and the place wrote to each other stays with this plan.</p>
+                            <a class="btn s w mt16" href="@PageLinks.Messages(room.Id)">Open conversations @Html.Icon("arrow")</a>
+                        }
                     </div>
                 }
                 <partial name="_RsvpCard" model='new RsvpViewModel(room, "room")' />
@@ -131,6 +140,8 @@
                         <a class="btn y blk mt16" href="@Model.Status.Link">@Model.Status.Button @Html.Icon("arrow")</a>
                     }
                 </div>
+                @if (!Model.IsEvent || room.EventPlan is { Cancelled: false })
+                {
                 <div class="card rv vis">
                     <div class="row sp"><h3>Invitations</h3>@if (Model.IsManager) { <a class="link sm" asp-action="Invite">@(room.EventPlan is not null ? "Invite guests" : "Invite more")</a> }</div>
                     <div class="mt16 col" style="gap:4px">
@@ -145,7 +156,8 @@
                         <div class="row g8 mt16" style="background:var(--fog);border-radius:16px;padding:12px 14px">@Html.Icon("link")<span class="sm" style="flex:1">Invite link</span><button type="button" data-copy="@Model.JoinLink" class="chip sm" aria-label="Copy invite link">@Html.Icon("copy")</button></div>
                     }
                 </div>
-                @if (Model.IsManager)
+                }
+                @if (Model.IsManager && !Model.IsEvent)
                 {
                     <div class="card flat rv vis"><h4>Room manager</h4><div class="row g8 w mt16"><a class="btn s w" asp-action="Invite">Edit members</a></div></div>
                 }

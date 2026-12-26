@@ -50,6 +50,9 @@ public class GatherDbContext(DbContextOptions<GatherDbContext> options)
     public DbSet<EventPackage> EventPackages => Set<EventPackage>();
     public DbSet<PartnerEvent> PartnerEvents => Set<PartnerEvent>();
     public DbSet<EventFeature> EventFeatures => Set<EventFeature>();
+    public DbSet<EventSettings> EventSettings => Set<EventSettings>();
+    public DbSet<EventStudio> EventStudios => Set<EventStudio>();
+    public DbSet<EventProposal> EventProposals => Set<EventProposal>();
     public DbSet<PartnerSubscription> PartnerSubscriptions => Set<PartnerSubscription>();
     public DbSet<PartnerHour> PartnerHours => Set<PartnerHour>();
     public DbSet<PartnerClosedDay> PartnerClosedDays => Set<PartnerClosedDay>();

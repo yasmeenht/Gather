@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Models.ViewModels.Partners;
+using MasterpieceMVC.Services.Events;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,7 +12,8 @@ public sealed record EventPhotoDto(int Id, string? Url, string? Kind, string? Pa
 public sealed record EventPackageDto(int Id, string Title, string Included, decimal Price, short SortOrder,
     bool IsHidden, IReadOnlyList<EventPhotoDto> Photos);
 public sealed record PastEventDto(int Id, string Title, DateOnly HeldOn, string Description, IReadOnlyList<EventPhotoDto> Photos);
-public sealed record EventFeatureDto(int Id, string Name, decimal Price, string Unit, bool IsHidden);
+public sealed record EventFeatureDto(int Id, string Name, decimal Price, string Unit, bool IsHidden, string Category = "other", string? Description = null,
+    string? ImageUrl = null, int? Available = null, bool AlwaysIncluded = false);
 public sealed record EventSectionsDto(IReadOnlyList<EventPackageDto> Packages, IReadOnlyList<PastEventDto> PastEvents,
     IReadOnlyList<EventFeatureDto> Features)
 {
@@ -43,7 +45,7 @@ public sealed class EventProfileService(GatherDbContext db)
             .ToListAsync(token);
         var features = await db.EventFeatures.AsNoTracking().Where(row => row.PartnerId == partnerId && (includeHidden || !row.IsHidden))
             .OrderBy(row => row.Name).ThenBy(row => row.Id)
-            .Select(row => new EventFeatureDto(row.Id, row.Name, row.Price, row.Unit, row.IsHidden)).ToListAsync(token);
+            .Select(row => new EventFeatureDto(row.Id, row.Name, row.Price, row.Unit, row.IsHidden, row.Category, row.Description, row.ImageUrl, row.Available, row.AlwaysIncluded)).ToListAsync(token);
         return new(packages, pastEvents, features);
     }
 
@@ -116,17 +118,53 @@ public sealed class EventProfileService(GatherDbContext db)
         return RoomResult.Ok;
     }
 
-    public async Task<RoomResult> FeatureAsync(int partnerId, int? id, EventFeatureInput input, CancellationToken token)
+    /// <summary>Saves one item of the catalogue. Versions that were already sent keep their own name and price.</summary>
+    public async Task<RoomResult> FeatureAsync(int partnerId, int? id, EventFeatureInput input,
+        Func<IFormFile, CancellationToken, Task<(string? Url, string? Error)>> uploadPhoto, Action<string?> retire, CancellationToken token)
     {
         var row = id.HasValue
             ? await db.EventFeatures.SingleOrDefaultAsync(row => row.Id == id && row.PartnerId == partnerId, token)
             : new EventFeature { PartnerId = partnerId };
         if (row is null) return RoomResult.NotFound;
-        if (input.Unit is not ("per_event" or "per_guest")) return RoomResult.Invalid("Choose per event or per guest.");
+        if (!EventCatalog.IsUnit(input.Unit)) return RoomResult.Invalid("Choose how this item is priced.");
+        if (EventCatalog.Categories.All(category => category.Id != input.Category)) return RoomResult.Invalid("Choose a category.");
+        if (input.Photo is { } file)
+        {
+            var upload = await uploadPhoto(file, token);
+            if (upload.Url is null) return RoomResult.Invalid(upload.Error!);
+            retire(row.ImageUrl);
+            row.ImageUrl = upload.Url;
+        }
+        else if (input.RemovePhoto)
+        {
+            retire(row.ImageUrl);
+            row.ImageUrl = null;
+        }
         row.Name = input.Name.Trim();
+        row.Category = input.Category;
+        row.Description = HubService.Clean(input.Description);
         row.Price = input.Price;
         row.Unit = input.Unit;
+        row.Available = input.Available;
+        row.AlwaysIncluded = input.AlwaysIncluded;
         if (!id.HasValue) db.EventFeatures.Add(row);
+        return RoomResult.Ok;
+    }
+
+    public async Task<EventSettings> RulesAsync(int partnerId, CancellationToken token) =>
+        await db.EventSettings.AsNoTracking().SingleOrDefaultAsync(row => row.PartnerId == partnerId, token) ?? new EventSettings { PartnerId = partnerId };
+
+    public async Task<RoomResult> SaveRulesAsync(int partnerId, EventRulesInput input, CancellationToken token)
+    {
+        var row = await db.EventSettings.SingleOrDefaultAsync(row => row.PartnerId == partnerId, token);
+        if (row is null) db.EventSettings.Add(row = new EventSettings { PartnerId = partnerId });
+        row.EventsPerDay = input.EventsPerDay;
+        row.OfferDays = input.OfferDays;
+        row.MinimumOrder = input.MinimumOrder;
+        row.CancellationPolicy = HubService.Clean(input.CancellationPolicy);
+        var partner = await db.Partners.SingleAsync(row => row.Id == partnerId, token);
+        partner.MaxGroup = input.MaxGuests;
+        if (partner.MinGroup > input.MaxGuests) partner.MinGroup = null;
         return RoomResult.Ok;
     }
 

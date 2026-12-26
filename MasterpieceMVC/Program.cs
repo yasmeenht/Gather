@@ -79,7 +79,6 @@ builder.Services.AddScoped<SubscriptionService>();
 builder.Services.AddScoped<HubService>();
 builder.Services.AddScoped<RequestService>();
 builder.Services.AddScoped<ConversationService>();
-builder.Services.AddScoped<EventOfferService>();
 builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<EventProfileService>();
 builder.Services.AddScoped<ListingService>();
@@ -94,6 +93,14 @@ builder.Services.AddScoped<CandidateService>();
 builder.Services.AddScoped<RecommendationService>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Tours.GuideChoiceService>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Tours.TourService>();
+// Event Studio. SignalR only says "look again"; every change and every check goes through the services.
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<MasterpieceMVC.Services.Events.StudioSignal>();
+builder.Services.AddScoped<MasterpieceMVC.Services.Events.StudioBasket>();
+builder.Services.AddScoped<MasterpieceMVC.Services.Events.StudioService>();
+builder.Services.AddScoped<MasterpieceMVC.Services.Events.StudioViewService>();
+builder.Services.AddScoped<MasterpieceMVC.Services.Events.EventBriefService>();
+builder.Services.AddScoped<MasterpieceMVC.Services.Events.EventCoverage>();
 builder.Services.AddOptions<AiOptions>().BindConfiguration("Ai")
     .Validate(options => options.AttemptSeconds > 0 && options.TotalSeconds > 0, "AI timeouts must be positive.");
 builder.Services.AddOptions<MatchingOptions>().BindConfiguration("Matching").Validate(options => options.Scoring is 1 or 2, "Matching:Scoring must be 1 or 2.");
@@ -171,6 +178,7 @@ app.UseAuthentication();
 app.UseMiddleware<MaintenanceMiddleware>();
 app.UseAuthorization();
 
+app.MapHub<MasterpieceMVC.Services.Events.StudioHub>("/live/studio");
 app.MapControllerRoute("areas", "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");
 app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
 

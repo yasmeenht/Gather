@@ -54,7 +54,7 @@ public sealed class RequestListService(GatherDbContext db, RequestService reques
             .Select(row => new
             {
                 row.Id, Room = row.Room.Name, From = row.RequestedByUser.FullName, row.RequestedDate, row.RequestedTime, row.GroupSize, row.Status, row.CreatedAt,
-                Detail = row.Session != null ? row.Session.Activity.Name : row.Tour != null ? row.Tour.Name : row.GuidePlace != null ? row.GuidePlace.Place.Name : null, row.OfferTotal, row.Intent,
+                Detail = row.Session != null ? row.Session.Activity.Name : row.Tour != null ? row.Tour.Name : row.GuidePlace != null ? row.GuidePlace.Place.Name : null, row.Intent, Turn = row.Studio == null ? null : row.Studio.Turn,
                 Last = row.RequestMessages.OrderByDescending(message => message.CreatedAt).ThenByDescending(message => message.Id)
                     .Select(message => new { message.Side, message.Body }).FirstOrDefault(),
                 Unread = row.RequestMessages.Any(message => message.Side == "group" && message.ReadAt == null)
@@ -67,7 +67,7 @@ public sealed class RequestListService(GatherDbContext db, RequestService reques
             {
                 var status = RequestExpiry.IsOver(row.Status, row.RequestedDate, row.RequestedTime, now) ? RequestStatus.Expired : row.Status;
                 return new RequestRow(row.Id, row.Room, row.From, row.RequestedDate, row.RequestedTime, row.GroupSize, status,
-                    status == RequestStatus.InProgress && row.Intent == "brief" && row.OfferTotal is not null ? "Offer sent" : RequestStatus.Label(status),
+                    status == RequestStatus.InProgress && row.Intent == "brief" ? row.Turn switch { null => "Accepted", EventStudio.Organiser => "Your turn", _ => "Their turn" } : RequestStatus.Label(status),
                     row.Detail, row.Last is null ? null : (row.Last.Side == "partner" ? "You: " : "") + row.Last.Body, row.Unread, row.CreatedAt);
             }).ToList()
         };
@@ -82,7 +82,7 @@ public sealed class RequestListService(GatherDbContext db, RequestService reques
         {
             row.Status, row.RequestedDate, row.RequestedTime, row.GroupSize, row.VisitMinutes, row.UnitPrice, row.DiscountTitle, row.DiscountPercent, Session = row.Session == null ? null : row.Session.Activity.Name,
             Left = row.Session == null ? (int?)null : row.Session.Capacity - row.Session.SeatsBooked,
-            HasPackage = db.EventPackages.Any(package => package.PartnerId == row.PartnerId && !package.IsHidden),
+            Studio = row.Studio == null ? null : row.Studio.Turn, HasItems = db.EventFeatures.Any(item => item.PartnerId == row.PartnerId && !item.IsHidden),
             Events = row.Events.OrderBy(line => line.CreatedAt).ThenBy(line => line.Id)
                 .Select(line => new { line.Kind, line.ToStatus, line.Side, line.CreatedAt }).ToList()
         }).SingleAsync(token);
@@ -91,12 +91,12 @@ public sealed class RequestListService(GatherDbContext db, RequestService reques
 
         var room = partner.PartnerType == "restaurant" && RequestStatus.IsPending(status) && facts.RequestedTime is { } arrival
             ? (await SeatPlan.LoadAsync(db, partner.Id, facts.RequestedDate, token)).FreeDuring(facts.RequestedDate, arrival, facts.VisitMinutes) : null;
-        var happened = facts.Events.Select(line => new ThreadLine(null, RequestText.Happened(line.Kind, line.ToStatus, line.Side), line.CreatedAt, StatusTone.Of(line.ToStatus)));
-        var messages = conversation.Messages.Select(line => new ThreadLine(line.Side, line.Text, line.At, null, line.OfferLines));
+        var happened = facts.Events.Select(line => new ThreadLine(null, RequestText.Happened(line.Kind, line.ToStatus, line.Side, partner.PartnerType == "events"), line.CreatedAt, StatusTone.Of(line.ToStatus)));
+        var messages = conversation.Messages.Select(line => new ThreadLine(line.Side, line.Text, line.At));
         return new RequestPageViewModel
         {
             Request = request, Status = status, Events = partner.PartnerType == "events", ReadOnly = partner.Status != "active",
-            CanAnswer = partner.Status == "active" && RequestStatus.IsPending(status), HasPackage = facts.HasPackage,
+            CanAnswer = partner.Status == "active" && RequestStatus.IsPending(status), HasItems = facts.HasItems, Turn = facts.Studio,
             Session = facts.Session, SeatsLeft = facts.Left, RoomLeft = room is { } seats ? Math.Max(0, seats) : null,
             Price = facts.UnitPrice, Discount = facts.DiscountPercent is { } percent ? $"With “{facts.DiscountTitle}”, {percent}% off. This group keeps it." : null,
             Thread = happened.Concat(messages).OrderBy(line => line.At).ToList()
@@ -107,15 +107,20 @@ public sealed class RequestListService(GatherDbContext db, RequestService reques
 /// <summary>One line of a request's history in the words of the partner.</summary>
 public static class RequestText
 {
-    public static string Happened(string kind, string status, string side) => (kind, status, side) switch
+    public static string Happened(string kind, string status, string side, bool events = false) => (kind, status, side) switch
     {
         ("created", _, _) => "New request",
-        ("offer", _, _) => "You sent an offer",
-        (_, RequestStatus.InProgress, _) => "You started talking",
+        ("offer", _, "group") => "The customer sent a new version",
+        ("offer", _, _) => "You sent a version",
+        ("opened", _, _) => "The customer opened your Event Studio",
+        ("approved", _, _) => "You approved the customer’s version",
+        ("taken_back", _, "group") => "The customer took a version back",
+        ("taken_back", _, _) => "You took a version back",
+        (_, RequestStatus.InProgress, _) => events ? "You said yes" : "You started talking",
         (_, RequestStatus.Confirmed, "partner") => "You confirmed",
-        (_, RequestStatus.Confirmed, _) => "The group accepted your offer",
+        (_, RequestStatus.Confirmed, _) => "The customer confirmed the event",
         (_, RequestStatus.Declined, _) => "You declined",
-        (_, RequestStatus.Withdrawn, _) => "The group withdrew",
+        (_, RequestStatus.Withdrawn, _) => events ? "The customer withdrew" : "The group withdrew",
         (_, RequestStatus.Cancelled, _) => "You cancelled",
         (_, RequestStatus.Expired, _) => "Expired without an answer",
         _ => "The group chose someone else"

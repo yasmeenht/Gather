@@ -78,6 +78,8 @@ public sealed class WorkspaceViewModel
         new($"This page did not load {part}. Add it to the page's WorkspaceParts.");
     public required SubscriptionStateDto Subscription { get; init; }
     public EventSectionsDto? Events { get; init; }
+    /// <summary>Only on the page with an organiser's rules.</summary>
+    public EventSettings? EventRules { get; set; }
 
     public string Tab { get; set; } = "Profile";
     /// <summary>The filter chip of the offers and the sessions.</summary>
