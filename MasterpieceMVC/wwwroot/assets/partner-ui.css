@@ -240,3 +240,6 @@
 
 .partner-account-tools { display: flex; align-items: center; gap: 4px; justify-self: end; }
 .partner-account-tools a.partner-signout { text-decoration: none; }
+
+/* The application and the first setup step: air between a heading and its first field. */
+#hub .h-step h2, #hub .h-panel.setup-profile > h2 { margin-bottom: 18px; }

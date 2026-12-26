@@ -135,3 +135,4 @@ Batch 12 (production readiness) is explained to the owner and not approved yet.
 - Batch 11: `SecurityHeaders` sets the header; the call server comes from `Jitsi:Origin`. Never put a script or an `onclick` in a view. `gather.css` replaced nine
   copies of the same rules; each page's computed styles were compared with the old look. `ProviderCatalog` and `ProviderQueryService` read by id or by kind.
 - At the final merge: change the branch in the README clone command, and remove scoring version 1 (batch 5) after the owner has seen the comparison.
+- Final regression: [reports/final-regression.md](reports/final-regression.md). Next: the owner reviews; then the merge, scoring version 1 out, and the answer about batch 12.

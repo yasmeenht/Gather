@@ -87,9 +87,9 @@ svg { display: block; }
 .bell { position: relative; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; }
 .bell:hover { background: #0e16300f; }
 .bell s { position: absolute; top: 7px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--coral); border: 2px solid #fff; text-decoration: none; }
-.btn { display: inline-flex; gap: 9px; align-items: center; justify-content: center; padding: 15px 26px; border-radius: 99px; background: var(--cob); color: #fff; font-weight: 700; font-size: 16px; transition: translate .2s,box-shadow .2s,background .2s; box-shadow: 0 6px 0 var(--cob-d); text-decoration: none; white-space: nowrap; position: relative; top: 0; }
-.btn:hover { translate: 0 -2px; box-shadow: 0 8px 0 var(--cob-d); }
-.btn:active { translate: 0 5px; box-shadow: 0 1px 0 var(--cob-d); }
+.btn { display: inline-flex; gap: 9px; align-items: center; justify-content: center; padding: 15px 26px; border-radius: 99px; background: var(--cob); color: #fff; font-weight: 700; font-size: 16px; transition: translate .2s,box-shadow .2s,background .2s; box-shadow: 0 6px 0 var(--edge, var(--cob-d)); text-decoration: none; white-space: nowrap; position: relative; top: 0; }
+.btn:hover { translate: 0 -2px; box-shadow: 0 8px 0 var(--edge, var(--cob-d)); }
+.btn:active { translate: 0 5px; box-shadow: 0 1px 0 var(--edge, var(--cob-d)); }
 .btn.k { background: var(--ink); box-shadow: 0 6px 0 #000; }
 .btn.k:hover { box-shadow: 0 8px 0 #000; }
 .btn.k:active { box-shadow: 0 1px 0 #000; }

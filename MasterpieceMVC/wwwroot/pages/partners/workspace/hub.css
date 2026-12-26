@@ -33,7 +33,7 @@ html, body{ height: auto; overflow: auto; margin: 0; background: var(--fog, #F4F
 .h-types{ display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 22px; width: min(1180px, calc(100% - 32px)); margin: 0 auto; }
 .h-type{ all: unset; box-sizing: border-box; cursor: pointer; background: #fff; border-radius: 28px; padding: 14px 14px 22px; box-shadow: var(--sh); transition: transform .35s var(--spring), box-shadow .3s; display: flex; flex-direction: column; gap: 8px; border: 3px solid transparent; }
 .h-type:hover, .h-type:focus-visible{ transform: rotate(0) translateY(-8px); border-color: var(--tc); box-shadow: 0 24px 50px #0e163030; } .h-type .hand{ color: var(--tc); font-size: 24px; padding: 6px 8px 0; } .h-type h3{ font-size: 24px; padding: 0 8px; } .h-type h3 small{ font: 600 14px var(--body); color: var(--mut); }
-.h-type p, .h-type ul{ padding: 0 8px; margin: 0; color: var(--mut); } .h-type ul{ padding-inline-start: 26px; font-size: 14px; } .h-type .btn{ background: var(--tc); margin: 8px 8px 0; justify-content: center; }
+.h-type p, .h-type ul{ padding: 0 8px; margin: 0; color: var(--mut); } .h-type ul{ padding-inline-start: 26px; font-size: 14px; } .h-type .btn{ background: var(--tc); --edge: color-mix(in srgb, var(--tc) 68%, #000); margin: 8px 8px 0; justify-content: center; }
 /* wizard + status */
 .h-wizard, .h-status{ min-height: 100vh; background: var(--tc); padding-bottom: 110px; transition: background .4s; }
 .h-wiz-grid, .h-status-grid{ display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 40px; width: min(1080px, calc(100% - 32px)); margin: 36px auto 0; align-items: start; }
@@ -47,7 +47,7 @@ html, body{ height: auto; overflow: auto; margin: 0; background: var(--fog, #F4F
 .h-chips{ display: flex; gap: 8px; flex-wrap: wrap; } .h-pick-chip{ all: unset; cursor: pointer; padding: 8px 16px; border-radius: 99px; border: 2px solid var(--line, #E3E5F0); font-weight: 600; font-size: 14px; transition: all .2s var(--spring); }
 .h-pick-chip:hover{ transform: translateY(-2px); } .h-pick-chip.on{ background: var(--tc, var(--cob)); border-color: var(--tc, var(--cob)); color: #fff; transform: scale(1.04); }
 .h-private{ background: var(--but-l, var(--but-l)); padding: 10px 14px; border-radius: 14px; font-size: 14px; margin: 0 0 14px; }
-.h-actions{ display: flex; justify-content: space-between; gap: 10px; margin-top: 22px; } .h-actions .btn:not(.ghost):not(.y):not(.danger){ background: var(--tc, var(--cob)); }
+.h-actions{ display: flex; justify-content: space-between; gap: 10px; margin-top: 22px; } .h-actions .btn:not(.ghost):not(.y):not(.danger){ background: var(--tc, var(--cob)); --edge: color-mix(in srgb, var(--tc, var(--cob)) 68%, #000); }
 .h-review{ display: grid; grid-template-columns: 120px 1fr; gap: 6px 14px; margin: 0 0 14px; } .h-review dt{ color: var(--mut); text-transform: capitalize; font-size: 14px; } .h-review dd{ margin: 0; font-weight: 600; }
 .h-consent{ display: flex; gap: 10px; font-size: 14px; } .h-consent.bad{ color: #d6361b; }
 .h-live-col{ color: #fff; position: sticky; top: 24px; } .h-live-col .hand{ font-size: 24px; margin-bottom: 14px; display: block; }
