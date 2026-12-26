@@ -13,7 +13,7 @@
 @section Head {
     <partial name="_PreferencesHead" />
 }
-<main id="app" data-room="@Model.RoomId">
+<main id="app" data-room="@Model.RoomId" data-member="@User.UserId()">
     <partial name="_Toast" />
     @* One form holds all my answers. Every step change sends it, so the server always has my latest draft. *@
     <form id="prefForm" class="pf anim-in @(Model.GoingBack ? "back" : "") pxc" style="background:@colour;color:@ink;--bgf:@fill" data-step="@Model.Step"

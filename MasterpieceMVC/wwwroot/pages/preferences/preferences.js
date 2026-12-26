@@ -262,7 +262,8 @@
     /* ---------- start, and again after every step ---------- */
     function start(afterStep) {
         const page = document.querySelector('#app');
-        unsentKey = 'gather.prefs.unsent2.' + page.dataset.room;
+        // With the member: on a shared computer the next person must not find the answers of the one before.
+        unsentKey = `gather.prefs.unsent3.${page.dataset.member}.${page.dataset.room}`;
         form = document.querySelector('#prefForm');
         // Submitted answers are final: old changes of this tab must not come back.
         if (afterStep || !form) sessionStorage.removeItem(unsentKey);

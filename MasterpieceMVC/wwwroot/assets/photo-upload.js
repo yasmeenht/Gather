@@ -6,6 +6,7 @@
     const find = (selector, root = document) => root.querySelector(selector);
     const findAll = (selector, root = document) => [...root.querySelectorAll(selector)];
     let nextKey = 0;
+    let release;
 
     function choose(use) {
         const input = document.createElement('input');
@@ -36,7 +37,9 @@
         const title = find('[data-title-many]', scrim);
         if (title && files.length > 1) title.textContent = title.dataset.titleMany;
         addRows(files);
+        const opener = document.activeElement;
         find('.cmp input.in', scrim)?.focus();
+        release = gatherDialog.hold(find('.modal', scrim), opener);
     }
 
     function addRows(files) {
@@ -89,6 +92,8 @@
         findAll('#addPhotosForm .cmpi').forEach(row => URL.revokeObjectURL(row.dataset.picture));
         find('.scrim')?.remove();
         document.body.style.overflow = find('#lb') ? 'hidden' : '';
+        release?.();
+        release = null;
     }
 
     window.gatherPhotos = { choose, open, finish, close };

@@ -6,7 +6,7 @@ namespace MasterpieceMVC.Tests;
 [Collection(VotingLocalDbCollection.Name)]
 public class LegacyHubPhotoCommandLocalDbTests(VotingLocalDbFixture fixture)
 {
-    [Fact]
+    [WindowsLocalDbFact]
     public async Task CommandUsesExplicitDisposableDatabaseAndNeverCopiesAnUnownedFile()
     {
         await using var db = fixture.CreateContext();

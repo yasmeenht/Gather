@@ -49,8 +49,7 @@ calls a place allergy-safe; explanations describe the option, not a member; at m
 | 9 | Event Studio, then live updates | done |
 | 10 | Insights | done |
 | 11 | Security header, styles, documentation, partner guides | done |
-
-Batch 12 (production readiness) is explained to the owner and not approved yet.
+| 12 | GitHub build and tests, whole-application tests, health checks, logs, accessibility, privacy review. Public deployment is excluded by the owner | done |
 
 ## Issues
 
@@ -135,4 +134,8 @@ Batch 12 (production readiness) is explained to the owner and not approved yet.
 - Batch 11: `SecurityHeaders` sets the header; the call server comes from `Jitsi:Origin`. Never put a script or an `onclick` in a view. `gather.css` replaced nine
   copies of the same rules; each page's computed styles were compared with the old look. `ProviderCatalog` and `ProviderQueryService` read by id or by kind.
 - At the final merge: change the branch in the README clone command, and remove scoring version 1 (batch 5) after the owner has seen the comparison.
-- Final regression: [reports/final-regression.md](reports/final-regression.md). Next: the owner reviews; then the merge, scoring version 1 out, and the answer about batch 12.
+- Final regression: [reports/final-regression.md](reports/final-regression.md).
+- Batch 12: `GatherWebApp` starts the whole application with its own temporary database, without AI, email or workers. The new tests found that two actions shared
+  `/Workspace/ReadNotice` (since batch 4), so a partner could not open a notification; the banner uses `DismissNotice` now. `PhotoPrivacy` cleans every uploaded photo.
+  `dialog-focus.js` holds the focus in a dialog (the older `confirm-dialog.js` and `provider-dialog.js` do it themselves). The test package `Microsoft.AspNetCore.Mvc.Testing` was added to the test project only.
+- Waiting for the owner: approval of the new scoring after manual testing (then version 1 goes), the merge, the decisions in [privacy.md](privacy.md), public deployment.

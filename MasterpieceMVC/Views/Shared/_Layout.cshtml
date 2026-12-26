@@ -38,6 +38,7 @@
     <title>@(ViewData["Title"] ?? "Gather")</title>
     <script src="~/assets/photo-state.js" asp-append-version="true"></script>
     <script src="~/assets/app-state.js" asp-append-version="true"></script>
+    <script src="~/assets/dialog-focus.js" asp-append-version="true"></script>
     <script src="~/assets/nav-avatar.js" asp-append-version="true"></script>
     @if (ViewData["PageMotion"] as bool? ?? true)
     {
@@ -53,6 +54,7 @@
 </head>
 @* The "!" lets a plain body tag hold page attributes from the view. *@
 <!body @Html.Raw(ViewData["BodyAttributes"])>
+<a class="skipLink" href="#app">Skip to the content</a>
 @RenderBody()
 @if (appTab is not null)
 {

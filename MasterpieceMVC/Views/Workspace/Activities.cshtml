@@ -11,7 +11,7 @@ else
         {
             var next = Model.UpcomingSessions.FirstOrDefault(session => session.ActivityId == item.Id);
             var paused = item.Status == "paused";
-            <article class="h-dish @(paused ? "out" : "")"><partial name="~/Views/Partners/_Art.cshtml" model='PhotoTileViewModel.For(item.Url, "games", "ocean")' /><div class="h-dish-body"><div class="h-row-between"><h3>@item.Name</h3><b class="h-price">@PartnerText.Jd(item.Price)</b></div>
+            <article class="h-dish @(paused ? "out" : "")"><partial name="~/Views/Partners/_Art.cshtml" model='PhotoTileViewModel.For(item.Url, "games", "ocean")' /><div class="h-dish-body"><div class="h-row-between"><h3 aria-level="2">@item.Name</h3><b class="h-price">@PartnerText.Jd(item.Price)</b></div>
                 <p>@item.Description</p><div class="h-tags"><span class="chip sm">@item.Category</span><span class="chip sm">@item.Duration min</span><span class="chip sm">@item.MinGroup–@item.MaxGroup people</span>@if (item.MinAge > 0) {<span class="chip sm">Age @item.MinAge+</span>}@foreach (var word in item.Traits) {<span class="chip mint sm">@word</span>}@if (paused) {<span class="chip coral sm">Paused</span>}</div>
                 <small class="mut">@if (next is not null) {<text>Next: @next.When · <b>@SessionFill.Text(next)</b></text>}</small><partial name="_ItemNote" model="(item.Id, item.Moderation)" />
                 <div class="h-mini"><button type="button" data-hub-dialog="@Url.Action("Activity", new { id = item.Id })">Edit</button>@if (item.Mode == "scheduled")

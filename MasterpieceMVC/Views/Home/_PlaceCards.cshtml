@@ -15,7 +15,7 @@
             }
         </div>
         <div class="bd">
-            <h4>@card.Name</h4>
+            <h4 aria-level="3">@card.Name</h4>
             <div class="row sp mt8"><span class="sm mut">@if (!Model.OnTownPage) {@Html.Icon("pin")} @card.Location</span><b class="sm">@card.Price</b></div>
             <a class="btn s mt16" asp-controller="Rooms" asp-action="Create" asp-route-id="" asp-route-type="@card.PlanType">Plan it with friends</a>
         </div>

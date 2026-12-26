@@ -73,7 +73,7 @@
         const all = event.target.closest('[data-read-all]');
         if (all) { readAll(all); return; }
 
-        const link = event.target.closest('a[data-read]');
+        const link = event.target.closest('a[data-read]:not([data-read=""])');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
         try { await markRead(link.dataset.read); } catch { /* The page still opens. */ }

@@ -12,7 +12,6 @@
     <link rel="stylesheet" href="~/pages/partners/workspace/portal.css" asp-append-version="true">
 }
 <div class="h-ws portal" data-kind="@nav.Type.Id" data-read-only="@(nav.Suspended ? "true" : null)" style="@nav.Type.Style">
-    <a class="portalSkip" href="#portalPage">Skip to the page</a>
     <aside class="portalSide">
         <a class="h-brand" asp-controller="Workspace" asp-action="Overview" asp-route-id="" aria-label="Gather, partner overview"><span class="mark"><i></i><i></i><i></i></span><span>Gather</span></a>
         <a class="portalBell @(action == "Notices" ? "on" : null)" asp-controller="Workspace" asp-action="Notices" asp-route-id="" aria-label="Notifications@(nav.Notices > 0 ? $", {nav.Notices} unread" : "")">@Html.Icon("bell")@if (nav.Notices > 0) {<em>@(nav.Notices > 99 ? "99+" : nav.Notices)</em>}</a>

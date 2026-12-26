@@ -477,7 +477,7 @@ a.disc * { text-decoration: none; }
 .wa .hd { display: flex; gap: 10px; align-items: center; padding: 12px 14px; background: var(--ink); color: #fff; position: relative; z-index: 3; }
 .wa .hd b { display: block; font: 800 15px var(--disp); letter-spacing: -.02em; line-height: 1.1; }
 .wa .hd small { font-size: 11px; opacity: .7; display: block; min-height: 14px; }
-.wa .un { margin-left: auto; min-width: 26px; height: 26px; border-radius: 99px; background: var(--coral); display: grid; place-items: center; font: 800 12px var(--disp); padding: 0 8px; scale: 0; transition: scale .3s var(--spring); }
+.wa .un { margin-left: auto; min-width: 26px; height: 26px; border-radius: 99px; background: var(--coral); color: var(--ink); display: grid; place-items: center; font: 800 12px var(--disp); padding: 0 8px; scale: 0; transition: scale .3s var(--spring); }
 .wa .un.on { scale: 1; }
 .wa .wb { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 9px; padding: 12px 12px 14px; background: var(--fog); overflow: hidden; -webkit-mask-image: linear-gradient(transparent,#000 24%); mask-image: linear-gradient(transparent,#000 24%); }
 .wa .rx { position: absolute; right: 8px; bottom: -13px; background: #fff; border-radius: 99px; padding: 1px 8px; font-size: 12px; font-weight: 700; box-shadow: 0 3px 10px #0e163035; animation: pop .45s var(--spring); }
@@ -631,6 +631,7 @@ a.disc * { text-decoration: none; }
 .lbcap { position: absolute; left: 18px; right: 18px; bottom: 12px; font: 700 clamp(26px,3.4vw,38px)/1 var(--hand); background: transparent; border: 0; outline: 0; color: #2a2a3a; width: calc(100% - 36px); text-align: center; border-radius: 8px; transition: .2s; }
 .lbcap:focus { background: var(--but-l); }
 .lbmeta { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; }
+.lbmeta .chip:not(.ink) { color: var(--ink); }
 .lbx { position: absolute; right: 18px; top: calc(18px + env(safe-area-inset-top,0px)); z-index: 5; background: #fff; color: var(--ink); }
 .lbnav { position: absolute; top: 50%; z-index: 5; translate: 0 -50%; width: 54px; height: 54px; border-radius: 50%; background: #fff; color: var(--ink); display: grid; place-items: center; box-shadow: 0 8px 24px #0006; transition: .3s var(--spring); }
 .lbnav:hover { scale: 1.12; }

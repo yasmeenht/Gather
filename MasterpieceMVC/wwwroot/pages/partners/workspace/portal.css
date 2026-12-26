@@ -8,8 +8,6 @@
     display: grid; grid-template-columns: 244px minmax(0, 1fr); padding: 0; background: var(--desk);
 }
 html:has(.portal) { scrollbar-gutter: auto; }
-.portalSkip { position: fixed; top: -60px; left: 16px; z-index: 50; padding: 10px 16px; border-radius: 12px; background: var(--ink); color: #fff; }
-.portalSkip:focus { top: 12px; }
 
 /* ---------- sidebar ---------- */
 .portalSide { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; padding: 34px 0 20px 18px; }
@@ -111,15 +109,15 @@ html:has(.portal) { scrollbar-gutter: auto; }
 .ovRecent li { position: relative; display: flex; justify-content: space-between; gap: 14px; padding: 9px 0 9px 24px; font-size: 14px; }
 .ovRecent li::before { content: ''; position: absolute; left: 3px; top: 16px; width: 9px; height: 9px; border-radius: 50%; background: #b9c1d6; } .ovRecent .good::before { background: #2f9e74; } .ovRecent .open::before { background: var(--tc); }
 .ovRecent li + li::after { content: ''; position: absolute; left: 7px; top: -14px; width: 1px; height: 26px; background: var(--rule); }
-.ovRecent a { color: inherit; text-decoration: none; } .ovRecent a:hover b { text-decoration: underline; } .ovRecent a span { color: var(--mut); } .ovRecent time { flex: none; color: var(--mut); }
+.ovRecent a { display: inline-block; min-height: 24px; color: inherit; text-decoration: none; } .ovRecent a:hover b { text-decoration: underline; } .ovRecent a span { color: var(--mut); } .ovRecent time { flex: none; color: var(--mut); }
 .ovReady { margin-top: 46px; padding: 28px; border-radius: 28px; background: var(--soft); } .ovReady h2 { margin: 18px 0 14px !important; font-size: 1.2rem; }
 .ovRing { display: grid; place-items: center; width: 96px; height: 96px; border-radius: 50%; background: radial-gradient(closest-side, var(--soft) 78%, transparent 79%), conic-gradient(var(--tc) calc(var(--p) * 1%), #fff 0); }
 .ovRing b { font: 800 1.7rem var(--disp); } .ovRing small { font-size: .9rem; }
-.ovReady li { display: flex; align-items: center; gap: 11px; min-height: 38px; font-size: 14.5px; } .ovReady li svg { flex: none; width: 18px; height: 18px; color: var(--tc); } .ovReady li a { color: var(--ink); font-weight: 700; text-underline-offset: 4px; } .ovReady .done { color: var(--mut); } .ovReady .done svg { color: #2f9e74; }
+.ovReady li { display: flex; align-items: center; gap: 11px; min-height: 38px; font-size: 14.5px; } .ovReady li svg { flex: none; width: 18px; height: 18px; color: var(--tc); } .ovReady li a { padding: 3px 0; color: var(--ink); font-weight: 700; text-underline-offset: 4px; } .ovReady .done { color: var(--mut); } .ovReady .done svg { color: #2f9e74; }
 
 /* ---------- shared by the daily pages ---------- */
 .portal .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.pgHead { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; } .portal .pgHead h1 { font-size: clamp(2rem, 3.6vw, 2.9rem); line-height: 1.05; } .pgHead h1 span { color: #a3abc4; }
+.pgHead { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; } .portal .pgHead h1 { font-size: clamp(2rem, 3.6vw, 2.9rem); line-height: 1.05; } .pgHead h1 span { color: var(--mut); }
 .pill { display: inline-block; padding: 5px 12px; border-radius: 99px; background: #eef1f8; color: #49526f; font: 700 12.5px/1.4 var(--body); white-space: nowrap; }
 .pill.new { background: var(--but); color: var(--ink); } .pill.open { background: var(--lil-l); color: #4338a8; } .pill.good { background: #d8f5e6; color: #14613f; }
 .pgEmpty { display: grid; justify-items: center; gap: 10px; padding: 70px 20px; color: var(--mut); text-align: center; } .pgEmpty svg { width: 34px; height: 34px; color: var(--tc); } .pgEmpty p { margin: 0; font-weight: 600; } .pgEmpty a { color: var(--ink); font-weight: 700; }
@@ -131,9 +129,9 @@ html:has(.portal) { scrollbar-gutter: auto; }
 /* ---------- requests ---------- */
 .rqViews { display: flex; gap: 6px; margin: 0 -14px 18px; overflow-x: auto; scrollbar-width: none; }
 .rqViews a { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px; border-radius: 14px; color: var(--mut); font-weight: 600; text-decoration: none; transition: background .2s, color .2s; } .rqViews a:hover { color: var(--ink); background: #f4f6fb; }
-.rqViews i { font-style: normal; font-size: 13px; opacity: .75; } .rqViews a[aria-current] { background: var(--ink); color: #fff; }
+.rqViews i { font-style: normal; font-size: 13px; } .rqViews a[aria-current] { background: var(--ink); color: #fff; }
 .rqTools { display: flex; align-items: center; gap: 14px; padding-bottom: 16px; border-bottom: 1px solid var(--rule); }
-.rqSearch { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 16px; border-radius: 16px; background: #f4f6fb; transition: box-shadow .2s; } .rqSearch:focus-within { box-shadow: 0 0 0 2px var(--cob); } .rqSearch svg { flex: none; width: 19px; color: var(--mut); } .rqSearch input { flex: 1; min-width: 0; border: 0; background: none; font: 500 15px var(--body); outline: none; }
+.rqSearch { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 16px; border-radius: 16px; background: #f4f6fb; transition: box-shadow .2s; } .rqSearch:focus-within { box-shadow: 0 0 0 2px var(--cob); } .rqSearch svg { flex: none; width: 19px; color: var(--mut); } .rqSearch input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: none; font: 500 15px var(--body); outline: none; }
 .rqSort { display: flex; align-items: center; gap: 8px; color: var(--mut); font-size: 14px; } .rqSort select { min-height: 46px; padding: 0 10px; border: 0; background: none; color: var(--ink); font: 700 14px var(--body); cursor: pointer; }
 .rqList { margin: 0; padding: 0; list-style: none; }
 .rqList a { display: grid; grid-template-columns: 58px minmax(0, 1.7fr) minmax(110px, .7fr) 150px; align-items: center; gap: 20px; margin: 0 -14px; padding: 14px; border-radius: 20px; color: var(--ink); text-decoration: none; transition: background .2s; } .rqList a:hover { background: var(--soft); } .rqList li + li { border-top: 1px solid var(--rule); }

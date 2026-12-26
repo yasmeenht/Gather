@@ -1,6 +1,6 @@
 /* Add feedback and focus states without changing the original auth layout. */
 .authFormError {
-    color: var(--coral-d);
+    color: var(--coral-t);
     font-size: 14px;
     font-weight: 600;
     margin-top: 16px;

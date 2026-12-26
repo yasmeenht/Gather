@@ -41,7 +41,7 @@ body:has(.studio) { margin: 0; overflow: hidden; background: var(--ink); }
 .thing:disabled { cursor: default; } [data-turn=mine] .thing:disabled { opacity: .5; }
 [data-turn=mine] .thing:not(:disabled) { cursor: grab; }
 .thingText { flex: 1; min-width: 0; display: grid; gap: 1px; } .thingText b { font-size: 15px; line-height: 1.25; }
-.thingText small { color: var(--mut); font-size: 13px; } .thingText i { font-style: normal; white-space: nowrap; } .thingText .bad { color: var(--coral-d); font-weight: 700; }
+.thingText small { color: var(--mut); font-size: 13px; } .thingText i { font-style: normal; white-space: nowrap; } .thingText .bad { color: var(--coral-t); font-weight: 700; }
 .thingAdd { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--cob-l); color: var(--cob-d); font-weight: 700; transition: .2s; }
 .thing:disabled .thingAdd { display: none; } .thing:hover .thingAdd { background: var(--cob); color: #fff; }
 .used .thingAdd { background: var(--mint-l); color: #14694b; }

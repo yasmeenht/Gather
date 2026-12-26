@@ -29,7 +29,7 @@
                     @* Who has voted is shown; what anyone chose never is (D6). *@
                     @foreach (var voter in Model.Voters)
                     {
-                        <span class="chip sm vchip @(voter.HasVoted ? "mint" : "line")" style="@(voter.HasVoted ? "" : "opacity:.6")"><partial name="_Avatar" model="voter.Avatar" />@voter.Avatar.Name<span class="sr-only">@(voter.HasVoted ? " has voted" : " has not voted yet")</span>@if (voter.HasVoted) { @Html.Icon("check") }</span>
+                        <span class="chip sm vchip @(voter.HasVoted ? "mint" : "line")" style="@(voter.HasVoted ? "" : "opacity:.8")"><partial name="_Avatar" model="voter.Avatar" />@voter.Avatar.Name<span class="sr-only">@(voter.HasVoted ? " has voted" : " has not voted yet")</span>@if (voter.HasVoted) { @Html.Icon("check") }</span>
                     }
                 </div>
             </div>
@@ -37,14 +37,14 @@
 
         @if (TempData["Notice"] is string notice)
         {
-            <div class="card but mt32 recoveryCard voteChanged" role="alert" data-scroll-here><div><h3>The vote changed</h3><p class="sm">@notice</p></div></div>
+            <div class="card but mt32 recoveryCard voteChanged" role="alert" data-scroll-here="center"><div><h3 aria-level="2">The vote changed</h3><p class="sm">@notice</p></div></div>
         }
 
         @if (Model.Lost.Count > 0)
         {
             <div class="card but mt32 rv vis recoveryCard" role="status">
                 <div>
-                    <h3>@string.Join(" and ", Model.Lost.Select(lost => lost.Option.Name)) can no longer be booked</h3>
+                    <h3 aria-level="2">@string.Join(" and ", Model.Lost.Select(lost => lost.Option.Name)) can no longer be booked</h3>
                     @if (!Model.CanRestart)
                     {
                         <p class="sm">None of the saved options is available any more. If everyone agrees to change the plan, start a new Gather.</p>
@@ -68,7 +68,7 @@
         {
             @* A tie: the manager runs a revote; after a second tie the manager picks. *@
             <div class="card but mt32 rv vis" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap">
-                <div class="row g16"><span style="font-size:44px">⚖️</span><div><h3>It’s a tie!</h3>
+                <div class="row g16"><span style="font-size:44px">⚖️</span><div><h3 aria-level="2">It’s a tie!</h3>
                     @if (Model.ManagerPicks && Model.IsManager)
                     {
                         <p class="sm">@leaderNames each have @Model.Leaders[0].Votes votes, and both match your group equally well. You choose.</p>
@@ -113,7 +113,7 @@
         {
             <div class="card cob mt32 rv vis" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap">
                 <div class="row g16"><span class="stamp" style="color:var(--but);font-size:1rem">winner</span><div>
-                    <h3>@winner.Option.Name won with @winner.Votes of @Model.Total votes</h3>
+                    <h3 aria-level="2">@winner.Option.Name won with @winner.Votes of @Model.Total votes</h3>
                     @if (Model.WonByMatch)
                     {
                         <p class="sm">The votes were tied twice. @winner.Option.Name matches your group better than @string.Join(" and ", Model.Leaders.Where(leader => leader != winner).Select(leader => leader.Option.Name)).</p>

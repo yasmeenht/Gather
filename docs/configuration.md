@@ -15,6 +15,7 @@ variables, with `__` instead of `:` (`Smtp__Host`).
 | `Ai:AttemptSeconds`, `Ai:TotalSeconds` | default 8 and 15 | Time limits |
 | `Smtp:*` | outside Development | See below |
 | `MailQuota:Enabled` | on by default | Limits how many emails can be sent. The approved numbers are in `appsettings.json`. See below |
+| `Logging:SlowRequestMs` | default 2000 | A request that takes longer is written to the log |
 | `Demo:Password` | demo seeder only | |
 
 ## Switching on the parts that wait for something
@@ -99,5 +100,19 @@ How it differs from development and testing: [testing.md](testing.md#three-envir
 5. Keep the Data Protection keys between releases, or everyone is signed out.
 6. Stay on **one** server: AI limits, AI caches and the mail cooldown are kept in that server's memory.
 7. Move older photos to private storage ([above](#legacy-partner-photos)).
+
+### Is it healthy?
+
+| Address | Says "Healthy" when |
+|---|---|
+| `/health/live` | the program runs. Restart it when this fails |
+| `/health/ready` | the database answers, no migration is missing, and `App_Data` can be written. Send no visitors when this fails |
+
+Both answer with one word, so they tell an outsider nothing. They also work over HTTP inside the network and during maintenance.
+
+### Logs
+
+In Production each line is JSON with the time in UTC. A failed request has one line with a **reference**; the visitor sees the same reference on the error page, so a report can be found
+at once. Logs contain ids, never names, emails or full addresses.
 
 The demo commands (`--import-demo-providers`, `--seed-demo`) are for Development only.

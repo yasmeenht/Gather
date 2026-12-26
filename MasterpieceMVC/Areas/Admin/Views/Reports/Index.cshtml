@@ -15,10 +15,10 @@
             <article class="card admin-report-row">
                 @if (report.Photo is null) {<div class="admin-report-symbol">@Html.Icon(report.Kind == "Listing" ? "pin" : "flag")</div>}
                 else {<div class="admin-report-symbol" style="position:relative;overflow:hidden"><div class="ph" style="position:absolute;inset:0"><img class="ok" src="@report.Photo" alt="@report.Caption" loading="lazy"></div></div>}
-                <div class="admin-report-copy"><div class="row g8 w"><span class="chip sm @color">@report.Status</span><span class="admin-source">@report.Kind</span></div><h3>@report.Subject</h3><p class="sm mut">@report.Why</p><p class="xs mut mt8">@report.Date</p></div><button class="btn s ghost" type="button" data-dialog="@Url.Action("Details", new { report.Id })">Review</button>
+                <div class="admin-report-copy"><div class="row g8 w"><span class="chip sm @color">@report.Status</span><span class="admin-source">@report.Kind</span></div><h3 aria-level="2">@report.Subject</h3><p class="sm mut">@report.Why</p><p class="xs mut mt8">@report.Date</p></div><button class="btn s ghost" type="button" data-dialog="@Url.Action("Details", new { report.Id })">Review</button>
             </article>
         }
-        @if (Model.List.Rows.Count == 0) {<div class="card admin-empty"><h3>All clear</h3><p>No reports match this status.</p></div>}
+        @if (Model.List.Rows.Count == 0) {<div class="card admin-empty"><h3 aria-level="2">All clear</h3><p>No reports match this status.</p></div>}
     </div>
     <partial name="_Pager" model="new Pager(Model.List.Total, Model.List.Page, Model.List.Pages)" />
 </div>

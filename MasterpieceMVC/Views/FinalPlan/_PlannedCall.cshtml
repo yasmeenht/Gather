@@ -7,7 +7,7 @@
 }
 <div class="meet rv vis">
     <div class="row sp"><span class="chip mint sm"><span class="dot live"></span>Meet online</span>@Html.Icon("video")</div>
-    <h3 style="font-size:1.9rem;margin:14px 0 4px">@Model.Meet.Date · @Model.Meet.Time</h3>
+    <h3 aria-level="2" style="font-size:1.9rem;margin:14px 0 4px">@Model.Meet.Date · @Model.Meet.Time</h3>
     <p class="sm" style="opacity:.7">@Html.Icon("link") @link</p>
     <div class="grid g2 mt16" style="gap:8px">
         @foreach (var (member, index) in Model.Members.Take(4).Select((member, index) => (member, index)))

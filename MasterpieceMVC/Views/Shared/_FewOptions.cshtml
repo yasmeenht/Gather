@@ -7,7 +7,7 @@
     <div class="grid g2 mt32">
         @foreach (var option in Model.Options)
         {
-            <article class="vcard"><div class="bd"><h3>@option.Name</h3><p class="sm mut mt16">@option.Area · @option.Price</p><p class="chip sm mint mt16">@(option.Session ?? option.Hours)</p><partial name="_OptionNotes" model="option" /></div></article>
+            <article class="vcard"><div class="bd"><h3 aria-level="2">@option.Name</h3><p class="sm mut mt16">@option.Area · @option.Price</p><p class="chip sm mint mt16">@(option.Session ?? option.Hours)</p><partial name="_OptionNotes" model="option" /></div></article>
         }
     </div>
     <div class="row g16 w mt32"><a class="btn w" href="@PageLinks.Room(Model.RoomId)">Back to room</a>

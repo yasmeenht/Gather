@@ -12,6 +12,9 @@
 
 - **Older partner photos:** an installation with photos from before 20 Dec 2026 must copy them to private storage once ([configuration.md](configuration.md#legacy-partner-photos)).
 - Describe-it search is built but switched off. There is no public production deployment.
+- **Personal data:** no closing of an account, no download of one's data and no end dates yet. The open decisions are in [privacy.md](privacy.md).
+- **Accessibility:** checked by script and keyboard, not with a screen reader or with people who use one ([accessibility.md](accessibility.md)).
+- The health addresses and logs exist, but nothing watches them: that needs a server first.
 
 ## AI
 

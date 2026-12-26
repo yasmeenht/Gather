@@ -32,9 +32,9 @@
     function showPageMessage() {
         const message = document.querySelector('main .toast');
         if (message) toast(message.textContent, Number(message.dataset.confetti));
-        const place = document.querySelector('[data-scroll-here]');
+        const place = document.querySelector('[data-scroll-here]:not([data-scroll-here=""])');
         if (place?.dataset.scrollHere === 'top') { window.scrollTo({ top: 0, behavior: 'instant' }); return; }
-        (place?.closest('details') || place)?.scrollIntoView({ block: place.dataset.scrollHere || 'center' });
+        (place?.closest('details') || place)?.scrollIntoView({ block: place.dataset.scrollHere });
     }
 
     // Slow or optional parts (for example an AI note) come after the page. Without an answer nothing is shown.

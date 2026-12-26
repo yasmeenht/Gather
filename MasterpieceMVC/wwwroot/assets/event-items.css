@@ -11,4 +11,4 @@
 .cat ul { margin: 0; padding: 0; list-style: none; }
 .cat li { display: flex; gap: 16px; padding: 16px 0; border-top: 1px solid #e4e8f3; } .cat li:hover .ePic { rotate: -4deg; } .cat .ePic { transition: rotate .3s var(--spring); } .cat li.off .ePic { opacity: .45; }
 .catText { min-width: 0; flex: 1; } .catText h3 { font-size: 17px; line-height: 1.25; letter-spacing: -.01em; } .catText p { margin: 3px 0 0; font-size: 15px; color: var(--mut); } .catText p b { color: var(--ink); } .catMore { overflow-wrap: anywhere; }
-.catFacts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px !important; } .catFacts .hid { color: var(--coral-d); font-weight: 700; }
+.catFacts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px !important; } .catFacts .hid { color: var(--coral-t); font-weight: 700; }

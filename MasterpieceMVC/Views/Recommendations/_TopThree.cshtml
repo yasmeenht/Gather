@@ -24,7 +24,7 @@
             var option = Model.Options[i];
             <article class="rec2 rv vis @(i == 1 ? "l" : "r")" style="--i:@(i - 1);--hr:@(i == 1 ? -1 : 1)deg;margin-top:@(i == 1 ? 0 : 44)px">
                 <div style="position:relative;min-height:300px"><div class="ph zoom" style="@(option.Photo.Style)position:absolute;inset:0"><partial name="_PhotoLayers" model="option.Photo" /><div class="ov" style="left:14px;top:14px;z-index:5"><span class="sticker " style="background:#fff;color:var(--ink);--r:-6deg">#@(i + 1)</span></div></div></div>
-                <div class="tx"><div class="row sp"><span class="cap mut" style="font-size:10px">@option.Category</span></div><h3 style="font-size:1.8rem;margin:8px 0">@option.Name</h3><partial name="_OptionNotes" model="option" />
+                <div class="tx"><div class="row sp"><span class="cap mut" style="font-size:10px">@option.Category</span></div><h3 aria-level="2" style="font-size:1.8rem;margin:8px 0">@option.Name</h3><partial name="_OptionNotes" model="option" />
                     <div class="sm mut">@Html.Icon("pin") @option.Place</div>
                     @if (option.Hours != "")
                     {

@@ -4,7 +4,7 @@
     min-width: 0;
 }
 .planError {
-    color: var(--coral-d);
+    color: var(--coral-t);
     font-size: 14px;
     margin-top: 12px;
 }

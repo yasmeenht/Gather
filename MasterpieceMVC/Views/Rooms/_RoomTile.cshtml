@@ -10,7 +10,7 @@
         <span class="chip sm ov" style="right:14px;top:14px">@Model.Window</span>
     </div>
     <div style="padding:20px 22px 22px">
-        <h3 style="font-size:1.7rem"><a class="roomTitleLink" asp-action="Details" asp-route-id="@Model.Id">@Model.Name</a></h3>
+        <h3 aria-level="2" style="font-size:1.7rem"><a class="roomTitleLink" asp-action="Details" asp-route-id="@Model.Id">@Model.Name</a></h3>
         @if (Model.Area != "")
         {
             <p class="sm mut mt8">@Html.Icon("pin") @Model.Area</p>

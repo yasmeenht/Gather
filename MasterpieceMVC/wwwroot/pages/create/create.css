@@ -30,7 +30,7 @@
 .cmain, .cside, .cbody, .cbody .grid > * { min-width: 0; }
 .tick h3 { overflow-wrap: anywhere; }
 .tick .row.sp > div { min-width: 0; max-width: 48%; overflow-wrap: anywhere; }
-.createError { color: var(--coral-d); font-weight: 700; margin-top: 16px; }
+.createError { color: var(--coral-t); font-weight: 700; margin-top: 16px; }
 .createError:empty { display: none; }
 .dateInputs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .dateInputs input { min-width: 0; }

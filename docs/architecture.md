@@ -30,7 +30,7 @@ Browser ── GET page ─────► Controllers/  or  Areas/Admin/    ask
 | Controller | Finds out who is calling, checks the form, calls a service, chooses the view or the redirect | Hold rules |
 | Page service (`…PageService`) | Collects what one page shows into its ViewModel | Change data |
 | Service | Checks role, room stage and input; changes data in a transaction | Know about HTML |
-| `Middleware/` | The security header and maintenance mode, before a request reaches a controller | |
+| `Middleware/` | The security header, the log of failed and slow requests and maintenance mode, before a request reaches a controller | |
 | `Data/Seeding/` | First admin, demo places, demo rooms. Runs at start-up or by a command, never from a page | |
 | EF Core configuration | Table names, relationships, unique rules, check constraints | |
 

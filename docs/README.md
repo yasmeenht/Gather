@@ -13,6 +13,8 @@
 | Use Gather as a restaurant, activity, guide or event business | [partner-guide.md](partner-guide.md) |
 | Know what each number of the partner Insights means | [insights.md](insights.md) |
 | Know who may do what | [security.md](security.md) |
+| Know which personal data is stored, and for how long | [privacy.md](privacy.md) |
+| Keep pages usable by keyboard and screen reader | [accessibility.md](accessibility.md) |
 | Configure email, AI or a server | [configuration.md](configuration.md); names of all secrets: [secrets.example.json](secrets.example.json) |
 | Run or write tests | [testing.md](testing.md) |
 | Give the prepared demonstration | [demo-guide.md](demo-guide.md) |

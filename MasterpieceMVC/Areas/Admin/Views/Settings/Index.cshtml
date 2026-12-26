@@ -19,27 +19,27 @@
 @* settings.js asks before maintenance mode is turned on. *@
 <form id="settings" method="post" asp-action="Index" data-swap="#app" data-was-paused="@(Model.Saved.Maintenance ? "true" : null)"
       data-confirm-text="Everyone except administrators will see the maintenance page until you turn it off." data-confirm-yes="Turn on" data-confirm-keep="Keep Gather open"><div class="grid g2" style="align-items:start">
-    <div class="card"><h3>Access</h3>
+    <div class="card"><h3 aria-level="2">Access</h3>
         <partial name="_Switch" model='new SettingSwitch("Maintenance", form.Maintenance, "Maintenance mode", "Pause Gather for everyone except administrators. Sign-in and password reset stay open.")' />
         <partial name="_Switch" model='new SettingSwitch("Signups", form.Signups, "Allow new sign-ups", "People can create new accounts.")' />
         <label class="field mt16"><span>Maximum people in a Gather</span><input class="in" name="MaxParticipants" type="number" min="2" max="@(SettingsForm.NoLimit - 1)" step="1" placeholder="No limit" value="@form.MaxParticipants" aria-describedby="limit-help"></label>
         <p class="xs mut mt8" id="limit-help">The manager and joined guests count; pending invitations don’t. Leave empty for no limit. Lowering it never removes anyone.</p>
     </div>
-    <div class="card"><h3>Features &amp; moderation</h3>
+    <div class="card"><h3 aria-level="2">Features &amp; moderation</h3>
         <partial name="_Switch" model='new SettingSwitch("Galleries", form.Galleries, "Shared galleries", "Groups can share photos from their Gathers.")' />
         <partial name="_Switch" model='new SettingSwitch("ReviewPlaces", form.ReviewPlaces, "Review new places", "New partner places wait for admin approval before they go live.")' />
         <partial name="_Switch" model='new SettingSwitch("PhotoReporting", form.PhotoReporting, "Photo reporting", "Members can report gallery photos.")' />
     </div>
-    <div class="card"><h3>Always-on rules</h3>
+    <div class="card"><h3 aria-level="2">Always-on rules</h3>
         <div class="setrow"><div><b>Email verification</b><div class="sm mut">Every new account confirms its email before using Gather.</div></div><span class="chip sm cob">Always on</span></div>
         <div class="setrow"><div><b>Anonymous voting</b><div class="sm mut">Votes are secret. Only totals appear, after everyone has voted.</div></div><span class="chip sm cob">Always on</span></div>
         <p class="xs mut mt16">Managers can add a meeting link from any provider to their Gather.</p>
     </div>
-    <div class="card"><h3>Partner plans</h3>
+    <div class="card"><h3 aria-level="2">Partner plans</h3>
         <label class="field mt16"><span>Partner price per month (JD)</span><input class="in" name="PartnerMonthly" type="number" min="0.01" max="99999999.99" step="0.01" required value="@(form.PartnerMonthly is { } month ? PageText.Number(month) : "")"></label>
         <label class="field mt16"><span>Partner price per year (JD)</span><input class="in" name="PartnerYearly" type="number" min="0.01" max="99999999.99" step="0.01" required value="@(form.PartnerYearly is { } year ? PageText.Number(year) : "")"></label>
     </div>
-    <div class="card"><h3>Meetings and email</h3>
+    <div class="card"><h3 aria-level="2">Meetings and email</h3>
         <partial name="_Switch" model='new SettingSwitch("Jitsi", form.Jitsi, "Jitsi Meet", jitsi)' />
         <partial name="_Switch" model='new SettingSwitch("Digest", form.Digest, "Weekly email digest", "Send a weekly summary to opted-in members when the mail scheduler is configured.")' />
     </div>

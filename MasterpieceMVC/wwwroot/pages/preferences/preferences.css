@@ -14,7 +14,7 @@ input.sw:checked { background: var(--cob); }
 input.sw:checked::after { left: 25px; }
 .pftop { position: relative; z-index: 20; padding: 18px max(20px,4vw); display: flex; align-items: center; gap: 20px; }
 .pfpath { flex: 1; display: flex; align-items: center; gap: 0; max-width: 760px; margin: 0 auto; }
-.pfpath .nd { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: none; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .55; transition: .4s; min-width: 62px; }
+.pfpath .nd { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: none; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .72; transition: .4s; min-width: 62px; }
 .pfpath .nd b { width: 34px; height: 34px; border-radius: 50%; background: #fff; color: var(--ink); display: grid; place-items: center; font: 800 14px var(--disp); letter-spacing: 0; transition: .4s var(--spring); box-shadow: 0 4px 0 #0e16301f; }
 .pfpath .nd.done { opacity: 1; }
 .pfpath .nd.done b { background: var(--mint); }
@@ -77,7 +77,7 @@ input.sw:checked::after { left: 25px; }
     .pcn .sec2>.cap { grid-column: 1/-1; }
 }
 .pfbody .grid>* { min-width: 0; }
-.pfError { margin-top: 18px; color: var(--coral-d); font-weight: 700; }
+.pfError { margin-top: 18px; color: var(--coral-t); font-weight: 700; }
 .pfError:empty { display: none; }
 .pftop > .chip.sm { max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
 .pfpath .nd[role='button'] { cursor: pointer; }

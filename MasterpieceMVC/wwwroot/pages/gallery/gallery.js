@@ -208,7 +208,7 @@
     });
     document.addEventListener('keydown', event => {
         // Photos are figures, so Enter and Space must open them the way a click does.
-        if (event.target.matches?.('.gi[role=button]') && (event.key === 'Enter' || event.key === ' ')) {
+        if (event.target.matches?.('.gi[role=button], .gempty[role=button]') && (event.key === 'Enter' || event.key === ' ')) {
             event.preventDefault();
             event.target.click();
         }

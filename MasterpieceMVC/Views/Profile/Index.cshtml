@@ -40,7 +40,7 @@
     <div class="page" id="pprof" data-just-added="@Model.JustAdded" data-keep-dialog="@(Model.KeepDialog ? "true" : null)" data-add-photos="@Url.Action("AddPhotos")">
         <div class="wrap">
             <div class="pcov rv z vis">
-                <div class="doodle" style="right:30px;top:20px;opacity:.25;color:#fff"><svg width="180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z" /></svg></div>
+                <div class="doodle" style="right:30px;top:20px;opacity:.25;color:#fff"><svg aria-hidden="true" width="180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z" /></svg></div>
                 @for (var i = 0; i < Math.Min(posts.Count, 2); i++)
                 {
                     <div class="polaroid hide-s fl" style="position:absolute;right:@(5 + i * 10)%;top:@(i == 1 ? 22 : 12)px;width:78px;rotate:@(i == 1 ? 7 : -6)deg;--i:@i;z-index:2"><div class="ph "><img class="ok" src="@posts[i].Url" alt="@(posts[i].Cap ?? "")" loading="lazy"></div><span class="cp" style="font-size:17px">@posts[i].Cap</span></div>
@@ -79,7 +79,7 @@
                         @for (var i = 0; i < posts.Count; i++)
                         {
                             var post = posts[i];
-                            <figure class="pt @(posts.Count > 3 && i % 9 == 0 ? "big" : "") @(i < Model.JustAdded ? "fresh" : "")" data-act="open" data-photo="@post.Id">
+                            <figure class="pt @(posts.Count > 3 && i % 9 == 0 ? "big" : "") @(i < Model.JustAdded ? "fresh" : "")" data-act="open" role="button" tabindex="0" aria-label="Open photo@(string.IsNullOrEmpty(post.Cap) ? "" : ": " + post.Cap)" data-photo="@post.Id">
                                 <div class="ph zoom"><img class="ok" src="@post.Url" alt="@(post.Cap ?? "")" loading="lazy"></div>
                                 <figcaption class="ov2"><div class="hand">@post.Cap</div><span>@Html.Icon("heart")@post.Likes<i style="font-style:normal;opacity:.7;margin-left:6px">@post.Loc</i></span></figcaption>
                             </figure>
@@ -91,7 +91,7 @@
                     <div class="pgrid">
                         @foreach (var photo in Model.Tagged)
                         {
-                            <figure class="pt" data-act="open" data-photo="@photo.Id">
+                            <figure class="pt" data-act="open" role="button" tabindex="0" aria-label="Open photo@(string.IsNullOrEmpty(photo.Cap) ? "" : ": " + photo.Cap)" data-photo="@photo.Id">
                                 <div class="ph zoom"><img class="ok" src="@photo.Url" alt="@(photo.Cap ?? "")" loading="lazy"></div><span class="chip sm but gtag">@Html.Icon("ticket")@Model.GatherName(photo.RoomId)</span>
                                 <figcaption class="ov2"><div class="hand">@photo.Cap</div></figcaption>
                             </figure>

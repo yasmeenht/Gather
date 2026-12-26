@@ -11,7 +11,7 @@
         @foreach (var type in PartnerTypeCatalog.All)
         {
             <button class="h-type" style="@type.Style" name="type" value="@type.Id">
-                <span class="partner-type-label">@type.Hand</span><h3>@type.Name</h3>
+                <span class="partner-type-label">@type.Hand</span><h3 aria-level="2">@type.Name</h3>
                 <p>@type.Blurb</p><ul>@foreach (var perk in type.Perks) {<li>@perk</li>}</ul><span class="btn">Apply as @type.Short.ToLowerInvariant()</span></button>
         }
     </form>

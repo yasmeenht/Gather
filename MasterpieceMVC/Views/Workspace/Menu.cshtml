@@ -24,7 +24,7 @@ else
             {<form class="plainForm" method="post" asp-action="DeleteCategory" asp-route-id="@category.Id" data-swap="#hub"><button>Delete this category</button></form>}</div>
     }
     <div class="menu-rows">@foreach (var item in shown)
-        {<article class="h-panel menu-row" data-search="@item.Name @item.Description"><partial name="_MenuThumb" model="item" /><div class="menu-item-copy"><h3>@item.Name</h3>
+        {<article class="h-panel menu-row" data-search="@item.Name @item.Description"><partial name="_MenuThumb" model="item" /><div class="menu-item-copy"><h3 aria-level="2">@item.Name</h3>
             <small>@menu.Categories.FirstOrDefault(row => row.Id == item.CategoryId)?.Name</small><p class="mut">@item.Description</p>
             <div class="h-tags">@foreach (var tag in item.Tags) {<span class="chip sm">@tag</span>}</div>@if (!item.HiddenByOwner) {<partial name="_ItemNote" model="(item.Id, item.Moderation)" />}</div>
             <b>@PartnerText.Jd(item.Price)</b><div class="h-mini">@if (item.HiddenByOwner) {<span class="chip sm coral">Hidden</span>}else if (!item.Moderation.Hidden) {<form class="plainForm" method="post" asp-action="SoldOut" asp-route-id="@item.Id" data-swap="#hub"><input type="hidden" name="on" value="@(item.SoldOut ? "false" : "true")"><button class="menuSold" aria-pressed="@(item.SoldOut ? "true" : "false")">Sold out<span class="sr"> @item.Name</span></button></form>}<button type="button" data-hub-dialog="@Url.Action("MenuItem", new { id = item.Id })">Edit</button>@if (item.HiddenByOwner)

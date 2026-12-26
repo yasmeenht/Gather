@@ -64,7 +64,7 @@
                 @if (!Model.IsEvent)
                 {
                     <div class="card rv vis">
-                        <div class="row sp"><h3 style="font-size:1.9rem">Where we are</h3><span class="chip but">@RoomStageInfo.All[Model.StageIndex].Label</span></div>
+                        <div class="row sp"><h3 aria-level="2" style="font-size:1.9rem">Where we are</h3><span class="chip but">@RoomStageInfo.All[Model.StageIndex].Label</span></div>
                         <ol class="rail mt24" style="padding:0">
                             @for (var i = 0; i < RoomStageInfo.All.Length; i++)
                             {
@@ -77,7 +77,7 @@
                     <div class="card rv vis roomPreferenceCard">
                         <div class="row sp w">
                             <div>
-                                <h3 style="font-size:1.9rem">Who’s added their preferences</h3>
+                                <h3 aria-level="2" style="font-size:1.9rem">Who’s added their preferences</h3>
                                 <p class="sm mut mt8">@Model.Submitted of @Model.Joined.Count submitted@(Model.Pending > 0 ? $" · {Model.Pending} awaiting invitation response" : "")</p>
                             </div>
                             <div class="ring" style="--p:@Model.Percent"><partial name="_Avatar" model="me" /></div>
@@ -92,7 +92,7 @@
                     </div>
 
                     <div class="constraint rv vis">
-                        <div class="row sp"><h3 style="font-size:1.6rem">What the group has so far</h3><span class="chip sm ink">@Model.Submitted of @Model.Joined.Count counted</span></div>
+                        <div class="row sp"><h3 aria-level="2" style="font-size:1.6rem">What the group has so far</h3><span class="chip sm ink">@Model.Submitted of @Model.Joined.Count counted</span></div>
                         <p class="sm mut mt8">Gather combines these into hard limits and soft wishes.</p>
                         <div class="mt16">
                             @foreach (var fact in Model.GroupFacts)
@@ -119,13 +119,13 @@
                     <div class="card flat rv vis">
                         @if (Model.IsEvent)
                         {
-                            <h3>Your organisers</h3>
+                            <h3 aria-level="2">Your organisers</h3>
                             <p class="sm mut mt16">Everyone you asked, and every version you planned together.</p>
                             <a class="btn s w mt16" asp-controller="EventOffers" asp-action="Index" asp-route-id="@room.Id">See the Event Studios @Html.Icon("arrow")</a>
                         }
                         else
                         {
-                            <div class="row sp w"><h3>Messages</h3><span class="chip sm mint">@(Model.Conversations == 1 ? "1 conversation" : Model.Conversations + " conversations")</span></div>
+                            <div class="row sp w"><h3 aria-level="2">Messages</h3><span class="chip sm mint">@(Model.Conversations == 1 ? "1 conversation" : Model.Conversations + " conversations")</span></div>
                             <p class="sm mut mt16">What you and the place wrote to each other stays with this plan.</p>
                             <a class="btn s w mt16" href="@PageLinks.Messages(room.Id)">Open conversations @Html.Icon("arrow")</a>
                         }
@@ -133,8 +133,8 @@
                 }
                 <partial name="_RsvpCard" model='new RsvpViewModel(room, "room")' />
                 <div class="card cob rv vis" style="rotate:1.2deg">
-                    <span class="cap" style="opacity:.8">Next action</span>
-                    <h3 style="font-size:2rem;margin:10px 0 8px">@Model.Status.Text</h3>
+                    <span class="cap">Next action</span>
+                    <h3 aria-level="2" style="font-size:2rem;margin:10px 0 8px">@Model.Status.Text</h3>
                     @if (Model.HasNextPage)
                     {
                         <a class="btn y blk mt16" href="@Model.Status.Link">@Model.Status.Button @Html.Icon("arrow")</a>
@@ -143,7 +143,7 @@
                 @if (!Model.IsEvent || room.EventPlan is { Cancelled: false })
                 {
                 <div class="card rv vis">
-                    <div class="row sp"><h3>Invitations</h3>@if (Model.IsManager) { <a class="link sm" asp-action="Invite">@(room.EventPlan is not null ? "Invite guests" : "Invite more")</a> }</div>
+                    <div class="row sp"><h3 aria-level="2">Invitations</h3>@if (Model.IsManager) { <a class="link sm" asp-action="Invite">@(room.EventPlan is not null ? "Invite guests" : "Invite more")</a> }</div>
                     <div class="mt16 col" style="gap:4px">
                         @foreach (var member in room.Members.Where(member => member.Id != "me").Take(4))
                         {
@@ -159,7 +159,7 @@
                 }
                 @if (Model.IsManager && !Model.IsEvent)
                 {
-                    <div class="card flat rv vis"><h4>Room manager</h4><div class="row g8 w mt16"><a class="btn s w" asp-action="Invite">Edit members</a></div></div>
+                    <div class="card flat rv vis"><h4 aria-level="3">Room manager</h4><div class="row g8 w mt16"><a class="btn s w" asp-action="Invite">Edit members</a></div></div>
                 }
             </div>
         </div></div>

@@ -32,6 +32,11 @@
         if (button && !button.disabled) actions[button.dataset.act]?.(button);
     });
 
+    // Photos are figures, so Enter and Space must open them the way a click does.
+    document.addEventListener('keydown', event => {
+        if (event.target.matches?.('.pt[role=button]') && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); event.target.click(); }
+    });
+
     // A new caption and a new profile picture are saved at once.
     document.addEventListener('change', event => {
         if (event.target.matches('.lbcap:not([readonly]), #pictureForm input[type=file]')) event.target.form.requestSubmit();

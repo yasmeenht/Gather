@@ -5,6 +5,7 @@
     const host = document.querySelector('#modalHost');
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let answer; // the open "are you sure?" question
+    let opener, release;
 
     // gather-forms.js uses this when a form ends on another page.
     window.GatherMotion ??= { navigate: address => location.assign(address) };
@@ -32,6 +33,9 @@
 
     // ---------- dialogs ----------
     function show(html) {
+        // A filter inside the dialog draws it again: the button that opened the first one stays the way back.
+        if (!host.firstElementChild) opener = document.activeElement;
+        release = null;
         host.innerHTML = '<div class="h-scrim" data-ui="bg"><div class="h-modal" role="dialog" aria-modal="true">' + html + '</div></div>';
     }
 
@@ -39,6 +43,14 @@
         host.innerHTML = '';
         answer?.(false);
         answer = null;
+        release?.();
+        release = null;
+    }
+
+    // After the texts and the first field are ready.
+    function hold() {
+        const box = host.querySelector('[role="dialog"]');
+        if (box) release = gatherDialog.hold(box, opener);
     }
 
     // A button with data-hub-dialog="address" opens the partial view from that address.
@@ -52,6 +64,7 @@
         }
         show(await response.text());
         host.querySelector('form input:not([type=hidden]),form textarea,form select')?.focus();
+        hold();
         host.dispatchEvent(new CustomEvent('hub:dialog', { bubbles: true }));
     }
 
@@ -63,6 +76,7 @@
         host.querySelector('p').textContent = text;
         host.querySelector('[data-ui="yes"]').textContent = confirm;
         answer = resolve;
+        hold();
     });
 
     host.addEventListener('click', event => {
@@ -80,20 +94,15 @@
         if (form) open(form.action + '?' + new URLSearchParams(new FormData(form)));
     });
     document.addEventListener('keydown', event => {
-        if (event.key === 'Escape') close();
-        const dialog = host.querySelector('[role="dialog"]');
-        if (event.key !== 'Tab' || !dialog) return;
-        const items = [...dialog.querySelectorAll('button,input,select,textarea,a[href]')].filter(item => !item.disabled && item.getClientRects().length);
-        if (!items.length) return;
-        const outside = !dialog.contains(document.activeElement);
-        if (event.shiftKey && (outside || document.activeElement === items[0])) { event.preventDefault(); items.at(-1).focus(); }
-        else if (!event.shiftKey && (outside || document.activeElement === items.at(-1))) { event.preventDefault(); items[0].focus(); }
+        if (event.key === 'Escape' && host.firstElementChild) close();
     });
 
     // The browser's own rules (required, min, type) mark a field red. The server checks everything again.
     host.addEventListener('submit', event => {
         const wrong = [...event.target.elements].filter(field => field.willValidate && !field.validity.valid && !field.validity.stepMismatch);
+        for (const field of event.target.elements) if (field.willValidate) field.setAttribute('aria-invalid', String(wrong.includes(field)));
         wrong.forEach(field => field.closest('.field')?.classList.add('bad'));
+        wrong[0]?.focus();
         if (wrong.length) event.preventDefault();
     });
 
@@ -114,6 +123,8 @@
         document.querySelectorAll('.partner-hero-copy,.partner-steps > li,.partner-tool-grid > article').forEach(part => observer.observe(part));
     }
 
-    window.gatherHub = { toast, open, show, close, showPageToast };
+    window.gatherHub = { toast, open, show, hold, close, showPageToast };
     showPageToast();
+    // A dialog the server already drew into the page.
+    hold();
 })();

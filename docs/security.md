@@ -58,6 +58,7 @@ The current rules in one place. Background and G-numbers: [reports/security-audi
 - **Event Studio:** an organiser never sees another studio, its prices or its messages. The server counts every total; a price sent by the browser is ignored.
 - **Insights:** a partner sees only totals about their own business. "Chose you" appears after at least five groups, so no single group can be recognised.
 - **What can still be concluded:** the prices of the three options. Everyone's limit is at least the highest of them.
+- **Hidden notes in photos:** place, time and phone are removed before saving ([privacy.md](privacy.md)).
 - **Photos:** album and partner photos go through controllers that check access. A member's own photo is visible to that member, to people who
   share a room, and to admins; everyone else gets 404 and the page shows initials.
 - **Video calls:** the room data contains no call address. Joined members ask for it, only from 15 minutes before until 24 hours after the start; the server

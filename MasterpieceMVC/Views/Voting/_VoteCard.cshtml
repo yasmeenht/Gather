@@ -7,7 +7,7 @@
     <partial name="_OptionPhoto" model="option" view-data='new ViewDataDictionary(ViewData) { ["Label"] = MasterpieceMVC.Services.Matching.OptionFacts.Place(Model.Index), ["Winner"] = Model.IsWinner, ["Class"] = "zoom" }' />
     <div class="slots">@if (Model.IsMine) {<span class="vslot f" style="background:var(--ink);color:#fff;width:42px;height:42px;margin-right:-10px;border:3px solid #fff">@Html.Icon("check")</span>}</div>
     <div class="bd" style="padding-top:34px">
-        <h3 style="font-size:1.7rem">@option.Name</h3>
+        <h3 aria-level="2" style="font-size:1.7rem">@option.Name</h3>
         <partial name="_OptionNotes" model="option" />
         <div class="sm mut mt8">@Html.Icon("pin") @option.Area@(option.Rating is null ? "" : $" · ★ {option.Rating}") · @option.Price</div>
         <ul class="why mt16" style="padding:0;font-size:14px"><partial name="_Reasons" model="option.Reasons" /></ul>

@@ -4,12 +4,13 @@
    Escape, the backdrop and [data-close] close it; focus stays inside and returns to the button afterwards. */
 (() => {
     'use strict';
-    let opener;
+    let opener, release;
 
     function close() {
         document.querySelector('.scrim')?.remove();
         document.body.style.overflow = '';
-        opener?.focus();
+        release?.();
+        release = null;
     }
 
     async function open(button) {
@@ -37,6 +38,7 @@
             if (event.target === scrim || event.target.closest('[data-close]')) close();
         });
         scrim.querySelector('input:not([type=hidden]),a,button')?.focus();
+        release = gatherDialog.hold(scrim.querySelector('.modal'), opener);
     }
 
     function showPageDialog() {
@@ -52,13 +54,6 @@
     });
     window.gatherCloseDialog = close;
     document.addEventListener('keydown', event => {
-        const dialog = document.querySelector('.scrim .modal');
-        if (!dialog) return;
-        if (event.key === 'Escape') close();
-        if (event.key !== 'Tab') return;
-        const items = [...dialog.querySelectorAll('a[href],button,input:not([type=hidden]),select,textarea')];
-        const first = items[0], last = items.at(-1);
-        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        if (event.key === 'Escape' && document.querySelector('.scrim .modal')) close();
     });
 })();

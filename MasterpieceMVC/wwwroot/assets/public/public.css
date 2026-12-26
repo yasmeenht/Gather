@@ -40,7 +40,7 @@
 .chatl .hd .stack .av { animation: none; }
 .chatl .hd b { display: block; font: 800 1.08em var(--disp); letter-spacing: -.02em; line-height: 1.1; }
 .chatl .hd small { font-size: .8em; opacity: .8; display: block; min-height: 1.2em; }
-.chatl .un { margin-left: auto; min-width: 2em; height: 2em; border-radius: 99px; background: var(--coral); display: grid; place-items: center; font: 800 .9em var(--disp); padding: 0 .6em; transition: background .4s,color .4s; }
+.chatl .un { margin-left: auto; min-width: 2em; height: 2em; border-radius: 99px; background: var(--coral); color: var(--ink); display: grid; place-items: center; font: 800 .9em var(--disp); padding: 0 .6em; transition: background .4s,color .4s; }
 .chatl .un.ok { background: var(--mint); color: var(--ink); }
 .chatl .wb { flex: 1; position: relative; overflow: hidden; background: var(--fog); background-image: radial-gradient(#0e163010 1.2px,transparent 1.6px); background-size: 18px 18px; -webkit-mask-image: linear-gradient(transparent,#000 12%); mask-image: linear-gradient(transparent,#000 12%); }
 .chatl .ws { position: absolute; inset: 0; }
@@ -170,8 +170,8 @@ html, body { overflow-x: clip!important; }
 .orbit-card p { font-size: clamp(.78rem, 1.6vw, 1rem); line-height: 1.4; color: var(--mut); }
 .orbit-card .cap { color: #523a9c; font-size: clamp(.64rem, 1.4vw, .77rem); }
 .orbit-card[data-position="0"] { z-index: 2; }
-.orbit-card[data-position="-1"] { transform: translate(-128%, 35px) rotate(-11deg) scale(.87); opacity: .66; }
-.orbit-card[data-position="1"] { transform: translate(28%, 35px) rotate(11deg) scale(.87); opacity: .66; }
+.orbit-card[data-position="-1"] { transform: translate(-128%, 35px) rotate(-11deg) scale(.87); opacity: .9; }
+.orbit-card[data-position="1"] { transform: translate(28%, 35px) rotate(11deg) scale(.87); opacity: .9; }
 .orbit-card[data-position="-2"] { transform: translate(-173%, 64px) rotate(-18deg) scale(.75); opacity: 0; pointer-events: none; }
 .orbit-card[data-position="2"], .orbit-card[data-position="3"] { transform: translate(73%, 64px) rotate(18deg) scale(.75); opacity: 0; pointer-events: none; }
 .orbit-controls { display: flex; align-items: center; justify-content: center; gap: 17px; }

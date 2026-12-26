@@ -127,6 +127,7 @@
         const dialog = document.querySelector('#modalHost form');
         dialog.querySelector('[data-own-label]').textContent = 'Your ' + key;
         dialog.elements.value.focus();
+        gatherHub.hold();
         dialog.addEventListener('submit', event => {
             event.preventDefault();
             const text = dialog.elements.value.value.trim();

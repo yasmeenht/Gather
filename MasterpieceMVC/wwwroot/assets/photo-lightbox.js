@@ -6,8 +6,10 @@
     const find = (selector, root = document) => root.querySelector(selector);
     const findAll = (selector, root = document) => [...root.querySelectorAll(selector)];
     let large = null; // { ids, index }
+    let release;
 
     function open(ids, id) {
+        const opener = large ? null : document.activeElement;
         close();
         const box = find('#lightbox').content.cloneNode(true);
         large = { ids, index: Math.max(0, ids.indexOf(id)) };
@@ -25,6 +27,8 @@
             if (Math.abs(moved) > 60) step(moved < 0 ? 1 : -1);
         });
         draw(0);
+        find('.lbx', view).focus();
+        release = gatherDialog.hold(view, opener ?? find('#app'));
     }
 
     function photo() {
@@ -56,6 +60,8 @@
         find('#lb')?.remove();
         document.body.style.overflow = '';
         large = null;
+        release?.();
+        release = null;
     }
 
     // A change was saved and the page is fresh: take the heart, the count and the caption from it.

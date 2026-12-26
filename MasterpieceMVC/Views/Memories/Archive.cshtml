@@ -72,7 +72,7 @@
                                     <div class="ph zoom " style="@item.DrawnCover.Style"><partial name="_PhotoLayers" model="item.DrawnCover" /><span class="chip sm ov" style="left:14px;top:14px;background:var(--but)">@Html.Icon("pin")@album.Location</span></div>
                                 }
                                 <div class="bd">
-                                    <h3 style="font-size:1.8rem">@album.Name</h3>
+                                    <h3 aria-level="2" style="font-size:1.8rem">@album.Name</h3>
                                     <p class="sm mut mt8">@album.Place</p>
                                     @if (!string.IsNullOrEmpty(album.Note))
                                     {

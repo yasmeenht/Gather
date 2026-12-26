@@ -42,7 +42,7 @@
     {
         <div class="grid mt32 messageLayout">
             <aside class="card" style="padding:18px">
-                <h3>Inbox</h3>
+                <h3 aria-level="2">Inbox</h3>
                 <form class="col mt24" style="gap:10px" method="get" asp-action="Index" asp-route-id="@Model.RoomId" data-swap="#app">
                     @foreach (var thread in Model.Threads)
                     {

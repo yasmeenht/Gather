@@ -1,6 +1,7 @@
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Models.ViewModels.Partners;
+using MasterpieceMVC.Services.Memories;
 using MasterpieceMVC.Services.Requests;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.EntityFrameworkCore;
@@ -304,11 +305,11 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
     internal async Task<(string? Url, string? Error)> StorePhotoAsync(IFormFile file, CancellationToken token)
     {
         if (file.Length is <= 0 or > PhotoLimit) return (null, "Choose a JPG, PNG or WebP photo up to 5 MB.");
-        await using var source = file.OpenReadStream();
-        var header = new byte[12];
-        var length = await source.ReadAtLeastAsync(header, header.Length, false, token);
-        var extension = PhotoExtension(header.AsSpan(0, length));
-        if (extension is null) return (null, "Choose a valid JPG, PNG or WebP photo.");
+        using var source = new MemoryStream((int)file.Length);
+        await file.CopyToAsync(source, token);
+        var bytes = source.ToArray();
+        var extension = PhotoExtension(bytes);
+        if (extension is null || PhotoPrivacy.Clean(bytes, extension) is not { } clean) return (null, "Choose a valid JPG, PNG or WebP photo.");
 
         var key = Guid.NewGuid().ToString("N") + extension;
         var directory = PhotoDirectory(environment);
@@ -316,8 +317,7 @@ public sealed class HubService(GatherDbContext db, ListingService listings, Subs
         var path = Path.Combine(directory, key);
         newPhotos.Add(path);
         await using var destination = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-        await destination.WriteAsync(header.AsMemory(0, length), token);
-        await source.CopyToAsync(destination, token);
+        await destination.WriteAsync(clean, token);
         return (PhotoPrefix + key, null);
     }
 

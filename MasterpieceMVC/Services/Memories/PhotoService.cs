@@ -23,11 +23,13 @@ public class PhotoService(IWebHostEnvironment environment, ILogger<PhotoService>
         if (file is null || file.Length <= 0) return new(null, Unsupported);
         if (file.Length > MaxBytes) return new(null, TooLarge);
 
-        await using var input = file.OpenReadStream();
-        var header = new byte[12];
-        var read = await input.ReadAtLeastAsync(header, header.Length, false, ct);
-        var extension = Detect(header.AsSpan(0, read));
-        if (extension is null) return new(null, Unsupported);
+        // At most 5 MB, so the whole photo fits in memory while its hidden notes are taken out.
+        using var input = new MemoryStream((int)file.Length);
+        await file.CopyToAsync(input, ct);
+        if (input.Length > MaxBytes) return new(null, TooLarge);
+        var bytes = input.ToArray();
+        var extension = Detect(bytes);
+        if (extension is null || PhotoPrivacy.Clean(bytes, extension) is not { } clean) return new(null, Unsupported);
 
         var name = Guid.NewGuid().ToString("N") + extension;
         var path = Path.Combine(Root, folder, name);
@@ -36,24 +38,14 @@ public class PhotoService(IWebHostEnvironment environment, ILogger<PhotoService>
         {
             await using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None,
                 bufferSize: 81920, useAsync: true);
-            await output.WriteAsync(header.AsMemory(0, read), ct);
-            var remaining = MaxBytes - read;
-            var buffer = new byte[81920];
-            while ((read = await input.ReadAsync(buffer.AsMemory(), ct)) != 0)
-            {
-                if (read > remaining) break;
-                await output.WriteAsync(buffer.AsMemory(0, read), ct);
-                remaining -= read;
-            }
-            if (read == 0) return new(new(folder + "/" + name, path, ContentType(extension)!), null);
+            await output.WriteAsync(clean, ct);
         }
         catch
         {
             DeleteFile(path);
             throw;
         }
-        DeleteFile(path);
-        return new(null, TooLarge);
+        return new(new(folder + "/" + name, path, ContentType(extension)!), null);
     }
 
     public StoredPhoto? Resolve(string key)

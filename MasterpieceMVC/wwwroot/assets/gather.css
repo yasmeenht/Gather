@@ -1,5 +1,5 @@
 /* The Gather design system: colours, type, buttons, cards, fields. _Layout.cshtml loads it on every page. */
-:root { --ink: #0E1630; --ink2: #1B2552; --fog: #EEF1F7; --fog2: #E3E8F4; --cob: #3347FF; --cob-d: #1B2AB0; --cob-l: #E6E9FF; --mint: #8CE7C0; --mint-d: #3FAE84; --mint-l: #DDF7EC; --but: #FFE17A; --but-d: #D9AE1E; --but-l: #FFF4CC; --lil: #C9C2FF; --lil-d: #8E82F0; --lil-l: #ECE9FF; --coral: #FF6A4D; --coral-d: #D8492F; --coral-l: #FFE3DC; --paper: #F5EEDF; --paper2: #EBE0CB; --mut: #5B6585; --line: #D6DCEC; --white: #fff; --disp: 'Bricolage Grotesque','Arial Black',system-ui,sans-serif; --body: 'Instrument Sans',system-ui,-apple-system,'Segoe UI',sans-serif; --hand: 'Caveat','Segoe Print','Comic Sans MS',cursive; --ease: cubic-bezier(.2,.8,.2,1); --spring: cubic-bezier(.3,1.5,.5,1); --sh: 0 14px 40px #0e16301a; --sh2: 0 30px 70px #0e163033; }
+:root { --ink: #0E1630; --ink2: #1B2552; --fog: #EEF1F7; --fog2: #E3E8F4; --cob: #3347FF; --cob-d: #1B2AB0; --cob-l: #E6E9FF; --mint: #8CE7C0; --mint-d: #3FAE84; --mint-l: #DDF7EC; --but: #FFE17A; --but-d: #D9AE1E; --but-l: #FFF4CC; --lil: #C9C2FF; --lil-d: #8E82F0; --lil-l: #ECE9FF; --coral: #FF6A4D; --coral-d: #D8492F; --coral-t: #B9381F; --coral-l: #FFE3DC; --paper: #F5EEDF; --paper2: #EBE0CB; --mut: #566080; --line: #D6DCEC; --white: #fff; --disp: 'Bricolage Grotesque','Arial Black',system-ui,sans-serif; --body: 'Instrument Sans',system-ui,-apple-system,'Segoe UI',sans-serif; --hand: 'Caveat','Segoe Print','Comic Sans MS',cursive; --ease: cubic-bezier(.2,.8,.2,1); --spring: cubic-bezier(.3,1.5,.5,1); --sh: 0 14px 40px #0e16301a; --sh2: 0 30px 70px #0e163033; }
 * { box-sizing: border-box; margin: 0; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 html, body { background: var(--fog); }
@@ -128,7 +128,7 @@ button.chip:hover { rotate: -2deg; }
 .chip.mint { background: var(--mint); }
 .chip.but { background: var(--but); }
 .chip.lil { background: var(--lil); }
-.chip.coral { background: var(--coral-l); color: var(--coral-d); }
+.chip.coral { background: var(--coral-l); color: var(--coral-t); }
 .chip.ink { background: var(--ink); color: #fff; }
 .chip.line { background: transparent; border-color: currentColor; }
 .chip.sm { padding: 5px 11px; font-size: 12px; }
@@ -182,7 +182,7 @@ button.chip:hover { rotate: -2deg; }
 @keyframes pop { from { scale:0; rotate:-40deg; } }
 .av .atk { position: absolute; right: -4px; bottom: -4px; width: 18px; height: 18px; border-radius: 50%; background: var(--mint-d); color: #fff; display: grid; place-items: center; border: 2px solid #fff; }
 .av .atk .ic { width: 10px; height: 10px; stroke-width: 3.5; }
-.av.pend { opacity: .55; filter: grayscale(.6); }
+.av.pend { opacity: .75; filter: grayscale(.6); }
 .field { display: grid; gap: 7px; margin-bottom: 18px; }
 .field>span { font-weight: 700; font-size: 14px; }
 .in, select.in, textarea.in { width: 100%; background: #fff; border: 2px solid var(--line); border-radius: 18px; padding: 15px 18px; font-size: 16px; transition: .2s; outline: none; }
@@ -190,6 +190,7 @@ button.chip:hover { rotate: -2deg; }
 textarea.in { resize: vertical; min-height: 110px; line-height: 1.5; }
 .in.big { font: 800 clamp(2rem,5vw,3.8rem)/1.1 var(--disp); letter-spacing: -.03em; border: 0; border-bottom: 4px dashed currentColor; border-radius: 0; background: transparent; padding: 6px 0; margin-bottom: 8px; }
 .in.big:focus { box-shadow: none; border-color: var(--cob); }
+.in.big:focus-visible { outline: 3px solid var(--cob); outline-offset: 8px; }
 .in.big::placeholder { color: #ffffff66; }
 .sw { position: relative; width: 52px; height: 30px; border-radius: 99px; background: var(--line); transition: .25s; flex: none; }
 .sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px #0003; transition: .3s var(--spring); }
@@ -307,3 +308,9 @@ textarea.in { resize: vertical; min-height: 110px; line-height: 1.5; }
 /* A saved option that can no longer be booked (page-helpers.js). */
 .optionUnavailable { margin: 12px 0 0; padding: 10px 14px; border-radius: 14px; background: var(--coral-l); color: var(--ink); font-size: 14px; }
 .recoveryCard { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; justify-content: space-between; }
+
+/* Keyboard and touch: the first link of every page, and enough height for a finger on a short link. */
+.skipLink { position: fixed; top: -80px; left: 16px; z-index: 999; padding: 12px 18px; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 700; }
+.skipLink:focus { top: 12px; }
+main:focus, [role=main]:focus { outline: none; }
+.link { min-height: 24px; }

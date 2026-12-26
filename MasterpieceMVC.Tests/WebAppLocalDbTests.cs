@@ -119,6 +119,10 @@ public class WebAppLocalDbTests(WebAppFixture fixture) : IClassFixture<WebAppFix
             Assert.Contains("<html lang=\"en\"", html);
             Assert.Matches("<title>[^<]+</title>", html);
             Assert.DoesNotContain("onclick=", html);
+            // For the keyboard and screen readers: see docs/accessibility.md.
+            Assert.Contains("class=\"skipLink\"", html);
+            Assert.True(System.Text.RegularExpressions.Regex.Count(html, "<main[ >]|role=\"main\"") == 1, page + ": one main area");
+            Assert.True(System.Text.RegularExpressions.Regex.IsMatch(html, "<h1[ >]|aria-level=\"1\""), page + ": a main heading");
         }
     }
 
