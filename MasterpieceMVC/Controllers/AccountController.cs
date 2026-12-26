@@ -11,7 +11,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace MasterpieceMVC.Controllers;
 
 /// <summary>Sign-in: register, verify, log in and reset a password.</summary>
-public class AccountController(AccountService accounts, SignInManager<ApplicationUser> signIn, MailQuota? quota = null) : Controller
+public class AccountController(AccountService accounts, SignInManager<ApplicationUser> signIn, MailQuota? quota = null,
+    ILogger<AccountController>? logger = null) : Controller
 {
     private const string NoticeKey = "AuthNotice";
 
@@ -65,6 +66,7 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
         }
         else if (result.IsLockedOut)
         {
+            logger?.LogWarning("Sign-in of user {UserId} is locked after too many wrong passwords.", user.Id);
             ModelState.AddModelError("", "Too many attempts. Try again in a few minutes.");
         }
         else

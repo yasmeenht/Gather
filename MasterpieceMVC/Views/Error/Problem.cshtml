@@ -21,7 +21,7 @@
         {
             <div class="hand" style="font-size:2.4rem;rotate:-3deg">this plan hit a problem…</div>
             <h2 style="margin:12px 0 24px;max-width:16ch">@(Model == 403 ? "You can’t open this page." : "Something went wrong.")</h2>
-            <p>Error @Model</p>
+            <p>Error @Model@if (Model >= 500) {<text>. If you tell us about it, add this reference: <code>@Context.TraceIdentifier</code></text>}</p>
             <div class="row g16 w mt24"><a class="btn k l" asp-controller="Home" asp-action="Index">Back home</a></div>
         }
     </div>

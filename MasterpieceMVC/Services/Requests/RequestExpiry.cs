@@ -73,7 +73,8 @@ internal sealed class RequestExpiryWorker(IServiceScopeFactory scopes, ILogger<R
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
-                await scope.ServiceProvider.GetRequiredService<RequestExpiry>().TidyAsync(PartnerVisibility.AmmanNow(), stoppingToken);
+                var closed = await scope.ServiceProvider.GetRequiredService<RequestExpiry>().TidyAsync(PartnerVisibility.AmmanNow(), stoppingToken);
+                if (closed > 0) logger.LogInformation("{Count} request(s) expired without an answer.", closed);
             }
             catch (Exception error) when (!stoppingToken.IsCancellationRequested)
             {

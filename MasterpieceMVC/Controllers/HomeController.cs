@@ -1,23 +1,11 @@
-using MasterpieceMVC.Data;
 using MasterpieceMVC.Models;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Controllers;
 
 /// <summary>Public pages anyone can open.</summary>
-public class HomeController : Controller
+public class HomeController(IWebHostEnvironment env) : Controller
 {
-
-    private readonly GatherDbContext _db;
-    private readonly IWebHostEnvironment _env;
-
-    public HomeController(GatherDbContext db, IWebHostEnvironment env)
-    {
-        _db = db;
-        _env = env;
-    }
-
     [HttpGet]
     public IActionResult Index() => View();
 
@@ -35,7 +23,7 @@ public class HomeController : Controller
 
     /// <summary>The original homepage, kept for comparison in Development only.</summary>
     [HttpGet]
-    public IActionResult Classic() => _env.IsDevelopment() ? View() : NotFound();
+    public IActionResult Classic() => env.IsDevelopment() ? View() : NotFound();
 
     [HttpGet]
     public IActionResult How() => View();
@@ -45,21 +33,4 @@ public class HomeController : Controller
 
     [HttpGet]
     public IActionResult Town() => View();
-
-
-    [HttpGet("/dev/health")]
-    public async Task<IActionResult> Health()
-    {
-        if (!_env.IsDevelopment()){
-            return NotFound();
-        }
-
-        var noOfCities = await _db.Cities.CountAsync();
-        var noOfTags = await _db.Tags.CountAsync();
-
-        return Content($"Cities: {noOfCities}, Tags: {noOfTags}");
-
-
-    }
-
 }

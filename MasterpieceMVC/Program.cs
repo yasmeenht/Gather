@@ -6,6 +6,7 @@ using MasterpieceMVC.Middleware;
 using MasterpieceMVC.Models.Entities;
 using MasterpieceMVC.Services.Accounts;
 using MasterpieceMVC.Services.Email;
+using MasterpieceMVC.Services.Health;
 using MasterpieceMVC.Services.Partners;
 using MasterpieceMVC.Services.Requests;
 using MasterpieceMVC.Services.Rooms;
@@ -55,6 +56,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole<int>>(options =>
 // Re-check the signed-in user (security stamp and Status) every minute, so a suspended user's session ends.
 builder.Services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.FromMinutes(1));
 
+builder.Services.AddGatherHealth();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<ProfileService>();
@@ -161,6 +163,7 @@ static Task RedirectOrStatus(RedirectContext<CookieAuthenticationOptions> contex
 
 var app = builder.Build();
 app.UseGatherHeaders();
+app.UseGatherHealth();
 
 if (!app.Environment.IsDevelopment())
 {
@@ -170,6 +173,7 @@ if (!app.Environment.IsDevelopment())
     app.UseGatherTransport();
 }
 
+app.UseMiddleware<RequestLog>();
 // Show the designed error page and keep the real status code.
 app.UseStatusCodePagesWithReExecute("/error/{0}");
 app.UseWhen(context => PublicFiles.MayServe(context.Request.Path),

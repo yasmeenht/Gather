@@ -14,7 +14,7 @@ public class HomeNavigationTests
     private static string Target(ClaimsPrincipal user)
     {
         // Start() uses neither the database nor the environment.
-        var controller = new HomeController(null!, null!)
+        var controller = new HomeController(null!)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = user } }
         };
@@ -53,9 +53,9 @@ public class HomeNavigationTests
 
     [Fact]
     public void Classic_homepage_is_hidden_outside_Development() =>
-        Assert.IsType<NotFoundResult>(new HomeController(null!, new FakeEnvironment("Production")).Classic());
+        Assert.IsType<NotFoundResult>(new HomeController(new FakeEnvironment("Production")).Classic());
 
     [Fact]
     public void Classic_homepage_opens_in_Development() =>
-        Assert.IsType<ViewResult>(new HomeController(null!, new FakeEnvironment("Development")).Classic());
+        Assert.IsType<ViewResult>(new HomeController(new FakeEnvironment("Development")).Classic());
 }

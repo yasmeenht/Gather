@@ -12,9 +12,7 @@ public class RequestHistoryLocalDbTests
     [Fact]
     public async Task MigrationCorrectsOnlyProvenCausesAndCanBeUndone()
     {
-        var instance = Environment.GetEnvironmentVariable("GATHER_TEST_LOCALDB_INSTANCE") ?? "MSSQLLocalDB";
-        await using var db = new GatherDbContext(new DbContextOptionsBuilder<GatherDbContext>().UseSqlServer(
-            $@"Server=(localdb)\{instance};Database=Gather_Tests_{Guid.NewGuid():N};Integrated Security=True;TrustServerCertificate=True").Options);
+        await using var db = new GatherDbContext(new DbContextOptionsBuilder<GatherDbContext>().UseSqlServer(TestDatabase.NewConnection()).Options);
         var migrator = db.GetService<IMigrator>();
         try
         {

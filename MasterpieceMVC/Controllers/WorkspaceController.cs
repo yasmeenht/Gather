@@ -119,7 +119,7 @@ public partial class WorkspaceController(HubService hub, ListingService listings
     // ---------- notices and publishing ----------
 
     [HttpPost]
-    public Task<IActionResult> ReadNotice(int id, CancellationToken token) =>
+    public Task<IActionResult> DismissNotice(int id, CancellationToken token) =>
         SaveAsync(partner => hub.ReadNoticeAsync(partner, id, token), null, token);
 
     [HttpGet]

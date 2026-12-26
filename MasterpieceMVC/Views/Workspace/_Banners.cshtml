@@ -15,7 +15,7 @@ else if (days <= 7 && state.Pending is null)
 @if (Model.Notices.Count > 0)
 {
     <div class="h-banner warn h-notices" role="status"><b>@(Model.Notices.Count == 1 ? "Notice from Gather" : $"{Model.Notices.Count} notices from Gather")</b>@foreach (var notice in Model.Notices)
-        {<span class="h-notice"><span>@notice.Text</span><form class="plainForm" method="post" asp-action="ReadNotice" asp-route-id="@notice.Id" data-swap="#hub"><button class="h-mini-x" aria-label="Dismiss notice">Got it</button></form></span>}</div>
+        {<span class="h-notice"><span>@notice.Text</span><form class="plainForm" method="post" asp-action="DismissNotice" asp-route-id="@notice.Id" data-swap="#hub"><button class="h-mini-x" aria-label="Dismiss notice">Got it</button></form></span>}</div>
 }
 @if (Model.HiddenListings > 0)
 {

@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Services.Admin;
 
-public class AdminUserService(GatherDbContext db, UserManager<ApplicationUser> userManager)
+public class AdminUserService(GatherDbContext db, UserManager<ApplicationUser> userManager, ILogger<AdminUserService>? logger = null)
 {
     private sealed record UserSummary(int Id, string Name, string Email, DateTime CreatedAt, int Rooms, string Status, bool Partner)
     {
@@ -97,6 +97,7 @@ public class AdminUserService(GatherDbContext db, UserManager<ApplicationUser> u
             return new(400, result.Errors.FirstOrDefault()?.Description ?? "The account could not be updated.");
 
         await transaction.CommitAsync(ct);
+        logger?.LogInformation("Administrator {ActorId} set user {UserId} to {Status}.", actorId, id, status);
         return new(204);
     }
 }

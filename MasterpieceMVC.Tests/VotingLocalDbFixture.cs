@@ -14,15 +14,7 @@ public class VotingLocalDbCollection : ICollectionFixture<VotingLocalDbFixture>
 
 public class VotingLocalDbFixture : IAsyncLifetime
 {
-    // Intentionally independent of appsettings and environment overrides.
-    private readonly string connectionString = TestConnection();
-    private static string TestConnection()
-    {
-        var instance = Environment.GetEnvironmentVariable("GATHER_TEST_LOCALDB_INSTANCE") ?? "MSSQLLocalDB";
-        if (instance.Length is 0 or > 64 || !instance.All(c => char.IsAsciiLetterOrDigit(c) || c == '_'))
-            throw new InvalidOperationException("Expected a LocalDB instance name.");
-        return $@"Server=(localdb)\{instance};Database=Gather_Tests_{Guid.NewGuid():N};Integrated Security=True;TrustServerCertificate=True";
-    }
+    private readonly string connectionString = TestDatabase.NewConnection();
     private bool created;
 
     public GatherDbContext CreateContext(params IInterceptor[] interceptors) =>

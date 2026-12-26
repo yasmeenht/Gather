@@ -17,7 +17,8 @@ namespace MasterpieceMVC.Services.Matching;
 /// Only joined members get anything; everyone else gets NotFound (404).
 /// </summary>
 public class RecommendationService(
-    GatherDbContext db, CandidateService candidates, RoomQueryService rooms, IOptions<MatchingOptions>? settings = null)
+    GatherDbContext db, CandidateService candidates, RoomQueryService rooms, IOptions<MatchingOptions>? settings = null,
+    ILogger<RecommendationService>? logger = null)
 {
     public const string InvitationWaitingMessage = "Wait for pending invitations to be accepted or declined before finding matches.";
     public const string WaitingMessage = "Waiting for everyone's preferences.";
@@ -104,6 +105,7 @@ public class RecommendationService(
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         CandidateSet? set;
+        var start = System.Diagnostics.Stopwatch.GetTimestamp();
         try
         {
             var room = await RoomLock.TakeAsync(db, roomId, cancellationToken);
@@ -128,7 +130,10 @@ public class RecommendationService(
             set = await candidates.FindAsync(roomId, cancellationToken);
             if (set is null) return (null, RoomResult.NotFound);
             if (set.Candidates.Count == 0)
+            {
+                logger?.LogInformation("Matching room {RoomId}: nothing fits.", roomId);
                 return (new RecommendationsPayloadDto([], FewMessage(set, 0), 0, Nothing(set)), null);
+            }
 
             var ranking = OptionRanking.Rank(set.Group.Facts, set.Candidates, settings?.Value.Scoring ?? 2);
             for (var index = 0; index < ranking.Picks.Count; index++)
@@ -176,9 +181,12 @@ public class RecommendationService(
             room.Stage = "recs";
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
+            logger?.LogInformation("Matching room {RoomId}: {Picks} of {Candidates} options chosen, scoring {Version}, {Elapsed} ms.", roomId,
+                ranking.Picks.Count, set.Candidates.Count, ranking.Version, (long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException error)
         {
+            logger?.LogWarning(error, "Matching room {RoomId}: the results were not saved.", roomId);
             await transaction.RollbackAsync(cancellationToken);
             db.ChangeTracker.Clear();
             if (!await db.Recommendations.AnyAsync(r => r.RoomId == roomId, cancellationToken))
