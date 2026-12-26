@@ -162,6 +162,8 @@ Register with any address. In development no email is sent: open the newest file
 code. The administrator signs in on the same page and then opens `/Admin`.
 
 **Optional: example rooms.** Set `Demo:Password` in the same way, then run `dotnet run --project MasterpieceMVC -- --seed-demo`.
+For a year of invented bookings, event studios and statistics, run the same command with `--seed-history`. It takes about a minute, adds
+rows only once, and creates `admin@gather.demo` with the same demo password, so use it only on a database for trying things out.
 
 | You see | Do |
 |---|---|

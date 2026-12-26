@@ -115,4 +115,4 @@ Both answer with one word, so they tell an outsider nothing. They also work over
 In Production each line is JSON with the time in UTC. A failed request has one line with a **reference**; the visitor sees the same reference on the error page, so a report can be found
 at once. Logs contain ids, never names, emails or full addresses.
 
-The demo commands (`--import-demo-providers`, `--seed-demo`) are for Development only.
+The demo commands (`--import-demo-providers`, `--seed-demo`, `--open-demo-partners`, `--seed-history`) are for Development only.

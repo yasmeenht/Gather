@@ -214,6 +214,18 @@ if (args.Contains(DemoPartnerAccess.Flag))
     return 0;
 }
 
+// dotnet run --project MasterpieceMVC -- --seed-history : a year of invented history for the example partners (Development only, needs Demo:Password), then exit.
+if (args.Contains(DemoHistory.Flag))
+{
+    if (!app.Environment.IsDevelopment())
+    {
+        Console.Error.WriteLine("The example history is only for Development.");
+        return 1;
+    }
+    await DemoHistory.RunAsync(app.Services);
+    return 0;
+}
+
 // dotnet run --project MasterpieceMVC -- --seed-demo : prepare the demo rooms (Development only, needs Demo:Password
 // in user-secrets), then exit without starting the server. Never runs on a normal start.
 if (args.Contains(DemoDataSeeder.Flag))

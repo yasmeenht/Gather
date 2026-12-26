@@ -145,3 +145,6 @@ calls a place allergy-safe; explanations describe the option, not a member; at m
 - Found by the owner on 26 Dec: the buttons of the partner page ended on the member sign-in. Their decision: applicants never leave the wizard. `Partners/Choose` and
   `Partners/Apply` are open to visitors; step 1 makes the account, confirms the email or logs in (`PartnerAccountController`, `apply-account.js`) with the rules and limits of the
   normal pages. Sending an application and opening its documents still need a signed-in account with a confirmed email, checked on the server.
+- Requested by the owner on 26 Dec: a year of invented history (`DemoHistory`, `--seed-history`). It writes normal rows by the rules of the services (one status chain for
+  each request, seats, one tour a day, version totals), so every number in the portal is counted, not typed in. It joins the example accounts a year earlier and fills empty
+  Gather seats; nothing else that exists is changed. `DemoHistoryLocalDbTests` checks the rules.
