@@ -110,7 +110,7 @@ internal sealed partial class DemoHistoryWriter
         {
             tours[guide.Id] = facts.Where(row => row.GuideId == guide.Id && row.Price is not null).ToList();
             if (!await db.PartnerHours.AnyAsync(row => row.PartnerId == guide.Id))
-                db.PartnerHours.AddRange(Enumerable.Range(0, 7).Select(day => new PartnerHour { PartnerId = guide.Id, Weekday = (byte)day, OpensAt = new(8, 0), ClosesAt = new(20, 0) }));
+                db.PartnerHours.AddRange(Enumerable.Range(0, 7).Select(day => new PartnerHour { PartnerId = guide.Id, Weekday = (byte)day, IsClosed = false, OpensAt = new(8, 0), ClosesAt = new(20, 0) }));
             foreach (var tour in tours[guide.Id].Where(row => row.FixedDates))
             {
                 var dates = departures[tour.Id] = await db.TourDepartures.Where(row => row.TourId == tour.Id && row.Status == "open" && row.StartsOn > today).ToListAsync();

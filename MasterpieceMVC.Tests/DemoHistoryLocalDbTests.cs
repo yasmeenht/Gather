@@ -53,6 +53,7 @@ public class DemoHistoryLocalDbTests(WebAppFixture web) : IClassFixture<WebAppFi
         // Seats, tour days and event days are never given twice.
         Assert.Empty(await db.ActivitySessions.Where(row => row.Id > lastSession && row.SeatsBooked != (row.SessionBookings.Where(booking => booking.ReleasedAt == null).Sum(booking => (int?)booking.Seats) ?? 0)).ToListAsync());
         var confirmed = requests.Where(row => row.Status == RequestStatus.Confirmed).ToList();
+        Assert.False(await db.PartnerHours.AnyAsync(row => row.Partner.PartnerType == "guide" && row.Partner.PartnerHours.All(day => day.IsClosed)));
         Assert.All(confirmed.Where(row => row.TourId != null).GroupBy(row => (row.PartnerId, row.RequestedDate)), day => Assert.True(day.Count() == 1 || day.All(row => row.DepartureId == day.First().DepartureId && row.DepartureId != null)));
         Assert.All(confirmed.Where(row => row.Partner.PartnerType == "events").GroupBy(row => (row.PartnerId, row.RequestedDate)), day => Assert.Single(day));
 
