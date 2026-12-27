@@ -16,7 +16,7 @@ It is a graduation project for Orange Coding Academy, built with ASP.NET Core MV
 | | Word / PowerPoint | PDF |
 |---|---|---|
 | **Project documentation** (40 pages) | [Gather-Project-Documentation.docx](docs/final-deliverables/documentation/Gather-Project-Documentation.docx) | [Gather-Project-Documentation.pdf](docs/final-deliverables/documentation/Gather-Project-Documentation.pdf) |
-| **Project presentation** (7 slides) | [Gather-Presentation-7-Slides.pptx](docs/final-deliverables/presentation/Gather-Presentation-7-Slides.pptx) | [Gather-Presentation-7-Slides.pdf](docs/final-deliverables/presentation/Gather-Presentation-7-Slides.pdf) |
+| **Project presentation** (8 slides) | [Gather-Presentation.pptx](docs/final-deliverables/presentation/Gather-Presentation.pptx) | [Gather-Presentation.pdf](docs/final-deliverables/presentation/Gather-Presentation.pdf) |
 
 This README, the documentation, the presentation and the guides in `docs/` describe the **present version** of Gather.
 
@@ -50,6 +50,13 @@ Group plans often die in a chat. Dates clash, nobody wants to say what they can 
 | **Room manager** | Also creates the room, invites people, asks for the top 3, opens the vote, locks the plan and contacts partners |
 | **Partner** (restaurant, activity, guide or event organiser) | Apply, subscribe, publish a page, answer groups, plan the calendar, agree on events in the Event Studio, and read Insights ([guide](docs/partner-guide.md)) |
 | **Administrator** | Approve partners, manage users, rooms and places, answer reports, and see statistics and settings. Administrators never take part in rooms |
+
+## Business model
+
+- **Groups** plan for free.
+- **Partners** pay a subscription: 15 JD a month or 150 JD a year (example prices). The first month is free.
+- Gather takes no commission on bookings, and paying never improves a score or a vote.
+- Online payment is not built yet. An administrator activates each subscription.
 
 ## How a plan is made
 
