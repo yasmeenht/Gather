@@ -16,9 +16,9 @@ It is a graduation project for Orange Coding Academy, built with ASP.NET Core MV
 | | Word / PowerPoint | PDF |
 |---|---|---|
 | **Project documentation** (40 pages) | [Gather-Project-Documentation.docx](docs/final-deliverables/documentation/Gather-Project-Documentation.docx) | [Gather-Project-Documentation.pdf](docs/final-deliverables/documentation/Gather-Project-Documentation.pdf) |
-| **Project presentation** (24 slides) | [Gather-Project-Presentation.pptx](docs/final-deliverables/presentation/Gather-Project-Presentation.pptx) | [Gather-Project-Presentation.pdf](docs/final-deliverables/presentation/Gather-Project-Presentation.pdf) |
+| **Project presentation** (7 slides) | [Gather-Project-Presentation.pptx](docs/final-deliverables/presentation/Gather-Project-Presentation.pptx) | [Gather-Project-Presentation.pdf](docs/final-deliverables/presentation/Gather-Project-Presentation.pdf) |
 
-They describe the version that was submitted (branch `submission/final`). The guides in `docs/` describe the present version.
+The documentation describes the version that was submitted (branch `submission/final`). The presentation and the guides in `docs/` describe the present version.
 The diagrams and screenshots used in them are in [docs/final-deliverables/assets](docs/final-deliverables/assets).
 Technical guides: [documentation index](docs/README.md). How the project was planned and built: [project history](docs/history/README.md).
 
