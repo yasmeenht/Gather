@@ -53,10 +53,10 @@ Group plans often die in a chat. Dates clash, nobody wants to say what they can 
 
 ## Business model
 
-- **Groups** plan for free.
-- **Partners** pay a subscription: 15 JD a month or 150 JD a year (example prices). The first month is free.
-- Gather takes no commission on bookings, and paying never improves a score or a vote.
-- Online payment is not built yet. An administrator activates each subscription.
+![Business Model Canvas of Gather](docs/images/business-model-canvas.png)
+
+Groups plan for free and partners pay a subscription (example prices). Paying never improves a score or a vote.
+Online payment is not built yet: an administrator activates each subscription.
 
 ## How a plan is made
 
