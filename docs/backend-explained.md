@@ -48,8 +48,8 @@ tests can call directly, without a browser.
 3. `VotingService` checks that:
    - the caller is a **joined member** of this room (admins and partners never are);
    - the room is in the **vote** stage (`RoomStageGuard`);
-   - this person has **not voted yet** in this round.
-4. It stores the ballot. The page only ever receives **totals and who has voted**, never who chose
+   - the round is still **open**. A member can change the vote until it closes.
+4. It stores one ballot for each member and round; a second vote replaces the first. The page only ever receives **totals and who has voted**, never who chose
    what. That is how voting stays anonymous.
 5. The controller writes a short message in `TempData` and redirects to `/Voting/Index/{room}`, which draws the new state.
    This is Post/Redirect/Get: pressing F5 cannot vote twice.
@@ -57,13 +57,13 @@ tests can call directly, without a browser.
 
 The same pattern (form → controller → member check → stage check → change → redirect) repeats across the app.
 
-## 4. How the top 3 is chosen ("AI proposes, C# decides")
+## 4. How the top 3 is chosen ("AI reads, C# decides")
 
 1. `CandidateService` asks SQL for places that fit the room's **city, opening hours and lowest budget** (strict, required fee
    included) on days when everyone is free, and drops places too far from a shared starting point. This filtering is plain C# and SQL, never AI.
 2. `GroupScorer` gives every member one satisfaction value for each candidate, and the group a score from them (70% average, 30% lowest).
 3. `OptionRanking` keeps the best three. No AI is involved here: it only read the wishes earlier, and the members confirmed them (full calculation: [recommendation-scoring.md](recommendation-scoring.md)).
-4. The result is **saved once** (`RankedBy` = `groq`, `rules` or `fake`). Members always see the saved
+4. The result is **saved once** (`RankedBy` is `rules`; older results can still say `groq`). Members always see the saved
    top 3; it does not change under them.
 
 The points, the order and the reasons always come from C#. Only results saved before
@@ -94,7 +94,7 @@ Private data (names, emails, phone numbers, member notes) is not sent to the AI.
 
 ## 7. How it is tested
 
-- `MasterpieceMVC.Tests`: about 490 xUnit tests on SQLite in memory. They call the services, and for the access rules the real MVC controllers.
+- `MasterpieceMVC.Tests`: about 620 xUnit tests on SQLite in memory. They call the services, and for the access rules the real MVC controllers.
   Run them with:
   `dotnet test MasterpieceMVC.Tests/MasterpieceMVC.Tests.csproj --filter "FullyQualifiedName!~LocalDb"`
 - Tests named `LocalDb` need a real SQL Server and are left out of the normal run.
@@ -104,11 +104,10 @@ Private data (names, emails, phone numbers, member notes) is not sent to the AI.
 
 ## 8. Questions you may be asked, with short answers
 
-- **Why not let the AI choose the place?** It can invent places or ignore the budget. C# filters
-  first, so the AI can only choose among real options that already fit.
-- **What happens when Groq is down?** The rule-based ranker answers. The admin AI health card shows how
+- **Why not let the AI choose the place?** It can invent places or ignore the budget. C# filters,
+  scores and orders the options. The AI only turns a wish into words from a fixed list, and the member confirms them.
+- **What happens when Groq is down?** The top 3 works as usual, because no AI is needed for it. Wishes are read by simple rules instead. The admin AI health card shows how
   often this happens and how often the backup model was needed.
-- **Why save the top 3?** So everyone votes on the same list, and the AI is called once per room, not
-  on every page view.
-- **How do you stop one person voting twice?** One ballot per member per round, checked in
-  `VotingService` before saving.
+- **Why save the top 3?** So everyone votes on the same list, and it does not change while the group decides.
+- **How do you stop one person voting twice?** One ballot per member per round. A second vote replaces the first, and a unique
+  index in the database protects the rule.

@@ -45,5 +45,5 @@ Gather uses the ordinary MVC route: `/{controller}/{action}/{id}`. A `GET` actio
 
 ## Admin (`/Admin/…`)
 
-`Areas/Admin/Controllers`: Dashboard, Users, Rooms, Places, Partners, Reports, Subscriptions, Statistics, Settings.
+`Areas/Admin/Controllers`: Dashboard, Users, Rooms, Places, Partners (also their subscriptions), Reports, Statistics, Settings.
 Every controller inherits `AdminControllerBase`, which lets only administrators in.

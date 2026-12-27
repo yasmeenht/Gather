@@ -64,7 +64,7 @@ The current rules in one place. Background and G-numbers: [reports/security-audi
 - **Video calls:** the room data contains no call address. Joined members ask for it, only from 15 minutes before until 24 hours after the start; the server
   creates a random room name, and the address carries no personal data. Who may enter is decided by the Jitsi server, so Gather accepts only a protected one.
 - **Starting point:** never shown to anyone, and neither is the distance measured from it. The page also rounds it to about 1 km before sending.
-- **AI:** names, emails, phone numbers and private notes are not sent. For the top 3 only the six group maximums and redacted wish text are sent, without saying who wrote what: no budgets, places or prices. See [ai-features.md](ai-features.md).
+- **AI:** the top 3 is calculated without AI. Only the text of a wish is sent, to read it, with emails, phone numbers and links removed. No account names, budgets, starting points or places are sent with it. A name that a member types inside the wish is not recognised. See [ai-features.md](ai-features.md).
 
 ## Secrets
 

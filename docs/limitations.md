@@ -11,14 +11,14 @@
 ## Not finished
 
 - **Older partner photos:** an installation with photos from before 20 Dec 2026 must copy them to private storage once ([configuration.md](configuration.md#legacy-partner-photos)).
-- Describe-it search is built but switched off. There is no public production deployment.
+- Describe-it search is built but switched off. There is no public production deployment, only a protected demonstration copy with invented data.
 - **Personal data:** no closing of an account, no download of one's data and no end dates yet. The open decisions are in [privacy.md](privacy.md).
 - **Accessibility:** checked by script and keyboard, not with a screen reader or with people who use one ([accessibility.md](accessibility.md)).
 - The health addresses and logs exist, but nothing watches them: that needs a server first.
 
 ## AI
 
-- The AI reads most wishes correctly, not all: 92% precision and 88.5% recall on a small held-out set. Jordanian Arabic and budget wishes are the weakest. Results: [ai-benchmark.md](ai-benchmark.md).
+- The AI reads most wishes correctly, not all: 97.2% precision and 100% recall on 24 wishes that were never used to improve it. The set is too small for a general claim. Results: [ai-benchmark.md](ai-benchmark.md).
 - The free Groq limit is reached easily. Rule and template answers are then normal.
 - Equal scores are common when places are similar. They are ordered by date, time and name.
 - Limits and caches are in memory: they reset on restart and are not shared between servers.

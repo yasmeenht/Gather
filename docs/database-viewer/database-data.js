@@ -129,8 +129,8 @@
     { id: 'rooms', name: 'Rooms & preferences', description: 'A Gather room, who is in it, and what each member wants.' },
     { id: 'matching', name: 'Matching & voting', description: 'The shortlist, sealed votes and the locked plan.' },
     { id: 'partners', name: 'Partners', description: 'Service providers: application, approval, profile, settings and publishing.' },
-    { id: 'listings', name: 'Listings', description: 'What a partner offers: menus, activities, offers, guided places, services.' },
-    { id: 'requests', name: 'Requests & bookings', description: 'What a group asks a partner for, offers, replies and held seats.' },
+    { id: 'listings', name: 'Listings', description: 'What a partner offers: menus, activities, offers, tours, services and events.' },
+    { id: 'requests', name: 'Requests & bookings', description: 'What a group asks a partner for, with its history, Event Studios, messages and held seats.' },
     { id: 'memories', name: 'Memories', description: 'Profile posts and the shared gallery of a finished Gather.' },
     { id: 'admin', name: 'Administration', description: 'Moderation and site-wide settings.' }
   ];
@@ -270,7 +270,7 @@
       description: 'One vocabulary of facts (cuisine, setting, language, occasion…) shared by partners, places and matching.',
       columns: [
         id(),
-        oneOf('kind', ['cuisine', 'dietary', 'atmosphere', 'setting', 'activity', 'intensity', 'theme', 'language', 'occasion', 'expertise', 'detail']),
+        oneOf('kind', ['cuisine', 'dietary', 'atmosphere', 'setting', 'activity', 'intensity', 'theme', 'language', 'occasion', 'expertise', 'detail', 'style', 'walking', 'access']),
         c('name', 'NVARCHAR(60)'),
         bit('is_system', 0, '1 for built-in choices, 0 for ones a partner added')
       ],
@@ -325,10 +325,15 @@
         c('rating_count', 'INT', 'null'),
         oneOf('town_section', ['local_favorites', 'things_to_do', 'cultural_spots', 'meeting_places'], null, 'null', 'Where it appears on New to town'),
         oneOf('status', ['review', 'live', 'hidden'], 'review'),
+        c('opens_at', 'TIME(0)', 'null', { note: 'Empty means not known' }),
+        c('closes_at', 'TIME(0)', 'null'),
+        c('closed_weekdays', 'TINYINT', '', { default: '0', note: 'One bit for each weekday' }),
         c('added_by', 'INT', 'fk null'),
         createdAt()
       ],
       checks: [
+        { name: 'hours', sql: '(opens_at IS NULL AND closes_at IS NULL) OR (opens_at IS NOT NULL AND closes_at IS NOT NULL AND closes_at > opens_at)' },
+        { name: 'closed_weekdays', sql: 'closed_weekdays <= 126' },
         { name: 'rating', sql: 'rating BETWEEN 0 AND 5' },
         { name: 'pin', sql: 'latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180' }
       ],
@@ -375,7 +380,7 @@
         c('created_by', 'INT', 'fk'),
         c('name', 'NVARCHAR(100)'),
         oneOf('gather_type', GATHER_TYPES),
-        c('note', 'NVARCHAR(240)', 'null'),
+        c('note', 'NVARCHAR(1000)', 'null'),
         c('cover_color', 'CHAR(7)', '', { default: "'#3347FF'" }),
         c('city_id', 'INT', 'fk null'),
         oneOf('region', REGIONS, null, 'null', 'Trips only; null means anywhere'),
@@ -386,6 +391,11 @@
         oneOf('moderation', ['active', 'suspended'], 'active'),
         c('moderation_reason', 'NVARCHAR(300)', 'null'),
         bit('wants_guide', 0),
+        c('self_guided_by', 'INT', 'fk null', { note: 'Who decided to go on a trip without a guide' }),
+        c('self_guided_at', 'DATETIME2(0)', 'null'),
+        c('youngest_age', 'TINYINT', 'null', { note: 'Activity rooms: the youngest person who comes' }),
+        c('replaces_room_id', 'INT', 'fk null', { note: 'The cancelled plan that this room plans again' }),
+        c('event_time', 'TIME(0)', 'null'),
         c('occasion_id', 'INT', 'fk null', { note: 'Event brief: a tag of kind “occasion”' }),
         c('event_budget', 'DECIMAL(10,2)', 'null', { note: 'Event brief: total for the group' }),
         c('guest_count', 'SMALLINT', 'null'),
@@ -398,9 +408,14 @@
         c('completed_at', 'DATETIME2(0)', 'null'),
         c('row_version', 'ROWVERSION', '', { note: 'Stops two people overwriting each other' })
       ],
+      filtered: [{ name: 'replaces_room_id', columns: ['replaces_room_id'], where: 'replaces_room_id IS NOT NULL' }],
       checks: [
+        { name: 'event_time', sql: "event_time IS NULL OR gather_type = 'other'" },
+        { name: 'replaces', sql: 'replaces_room_id <> id' },
+        { name: 'self_guided', sql: "(self_guided_by IS NULL AND self_guided_at IS NULL) OR (self_guided_by IS NOT NULL AND self_guided_at IS NOT NULL AND gather_type = 'tourism' AND wants_guide = 0)" },
+        { name: 'youngest_age', sql: "youngest_age IS NULL OR (gather_type = 'activity' AND youngest_age <= 99)" },
         { name: 'event_brief', sql: "(occasion_id IS NULL AND event_budget IS NULL) OR (gather_type = 'other' AND occasion_id IS NOT NULL AND event_budget IS NOT NULL)" },
-        { name: 'event_values', sql: 'event_budget > 0 AND guest_count BETWEEN 1 AND 100' },
+        { name: 'event_values', sql: 'event_budget > 0 AND guest_count BETWEEN 1 AND 1000' },
         { name: 'meeting', sql: "(meeting_at IS NULL AND meeting_link IS NULL AND meeting_by IS NULL) OR (meeting_at IS NOT NULL AND meeting_by IS NOT NULL AND meeting_link IS NOT NULL AND meeting_link LIKE 'https://%')" },
         { name: 'dates', sql: 'end_date >= start_date' },
         { name: 'done', sql: "stage <> 'done' OR completed_at IS NOT NULL" },
@@ -450,7 +465,8 @@
         oneOf('distance_unit', ['km', 'minutes'], 'km'),
         c('details', 'NVARCHAR(1500)', 'null', { note: 'The “anything else?” sentence' }),
         c('limits', 'NVARCHAR(1000)', 'null', { note: 'JSON list of chips read from the sentence, e.g. QUIET' }),
-        bit('wants_guide', 0),
+        bit('needs_step_free', 0),
+        bit('wish_checked', 0, 'The member checked what Gather understood'),
         c('wishes', 'NVARCHAR(300)', 'null', { note: '“What matters most this time?” Read by the AI on Day 5' }),
         c('wish_focus', 'NVARCHAR(400)', 'null', { note: 'JSON object of focus labels for the current wish' }),
         c('submitted_at', 'DATETIME2(0)', 'null', { note: 'Null means still a draft' }),
@@ -461,6 +477,16 @@
         { name: 'limits_json', sql: 'ISJSON(limits) = 1' },
         { name: 'wish_focus_json', sql: 'ISJSON(wish_focus) = 1' },
         { name: 'distance', sql: 'max_distance > 0' }
+      ]
+    },
+    {
+      name: 'preference_wishes', group: 'rooms',
+      description: 'The words a member wants or wants to avoid, checked by that member.',
+      columns: [
+        c('preference_id', 'INT', 'pk fk'),
+        c('tag_id', 'INT', 'pk fk'),
+        c('wanted', 'BIT', '', { note: '1 = yes please, 0 = rather not' }),
+        bit('from_text', 0, 'Found in the member’s own words')
       ]
     },
     {
@@ -493,6 +519,8 @@
         c('partner_id', 'INT', 'fk null'),
         c('place_id', 'INT', 'fk null'),
         c('session_id', 'INT', 'fk null', { note: 'The activity session that fits the group' }),
+        c('tour_id', 'INT', 'fk null'),
+        c('departure_id', 'INT', 'fk null'),
         c('request_id', 'INT', 'fk null', { note: 'The request whose event offer is being voted on' }),
         c('title', 'NVARCHAR(120)', '', { note: 'Name at the time, so later renames do not rewrite history' }),
         c('area', 'NVARCHAR(140)', 'null'),
@@ -501,7 +529,7 @@
         c('reasons', 'NVARCHAR(2000)', 'null', { note: 'JSON list: the “why it fits” lines' }),
         c('scores', 'NVARCHAR(1000)', 'null', { note: 'JSON parts and their maximums; older rows have flat parts' }),
         c('rule_scores', 'NVARCHAR(1000)', 'null', { note: 'JSON rule-scored parts and their maximums' }),
-        oneOf('ranked_by', ['rules', 'groq', 'fake'], 'rules'),
+        c('ranked_by', 'VARCHAR(10)', '', { enum: ['rules', 'groq', 'fake'], default: "'rules'" }),
         c('rank_note', 'NVARCHAR(300)', 'null'),
         bit('is_final', 0, 'The locked plan'),
         c('planned_date', 'DATE', 'null'),
@@ -528,7 +556,7 @@
         id(),
         c('room_id', 'INT', 'fk'),
         c('round_no', 'TINYINT'),
-        bit('is_tie_revote', 0),
+        c('is_tie_revote', 'BIT', 'null', { note: 'A tie revote, or a restart after a lost option. Empty on older rounds' }),
         oneOf('status', ['open', 'tied', 'decided', 'reset'], 'open'),
         c('opened_at', 'DATETIME2(0)', '', { default: NOW }),
         c('closed_at', 'DATETIME2(0)', 'null')
@@ -656,6 +684,10 @@
         c('experience_years', 'TINYINT', 'null'),
         c('min_group', 'SMALLINT', 'null'),
         c('max_group', 'SMALLINT', 'null'),
+        c('gather_seats', 'SMALLINT', 'null', { note: 'Restaurant: seats kept for Gather' }),
+        c('visit_minutes', 'SMALLINT', '', { default: '120' }),
+        c('tour_notice_hours', 'SMALLINT', '', { default: '24' }),
+        c('tours_per_day', 'TINYINT', '', { default: '1' }),
         c('total_seats', 'SMALLINT', 'null'),
         bit('email_alerts', 1),
         bit('auto_reply', 0),
@@ -665,6 +697,9 @@
         createdAt()
       ],
       checks: [
+        { name: 'gather_seats', sql: 'gather_seats >= 1' },
+        { name: 'visit', sql: 'visit_minutes BETWEEN 30 AND 480' },
+        { name: 'tours', sql: 'tour_notice_hours BETWEEN 0 AND 720 AND tours_per_day BETWEEN 1 AND 5' },
         { name: 'group', sql: 'min_group >= 1 AND max_group >= min_group' },
         { name: 'seats', sql: 'total_seats >= max_group' },
         { name: 'pin', sql: 'latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180' },
@@ -720,6 +755,32 @@
       ]
     },
     {
+      name: 'partner_closed_days', group: 'partners',
+      description: 'Days on which a partner takes no groups.',
+      columns: [
+        c('partner_id', 'INT', 'pk fk'),
+        c('closed_on', 'DATE', 'pk'),
+        c('note', 'NVARCHAR(120)', 'null')
+      ]
+    },
+    {
+      name: 'partner_seat_windows', group: 'partners',
+      description: 'Special times in which a restaurant keeps another number of seats for Gather.',
+      columns: [
+        id(),
+        c('partner_id', 'INT', 'fk'),
+        c('days', 'TINYINT', '', { note: 'One bit for each weekday' }),
+        c('from_time', 'TIME(0)'),
+        c('to_time', 'TIME(0)'),
+        c('seats', 'SMALLINT')
+      ],
+      checks: [
+        { name: 'days', sql: 'days BETWEEN 1 AND 127' },
+        { name: 'seats', sql: 'seats >= 0' },
+        { name: 'times', sql: 'from_time <> to_time' }
+      ]
+    },
+    {
       name: 'partner_tags', group: 'partners',
       description: 'Facts people can filter by: cuisine, setting, languages, occasions and more.',
       columns: [c('partner_id', 'INT', 'pk fk'), c('tag_id', 'INT', 'pk fk')]
@@ -742,7 +803,7 @@
       columns: [
         id(),
         c('partner_id', 'INT', 'fk'),
-        oneOf('kind', ['menu_item', 'activity', 'offer', 'guide_place', 'service']),
+        oneOf('kind', ['menu_item', 'activity', 'offer', 'guide_place', 'tour', 'service']),
         oneOf('moderation', ['visible', 'hidden'], 'visible'),
         c('hidden_reason', 'NVARCHAR(1500)', 'null'),
         c('moderated_by', 'INT', 'fk null'),
@@ -815,6 +876,9 @@
         c('capacity', 'SMALLINT'),
         c('seats_booked', 'SMALLINT', '', { default: '0', note: 'Updated in the same transaction as session_bookings' }),
         oneOf('status', ['open', 'cancelled'], 'open'),
+        c('cancelled_at', 'DATETIME2(0)', 'null'),
+        c('cancel_reason', 'NVARCHAR(500)', 'null'),
+        c('replacement_session_id', 'INT', 'fk null', { note: 'The session offered instead' }),
         c('row_version', 'ROWVERSION', '', { note: 'Stops two people overwriting each other' })
       ],
       checks: [{ name: 'seats', sql: 'capacity >= 1 AND seats_booked BETWEEN 0 AND capacity' }],
@@ -830,11 +894,19 @@
         c('title', 'NVARCHAR(120)'),
         c('description', 'NVARCHAR(500)', 'null'),
         c('percent_off', 'TINYINT'),
+        c('min_group', 'SMALLINT', 'null'),
+        c('days', 'TINYINT', '', { default: '127', note: 'One bit for each weekday' }),
+        c('from_time', 'TIME(0)', 'null'),
+        c('to_time', 'TIME(0)', 'null'),
+        bit('terms_checked', 0),
         c('starts_on', 'DATE'),
         c('ends_on', 'DATE'),
         c('ended_at', 'DATETIME2(0)', 'null', { note: 'Ended early by the partner' })
       ],
       checks: [
+        { name: 'days', sql: 'days BETWEEN 1 AND 127' },
+        { name: 'min_group', sql: 'min_group IS NULL OR min_group >= 1' },
+        { name: 'times', sql: '(from_time IS NULL AND to_time IS NULL) OR (from_time IS NOT NULL AND to_time IS NOT NULL AND from_time <> to_time)' },
         { name: 'percent', sql: 'percent_off BETWEEN 1 AND 100' },
         { name: 'dates', sql: 'ends_on >= starts_on' }
       ],
@@ -842,6 +914,63 @@
         { columns: ['listing_id', 'partner_id'], to: 'listings', refColumns: ['id', 'partner_id'] },
         { columns: ['menu_item_id', 'partner_id'], to: 'menu_items', refColumns: ['listing_id', 'partner_id'] }
       ]
+    },
+    {
+      name: 'tour_packages', group: 'listings',
+      description: 'A complete tour of a guide, with its whole price.',
+      columns: [
+        c('listing_id', 'INT', 'pk fk'),
+        c('partner_id', 'INT', 'fk'),
+        c('name', 'NVARCHAR(120)'),
+        c('summary', 'NVARCHAR(1000)'),
+        c('duration_minutes', 'SMALLINT'),
+        bit('fixed_dates', 0, '0 = private tour, 1 = fixed dates with seats'),
+        c('group_price', 'DECIMAL(10,2)', '', { default: '0' }),
+        c('person_price', 'DECIMAL(10,2)', '', { default: '0' }),
+        bit('entry_included', 0),
+        c('min_group', 'SMALLINT'),
+        c('max_group', 'SMALLINT'),
+        c('meeting_point', 'NVARCHAR(200)', 'null'),
+        oneOf('transport', ['included', 'own', 'unknown'], 'unknown'),
+        c('included', 'NVARCHAR(500)', 'null'),
+        c('not_included', 'NVARCHAR(500)', 'null'),
+        c('photo_url', 'NVARCHAR(500)', 'null'),
+        oneOf('status', ['active', 'paused'], 'active')
+      ],
+      checks: [
+        { name: 'price', sql: 'group_price >= 0 AND person_price >= 0 AND group_price + person_price > 0' },
+        { name: 'values', sql: 'duration_minutes BETWEEN 30 AND 840 AND min_group >= 1 AND max_group >= min_group' }
+      ],
+      compositeFks: [{ columns: ['listing_id', 'partner_id'], to: 'listings', refColumns: ['id', 'partner_id'] }]
+    },
+    {
+      name: 'tour_stops', group: 'listings',
+      description: 'The places of a tour in their order.',
+      columns: [
+        id(),
+        c('tour_id', 'INT', 'fk'),
+        c('place_id', 'INT', 'fk'),
+        c('position', 'TINYINT'),
+        c('note', 'NVARCHAR(300)', 'null')
+      ],
+      uniques: [['tour_id', 'place_id']]
+    },
+    {
+      name: 'tour_departures', group: 'listings',
+      description: 'A fixed date of a tour with its seats. A cancelled date stays, with the reason.',
+      columns: [
+        id(),
+        c('tour_id', 'INT', 'fk'),
+        c('starts_on', 'DATE'),
+        c('start_time', 'TIME(0)'),
+        c('seats', 'SMALLINT'),
+        c('other_seats', 'SMALLINT', '', { default: '0', note: 'Seats sold outside Gather' }),
+        oneOf('status', ['open', 'cancelled'], 'open'),
+        c('cancelled_at', 'DATETIME2(0)', 'null'),
+        c('cancel_reason', 'NVARCHAR(500)', 'null')
+      ],
+      filtered: [{ name: 'one_open', columns: ['tour_id', 'starts_on', 'start_time'], where: "status = 'open'" }],
+      checks: [{ name: 'seats', sql: 'seats >= 1 AND other_seats BETWEEN 0 AND seats' }]
     },
     {
       name: 'guide_places', group: 'listings',
@@ -902,6 +1031,22 @@
       indexes: [['partner_id']]
     },
     {
+      name: 'event_settings', group: 'listings',
+      description: 'The rules of an event organiser.',
+      columns: [
+        c('partner_id', 'INT', 'pk fk'),
+        c('events_per_day', 'TINYINT'),
+        c('minimum_order', 'DECIMAL(10,2)', 'null'),
+        c('offer_days', 'TINYINT', '', { note: 'How many days the prices hold' }),
+        c('cancellation_policy', 'NVARCHAR(1000)', 'null')
+      ],
+      checks: [
+        { name: 'events_per_day', sql: 'events_per_day BETWEEN 1 AND 20' },
+        { name: 'minimum_order', sql: 'minimum_order IS NULL OR minimum_order > 0' },
+        { name: 'offer_days', sql: 'offer_days BETWEEN 1 AND 60' }
+      ]
+    },
+    {
       name: 'event_features', group: 'listings',
       description: 'A priced add-on charged once per event or per guest.',
       columns: [
@@ -909,11 +1054,17 @@
         c('partner_id', 'INT', 'fk'),
         c('name', 'NVARCHAR(120)'),
         c('price', 'DECIMAL(10,2)'),
-        oneOf('unit', ['per_event', 'per_guest']),
+        oneOf('unit', ['per_item', 'per_guest', 'per_event', 'per_hour']),
+        oneOf('category', ['furniture', 'decoration', 'flowers', 'balloons', 'lighting', 'sound', 'photography', 'catering', 'entertainment', 'staff', 'delivery', 'other'], 'other'),
+        c('description', 'NVARCHAR(500)', 'null'),
+        c('image_url', 'VARCHAR(300)', 'null'),
+        c('available', 'INT', 'null', { note: 'Stock for one day. Empty means no limit' }),
+        bit('always_included', 0),
         bit('is_hidden', 0)
       ],
       indexes: [['partner_id']],
-      checks: [{ name: 'price', sql: 'price > 0' }]
+      checks: [{ name: 'available', sql: 'available IS NULL OR available >= 0' },
+        { name: 'price', sql: 'price > 0' }]
     },
     {
       name: 'promotions', group: 'listings',
@@ -939,22 +1090,28 @@
     /* ----- Requests ----- */
     {
       name: 'partner_requests', group: 'requests',
-      description: 'A room’s reservation request or event brief sent to one partner, with the price they offered.',
+      description: 'A room’s reservation request or event brief sent to one partner.',
       columns: [
         id(),
         c('room_id', 'INT', 'fk'),
         c('partner_id', 'INT', 'fk'),
         c('requested_by', 'INT', 'fk'),
         oneOf('intent', ['reservation', 'brief'], 'reservation', '', 'A brief becomes a reservation once the group picks its offer'),
-        oneOf('status', ['new', 'in_progress', 'confirmed', 'declined'], 'new'),
+        oneOf('status', ['new', 'in_progress', 'confirmed', 'declined', 'withdrawn', 'cancelled', 'expired', 'closed'], 'new'),
         c('requested_date', 'DATE'),
         c('requested_time', 'TIME(0)', 'null'),
         c('group_size', 'SMALLINT'),
         c('total_budget', 'DECIMAL(10,2)'),
         c('session_id', 'INT', 'fk null'),
         c('guide_place_id', 'INT', 'fk null'),
+        c('tour_id', 'INT', 'fk null'),
+        c('departure_id', 'INT', 'fk null', { note: 'A fixed date of the tour' }),
         c('language_id', 'INT', 'fk null', { note: 'Preferred guide language, a tag' }),
         c('note', 'NVARCHAR(2000)', 'null'),
+        c('visit_minutes', 'SMALLINT', 'null'),
+        c('unit_price', 'DECIMAL(10,2)', 'null', { note: 'Price per person when it was sent' }),
+        c('discount_title', 'NVARCHAR(120)', 'null'),
+        c('discount_percent', 'TINYINT', 'null'),
         c('offer_total', 'DECIMAL(10,2)', 'null', { note: 'Event offer: total price' }),
         c('offer_includes', 'NVARCHAR(2000)', 'null'),
         c('offer_date', 'DATE', 'null'),
@@ -964,13 +1121,62 @@
         c('updated_at', 'DATETIME2(0)', '', { default: NOW })
       ],
       uniques: [['id', 'room_id']],
-      filtered: [{ name: 'one_live', columns: ['room_id', 'partner_id'], where: "status <> 'declined'" }],
+      filtered: [{ name: 'one_live', columns: ['room_id', 'partner_id'], where: "status IN ('new', 'in_progress', 'confirmed')" }],
       checks: [
         { name: 'values', sql: 'group_size >= 1 AND total_budget > 0' },
         { name: 'offer', sql: '(offer_total IS NULL AND offer_includes IS NULL AND offer_date IS NULL AND offered_at IS NULL) OR (offer_total > 0 AND offer_total IS NOT NULL AND offer_includes IS NOT NULL AND offer_date IS NOT NULL AND offered_at IS NOT NULL)' },
         { name: 'brief_first', sql: "intent <> 'brief' OR status <> 'confirmed'" }
       ],
       indexes: [['partner_id', 'status']]
+    },
+    {
+      name: 'request_events', group: 'requests',
+      description: 'The history of a request: every step with its time, person and reason.',
+      columns: [
+        id(),
+        c('request_id', 'INT', 'fk'),
+        oneOf('kind', ['created', 'status', 'offer', 'imported', 'opened', 'approved', 'taken_back']),
+        oneOf('from_status', ['new', 'in_progress', 'confirmed', 'declined', 'withdrawn', 'cancelled', 'expired', 'closed'], null, 'null'),
+        oneOf('to_status', ['new', 'in_progress', 'confirmed', 'declined', 'withdrawn', 'cancelled', 'expired', 'closed']),
+        c('actor_id', 'INT', 'fk null'),
+        oneOf('side', ['group', 'partner', 'system']),
+        c('reason', 'NVARCHAR(1000)', 'null'),
+        createdAt()
+      ]
+    },
+    {
+      name: 'event_studios', group: 'requests',
+      description: 'The private studio of one event request: whose turn it is, and the draft not sent yet.',
+      columns: [
+        c('request_id', 'INT', 'pk fk'),
+        oneOf('turn', ['customer', 'organiser']),
+        c('turn_since', 'DATETIME2(0)'),
+        c('draft', 'NVARCHAR(MAX)', 'null'),
+        c('draft_at', 'DATETIME2(0)', 'null'),
+        c('opened_at', 'DATETIME2(0)'),
+        c('stamp', 'INT', '', { note: 'Grows with every change' })
+      ]
+    },
+    {
+      name: 'event_proposals', group: 'requests',
+      description: 'One sent version of an event, with the approval of both sides.',
+      columns: [
+        id(),
+        c('request_id', 'INT', 'fk'),
+        c('version', 'INT'),
+        oneOf('side', ['customer', 'organiser']),
+        c('author_id', 'INT', 'fk'),
+        c('total', 'DECIMAL(10,2)'),
+        c('note', 'NVARCHAR(500)', 'null'),
+        c('cancellation_policy', 'NVARCHAR(1000)', 'null'),
+        c('created_at', 'DATETIME2(0)'),
+        c('organiser_approved_at', 'DATETIME2(0)', 'null'),
+        c('customer_approved_at', 'DATETIME2(0)', 'null'),
+        c('valid_until', 'DATETIME2(0)', 'null', { note: 'Until when the prices hold' }),
+        c('extra_accepted', 'DECIMAL(10,2)', 'null', { note: 'Amount above the budget the customer accepted' })
+      ],
+      uniques: [['request_id', 'version']],
+      checks: [{ name: 'values', sql: 'version >= 1 AND total > 0 AND (extra_accepted IS NULL OR extra_accepted > 0)' }]
     },
     {
       name: 'request_messages', group: 'requests',
@@ -998,7 +1204,7 @@
         c('source_id', 'INT', '', { polymorphic: true, note: 'Package or feature id, selected by kind' }),
         c('label', 'NVARCHAR(120)'),
         c('unit_price', 'DECIMAL(10,2)'),
-        oneOf('unit', ['per_event', 'per_guest'], null, '', null, 20),
+        oneOf('unit', ['per_item', 'per_guest', 'per_event', 'per_hour'], null, '', null, 20),
         c('quantity', 'SMALLINT'),
         c('note', 'NVARCHAR(200)', 'null'),
         c('line_total', 'DECIMAL(10,2)')
@@ -1258,6 +1464,28 @@
     r('partner_requests', 'partner_id', 'partners', 'zeroMany', 'one', 'sent to'),
     r('partner_requests', 'requested_by', 'users', 'zeroMany', 'one', 'sent by'),
     r('partner_requests', 'session_id', 'activity_sessions', 'zeroMany', 'zeroOne', 'asks for'),
+    r('preference_wishes', 'preference_id', 'preferences', 'zeroMany', 'one', 'belongs to', CASCADE),
+    r('preference_wishes', 'tag_id', 'tags', 'zeroMany', 'one', 'names'),
+    r('rooms', 'self_guided_by', 'users', 'zeroMany', 'zeroOne', 'decided by'),
+    r('rooms', 'replaces_room_id', 'rooms', 'zeroMany', 'zeroOne', 'plans again'),
+    r('recommendations', 'tour_id', 'tour_packages', 'zeroMany', 'zeroOne', 'suggests'),
+    r('recommendations', 'departure_id', 'tour_departures', 'zeroMany', 'zeroOne', 'on date'),
+    r('partner_closed_days', 'partner_id', 'partners', 'zeroMany', 'one', 'closes'),
+    r('partner_seat_windows', 'partner_id', 'partners', 'zeroMany', 'one', 'limits'),
+    r('activity_sessions', 'replacement_session_id', 'activity_sessions', 'zeroMany', 'zeroOne', 'replaced by'),
+    r('tour_packages', 'listing_id', 'listings', 'zeroOne', 'one', 'is a'),
+    r('tour_packages', 'partner_id', 'partners', 'zeroMany', 'one', 'guided by'),
+    r('tour_stops', 'tour_id', 'tour_packages', 'zeroMany', 'one', 'part of', CASCADE),
+    r('tour_stops', 'place_id', 'places', 'zeroMany', 'one', 'visits'),
+    r('tour_departures', 'tour_id', 'tour_packages', 'zeroMany', 'one', 'date of'),
+    r('event_settings', 'partner_id', 'partners', 'zeroOne', 'one', 'rules of'),
+    r('partner_requests', 'tour_id', 'tour_packages', 'zeroMany', 'zeroOne', 'asks for'),
+    r('partner_requests', 'departure_id', 'tour_departures', 'zeroMany', 'zeroOne', 'on date'),
+    r('request_events', 'request_id', 'partner_requests', 'zeroMany', 'one', 'history of'),
+    r('request_events', 'actor_id', 'users', 'zeroMany', 'zeroOne', 'done by'),
+    r('event_studios', 'request_id', 'partner_requests', 'zeroOne', 'one', 'opened for'),
+    r('event_proposals', 'request_id', 'partner_requests', 'zeroMany', 'one', 'version of'),
+    r('event_proposals', 'author_id', 'users', 'zeroMany', 'one', 'sent by'),
     r('partner_requests', 'guide_place_id', 'guide_places', 'zeroMany', 'zeroOne', 'asks for'),
     r('partner_requests', 'language_id', 'tags', 'zeroMany', 'zeroOne', 'spoken in'),
     r('offer_items', 'request_id', 'partner_requests', 'zeroMany', 'one', 'quotes'),
@@ -1287,12 +1515,12 @@
 
   var LAYOUT = [
     ['photos', 'photo_tags', 'photo_likes', 'albums', 'reports', 'site_settings', 'mail_quota_buckets'],
-    ['users', 'roles', 'user_roles', 'user_claims', 'role_claims', 'user_logins', 'user_tokens', 'notifications', 'saved_places', 'preferences', 'preference_slots', 'preference_choices'],
+    ['users', 'roles', 'user_roles', 'user_claims', 'role_claims', 'user_logins', 'user_tokens', 'notifications', 'saved_places', 'preferences', 'preference_slots', 'preference_choices', 'preference_wishes'],
     ['rooms', 'room_members', 'vote_rounds', 'vote_round_options', 'votes'],
     ['recommendations', 'preference_options', 'option_tags', 'tags', 'cities', 'places', 'place_tags', 'gallery_photos'],
-    ['partner_applications', 'application_proofs', 'partners', 'partner_subscriptions', 'partner_hours'],
-    ['partner_tags', 'partner_daily_stats', 'partner_requests', 'request_messages', 'offer_items', 'session_bookings', 'activity_sessions', 'activities'],
-    ['listings', 'listing_tags', 'menu_categories', 'menu_items', 'group_offers', 'guide_places', 'partner_services', 'event_packages', 'partner_events', 'event_features', 'promotions']
+    ['partner_applications', 'application_proofs', 'partners', 'partner_subscriptions', 'partner_hours', 'partner_closed_days', 'partner_seat_windows', 'event_settings'],
+    ['partner_tags', 'partner_daily_stats', 'partner_requests', 'request_messages', 'request_events', 'event_studios', 'event_proposals', 'offer_items', 'session_bookings', 'activity_sessions', 'activities'],
+    ['listings', 'listing_tags', 'menu_categories', 'menu_items', 'group_offers', 'tour_packages', 'tour_stops', 'tour_departures', 'guide_places', 'partner_services', 'event_packages', 'partner_events', 'event_features', 'promotions']
   ];
 
   /* ---------- RULES ----------
@@ -1343,7 +1571,7 @@
         { text: 'A partner’s seats cover its biggest group, and the biggest group is at least the smallest.', by: 'Check', tables: ['partners', 'activities'] },
         { text: 'A gallery picture belongs to one partner or one place, and each has at most one cover.', by: 'Filtered unique + check', tables: ['gallery_photos'] },
         { text: 'A dish, its category and any offer on it belong to the same partner.', by: 'Foreign keys', tables: ['menu_items', 'menu_categories', 'group_offers'] },
-        { text: 'A guide lists each destination once, with one rate.', by: 'Unique', tables: ['guide_places'] },
+        { text: 'A place is on a tour once, and a tour has one open date at the same time.', by: 'Unique + filtered unique', tables: ['tour_stops', 'tour_departures'] },
         { text: 'An offer takes 1 to 100 percent off and never ends before it starts.', by: 'Check', tables: ['group_offers'] },
         { text: 'A partner has at most one subscription request waiting, and one free month.', by: 'Filtered unique', tables: ['partner_subscriptions'] },
         { text: 'A paid subscription has a price and a payment reference; an active one has its dates and the admin who checked it.', by: 'Check', tables: ['partner_subscriptions'] },
@@ -1451,7 +1679,11 @@
         ['new', 'Request sent', 'New on the partner’s board; “Awaiting offer” for a brief'],
         ['in_progress', 'In progress', 'The partner replied; “Offer received” once priced'],
         ['confirmed', 'Reserved', 'Seats held, guide or event confirmed'],
-        ['declined', 'Request declined', 'The room may ask again']
+        ['declined', 'Request declined', 'The room may ask again'],
+        ['withdrawn', 'Withdrawn', 'The group changed its mind before the answer'],
+        ['cancelled', 'Cancelled', 'The partner or the customer ended a confirmed plan'],
+        ['expired', 'Expired', 'The day passed without an answer'],
+        ['closed', 'Another organiser chosen', 'Events only']
       ]
     },
     {

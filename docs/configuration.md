@@ -12,6 +12,7 @@ variables, with `__` instead of `:` (`Smtp__Host`).
 | `AdminSeed:Email`, `AdminSeed:Password`, `AdminSeed:FullName` | first start | Creates the first admin |
 | `Ai:Enabled`, `Ai:Groq:ApiKey` | optional | Without a key every AI feature uses its fallback |
 | `Ai:Groq:Models` | default given | Main model first, then the backup |
+| `Matching:Scoring` | default 2 | The scoring version. `1` brings back the earlier calculation ([scoring-comparison.md](scoring-comparison.md)) |
 | `Ai:AttemptSeconds`, `Ai:TotalSeconds` | default 8 and 15 | Time limits |
 | `Smtp:*` | outside Development | See below |
 | `MailQuota:Enabled` | on by default | Limits how many emails can be sent. The approved numbers are in `appsettings.json`. See below |

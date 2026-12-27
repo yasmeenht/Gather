@@ -46,7 +46,12 @@ Everything else (admin seed, Groq key) still comes from your user secrets.
 - Email limits: on by default with the approved numbers ([configuration.md](configuration.md#email)).
 - Jitsi calls and the weekly digest: switched off until a protected host and real email exist ([configuration.md](configuration.md)).
 
-## Latest result: 23 Dec 2026 (automated, final code)
+## Latest result: 26 Dec 2026
+
+The present version was started on a new, empty database: 20 migrations, 8 cities and the example data. All four kinds of plans were completed
+in a browser. Details: [final-regression.md](reports/final-regression.md).
+
+## Earlier result: 23 Dec 2026 (the submitted version)
 
 Database `GatherFinalFresh3`, created from nothing, AI off, empty `App_Data`.
 
@@ -64,6 +69,6 @@ An earlier run found that the import had lost its data file. That file is now `D
 Good to know:
 
 - The imported activity sessions are within the next 20 days. Choose dates in that time for an activity room.
-- No guide has chosen places yet, so a trip has no guide to ask until a guide adds one in the partner page.
+- A trip needs a tour. The import adds example tours; without one, a guide adds a tour in the partner workspace, or the group goes without a guide.
 - The import needs `App:PublicOrigin`, the web folder and the fixture file. `dotnet run` finds them; a published copy started from another folder needs `--webroot` and `--contentRoot`.
 

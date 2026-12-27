@@ -16,9 +16,16 @@ It is a graduation project for Orange Coding Academy, built with ASP.NET Core MV
 | | Word / PowerPoint | PDF |
 |---|---|---|
 | **Project documentation** (40 pages) | [Gather-Project-Documentation.docx](docs/final-deliverables/documentation/Gather-Project-Documentation.docx) | [Gather-Project-Documentation.pdf](docs/final-deliverables/documentation/Gather-Project-Documentation.pdf) |
-| **Project presentation** (7 slides) | [Gather-Project-Presentation.pptx](docs/final-deliverables/presentation/Gather-Project-Presentation.pptx) | [Gather-Project-Presentation.pdf](docs/final-deliverables/presentation/Gather-Project-Presentation.pdf) |
+| **Project presentation** (7 slides) | [Gather-Presentation-7-Slides.pptx](docs/final-deliverables/presentation/Gather-Presentation-7-Slides.pptx) | [Gather-Presentation-7-Slides.pdf](docs/final-deliverables/presentation/Gather-Presentation-7-Slides.pdf) |
 
-The documentation describes the version that was submitted (branch `submission/final`). The presentation and the guides in `docs/` describe the present version.
+This README, the documentation, the presentation and the guides in `docs/` describe the **present version** of Gather.
+
+| Branch | Code |
+|---|---|
+| [`claude/project-thread-16hg5y`](https://github.com/yasmeenht/Gather/tree/claude/project-thread-16hg5y) | The present version, with guided tours, the Event Studio, the new partner workspace and Insights |
+| `main` | The code as it was submitted. The present version is not merged into it yet |
+| `submission/final` | The submitted version, with its own documentation |
+
 The diagrams and screenshots used in them are in [docs/final-deliverables/assets](docs/final-deliverables/assets).
 Technical guides: [documentation index](docs/README.md). How the project was planned and built: [project history](docs/history/README.md).
 
@@ -58,14 +65,17 @@ build it together in the **Event Studio**, in turns, until both approve the same
 | ![Totals after the last vote](docs/images/voting.jpg) | ![The locked plan](docs/images/final-plan.jpg) |
 | **Dashboard** | **Shared album** |
 | ![Rooms that need an action](docs/images/dashboard.jpg) | ![An album after the outing](docs/images/shared-album.jpg) |
+| **Event Studio** | **Partner Insights** |
+| ![A customer and an organiser build an event](docs/images/event-studio.jpg) | ![Twelve months of requests](docs/images/insights.jpg) |
 | **Partner workspace** | **Administration** |
-| ![A restaurant edits its listing](docs/images/partner-workspace.jpg) | ![The administration dashboard](docs/images/administration.jpg) |
+| ![The overview of a restaurant](docs/images/partner-workspace.jpg) | ![The administration dashboard](docs/images/administration.jpg) |
 
 Every page also has a phone layout:
 
 ![Gather on a phone](docs/images/phone.jpg)
 
-The screenshots show the real application with fictional people and example businesses.
+The screenshots show the real application with fictional people and example businesses. A protected demonstration copy with the same kind of
+invented data is online for evaluators.
 
 ## Technology
 
@@ -117,9 +127,9 @@ The AI suggests and C# decides.
 3. C# compares the confirmed words with what each partner states, calculates every score, orders the options and writes the reasons.
 
 AI also helps to read wishes and to word a few texts, such as a listing draft or an album recap. If it is slow, wrong or switched off, a
-rule or a template answers instead. Names, emails, phone numbers and private notes are not sent.
+rule or a template answers instead. Account names, emails, phone numbers and private notes are not sent.
 
-On a small held-out set of 12 wishes, wish reading reached 92% precision and 88.5% recall. The set is too small for a general claim:
+On 24 wishes that were never used to improve it, wish reading reached 97.2% precision and 100% recall. The set is too small for a general claim:
 see [how it was measured](docs/ai-benchmark.md). More: [AI features](docs/ai-features.md), [scoring](docs/recommendation-scoring.md).
 
 ## Getting started
@@ -187,8 +197,9 @@ All names are in [secrets.example.json](docs/secrets.example.json), and the deta
 dotnet test MasterpieceMVC.Tests/MasterpieceMVC.Tests.csproj --filter "FullyQualifiedName!~LocalDb"
 ```
 
-Latest result, 26 December 2026: **614 passed, 0 failed, 2 skipped**, and 65 of 65 tests on SQL Server, which also run the whole application. GitHub repeats them after every push. The skipped tests call the real AI. The filter leaves out
-tests that need SQL Server LocalDB. More: [testing](docs/testing.md).
+Latest result of the present version, 27 December 2026: **617 passed, 0 failed, 2 skipped**. The 65 tests on SQL Server, which also run the
+whole application, passed on 26 December. The skipped tests call the real AI. The filter leaves out tests that need SQL Server LocalDB.
+GitHub repeats the tests after every push to the branch of the present version. More: [testing](docs/testing.md).
 
 ## Security and privacy
 
@@ -208,7 +219,7 @@ The rules in detail: [security](docs/security.md).
 - There is no online payment. An administrator activates subscriptions.
 - Distances are straight lines, not travel times.
 - AI limits are kept in memory, so the application must run on one server.
-- Jordanian Arabic wishes are read less reliably than English ones.
+- A member cannot close an account or download their own data yet.
 
 The full list: [limitations](docs/limitations.md).
 

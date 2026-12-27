@@ -1,6 +1,6 @@
 # Database
 
-SQL Server, created by EF Core migrations (`MasterpieceMVC/Data/Migrations`, one per change). Table rules
+66 tables in SQL Server, created by 20 EF Core migrations (`MasterpieceMVC/Data/Migrations`, one per change). Table rules
 are in `Data/Configurations`, one file per area. Names in the database use `snake_case`; C# uses `PascalCase`.
 
 You do not need to learn every table. Learn the **room chain** first; the rest hangs off it.
@@ -30,7 +30,7 @@ rooms ── albums ─< photos ─< photo_tags, photo_likes
 | Accounts | `users`, the Identity role, claim, login and token tables, `notifications`, `saved_places` |
 | Reference | `cities`, `tags`, `preference_options`, `option_tags` |
 | Places | `places`, `place_tags`, `gallery_photos` |
-| Rooms | `rooms`, `room_members`, `preferences`, `preference_slots`, `preference_choices` |
+| Rooms | `rooms`, `room_members`, `preferences`, `preference_slots`, `preference_choices`, `preference_wishes` |
 | Matching and voting | `recommendations`, `vote_rounds`, `vote_round_options`, `votes` |
 | Partners | `partner_applications`, `application_proofs`, `partners`, `partner_subscriptions`, `partner_hours`, `partner_tags`, `partner_daily_stats`, `partner_closed_days`, `partner_seat_windows` |
 | Listings | `listings`, `listing_tags`, `menu_categories`, `menu_items`, `activities`, `activity_sessions`, `group_offers`, `tour_packages`, `tour_stops`, `tour_departures`, `guide_places` (older requests only), `partner_services`, `promotions` |
@@ -95,6 +95,13 @@ requests arrive at the same moment.
 3. `dotnet ef database update --project MasterpieceMVC`.
 
 Never edit a migration that has already been applied.
+
+## Added with the checked wishes
+
+| Column or table | Meaning |
+|---|---|
+| `preference_wishes` | A word a member wants or wants to avoid, and whether it came from the member's own text |
+| `preferences.wish_checked`, `needs_step_free` | The member checked what Gather understood; the member needs a way without steps |
 
 ## Added with guided tours
 
