@@ -16,7 +16,15 @@ It is a graduation project for Orange Coding Academy, built with ASP.NET Core MV
 | | Word / PowerPoint | PDF |
 |---|---|---|
 | **Project documentation** (40 pages) | [Gather-Project-Documentation.docx](docs/final-deliverables/documentation/Gather-Project-Documentation.docx) | [Gather-Project-Documentation.pdf](docs/final-deliverables/documentation/Gather-Project-Documentation.pdf) |
-| **Project presentation** (7 slides) | [Gather-Project-Presentation.pptx](docs/final-deliverables/presentation/Gather-Project-Presentation.pptx) | [Gather-Project-Presentation.pdf](docs/final-deliverables/presentation/Gather-Project-Presentation.pdf) |
+| **Project presentation** (7 slides) | [Gather-Presentation-7-Slides.pptx](docs/final-deliverables/presentation/Gather-Presentation-7-Slides.pptx) | [Gather-Presentation-7-Slides.pdf](docs/final-deliverables/presentation/Gather-Presentation-7-Slides.pdf) |
+
+This README, the documentation, the presentation and the guides in `docs/` describe the **present version** of Gather.
+
+| Branch | Code |
+|---|---|
+| [`claude/project-thread-16hg5y`](https://github.com/yasmeenht/Gather/tree/claude/project-thread-16hg5y) | The present version, with guided tours, the Event Studio, the new partner workspace and Insights |
+| `main` | The code as it was submitted. The present version is not merged into it yet |
+| `submission/final` | The submitted version, with its own documentation |
 
 The diagrams and screenshots used in them are in [docs/final-deliverables/assets](docs/final-deliverables/assets).
 Technical guides: [documentation index](docs/README.md). How the project was planned and built: [project history](docs/history/README.md).
@@ -40,12 +48,15 @@ Group plans often die in a chat. Dates clash, nobody wants to say what they can 
 | **Visitor** | Explore the site and public places, and register with a verified email |
 | **Group member** | Join a room, answer preferences, vote, see the plan, and add photos to the album |
 | **Room manager** | Also creates the room, invites people, asks for the top 3, opens the vote, locks the plan and contacts partners |
-| **Partner** (restaurant, activity, guide or event organiser) | Apply, build a listing, subscribe, answer group requests and send event offers |
+| **Partner** (restaurant, activity, guide or event organiser) | Apply, subscribe, publish a page, answer groups, plan the calendar, agree on events in the Event Studio, and read Insights ([guide](docs/partner-guide.md)) |
 | **Administrator** | Approve partners, manage users, rooms and places, answer reports, and see statistics and settings. Administrators never take part in rooms |
 
 ## How a plan is made
 
 **Create a room → invite → answer preferences → top 3 → secret vote → final plan → album**
+
+A trip is a complete tour with its guide, and its full price is known before the vote. An **event** works differently: the customer and an organiser
+build it together in the **Event Studio**, in turns, until both approve the same version. Guests are invited afterwards.
 
 | Preferences | Top 3 |
 |---|---|
@@ -54,24 +65,28 @@ Group plans often die in a chat. Dates clash, nobody wants to say what they can 
 | ![Totals after the last vote](docs/images/voting.jpg) | ![The locked plan](docs/images/final-plan.jpg) |
 | **Dashboard** | **Shared album** |
 | ![Rooms that need an action](docs/images/dashboard.jpg) | ![An album after the outing](docs/images/shared-album.jpg) |
+| **Event Studio** | **Partner Insights** |
+| ![A customer and an organiser build an event](docs/images/event-studio.jpg) | ![Twelve months of requests](docs/images/insights.jpg) |
 | **Partner workspace** | **Administration** |
-| ![A restaurant edits its listing](docs/images/partner-workspace.jpg) | ![The administration dashboard](docs/images/administration.jpg) |
+| ![The overview of a restaurant](docs/images/partner-workspace.jpg) | ![The administration dashboard](docs/images/administration.jpg) |
 
 Every page also has a phone layout:
 
 ![Gather on a phone](docs/images/phone.jpg)
 
-The screenshots show the real application with fictional people and example businesses.
+The screenshots show the real application with fictional people and example businesses. A protected demonstration copy with the same kind of
+invented data is online for evaluators.
 
 ## Technology
 
 | Part | Used |
 |---|---|
 | Web | ASP.NET Core MVC, Razor views, forms with server validation, and plain JavaScript for movement and dialogs |
-| Data | SQL Server, Entity Framework Core 10 (code first): 56 tables, 12 migrations |
+| Data | SQL Server, Entity Framework Core 10 (code first): 66 tables, 20 migrations |
+| Live updates | SignalR, only to say that an Event Studio changed |
 | Accounts | ASP.NET Core Identity with email verification |
 | AI (optional) | Groq API with a main and a backup model |
-| Tests | xUnit with SQLite in memory |
+| Tests | xUnit with SQLite in memory, and SQL Server LocalDB for simultaneous actions |
 
 ## Architecture
 
@@ -93,7 +108,7 @@ MasterpieceMVC/
   Models/                        entities, DTOs and ViewModels
   Data/                          database context, configurations, migrations, demo data
   Views/  wwwroot/               Razor views, styles, scripts and images
-  Helpers/  Middleware/          small shared helpers, maintenance mode
+  Helpers/  Middleware/          small shared helpers, security header, maintenance mode
 MasterpieceMVC.Tests/            automated tests
 docs/                            guides and reports
   final-deliverables/            final documentation and presentation
@@ -108,13 +123,13 @@ More: [architecture](docs/architecture.md), [database](docs/database.md), [pages
 The AI suggests and C# decides.
 
 1. C# keeps only options that fit the city, the opening hours, everyone's free time and the lowest budget.
-2. If somebody wrote a wish, the AI may move the importance of six scoring parts, each by at most 5 points.
-3. C# checks that answer, calculates every score, orders the options and writes the reasons.
+2. If somebody wrote a wish, the AI turns it into words from a fixed list, such as *outdoors* or *not tiring*. The member confirms, corrects or removes them.
+3. C# compares the confirmed words with what each partner states, calculates every score, orders the options and writes the reasons.
 
 AI also helps to read wishes and to word a few texts, such as a listing draft or an album recap. If it is slow, wrong or switched off, a
-rule or a template answers instead. Names, emails, phone numbers and private notes are not sent.
+rule or a template answers instead. Account names, emails, phone numbers and private notes are not sent.
 
-On a small held-out set of 12 wishes, wish reading reached 92% precision and 88.5% recall. The set is too small for a general claim:
+On 24 wishes that were never used to improve it, wish reading reached 97.2% precision and 100% recall. The set is too small for a general claim:
 see [how it was measured](docs/ai-benchmark.md). More: [AI features](docs/ai-features.md), [scoring](docs/recommendation-scoring.md).
 
 ## Getting started
@@ -125,7 +140,7 @@ for another SQL Server, change the connection string.
 **1. Get the code and the tools**
 
 ```powershell
-git clone --branch submission/final https://github.com/yasmeenht/Gather.git
+git clone --branch claude/project-thread-16hg5y https://github.com/yasmeenht/Gather.git
 cd Gather
 dotnet tool restore
 ```
@@ -157,6 +172,8 @@ Register with any address. In development no email is sent: open the newest file
 code. The administrator signs in on the same page and then opens `/Admin`.
 
 **Optional: example rooms.** Set `Demo:Password` in the same way, then run `dotnet run --project MasterpieceMVC -- --seed-demo`.
+For a year of invented bookings, event studios and statistics, run the same command with `--seed-history`. It takes about a minute, adds
+rows only once, and creates `admin@gather.demo` with the same demo password, so use it only on a database for trying things out.
 
 | You see | Do |
 |---|---|
@@ -180,8 +197,9 @@ All names are in [secrets.example.json](docs/secrets.example.json), and the deta
 dotnet test MasterpieceMVC.Tests/MasterpieceMVC.Tests.csproj --filter "FullyQualifiedName!~LocalDb"
 ```
 
-Latest result, 25 December 2026, from a new clone: **488 passed, 0 failed, 3 skipped**. The skipped tests call the real AI. The filter leaves out
-tests that need SQL Server LocalDB. More: [testing](docs/testing.md).
+Latest result of the present version, 27 December 2026: **617 passed, 0 failed, 2 skipped**. The 65 tests on SQL Server, which also run the
+whole application, passed on 26 December. The skipped tests call the real AI. The filter leaves out tests that need SQL Server LocalDB.
+GitHub repeats the tests after every push to the branch of the present version. More: [testing](docs/testing.md).
 
 ## Security and privacy
 
@@ -190,6 +208,7 @@ tests that need SQL Server LocalDB. More: [testing](docs/testing.md).
 - Every form is protected against cross-site requests.
 - Budgets, answers, starting points and individual votes are not shown to other members.
 - Photos and partner documents are stored outside the public folder and served only after an access check.
+- A security header lets the browser run only Gather's own scripts.
 - Secrets, captured emails and uploaded files are excluded from Git.
 
 The rules in detail: [security](docs/security.md).
@@ -200,7 +219,7 @@ The rules in detail: [security](docs/security.md).
 - There is no online payment. An administrator activates subscriptions.
 - Distances are straight lines, not travel times.
 - AI limits are kept in memory, so the application must run on one server.
-- Jordanian Arabic wishes are read less reliably than English ones.
+- A member cannot close an account or download their own data yet.
 
 The full list: [limitations](docs/limitations.md).
 

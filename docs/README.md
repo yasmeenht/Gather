@@ -10,11 +10,16 @@
 | Find a page or a form action | [addresses.md](addresses.md) |
 | Know what the AI does, and does not do | [ai-features.md](ai-features.md); measured results: [ai-benchmark.md](ai-benchmark.md) |
 | Understand how the top 3 is chosen | [recommendation-scoring.md](recommendation-scoring.md); interactive version: open `scoring-flow.html` in a browser |
+| Use Gather as a restaurant, activity, guide or event business | [partner-guide.md](partner-guide.md) |
+| Know what each number of the partner Insights means | [insights.md](insights.md) |
 | Know who may do what | [security.md](security.md) |
+| Know which personal data is stored, and for how long | [privacy.md](privacy.md) |
+| Keep pages usable by keyboard and screen reader | [accessibility.md](accessibility.md) |
 | Configure email, AI or a server | [configuration.md](configuration.md); names of all secrets: [secrets.example.json](secrets.example.json) |
 | Run or write tests | [testing.md](testing.md) |
 | Give the prepared demonstration | [demo-guide.md](demo-guide.md) |
 | See what is unfinished | [limitations.md](limitations.md) |
+| See which improvements were made after the submission, and why | [improvement-tracker.md](improvement-tracker.md) |
 
 ## Reports
 
@@ -23,6 +28,7 @@ Dated evidence. They describe the project on the day they were written.
 | Report | What it covers |
 |---|---|
 | [mvc-conversion.md](reports/mvc-conversion.md) | From an internal JSON API to traditional MVC, and the comparison with the version before |
+| [final-regression.md](reports/final-regression.md) | The complete application after the improvement batches |
 | [browser-regression.md](reports/browser-regression.md) | Browser checks of all business cycles before that conversion |
 | [security-audit.md](reports/security-audit.md) | The early security review that led to today's rules |
 

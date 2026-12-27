@@ -15,12 +15,13 @@ Gather uses the ordinary MVC route: `/{controller}/{action}/{id}`. A `GET` actio
 | Controller | Pages and dialogs (`GET`) | Changes (`POST`) | Who may change |
 |---|---|---|---|
 | `Dashboard` | `Index` | – | – |
-| `Rooms` | `Index`, `Create`, `Details`, `Join`, `Invite`, `Meeting`, `Call` | `Create`, `Describe` (fills the form from one sentence), `Join`, `Accept`, `Decline`, `Rsvp`, `Remind`, `Invite`, `CancelInvite`, `ContinueWithoutPending`, `Meeting`, `CancelMeeting` | The invited person answers; the manager does the rest |
+| `Rooms` | `Index`, `Create`, `Details`, `Join`, `Invite`, `Meeting`, `Call` | `Create`, `Describe` (fills the form from one sentence), `PlanAgain` (a cancelled plan), `Join`, `Accept`, `Decline`, `Rsvp`, `Remind`, `Invite`, `CancelInvite`, `ContinueWithoutPending`, `Meeting`, `CancelMeeting` | The invited person answers; the manager does the rest |
 | `Preferences` | `Index` (six steps), `Combine`, `Wish` | `Save` (a draft, or the final answers) | Each member, only their own |
-| `Recommendations` | `Index`, `Fairness`, `Compromise` | `Find` (works once per room), `ContinueWithoutPending`, `StartVoting` | Manager |
+| `Recommendations` | `Index`, `Fairness`, `Compromise` | `Find` (works once per room), `ContinueWithoutPending`, `StartVoting`, `WithoutGuide` and `WithGuide` (trips) | Manager |
 | `Voting` | `Index`, `Lock` | `Cast`, `Revote`, `Restart`, `Lock` | Members vote; the manager does the rest |
 | `FinalPlan` | `Index`, `Brief`, `Calendar` (file), `Reserve`, `Withdraw` | `Complete`, `Reserve`, `Withdraw` | Manager |
-| `EventOffers` | `Index`, and its dialogs | Brief, accept an offer, ask for a change | Manager |
+| `EventOffers` | `Index` (the brief and the organisers who answered) | `Ask` organisers, `Open` or `Close` a studio | The customer |
+| `Studio` | `Index` | `Keep` (a private draft), `Send`, `Approve`, `TakeBack`, `Confirm`, `End`, `Message` | The customer and that organiser; only the customer confirms |
 | `Messages` | `Index` | Reply | Both sides of the request |
 | `Notifications` | The bell | Mark as read | The person themself |
 
@@ -38,10 +39,11 @@ Gather uses the ordinary MVC route: `/{controller}/{action}/{id}`. A `GET` actio
 
 | Controller | What it does |
 |---|---|
+| `PartnerAccount` | The account inside the first step of the partner application: `Start`, `Verify`, `Resend`, `LogIn` |
 | `Partners` | Landing page, `Choose`, `Apply`, `Status`, `Subscription`, public organisers |
-| `Workspace` | The partner's own workspace: one page per tab, one form per change. It always works on the partner of the signed-in owner; no address carries a partner number |
+| `Workspace` | The partner's own workspace: one page per tab (`Overview`, `Requests`, `Calendar`, the offer pages, `Insights`, the business pages), one form per change. It always works on the partner of the signed-in owner; no address carries a partner number |
 
 ## Admin (`/Admin/…`)
 
-`Areas/Admin/Controllers`: Dashboard, Users, Rooms, Places, Partners, Reports, Subscriptions, Statistics, Settings.
+`Areas/Admin/Controllers`: Dashboard, Users, Rooms, Places, Partners (also their subscriptions), Reports, Statistics, Settings.
 Every controller inherits `AdminControllerBase`, which lets only administrators in.
