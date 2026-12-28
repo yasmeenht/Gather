@@ -1,0 +1,67 @@
+@* The scroll story of the homepage: a group chat that gets nowhere, then the same evening planned with Gather.
+   Every Gather screen in the phone is a picture of the real app (wwwroot/assets/img/home), made with an example Gather.
+   story.js turns the scroll position into the pose of every element here. *@
+@{
+    var screens = "~/assets/img/home/";
+}
+<section class="hero story tale" id="story">
+ <div class="stick">
+  <div class="grain"></div>
+  <div class="sun" id="taleSun"></div>
+
+  <div class="wide taleHero" id="taleHero">
+   <h1>Plans the whole group <em>agrees on.</em></h1>
+   <p class="lead">Gather takes everyone’s dates, budget and taste, finds three places that fit, and lets the group vote.</p>
+   <div class="ctas"><a class="btn y l" asp-controller="Rooms" asp-action="Create">Start a Gather @Html.Icon("arrow")</a><a class="taleMore" asp-controller="Home" asp-action="Index" asp-fragment="how" data-scroll="how">See how it works</a></div>
+  </div>
+
+  <h2 class="scene left" data-from=".085" data-to=".2">It starts in the group chat.</h2>
+  <h2 class="scene left" data-from=".215" data-to=".36">Six friends. <span>No decision.</span></h2>
+  <div class="scene right asked" data-from=".4" data-to=".7">
+   <div class="askTitles">
+    <h2 data-from=".4" data-to=".555">Everyone answers on their own.</h2>
+    <h2 data-from=".57" data-to=".7">Gather finds three that fit.</h2>
+   </div>
+   <div class="askHead" aria-hidden="true"><span>What they asked for</span><span data-from=".59">Sufra Terrace</span></div>
+   <ul class="asks">
+    <li data-from=".405"><span class="ask"><small>Dana</small>Friday after 6</span><span class="fit" data-from=".6">@Html.Icon("check")Everyone is free Friday at 6 PM</span></li>
+    <li data-from=".455"><span class="ask"><small>Yousef</small>Up to 20 JD</span><span class="fit" data-from=".615">@Html.Icon("check")About 13.6 JD per person</span></li>
+    <li data-from=".505"><span class="ask"><small>Rania</small>Quiet, outdoors</span><span class="fit" data-from=".63">@Html.Icon("check")Quiet garden, outdoor tables</span></li>
+   </ul>
+  </div>
+  <h2 class="scene right" data-from=".73" data-to=".83">One vote each. <span>One winner.</span></h2>
+  <div class="scene left last" data-from=".868"><h2>Friday <span>is on.</span></h2><a class="btn y l" asp-controller="Rooms" asp-action="Create">Start a Gather @Html.Icon("arrow")</a></div>
+
+  <div class="phone talePhone" id="talePhone" aria-hidden="true">
+   <div class="pbody"><div class="pscreen">
+    <div class="island"></div>
+    <div class="sbar" id="taleBar"><span>6:42</span><span class="r"><b>5G</b><span class="battery"><i></i></span></span></div>
+
+    <div class="talk" id="talk">
+     <div class="talkHead">
+      <svg class="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>
+      <span class="talkFace">🍕</span>
+      <div><b>Friday dinner?</b><small id="talkState">Omar, Dana, Yousef, Rania, Tareq, You</small></div>
+      <svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="3" /><path d="M15.5 11l5-3v8l-5-3" /></svg>
+      <svg viewBox="0 0 24 24"><path d="M6 3.8l3 .2 1.4 4-2 1.6a12 12 0 0 0 6 6l1.6-2 4 1.4.2 3a2 2 0 0 1-2 2.2A16 16 0 0 1 3.8 5.8 2 2 0 0 1 6 3.8z" /></svg>
+     </div>
+     <div class="talkBody"><div class="talkList" id="talkList"></div></div>
+     <div class="talkWrite"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg><span>Message</span><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3.5" /><path d="M8.5 7l1.5-2.500h4L15.5 7" /><circle cx="12" cy="13.5" r="3.2" /></svg><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11.500a6.5 6.5 0 0 0 13 0M12 18v3" /></svg></div>
+    </div>
+
+    <div class="shot" data-shot="dates" style="background:#C9C2FF"><div><img src="@Url.Content(screens + "app-dates.webp")" alt="" width="780" height="1572" decoding="async"></div></div>
+    <div class="shot" data-shot="budget" style="background:#FFE17A"><div><img src="@Url.Content(screens + "app-budget.webp")" alt="" width="780" height="1572" decoding="async"></div></div>
+    <div class="shot" data-shot="answers" style="background:#FFE17A"><div><img src="@Url.Content(screens + "app-answers.webp")" alt="" width="780" height="1572" decoding="async"></div></div>
+    <div class="shot" data-shot="top3" style="background:#3347FF"><div><img src="@Url.Content(screens + "app-top3.webp")" alt="" width="780" height="5600" decoding="async"></div></div>
+    <div class="shot" data-shot="open" style="background:#C9C2FF"><div><img src="@Url.Content(screens + "app-vote-open.webp")" alt="" width="780" height="2600" decoding="async"></div></div>
+    <div class="shot" data-shot="half" style="background:#C9C2FF"><div><img src="@Url.Content(screens + "app-vote-half.webp")" alt="" width="780" height="2600" decoding="async"></div></div>
+    <div class="shot" data-shot="done" style="background:#C9C2FF"><div><img src="@Url.Content(screens + "app-vote-done.webp")" alt="" width="780" height="2600" decoding="async"></div></div>
+    <div class="shot" data-shot="final" style="background:#0E1630"><div><img src="@Url.Content(screens + "app-final.webp")" alt="" width="780" height="2100" decoding="async"></div></div>
+    <img class="shotTabs" id="taleTabs" src="@Url.Content(screens + "app-tabs.webp")" alt="" width="780" height="134" decoding="async">
+    <div class="pglass"></div>
+   </div></div>
+  </div>
+
+  <a class="skipstory" id="taleSkip" asp-controller="Home" asp-action="Index" asp-fragment="how" data-scroll="how">Skip the story @Html.Icon("arrow")</a>
+ </div>
+</section>

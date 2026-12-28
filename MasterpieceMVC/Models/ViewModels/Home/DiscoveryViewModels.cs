@@ -9,5 +9,5 @@ public class DiscoveryViewModel
     public required PhotoViewModel Look { get; init; }
 }
 
-/// <summary>Category: Food, Outdoors, Culture, Activities or Meet.</summary>
+/// <summary>Category: what it is in a word or two, for example Restaurant, Hiking trail or Destination.</summary>
 public record DiscoveryCard(string Id, string Name, string Category, string Location, string? Price, string? PhotoUrl, string DetailsLabel);

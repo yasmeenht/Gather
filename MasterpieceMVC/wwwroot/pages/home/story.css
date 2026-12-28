@@ -1,0 +1,116 @@
+/* The scroll story of the homepage (_Story.cshtml, story.js). The phone body and the blue stage come from public.css. */
+.hero.story.tale { height: 760vh; }
+.hero.story.tale.tall { height: 700vh; }
+.tale .stick { background: radial-gradient(70% 60% at 74% 50%,#5a6bff 0,transparent 70%),linear-gradient(160deg,var(--cob) 0,#2433d4 60%,#1b25a8 100%); }
+.tale .sun { width: var(--sun); height: var(--sun); transform-origin: 50% 50%; }
+.tale .sun::after { display: none; }
+.hero.story.tale .taleHero { position: absolute; inset: 0; height: auto; padding: 0 0 2vh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+.hero.story.tale .taleHero h1 { font-size: clamp(3rem,min(6.6vw,11.5vh),6.6rem); max-width: 9.6ch; }
+.hero.story.tale .lead { max-width: 33ch; margin: clamp(22px,4vh,36px) 0 clamp(24px,4.4vh,40px); }
+.tale .ctas { gap: 28px; }
+.taleMore { color: #fff; font-weight: 700; text-underline-offset: 6px; padding: 12px 0; }
+
+/* One sentence for each scene. */
+.scene { position: absolute; z-index: 6; top: 53%; width: 38vw; max-width: 600px; opacity: 0; visibility: hidden; will-change: transform,opacity; }
+.scene.left { left: max(20px,calc(50% - 680px)); }
+.scene.right { left: 52%; width: 43vw; }
+h2.scene, .scene h2 { font-size: clamp(2.5rem,min(5vw,9vh),4.9rem); line-height: .98; }
+h2.scene, .scene.last h2 { max-width: 10ch; }
+.scene h2 span, h2.scene span { display: block; color: var(--but); }
+.scene.last h2 span { display: inline; }
+.last .btn { margin-top: clamp(22px,4vh,36px); }
+
+/* What the friends asked for, and what the first place answers. */
+.askTitles { display: grid; align-items: end; margin-bottom: clamp(22px,4.6vh,44px); }
+.askTitles h2 { grid-area: 1/1; max-width: 11ch; font-size: clamp(2.2rem,min(4.4vw,8vh),4.2rem); }
+.askHead, .asks li { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.12fr); gap: 24px; align-items: end; }
+.askHead { font-size: .92rem; font-weight: 600; color: #cfd5ff; padding-bottom: 12px; }
+.askHead span:last-child { color: var(--but); font-weight: 700; }
+.asks { list-style: none; padding: 0; }
+.asks li { border-top: 1px solid #ffffff3d; padding: clamp(10px,1.9vh,17px) 0; }
+.ask { font: 800 clamp(1.25rem,1.9vw,1.7rem)/1.1 var(--disp); letter-spacing: -.02em; }
+.ask small { display: block; font: 600 .86rem/1.4 var(--body); letter-spacing: 0; color: #cfd5ff; }
+.fit { display: flex; gap: 10px; align-items: center; font-weight: 600; line-height: 1.3; }
+.fit .ic { flex: none; width: 24px; height: 24px; padding: 5px; border-radius: 50%; background: var(--mint); color: var(--ink); stroke-width: 3.4; }
+
+/* The phone. */
+.talePhone { position: absolute; left: 0; top: 0; }
+.talePhone .sbar { transition: color .25s; }
+.battery { width: 1.7em; height: .85em; border: 1.5px solid currentColor; border-radius: .28em; position: relative; display: inline-block; }
+.battery i { position: absolute; inset: 1.5px; right: 28%; background: currentColor; border-radius: 1px; }
+.shot { position: absolute; inset: 0; overflow: hidden; background: var(--fog); visibility: hidden; will-change: transform,opacity; z-index: 2; }
+.shot img { display: block; width: 100%; height: auto; will-change: transform; }
+.shot > div { position: absolute; inset: calc(var(--ph)*.058) 0 0; overflow: hidden; }
+.shotTabs { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; z-index: 5; visibility: hidden; }
+
+/* The group chat: grouped bubbles, times, ticks, reactions, a reply and a poll. */
+.talk { position: absolute; inset: 0; display: flex; flex-direction: column; background: #e9ecfa; line-height: 1.32; }
+.talk svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; width: 1.65em; height: 1.65em; flex: none; }
+.talkHead { display: flex; align-items: center; gap: .7em; padding: calc(var(--ph)*.064) 1em .75em .6em; background: #fff; color: var(--cob); border-bottom: 1px solid var(--line); z-index: 2; }
+.talkFace { width: 2.7em; height: 2.7em; border-radius: 50%; background: var(--but); display: grid; place-items: center; flex: none; }
+.talkHead div { flex: 1; min-width: 0; color: var(--ink); }
+.talkHead b { display: block; font-size: 1.1em; line-height: 1.2; }
+.talkHead small { display: block; font-size: .84em; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.talkBody { flex: 1; position: relative; overflow: hidden; }
+.talkList { position: absolute; left: 0; right: 0; top: 0; padding: .9em .8em; will-change: transform; }
+.day { width: max-content; margin: 0 auto .7em; padding: .2em .9em; border-radius: 99px; background: #fff; color: var(--mut); font-size: .82em; font-weight: 600; }
+.msg { display: flex; align-items: flex-end; gap: .45em; padding-top: .22em; transform-origin: 0 100%; will-change: transform,opacity; }
+.msg.first { padding-top: .75em; }
+.msg.me { justify-content: flex-end; transform-origin: 100% 100%; }
+.msg .face { width: 2.15em; height: 2.15em; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 700; font-size: .84em; color: var(--ink); }
+.msg .face.none { visibility: hidden; }
+.bub { position: relative; max-width: 77%; background: #fff; border-radius: 1.25em; padding: .5em .85em .5em; box-shadow: 0 1px 1px #0e163017; }
+.msg.tail .bub { border-bottom-left-radius: .3em; }
+.msg.me .bub { background: var(--cob); color: #fff; }
+.msg.me.tail .bub { border-bottom-left-radius: 1.25em; border-bottom-right-radius: .3em; }
+.bub .who { display: block; font-weight: 700; font-size: .88em; }
+.bub time { float: right; margin: .55em -.2em -.1em .8em; font-size: .72em; color: var(--mut); display: inline-flex; gap: .25em; align-items: center; }
+.msg.me time { color: #dfe3ff; }
+.bub time svg { width: 1.5em; height: 1.1em; stroke: var(--mint); stroke-width: 2.2; }
+.bub .quote { display: block; border-left: 3px solid var(--coral); background: #eef1f7; border-radius: .5em; padding: .25em .6em; margin: .1em 0 .35em; font-size: .88em; color: var(--mut); }
+.bub .quote b { display: block; color: var(--ink); }
+.msg.reacted { padding-bottom: .95em; }
+.react { position: absolute; right: .7em; bottom: -1.05em; background: #fff; border: 2px solid #e9ecfa; border-radius: 99px; padding: .02em .5em; font-size: .84em; font-weight: 600; color: var(--ink); }
+.poll { display: block; width: 15.5em; max-width: 100%; }
+.poll strong { display: block; margin-bottom: .35em; }
+.poll span { display: flex; justify-content: space-between; font-size: .92em; margin-top: .4em; }
+.poll i { display: block; height: .42em; border-radius: 9px; background: linear-gradient(90deg,var(--cob) var(--v),var(--line) 0); margin-top: .18em; }
+.talkWrite { display: flex; align-items: center; gap: .75em; padding: .6em .9em calc(var(--ph)*.026); background: #fff; color: var(--cob); }
+.talkWrite span { flex: 1; border: 1px solid var(--line); border-radius: 99px; padding: .45em .95em; color: var(--mut); }
+
+.tale .skipstory { opacity: 0; visibility: hidden; pointer-events: auto; transition: opacity .3s,visibility .3s; background: none; border-color: transparent; font-size: 15px; }
+.tale .skipstory.on { opacity: 1; visibility: visible; }
+.tale .skipstory .ic { rotate: 90deg; width: 18px; height: 18px; }
+
+/* Phones and tablets: the sentence above, the phone below. */
+.hero.story.tale.tall .taleHero { justify-content: flex-start; padding-top: clamp(104px,14.5vh,150px); }
+.tale.tall .scene { top: clamp(88px,11.5vh,130px); left: 20px; right: 20px; width: auto; max-width: none; text-align: center; }
+.tale.tall h2.scene, .tale.tall .scene h2 { font-size: clamp(2rem,min(9vw,5.2vh),3.8rem); max-width: 13ch; margin-inline: auto; }
+.tale.tall .scene.asked { bottom: 0; z-index: 9; }
+.tale.tall .askTitles { margin: 0; align-items: start; }
+.tale.tall .askHead { display: none; }
+.tale.tall .asks { position: absolute; left: 0; right: 0; bottom: 62px; max-width: 560px; margin-inline: auto; background: var(--ink); border-radius: 24px; padding: 6px 18px; box-shadow: var(--sh2); text-align: left; }
+.tale.tall .asks li { grid-template-columns: minmax(0,1fr) minmax(0,1.2fr); gap: 12px; padding: 10px 0; align-items: center; }
+.tale.tall .asks li:first-child { border-top: 0; }
+.tale.tall .ask { font-size: 1.08rem; }
+.tale.tall .ask small { font-size: .8rem; }
+.tale.tall .fit { font-size: .88rem; line-height: 1.25; gap: 8px; }
+.tale.tall .fit .ic { width: 20px; height: 20px; padding: 4px; }
+.tale.tall .skipstory { right: auto; left: 50%; translate: -50% 0; bottom: 8px; white-space: nowrap; }
+.tale.tall .last .btn { margin-top: 16px; }
+@media (max-width: 560px) {
+    .hero.story.tale .taleHero h1 { font-size: clamp(2.7rem,13.4vw,3.7rem); }
+    .hero.story.tale .lead { font-size: 1.06rem; margin: 18px 0 20px; }
+    .tale .ctas { gap: 20px; }
+}
+@media (max-width: 340px) {
+    .tale.tall .askTitles h2 { font-size: 1.75rem; max-width: 15ch; }
+}
+/* A short phone: the answers stay in two columns and leave the screen behind them visible. */
+@media (max-width: 899px) and (max-height: 640px) {
+    .tale.tall .ask small { display: none; }
+    .tale.tall .asks { padding: 2px 14px; bottom: 50px; }
+    .tale.tall .asks li { padding: 7px 0; }
+    .tale.tall .ask { font-size: .95rem; }
+    .tale.tall .fit { font-size: .78rem; }
+}

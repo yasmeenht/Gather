@@ -26,13 +26,22 @@ public class HomeController(IWebHostEnvironment env) : Controller
     [HttpGet]
     public IActionResult Classic() => env.IsDevelopment() ? View() : NotFound();
 
+    /// <summary>The homepage, opened at "How it works".</summary>
     [HttpGet]
-    public IActionResult How() => View();
+    public IActionResult How() => At("how", "How Gather works | Gather");
 
+    /// <summary>The homepage, opened at the features.</summary>
     [HttpGet]
-    public IActionResult Features() => View();
+    public IActionResult Features() => At("features", "Features | Gather");
 
     /// <summary>The "New to town" page is part of the discovery on the homepage now. Old links still arrive there.</summary>
     [HttpGet]
     public IActionResult Town() => Redirect("/#discover");
+
+    private ViewResult At(string section, string title)
+    {
+        ViewData["Title"] = title;
+        ViewData["InitialSection"] = section;
+        return View("Index");
+    }
 }
