@@ -22,7 +22,6 @@
     .roomBody .mem { flex-wrap: wrap; }
     .roomBody .btn { max-width: 100%; white-space: normal; }
     .roomBody .constraint .k { gap: 14px; }
-    .roomBody .rhead h1 { overflow-wrap: anywhere; }
     .nav .bar { padding-left: 10px; gap: 3px; }
     .nav .brand { margin-right: 2px; }
     .nav .btn { padding: 9px 10px; font-size: 12px; }
@@ -44,14 +43,16 @@
 .invitationSpark { position: absolute; right: 10%; top: 38%; z-index: 2; font-size: clamp(100px, 17vw, 220px); color: var(--but); rotate: 12deg; opacity: .85; pointer-events: none; }
 .invitationContent { position: relative; z-index: 4; margin-top: -42px; padding-bottom: 90px; }
 .invitationGrid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 28px; align-items: start; }
-.invitationTicket { padding: clamp(24px, 3.5vw, 40px); border-top: 7px solid var(--mint); }
+.invitationTicket { padding: clamp(24px, 3.5vw, 40px); background: var(--card); color: var(--on); }
+.invitationTicket .mut { color: inherit; }
+.invitationTicket .chip { color: var(--ink); }
 .invitationTicket h2 { font-size: clamp(2.3rem, 4vw, 3.7rem); line-height: 1.02; max-width: 15ch; }
 .invitationIntro { max-width: 45ch; line-height: 1.6; }
-.invitationFacts { display: grid; gap: 18px; padding: 22px 0; border-block: 2px dashed var(--line); }
+.invitationFacts { display: grid; gap: 18px; padding: 22px 0; border-block: 2px dashed color-mix(in srgb, currentColor 35%, transparent); }
 .invitationFacts > div { display: flex; align-items: center; gap: 14px; }
 .invitationFacts .ic { width: 42px; height: 42px; padding: 10px; border-radius: 14px; background: var(--cob-l); color: var(--cob); flex: none; }
 .invitationFacts > div:last-child .ic { background: var(--but-l); color: var(--ink); }
-.invitationFacts small { display: block; color: var(--mut); margin-bottom: 4px; }
+.invitationFacts small { display: block; color: inherit; margin-bottom: 4px; }
 .invitationFacts b { display: block; overflow-wrap: anywhere; }
 .invitationActions { padding: clamp(24px, 3vw, 34px); rotate: 1.2deg; }
 .invitationActions h3 { font-size: clamp(2.7rem, 4vw, 4rem); line-height: 1.02; }

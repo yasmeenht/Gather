@@ -1,2 +1,55 @@
-.dashboardNotificationsPanel{position:fixed;top:82px;right:20px;z-index:65;background:white;border-radius:24px;padding:24px;box-shadow:var(--sh2);width:min(420px,calc(100vw - 40px));max-height:calc(100vh - 100px);overflow-y:auto}
-.dashboardNotificationsPanel p{margin-top:14px}
+/* The panel under the bell. On a phone it is a sheet that comes up from the bottom. */
+.noticePanel {
+    position: fixed; top: 88px; right: max(20px, calc((100vw - 1240px) / 2)); z-index: 210;
+    display: flex; flex-direction: column; width: min(400px, calc(100vw - 40px)); max-height: min(640px, calc(100dvh - 112px));
+    overflow: hidden; background: #fff; color: var(--ink); border-radius: 26px;
+    box-shadow: 0 0 0 1px #0e16300d, 0 10px 24px #0e163014, 0 34px 70px #0e163033;
+    transform-origin: calc(100% - 60px) 0; animation: noticeIn .24s cubic-bezier(.2,.8,.2,1);
+}
+.noticePanel.closing { opacity: 0; transform: translateY(-8px) scale(.98); transition: opacity .15s, transform .15s; }
+@keyframes noticeIn { from { opacity: 0; transform: translateY(-10px) scale(.97); } }
+.noticeHead { display: flex; align-items: center; gap: 6px; padding: 18px 14px 12px 22px; }
+.noticeHead h3 { flex: 1; font-size: 1.4rem; }
+.noticeHead button { display: grid; place-items: center; min-height: 40px; border-radius: 99px; background: none; color: var(--cob); font-size: 14px; font-weight: 600; transition: background .2s; }
+.noticeHead [data-read-all] { padding: 0 12px; }
+.noticeHead [data-read-all][hidden] { display: none; }
+.noticeHead [data-read-all]:disabled { opacity: .5; }
+.noticeHead [data-close-notices] { width: 40px; color: var(--mut); }
+.noticeHead button:hover { background: var(--fog); }
+.noticeHead .ic { width: 18px; height: 18px; }
+.noticeError { padding: 0 22px 10px; color: var(--coral-t); font-size: 14px; }
+.noticeBody { overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 12px; scrollbar-width: thin; scrollbar-color: #0e163026 transparent; }
+.noticeBody > p { padding: 24px 12px; color: var(--mut); font-size: 15px; }
+.noticeDay { padding: 12px 12px 6px; font: 600 13px/1.4 var(--body, inherit); letter-spacing: 0; color: var(--mut); }
+.noticeList { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.notice { display: grid; grid-template-columns: 40px minmax(0, 1fr) 8px; gap: 12px; align-items: center; padding: 11px 12px; border-radius: 18px; color: inherit; text-decoration: none; transition: background .2s; }
+.notice[href]:hover { background: var(--fog); }
+.notice:focus-visible { outline: 3px solid var(--cob); outline-offset: -3px; }
+.notice.unread { background: #f3f4ff; }
+.notice.unread[href]:hover { background: var(--cob-l); }
+.noticeIcon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 14px; background: var(--lil-l); }
+.noticeIcon .ic { width: 19px; height: 19px; }
+.noticeIcon.is-good { background: var(--mint-l); color: #17694a; }
+.noticeIcon.is-bad { background: var(--coral-l); color: var(--coral-t); }
+.noticeIcon.is-talk { background: var(--cob-l); color: var(--cob); }
+.noticeIcon.is-plan { background: var(--lil-l); color: #4d3fc4; }
+.noticeText { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; line-height: 1.35; overflow-wrap: anywhere; }
+.noticeText b { grid-column: 1 / -1; font-size: 15px; font-weight: 500; }
+.notice.unread .noticeText b { font-weight: 700; }
+.noticeText span { font-size: 14px; color: var(--mut); }
+.noticeText time { font-size: 13px; line-height: 19px; color: var(--mut); white-space: nowrap; }
+.noticeText b + time { grid-column: 1; }
+.noticeDot { width: 8px; height: 8px; border-radius: 50%; background: var(--cob); }
+.noticeEmpty { display: grid; justify-items: center; gap: 4px; padding: 34px 24px 46px; text-align: center; }
+.noticeEmpty > span { display: grid; place-items: center; width: 60px; height: 60px; margin-bottom: 10px; border-radius: 22px; background: var(--lil-l); color: #4d3fc4; }
+.noticeEmpty b { font-size: 17px; }
+.noticeEmpty p { max-width: 28ch; color: var(--mut); font-size: 14px; }
+.noticeShade { display: none; }
+@media (max-width: 640px) {
+    .noticePanel { inset: auto 0 0; width: auto; max-height: 82dvh; border-radius: 28px 28px 0 0; padding-bottom: env(safe-area-inset-bottom); animation-name: noticeUp; animation-duration: .32s; }
+    .noticePanel::before { content: ""; flex: none; width: 38px; height: 4px; margin: 10px auto -6px; border-radius: 9px; background: var(--line); }
+    .noticePanel.closing { transform: translateY(40px); }
+    .noticeShade { display: block; position: fixed; inset: 0; z-index: 209; background: #0e163066; }
+    @keyframes noticeUp { from { transform: translateY(100%); } }
+}
+@media (prefers-reduced-motion: reduce) { .noticePanel { animation: none; } .noticePanel.closing { transition: none; } }

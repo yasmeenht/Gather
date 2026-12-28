@@ -23,14 +23,14 @@
                 <h1 class="pfq" tabindex="-1" style="font-size:clamp(2.6rem,6vw,5.6rem);margin:16px 0 12px">What are we planning?</h1>
                 <p class="sm" style="font-size:1.1rem;max-width:44ch">Give it a name your group will recognise in a notification.</p>
                 <div class="mt32" style="max-width:720px">
-                    <div class="card describePlan" style="padding:18px;margin-bottom:24px">
-                        <label class="field"><span>Describe your plan <small class="mut">(optional)</small></span><textarea class="in" name="sentence" rows="2" maxlength="300" placeholder="Dinner for 6 next Friday in Amman under 15 JD, one vegetarian"></textarea></label>
-                        <div class="row g8 w mt8"><button class="btn s" asp-action="Describe" asp-route-id="" data-swap="#app">Fill the form</button><span class="xs mut">AI may read this sentence, without emails and phone numbers.</span><span class="sm" role="status">@ViewData["DescribeMessage"]</span></div>
-                    </div>
                     <label class="field"><span>Gather name</span><input class="in big" name="Name" autocomplete="off" required maxlength="100" placeholder="Friday Dinner Club" value="@Model.Name" style="color:var(--ink);border-color:var(--ink)"></label>
                     <label class="field mt24"><span>A line about it <small class="mut">(optional)</small></span><input class="in" name="Note" autocomplete="off" maxlength="240" placeholder="Somewhere we can actually hear each other" value="@Model.Note"></label>
                     <div class="field mt24"><span>Pick a cover colour</span><div class="covers">@foreach (var cover in CreateRoomOptions.Covers)
-                        {<button type="button" style="background:@cover.Value" data-cover="@cover.Value" data-light="@(cover.Light ? "true" : null)" aria-label="@cover.Name"></button>}</div></div>
+                        {<button type="button" style="background:@cover.Value" data-cover="@cover.Value" data-light="@(CreateRoomOptions.IsLight(cover.Value) ? "true" : null)" aria-label="@cover.Name"></button>}</div></div>
+                    <div class="describePlan mt32">
+                        <label class="field"><span>Describe your plan <small>(optional)</small></span><textarea class="in" name="sentence" rows="2" maxlength="300" placeholder="Dinner for 6 next Friday in Amman under 15 JD, one vegetarian"></textarea></label>
+                        <div class="row g8 w mt8"><button class="btn s" asp-action="Describe" asp-route-id="" data-swap="#app">Fill the form</button><span class="xs">AI may read this sentence, without emails and phone numbers.</span><span class="sm" role="status">@ViewData["DescribeMessage"]</span></div>
+                    </div>
                 </div>
             </div>
 
@@ -95,13 +95,14 @@
     <div class="cside" style="background:var(--fog)">
         <div class="pxc"><div class="tick" id="tkt">
             <div class="row sp"><span class="cap">Gather · new plan</span>@Html.Icon(Design.Type(type).Ic)</div>
-            <h3 aria-level="2" style="font-size:2.1rem;margin:18px 0 6px;min-height:2.2em" data-show="name"></h3>
+            <h3 aria-level="2" style="font-size:2.1rem;margin:18px 0 6px;min-height:1em" data-show="name"></h3>
+            <p class="tickNote" data-show="note"></p>
             <p class="sm" style="opacity:.85" data-show="typeAndCity"></p>
             <div class="perf"></div>
             <div class="row sp"><div><div class="cap" style="font-size:10px">When</div><b class="d" style="font-size:1.3rem" data-show="dates"></b></div><div><div class="cap" style="font-size:10px">Where</div><b class="d" style="font-size:1.3rem" data-show="shortPlace"></b></div></div>
             <div class="bars"></div>
         </div></div>
-        <p class="sm mut mt24" style="padding:0 6px">Your ticket updates as you go. Friends see this when they get invited.</p>
+        <p class="sm mut mt24" style="padding:0 6px">This card stays with your Gather. Your group sees it from the invitation to the final plan.</p>
         <div class="row g8 mt16" style="padding:0 6px"><partial name="_AvatarStack" model="me" view-data='new ViewDataDictionary(ViewData) { ["Class"] = "sm" }' /><span class="sm mut">You’re the room manager</span></div>
     </div>
 </form>

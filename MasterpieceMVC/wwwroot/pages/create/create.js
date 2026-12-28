@@ -43,8 +43,9 @@
         const place = isTrip() ? selectedText(plan.Region) : plan.City.value;
         const area = plan.Area.value.trim();
         show(plan, 'name', plan.Name.value || 'Untitled Gather');
+        show(plan, 'note', plan.Note.value.trim());
         show(plan, 'type', card.querySelector('h3').textContent);
-        show(plan, 'typeAndCity', card.querySelector('h3').textContent + ' · ' + place);
+        show(plan, 'typeAndCity', [card.querySelector('h3').textContent, place].filter(Boolean).join(' · '));
         show(plan, 'dates', dayText(plan.StartDate.value) + ' – ' + dayText(plan.EndDate.value));
         show(plan, 'place', [place, area].filter(Boolean).join(' · '));
         show(plan, 'shortPlace', area.split(',')[0].trim() || place);

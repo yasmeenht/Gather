@@ -38,7 +38,7 @@ else if (Model.Few is not null)
 else
 {
     <main id="app" class="planContent">
-        <div class="comb" data-people="@Model.People" data-time="@time" data-options="@Model.Options" data-ready="@Model.ReadyText"><a class="chip" href="@PageLinks.Room(Model.RoomId)" style="position:absolute;left:24px;top:22px;background:#ffffff1f;color:#fff;z-index:9">@Html.Icon("back")Room</a>
+        <div class="comb" data-people="@Model.People" data-time="@time" data-options="@Model.Options" data-ready="@Model.ReadyText"><div class="combCard"><partial name="_GatherCard" model="Model.RoomId" /></div>
             <div class="core">@for (var i = 0; i < Model.Members.Count; i++)
                 {
                     var member = Model.Members[i];

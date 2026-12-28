@@ -6,3 +6,5 @@
 .comb .orb.done + .stat {
     color: var(--ink);
 }
+.combCard { position: absolute; left: 24px; right: 24px; top: 22px; z-index: 9; pointer-events: none; }
+.combCard a { pointer-events: auto; }

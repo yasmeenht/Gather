@@ -1,0 +1,41 @@
+/* The card the host made on the Create page: large at the top of the room, small on every later step.
+   --card is the host's colour, --on the text colour that is readable on it. */
+.gatherMini { display: inline-flex; align-items: stretch; max-width: min(100%, 380px); min-height: 54px; border-radius: 16px; background: #fff; color: var(--ink); text-align: left; text-decoration: none; filter: drop-shadow(0 6px 14px #0e163024); transition: translate .2s; }
+.gatherMini:hover { translate: 0 -2px; }
+.gatherMini:focus-visible { outline: 3px solid var(--cob); outline-offset: 4px; }
+.gatherMiniStub { flex: none; display: grid; place-items: center; width: 54px; border-radius: 16px 0 0 16px; background: var(--card); color: var(--on); box-shadow: inset 0 0 0 1px #0e163012; }
+.gatherMiniStub .ic { width: 22px; height: 22px; }
+.gatherMiniText { min-width: 0; display: grid; align-content: center; padding: 8px 18px 8px 14px; border-left: 2px dashed #0e163024; line-height: 1.25; }
+.gatherMiniText b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 1rem/1.3 var(--disp); }
+.gatherMiniText small { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 500; color: var(--mut); }
+.gatherMiniText .ic { width: 13px; height: 13px; }
+
+.gatherTop { padding: 116px 0 0; background: linear-gradient(180deg, color-mix(in srgb, var(--card) 34%, var(--fog)) 0, var(--fog) 100%); }
+.gatherTop .link { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-size: 15px; }
+.gatherTop .link .ic { width: 16px; height: 16px; }
+.gatherCard { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 320px); margin-top: 16px; color: var(--on); filter: drop-shadow(0 20px 30px color-mix(in srgb, var(--card) 30%, #0e163022)); }
+/* Each half has its own two notches, so the tear line also works when the halves stand on top of each other. */
+.gatherCard > div { min-width: 0; background: var(--card); padding: clamp(22px, 3vw, 34px); mask-composite: intersect; }
+.gatherMain { display: flex; flex-direction: column; border-radius: 30px 0 0 30px; mask-image: radial-gradient(circle at 100% 0, #0000 12px, #000 12.5px), radial-gradient(circle at 100% 100%, #0000 12px, #000 12.5px); }
+.gatherStub { display: flex; flex-direction: column; gap: 14px; position: relative; border-radius: 0 30px 30px 0; mask-image: radial-gradient(circle at 0 0, #0000 12px, #000 12.5px), radial-gradient(circle at 0 100%, #0000 12px, #000 12.5px); }
+.gatherStub::before { content: ""; position: absolute; left: -1px; top: 22px; bottom: 22px; border-left: 3px dashed currentColor; opacity: .35; }
+.gatherKind { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; font-weight: 600; }
+.gatherKind span { display: inline-flex; align-items: center; gap: 8px; }
+.gatherKind .gatherStage { padding: 6px 13px; border-radius: 99px; background: color-mix(in srgb, var(--on) 13%, transparent); font-size: 14px; }
+.gatherCard h1 { margin: 18px 0 0; font-size: clamp(2.1rem, 4.4vw, 3.7rem); line-height: 1; overflow-wrap: anywhere; }
+.gatherNote { max-width: 56ch; margin-top: 12px; font-size: 1.08rem; line-height: 1.45; overflow-wrap: anywhere; }
+.gatherPeople { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; margin-top: auto; padding-top: 26px; font-size: 15px; }
+.gatherPeople b { display: block; }
+.gatherFact small { display: block; font-size: 13px; font-weight: 500; }
+.gatherFact b { font: 800 1.15rem/1.25 var(--disp); overflow-wrap: anywhere; }
+.gatherStub .btn { margin-top: auto; }
+.gatherBars { height: 30px; margin-top: auto; border-radius: 3px; opacity: .8; background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 5px, currentColor 5px 9px, transparent 9px 11px); }
+@media (max-width: 760px) {
+    .gatherTop { padding-top: 96px; }
+    .gatherCard { grid-template-columns: minmax(0, 1fr); }
+    .gatherMain { border-radius: 26px 26px 0 0; mask-image: radial-gradient(circle at 0 100%, #0000 12px, #000 12.5px), radial-gradient(circle at 100% 100%, #0000 12px, #000 12.5px); }
+    .gatherStub { border-radius: 0 0 26px 26px; mask-image: radial-gradient(circle at 0 0, #0000 12px, #000 12.5px), radial-gradient(circle at 100% 0, #0000 12px, #000 12.5px); }
+    .gatherStub::before { inset: -1px 22px auto; border-left: 0; border-top: 3px dashed currentColor; }
+    .gatherFacts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+}
+@media (min-width: 761px) { .gatherFacts { display: grid; gap: 14px; } }

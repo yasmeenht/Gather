@@ -30,24 +30,36 @@
         if (!response.ok) throw new Error('That didn’t go through. Please try again.');
     }
 
+    const openPanel = () => document.querySelector('.noticePanel:not(.closing)');
+
     function close() {
-        document.querySelector('.dashboardNotificationsPanel')?.remove();
+        document.querySelector('.noticeShade')?.remove();
+        const panel = openPanel();
+        panel?.classList.add('closing');
+        setTimeout(() => panel?.remove(), 150);
         bells().forEach(bell => bell.setAttribute('aria-expanded', 'false'));
     }
 
     async function toggle(bell) {
-        if (document.querySelector('.dashboardNotificationsPanel')) { close(); return; }
+        if (openPanel()) { close(); return; }
         const panel = document.createElement('section');
-        panel.className = 'dashboardNotificationsPanel';
+        panel.className = 'noticePanel';
+        panel.tabIndex = -1;
         panel.setAttribute('aria-label', 'Notifications');
-        panel.innerHTML = '<div class="row sp"><h3>Notifications</h3><button class="chip" type="button" aria-label="Close notifications">×</button></div>' +
-            '<div data-bell-list>Loading notifications…</div>';
-        panel.querySelector('button').addEventListener('click', () => { close(); bell.focus(); });
+        panel.innerHTML = '<div class="noticeHead"><h3>Notifications</h3><button type="button" data-read-all hidden>Mark all as read</button>' +
+            '<button type="button" data-close-notices aria-label="Close notifications"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+            '<p class="noticeError" role="alert" hidden></p><div class="noticeBody" data-bell-list><p>Loading notifications…</p></div>';
+        panel.querySelector('[data-close-notices]').addEventListener('click', () => { close(); bell.focus(); });
         bell.setAttribute('aria-expanded', 'true');
-        document.body.append(panel);
+        const shade = document.createElement('div');
+        shade.className = 'noticeShade';
+        document.body.append(shade, panel);
+        panel.focus({ preventScroll: true });
         const list = panel.querySelector('[data-bell-list]');
-        try { list.innerHTML = await loadList(); }
-        catch { list.textContent = 'Couldn’t load this information. Please try again.'; }
+        try {
+            list.innerHTML = await loadList();
+            panel.querySelector('[data-read-all]').hidden = !unread;
+        } catch { list.innerHTML = '<p>Couldn’t load this information. Please try again.</p>'; }
     }
 
     async function readAll(button) {
@@ -56,19 +68,24 @@
             await markRead();
             unread = 0;
             paintBell();
-            close();
-            bells()[0]?.focus();
+            // The list stays open, now without the unread marks.
+            const panel = button.closest('.noticePanel');
+            panel.querySelectorAll('.notice.unread').forEach(row => { row.classList.remove('unread'); delete row.dataset.read; });
+            panel.querySelectorAll('.noticeDot').forEach(dot => dot.remove());
+            button.hidden = true;
+            panel.focus({ preventScroll: true });
         } catch (error) {
             button.disabled = false;
-            button.insertAdjacentHTML('afterend', '<p role="alert"></p>');
-            button.nextElementSibling.textContent = error.message;
+            const problem = document.querySelector('.noticeError');
+            problem.textContent = error.message;
+            problem.hidden = false;
         }
     }
 
     document.addEventListener('click', async event => {
         const bell = event.target.closest('.bell,.dashboardNotifications');
-        // On the rooms page the bell opens a dialog (page-dialog.js).
-        if (bell && !bell.dataset.dialog) { event.preventDefault(); toggle(bell); return; }
+        if (bell) { event.preventDefault(); toggle(bell); return; }
+        if (openPanel() && !event.target.closest('.noticePanel')) close();
 
         const all = event.target.closest('[data-read-all]');
         if (all) { readAll(all); return; }
@@ -78,6 +95,12 @@
         event.preventDefault();
         try { await markRead(link.dataset.read); } catch { /* The page still opens. */ }
         location.assign(link.href);
+    });
+
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || !openPanel()) return;
+        close();
+        bells()[0]?.focus();
     });
 
     paintBell();

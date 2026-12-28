@@ -1,24 +1,35 @@
 @model NotificationsViewModel
+@{
+    var today = MasterpieceMVC.Services.Partners.PartnerVisibility.AmmanToday();
+    // Unread ones are never left out of the list, but on screen the newest comes first.
+    var groups = Model.Items.OrderByDescending(item => item.CreatedAt).GroupBy(item => PageText.Day(item.CreatedAt) switch
+    {
+        var day when day >= today => "Today",
+        var day when day == today.AddDays(-1) => "Yesterday",
+        _ => "Earlier"
+    });
+}
 @if (Model.Items.Count == 0)
 {
-    <text>All caught up.</text>
+    <div class="noticeEmpty"><span>@Html.Icon("bell")</span><b>All caught up</b><p>Invitations, votes and replies will show up here.</p></div>
 }
-@if (Model.Items.Any(item => item.ReadAt is null))
+@foreach (var group in groups)
 {
-    <button class="chip" type="button" data-read-all>Mark all as read</button>
-}
-@foreach (var item in Model.Items)
-{
-    var text = item.Title + (string.IsNullOrEmpty(item.Detail) ? "" : " · " + item.Detail);
-    var isNew = item.ReadAt is null;
-    <p>
-        @if (isNew)
-        {<span class="chip sm but" style="margin-right:6px">New</span>}
-        @if (item.Href is not null)
-        {<a class="@(isNew ? "b" : null)" href="@item.Href" data-read="@(isNew ? item.Id : null)">@text</a>}
-        else
-        {<span class="@(isNew ? "b" : null)">@text</span>}
-        <small class="mut" style="display:block">@PageText.DayAndTime(item.CreatedAt)</small>
-    </p>
+    <h4 class="noticeDay">@group.Key</h4>
+    <ul class="noticeList">
+        @foreach (var item in group)
+        {
+            var isNew = item.ReadAt is null;
+            var look = NotificationLook.For(item.Kind, item.Title);
+            <li>
+                @* Without an address the row is plain text: an <a> without href is not a link. *@
+                <a class="notice @(isNew ? "unread" : null)" href="@item.Href" data-read="@(isNew ? item.Id : null)">
+                    <span class="noticeIcon is-@look.Tone">@Html.Icon(look.Icon)</span>
+                    <span class="noticeText"><b>@item.Title</b>@if (!string.IsNullOrEmpty(item.Detail)) {<span>@item.Detail</span>}<time>@(group.Key == "Earlier" ? PageText.DayAndTime(item.CreatedAt) : PageText.Time(item.CreatedAt))</time></span>
+                    @if (isNew) {<span class="noticeDot"><span class="sr-only">Unread</span></span>}
+                </a>
+            </li>
+        }
+    </ul>
 }
 <span data-unread="@Model.Unread" hidden></span>

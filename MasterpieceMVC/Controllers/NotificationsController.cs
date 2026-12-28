@@ -15,10 +15,6 @@ public class NotificationsController(NotificationService notifications) : Contro
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken token) => PartialView("_Panel", await LatestAsync(token));
 
-    /// <summary>The larger list the rooms page shows in a dialog.</summary>
-    [HttpGet]
-    public async Task<IActionResult> List(CancellationToken token) => PartialView("_List", await LatestAsync(token));
-
     /// <summary>Marks one notification as read, or all of them when there is no id.</summary>
     [HttpPost]
     public async Task<IActionResult> Read(int? id, CancellationToken token) =>

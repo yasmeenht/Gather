@@ -52,8 +52,15 @@ public static class PageText
         TimeOnly.TryParse(time, En, out var value) ? value.ToString("h:mm tt", En) : time;
 
     /// <summary>A saved UTC time as "Dec 12, 6:30 PM" in Amman.</summary>
-    public static string DayAndTime(DateTime utc) =>
-        TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Amman).ToString("MMM d, h:mm tt", En);
+    public static string DayAndTime(DateTime utc) => InAmman(utc).ToString("MMM d, h:mm tt", En);
+
+    /// <summary>A saved UTC time as "6:30 PM" in Amman.</summary>
+    public static string Time(DateTime utc) => InAmman(utc).ToString("h:mm tt", En);
+
+    /// <summary>The day in Amman of a saved UTC time.</summary>
+    public static DateOnly Day(DateTime utc) => DateOnly.FromDateTime(InAmman(utc));
+
+    private static DateTime InAmman(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Amman);
 
     private static readonly TimeZoneInfo Amman = TimeZoneInfo.FindSystemTimeZoneById("Asia/Amman");
 

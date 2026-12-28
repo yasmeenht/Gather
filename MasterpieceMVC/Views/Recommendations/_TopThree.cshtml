@@ -8,7 +8,7 @@
     };
 }
 <div class="page" style="background:linear-gradient(180deg,var(--cob) 0,var(--cob) 430px,var(--fog) 430px)"><div class="wide recs-wrap">
-    <div class="row sp w g24" style="color:#fff;align-items:flex-end"><div><a class="chip" href="@PageLinks.Room(Model.RoomId)" style="background:#ffffff26;color:#fff">@Html.Icon("back")@Model.RoomName</a><h1 class="rv vis mt24" style="font-size:clamp(2.6rem,5.4vw,4.8rem)">Your top @Model.Options.Count.</h1><p class="rv vis mt16" style="--i:1;font-size:1.2rem;max-width:46ch;opacity:.9">Matched against your group’s dates, available places, budget and preferences.</p></div>
+    <div class="row sp w g24" style="color:#fff;align-items:flex-end"><div><partial name="_GatherCard" model="Model.RoomId" /><h1 class="rv vis mt24" style="font-size:clamp(2.6rem,5.4vw,4.8rem)">Your top @Model.Options.Count.</h1><p class="rv vis mt16" style="--i:1;font-size:1.2rem;max-width:46ch;opacity:.9">Matched against your group’s dates, available places, budget and preferences.</p></div>
         <div class="row g8 w rv vis" style="--i:2">@foreach (var chip in Model.Summary) {<span class="chip sm" style="background:#ffffff26;color:#fff">@chip</span>}</div></div>
 
     <article class="rec1 mt32 rv vis z"><span class="chip ov" style="left:26px;top:26px;z-index:6;background:var(--but);color:var(--ink)">★ Best match for your group</span><partial name="_OptionPhoto" model="best" />

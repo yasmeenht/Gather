@@ -53,7 +53,7 @@ public class RoomsPageService(RoomQueryService rooms, ConversationService conver
         {
             Room = room,
             Type = type,
-            Photo = Cover(room.Cover, type),
+            CardStyle = CreateRoomOptions.CardStyle(room.Cover, type.Color),
             Status = RoomStatus.For(room),
             Me = me,
             Host = room.Members.FirstOrDefault(member => member.Host) ?? room.Members[0],

@@ -32,6 +32,7 @@
     @if (User.Identity?.IsAuthenticated == true)
     {
         <link rel="stylesheet" href="~/assets/notifications.css" asp-append-version="true">
+        <link rel="stylesheet" href="~/assets/gather-card.css" asp-append-version="true">
         <meta name="gather-user" content="@(profile?.Name ?? User.FullName())" data-first-name="@(profile?.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? User.FirstName())" data-initials="@(profile?.Initials ?? User.Initials())" data-avatar="@profile?.Avatar" data-unread="@unread">
     }
     <link rel="stylesheet" href="~/assets/fonts.css" asp-append-version="true">

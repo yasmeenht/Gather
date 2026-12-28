@@ -15,34 +15,40 @@
 <main id="app" class="roomBody">
     <partial name="_Toast" />
     <div class="page flush" data-scroll-here="@(justJoined ? "top" : null)">
-        <section class="rhead">
-            <div class="ph" style="@Model.Photo.Style"><partial name="_PhotoLayers" model="Model.Photo" /></div>
+        @* The card from the Create page, now with the people, the dates and what comes next. *@
+        <section class="gatherTop" style="@Model.CardStyle">
             <div class="wrap">
-                <div class="row g16 w rv vis">
-                    <a class="chip" asp-action="Index" asp-route-id="" style="background:#ffffff26;color:#fff">@Html.Icon("back")Rooms</a>
-                    <span class="chip sm" style="background:@Model.Type.Color;color:#fff">@Html.Icon(Model.Type.Ic)@Model.Type.Short</span>
-                    @if (!string.IsNullOrEmpty(room.Area))
-                    {
-                        <span class="chip sm" style="background:#ffffff26;color:#fff">@Html.Icon("pin")@room.Area</span>
-                    }
-                </div>
-                <h1 class="rv vis mt24" style="--i:1" tabindex="@(justJoined ? "-1" : null)" autofocus="@justJoined">@room.Name</h1>
-                @if (!string.IsNullOrEmpty(room.Note) && !Model.IsEvent)
-                {
-                    <p class="hand rv vis mt16" style="--i:2;font-size:2rem;color:var(--but)">“@room.Note”</p>
-                }
-                <div class="row sp w g24 mt32 rv vis" style="--i:3">
-                    <div class="row g16">
-                        <partial name="_AvatarStack" model="stack" view-data='new ViewDataDictionary(ViewData) { ["Shown"] = 7 }' />
-                        <div>
-                            <b class="d" style="font-size:1.1rem;display:block">@Model.Joined.Count @(Model.Joined.Count == 1 ? "member" : "members")@(Model.Pending > 0 ? $" · {Model.Pending} invited" : "")</b>
-                            <span class="sm" style="opacity:.8">Hosted by @(Model.IsManager ? "you" : Model.Host.Name) · @room.Window</span>
+                <a class="link" asp-action="Index" asp-route-id="">@Html.Icon("back")Rooms</a>
+                <div class="gatherCard rv vis">
+                    <div class="gatherMain">
+                        <div class="gatherKind"><span>@Html.Icon(Model.Type.Ic)@Model.Type.Short</span><span class="gatherStage">@(Model.Cancelled is not null ? "Cancelled" : RoomStageInfo.All[Model.StageIndex].Label)</span></div>
+                        <h1 tabindex="@(justJoined ? "-1" : null)" autofocus="@justJoined">@room.Name</h1>
+                        @if (!string.IsNullOrEmpty(room.Note) && !Model.IsEvent)
+                        {
+                            <p class="gatherNote">@room.Note</p>
+                        }
+                        <div class="gatherPeople">
+                            <partial name="_AvatarStack" model="stack" view-data='new ViewDataDictionary(ViewData) { ["Shown"] = 7 }' />
+                            <div><b>@Model.Joined.Count @(Model.Joined.Count == 1 ? "member" : "members")@(Model.Pending > 0 ? $" · {Model.Pending} invited" : "")</b>Hosted by @(Model.IsManager ? "you" : Model.Host.Name)</div>
                         </div>
                     </div>
-                    @if (Model.HasNextPage)
-                    {
-                        <a class="btn y l" href="@Model.Status.Link">@Model.Status.Button @Html.Icon("arrow")</a>
-                    }
+                    <div class="gatherStub">
+                        <div class="gatherFacts">
+                            <div class="gatherFact"><small>When</small><b>@(room.Stage is "final" or "done" ? room.Date + (room.Time == "" ? "" : ", " + room.Time) : room.Window)</b></div>
+                            @if (!string.IsNullOrEmpty(room.Area))
+                            {
+                                <div class="gatherFact"><small>Where</small><b>@room.Area</b></div>
+                            }
+                        </div>
+                        @if (Model.HasNextPage)
+                        {
+                            <a class="btn w" href="@Model.Status.Link">@Model.Status.Button @Html.Icon("arrow")</a>
+                        }
+                        else
+                        {
+                            <div class="gatherBars" aria-hidden="true"></div>
+                        }
+                    </div>
                 </div>
             </div>
         </section>

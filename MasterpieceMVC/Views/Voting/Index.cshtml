@@ -15,7 +15,7 @@
 <main id="app" class="planContent">
     <partial name="_Toast" />
     <div class="page" style="background:linear-gradient(180deg,var(--lil) 0,var(--fog) 560px)"><div class="wide">
-        <a class="chip" href="@PageLinks.Room(Model.RoomId)" style="background:#fff">@Html.Icon("back")@Model.RoomName</a>
+        <partial name="_GatherCard" model="Model.RoomId" />
 
         <div class="row sp w g24 mt24" style="align-items:flex-end">
             <div style="max-width:760px">

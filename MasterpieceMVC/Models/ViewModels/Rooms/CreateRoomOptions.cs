@@ -7,12 +7,25 @@ public static class CreateRoomOptions
 {
     public static readonly string[] Cities = ["Amman", "Irbid", "Ajloun", "Jerash", "Aqaba", "Madaba", "Salt", "Wadi Musa (Petra)"];
 
-    /// <summary>The colour, its name, and whether the ticket needs dark text on it.</summary>
-    public static readonly (string Value, string Name, bool Light)[] Covers =
+    public static readonly (string Value, string Name)[] Covers =
     [
-        ("#3347FF", "Cobalt blue", false), ("#FF6A4D", "Coral", false), ("#8CE7C0", "Mint", true),
-        ("#FFE17A", "Yellow", true), ("#C9C2FF", "Lavender", true), ("#0E1630", "Ink", false)
+        ("#3347FF", "Cobalt blue"), ("#FF6A4D", "Coral"), ("#8CE7C0", "Mint"),
+        ("#FFE17A", "Yellow"), ("#C9C2FF", "Lavender"), ("#0E1630", "Ink")
     ];
+
+    /// <summary>Whether the card needs dark text on this colour (#RRGGBB).</summary>
+    public static bool IsLight(string color)
+    {
+        int Part(int start) => Convert.ToInt32(color.Substring(start, 2), 16);
+        return 0.299 * Part(1) + 0.587 * Part(3) + 0.114 * Part(5) > 130;
+    }
+
+    /// <summary>The two colours of a Gather's card, for a style attribute. Another colour is used when the saved one is not #RRGGBB.</summary>
+    public static string CardStyle(string? color, string otherwise)
+    {
+        var isColor = color is { Length: 7 } && color[0] == '#' && color[1..].All(char.IsAsciiHexDigit);
+        return isColor ? $"--card:{color};--on:{(IsLight(color!) ? "#0E1630" : "#fff")}" : $"--card:{otherwise};--on:#fff";
+    }
 
     /// <summary>The occasion and its picture.</summary>
     public static readonly (string Name, string Photo)[] Occasions =
@@ -27,8 +40,9 @@ public static class CreateRoomOptions
     public static string Fill(CreateRoomViewModel form, PlanSentenceDto read)
     {
         var filled = new List<string>();
-        if (!string.IsNullOrEmpty(read.Name)) { form.Name = read.Name; filled.Add("name"); }
-        if (!string.IsNullOrEmpty(read.Notes)) { form.Note = read.Notes; filled.Add("note"); }
+        // What the person already typed stays.
+        if (string.IsNullOrWhiteSpace(form.Name) && !string.IsNullOrEmpty(read.Name)) { form.Name = read.Name; filled.Add("name"); }
+        if (string.IsNullOrWhiteSpace(form.Note) && !string.IsNullOrEmpty(read.Notes)) { form.Note = read.Notes; filled.Add("note"); }
         // An event has its own steps, so the sentence never switches to it.
         if (read.GatherType is not null and not "other") { form.GatherType = read.GatherType; filled.Add("type"); }
         if (form.GatherType != "tourism" && Cities.Contains(read.City)) { form.City = read.City; filled.Add("city"); }

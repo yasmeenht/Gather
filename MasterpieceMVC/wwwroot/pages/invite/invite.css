@@ -21,7 +21,6 @@
 .inviteMessage { margin-top: 14px; font-size: 14px; font-weight: 600; color: var(--mint-d); }
 .inviteMessage:empty { display: none; }
 .inviteMessage.error { color: var(--coral-t); }
-.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 [hidden] { display: none !important; }
 @media (max-width: 560px) {
     .inviteLinkField { min-width: 0; flex-basis: 100%; }
@@ -39,3 +38,12 @@
     .nav .bell { width: 30px; }
 }
 .contact .btn:disabled { opacity: 1; }
+/* A form that is being sent: the button keeps its size and shows a small ring. */
+.btn.sending, .chip.sending { position: relative; color: transparent !important; pointer-events: none; }
+.sending .ic { opacity: 0; }
+.sending::after { content: ""; position: absolute; inset: 0; margin: auto; width: 16px; height: 16px; border: 2.5px solid var(--ink); border-right-color: transparent; border-radius: 50%; animation: inviteRing .7s linear infinite; }
+.sending.k::after { border-color: #fff; border-right-color: transparent; }
+@keyframes inviteRing { to { rotate: 1turn; } }
+#inviteMembers .mem.new { margin-inline: -12px; padding-inline: 12px; border-radius: 16px; animation: inviteNew 2.4s ease-out; }
+@keyframes inviteNew { 0% { background: var(--mint-l); opacity: 0; } 12% { opacity: 1; } 60% { background: var(--mint-l); } }
+@media (prefers-reduced-motion: reduce) { .sending::after { animation-duration: 2s; } #inviteMembers .mem.new { animation: none; } }

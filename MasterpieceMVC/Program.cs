@@ -135,6 +135,7 @@ builder.Services.AddScoped<ProviderCatalog>();
 builder.Services.AddScoped<ProviderDetailsService>();
 builder.Services.AddScoped<DashboardService>();
 builder.Services.AddScoped<RoomsPageService>();
+builder.Services.AddScoped<GatherCardService>();
 builder.Services.AddScoped<PlanPageService>();
 builder.Services.AddScoped<PreferencesPageService>();
 builder.Services.AddScoped<FinalPlanPageService>();

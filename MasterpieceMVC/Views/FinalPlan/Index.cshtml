@@ -15,7 +15,7 @@
         <section class="fhero">
             <div class="ph" style="@Model.Photo.Style"><partial name="_PhotoLayers" model="Model.Photo" /></div>
             <div class="wrap">
-                <div class="row g16 w rv vis"><a class="chip" asp-controller="Rooms" asp-action="Details" asp-route-id="@room.Id" style="background:#ffffff26;color:#fff">@Html.Icon("back")@room.Name</a><span class="chip" style="background:var(--but);color:var(--ink)">@Model.Decision</span></div>
+                <div class="row g16 w rv vis"><partial name="_GatherCard" model="room.Id" /><span class="chip" style="background:var(--but);color:var(--ink)">@Model.Decision</span></div>
                 <div class="hand rv vis mt24" style="--i:1;font-size:2.6rem;color:var(--but);rotate:-2deg">@(Model.Cancelled is not null ? "it was planned." : Model.IsEvent ? "it’s happening." : "we actually decided.")</div>
                 <h1 class="rv vis" style="--i:2;margin-top:8px">@(Model.IsEvent ? room.Name : "It’s " + Model.Name)</h1>
                 <div class="row g8 w">

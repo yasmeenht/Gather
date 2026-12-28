@@ -79,7 +79,8 @@ input.sw:checked::after { left: 25px; }
 .pfbody .grid>* { min-width: 0; }
 .pfError { margin-top: 18px; color: var(--coral-t); font-weight: 700; }
 .pfError:empty { display: none; }
-.pftop > .chip.sm { max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+.pftop > .gatherMini { max-width: 230px; min-height: 48px; }
+.pftop .gatherMiniText small { display: none; }
 .pfpath .nd[role='button'] { cursor: pointer; }
 .track .th:focus-visible { outline: 3px solid var(--cob); outline-offset: 4px; }
 @media (max-width: 900px) {
@@ -89,7 +90,9 @@ input.sw:checked::after { left: 25px; }
     html, body { overflow-x: hidden; }
     .pfbody { padding-inline: 20px; }
     .pftop { gap: 10px; padding-inline: 14px; }
-    .pftop > .chip.sm { display: none; }
+    .pftop > .gatherMini { min-height: 40px; }
+    .pftop .gatherMiniText { display: none; }
+    .pftop .gatherMiniStub { width: 40px; border-radius: 13px; }
     .pfpath { min-width: 0; }
     .pfpath .ln { min-width: 5px; }
     .pffoot { padding: 16px 14px; }

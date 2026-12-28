@@ -18,15 +18,15 @@
 <main class="page invitePage" id="app">
     <div class="wrap inviteWrap">
         <div id="invitePage">
+            <div class="mt8"><partial name="_GatherCard" model="Model.RoomId" /></div>
             @if (Model.IsManager)
             {
-                <span class="chip ink rv vis" id="inviteCreatedChip"><span class="dot live" style="color:var(--mint)"></span>@(Model.IsEvent ? "Event confirmed" : "Room created")</span>
+                <span class="chip ink rv vis mt24" id="inviteCreatedChip"><span class="dot live" style="color:var(--mint)"></span>@(Model.IsEvent ? "Event confirmed" : "Room created")</span>
             }
             <h1 class="rv vis mt16" style="--i:1" id="inviteHeading">@(Model.IsManager ? Model.IsEvent ? "Invite your guests" : "Invite your group" : "Who’s coming")</h1>
             <p class="inviteLead rv vis mt16" style="--i:2" id="inviteLead">@(Model.IsManager
                 ? Model.IsEvent ? "Share the link, or add people directly. They see the date, the time, the place and your name. What you ordered and what it costs stays private." : "Share a link, or add people directly. Everyone will be asked for their own availability and preferences."
                 : "Only the room manager can invite people. Here is everyone in this room so far.")</p>
-            <p class="srOnly" id="inviteRoomName">@Model.RoomName</p>
 
             @if (Model.IsManager)
             {
@@ -41,7 +41,7 @@
                 </section>
 
                 <section class="card mt24 rv vis" style="--i:4" aria-label="Invite people" id="invitePeopleSection">
-                    <form id="inviteForm" method="post" asp-action="Invite" asp-route-id="@Model.RoomId" data-swap="#app">
+                    <form id="inviteForm" method="post" asp-action="Invite" asp-route-id="@Model.RoomId" data-invite>
                         <label for="inviteSearch" class="inviteSearchLabel">Add by name or email</label>
                         <div class="inviteAddRow">
                             <input class="in" id="inviteSearch" name="search" placeholder="Type a name or email" maxlength="254" autocomplete="off" />
@@ -54,7 +54,7 @@
                         @foreach (var contact in Model.Contacts)
                         {
                             var free = contact.State == "Invite";
-                            <div class="contact @(free ? "" : "sent")" data-name="@contact.Name.ToLowerInvariant()">
+                            <div class="contact @(free ? "" : "sent")" data-user="@contact.UserId" data-name="@contact.Name.ToLowerInvariant()">
                                 <span class="av" style="background:@contact.Color" title="@contact.Name">@contact.Initials</span>
                                 <div class="contactIdentity"><b>@contact.Name</b></div>
                                 <button class="btn s @(free ? "k" : "m")" form="inviteForm" name="userId" value="@contact.UserId" disabled="@(!free)" aria-label="@contact.State @contact.Name">@if (!free) { @Html.Icon("check") }@contact.State</button>
@@ -80,7 +80,7 @@
                             <span class="chip sm @(member.Joined ? "mint" : "line")">@(member.Joined ? "Joined" : "Pending")</span>
                             @if (member.RemoveId is not null)
                             {
-                                <form class="plainForm" method="post" asp-action="RemoveMember" asp-route-id="@Model.RoomId" data-swap="#app"
+                                <form class="plainForm" method="post" asp-action="RemoveMember" asp-route-id="@Model.RoomId" data-invite
                                       data-confirm="Remove @member.Name?" data-confirm-text="@(Model.IsEvent ? "They can no longer see this event." : "They can no longer see this Gather, and their answers no longer count.") You can invite them again later."
                                       data-confirm-yes="Remove" data-confirm-keep="Keep">
                                     <input type="hidden" name="memberId" value="@member.RemoveId">
@@ -89,7 +89,7 @@
                             }
                             @if (member.CancelId is not null)
                             {
-                                <form class="plainForm" method="post" asp-action="CancelInvite" asp-route-id="@Model.RoomId" data-swap="#app"
+                                <form class="plainForm" method="post" asp-action="CancelInvite" asp-route-id="@Model.RoomId" data-invite
                                       data-confirm="Cancel this invite?" data-confirm-text="@member.Name will no longer be able to join with this invitation. You can invite them again later."
                                       data-confirm-yes="Cancel invite" data-confirm-keep="Keep invite">
                                     <input type="hidden" name="memberId" value="@member.CancelId">
@@ -99,17 +99,17 @@
                         </div>
                     }
                 </div>
-                @if (Model.CanContinueWithout)
+                <div id="inviteWaiting">@if (Model.CanContinueWithout)
                 {
                     <div class="inviteContinueWithout mt24" id="inviteContinueWithout">
                         <p class="sm mut">Matching waits until every invitation is answered. You can stop waiting and plan with the people who have joined.</p>
-                        <form class="plainForm" method="post" asp-action="ContinueWithoutPending" asp-route-id="@Model.RoomId" data-swap="#app"
+                        <form class="plainForm" method="post" asp-action="ContinueWithoutPending" asp-route-id="@Model.RoomId" data-invite
                               data-confirm="Continue without them?" data-confirm-text="Every invitation that is still pending will be cancelled. Those people can no longer join with it, and the group plans with the members who have joined."
                               data-confirm-yes="Cancel pending invitations" data-confirm-keep="Keep waiting">
                             <button class="btn w s mt8" id="inviteSkipPending">Continue without pending invitees</button>
                         </form>
                     </div>
-                }
+                }</div>
             </section>
 
             <div class="row sp w mt32">

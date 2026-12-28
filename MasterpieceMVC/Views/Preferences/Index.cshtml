@@ -26,7 +26,7 @@
                     if (i > 1) {<span class="ln @(i <= Model.Step ? "done" : "")"><i></i></span>}
                     <span class="nd @(i < Model.Step ? "done" : i == Model.Step ? "now" : "")" aria-current="@(i == Model.Step ? "step" : "false")"><b>@if (i < Model.Step) {@Html.Icon("check")} else {@i}</b><span>@steps[i - 1]</span></span>
                 }</div>
-            <span class="chip sm" style="background:#ffffffcc;color:var(--ink)">@Model.RoomName</span>
+            <partial name="_GatherCard" model="Model.RoomId.ToString()" />
         </div>
         <div class="pfbody">
             @if (Model.Earlier is not null)

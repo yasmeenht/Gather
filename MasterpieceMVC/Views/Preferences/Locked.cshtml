@@ -9,7 +9,7 @@
 <main id="app" data-room="@Model.RoomId">
     <partial name="_Toast" />
     <div class="page wrap">
-        <a class="chip" href="@room">← @Model.RoomName</a>
+        <partial name="_GatherCard" model="Model.RoomId.ToString()" />
         <div class="prefLockedStatus mt24" role="status">@Html.Icon("lock")<span>@(Model.Submitted ? "Submitted · locked" : "Closed")</span></div>
         <h1 class="mt16 prefLockedTitle" tabindex="-1">@(Model.Submitted ? "Your preferences are locked." : "Preferences are closed.")</h1>
         <p class="mut mt16 prefLockedLead">@(Model.Submitted

@@ -1,0 +1,13 @@
+@model string
+@* The small card of one Gather, on every step after Create. The model is the room id; it links back to the room. *@
+@inject GatherCardService Cards
+@{
+    var card = await Cards.FindAsync(Model, Context.RequestAborted);
+}
+@if (card is not null)
+{
+    <a class="gatherMini" href="@PageLinks.Room(card.RoomId)" style="@card.Style">
+        <span class="gatherMiniStub">@Html.Icon(card.Type.Ic)</span>
+        <span class="gatherMiniText"><b>@card.Name</b><small>@Html.Icon("back")Back to the room</small></span>
+    </a>
+}

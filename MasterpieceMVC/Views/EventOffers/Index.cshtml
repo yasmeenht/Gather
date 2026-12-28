@@ -22,7 +22,7 @@
 <main id="app" data-live="event" data-live-id="@m.RoomId" data-live-stamp="@ViewData["Stamp"]" data-live-url="@Url.Action("Stamp", new { id = m.RoomId })" data-live-part="#app">
     <partial name="_Toast" />
     <div class="page wrap evPage">
-        <a class="link sm" href="@PageLinks.Room(m.RoomId.ToString())">@Html.Icon("back") @m.RoomName</a>
+        <partial name="_GatherCard" model="m.RoomId.ToString()" />
         <header class="evHead"><h1>@(m.Cancelled ? "This event was cancelled" : m.Confirmed ? "Your event is set" : open.Count > 0 ? "Your Event Studios" : first ? "Who should organise it?" : "Your organisers")</h1>
             <p>@m.Occasion on @PageText.LongDay(m.Date)@(m.Time is { } at ? " at " + PartnerText.Clock(at) : "")@(m.City is null ? "" : ", " + m.City)@(string.IsNullOrEmpty(m.Area) ? "" : " · " + m.Area). @m.Guests guests, @PageText.Number(m.Budget) JD.</p></header>
 

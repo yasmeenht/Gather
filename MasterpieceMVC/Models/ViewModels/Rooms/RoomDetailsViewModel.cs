@@ -9,7 +9,8 @@ public class RoomDetailsViewModel
 {
     public RoomDto Room { get; set; } = null!;
     public GatherTypeInfo Type { get; set; } = null!;
-    public PhotoViewModel Photo { get; set; } = null!;
+    /// <summary>The colours of the card at the top.</summary>
+    public string CardStyle { get; set; } = "";
     public RoomStatus Status { get; set; } = null!;
     public MemberDto Me { get; set; } = null!;
     public MemberDto Host { get; set; } = null!;

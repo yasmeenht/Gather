@@ -19,12 +19,11 @@
     <link rel="stylesheet" href="~/assets/empty-state.css" asp-append-version="true">
     <script src="~/pages/rooms/rooms.js" asp-append-version="true" defer></script>
     <script src="~/assets/gather-forms.js" asp-append-version="true" defer></script>
-    <script src="~/assets/page-dialog.js" asp-append-version="true" defer></script>
     <script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
 }
 
 <a class="skipLink" href="#app">Skip to rooms</a>
-<div id="dashboardNavbar"><partial name="_DashboardNavbar" view-data='new ViewDataDictionary(ViewData) { ["Active"] = "Rooms", ["BellDialog"] = Url.Action("List", "Notifications") }' /></div>
+<div id="dashboardNavbar"><partial name="_DashboardNavbar" view-data='new ViewDataDictionary(ViewData) { ["Active"] = "Rooms" }' /></div>
 
 <main id="app">
     <partial name="_Toast" />

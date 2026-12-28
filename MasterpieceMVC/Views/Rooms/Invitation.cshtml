@@ -3,6 +3,7 @@
     ViewData["Title"] = "Gather Room | Gather";
     var facts = new[] { ("pin", "Where", Model.Area), ("cal", "When", Model.Window) }.Where(fact => fact.Item3 != "").ToList();
 }
+@inject GatherCardService Cards
 @section Head {
     <partial name="_RoomPageHead" />
 }
@@ -29,7 +30,7 @@
         </section>
         <div class="wrap invitationContent">
             <div class="invitationGrid">
-                <article class="card invitationTicket rv vis">
+                <article class="card invitationTicket rv vis" style="@((await Cards.FindAsync(Model.RoomId, Context.RequestAborted))?.Style)">
                     <div class="row sp w g16"><span class="cap">Your next Gather</span>@if (Model.Joined.Count > 0) { <span class="chip mint sm">@Html.Icon("users")@Model.Joined.Count already in</span> }</div>
                     <h2 class="mt24">@Model.RoomName</h2>
                     <p class="mut invitationIntro mt16">@(Model.IsEventGuest ? "Everything is planned. Accept to see the day and tell your host if you can come." : "A table, a few familiar faces, and a plan you get to make together.")</p>
