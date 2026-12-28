@@ -10,6 +10,7 @@ namespace MasterpieceMVC.Controllers;
 
 /// <summary>Finished Gathers and their shared galleries. AlbumService checks membership on every action.</summary>
 [Authorize]
+[TypeFilter<ParticipantFilter>]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class MemoriesController(SiteSettingsService settings, AlbumService albums, MemoriesPageService pages) : Controller
 {
@@ -43,7 +44,6 @@ public class MemoriesController(SiteSettingsService settings, AlbumService album
 
     /// <summary>The short story of the day. The page loads it afterwards, because the AI may need a few seconds.</summary>
     [HttpGet]
-    [TypeFilter<ParticipantFilter>]
     public async Task<IActionResult> Recap(int id, [FromServices] MemoryRecapWriter recaps, CancellationToken token)
     {
         var recap = await recaps.RecapAsync(id, User.UserId(), token);

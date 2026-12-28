@@ -24,7 +24,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
     /// <summary>Rooms where the user is joined or invited, the people in them and the user's latest notifications.</summary>
     public async Task<RoomsPayloadDto> GetForUserAsync(int userId, string myName, CancellationToken cancellationToken = default)
     {
-        if (await AccountRoles.IsAdministratorAsync(db, userId, cancellationToken))
+        if (!await AccountRoles.MayPlanAsync(db, userId, cancellationToken))
         {
             var designData = Design;
             var self = new Dictionary<string, PersonDto> { [Me] = new(Me, myName, userId % 6) };
@@ -299,7 +299,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
 
     public async Task<RoomAccessDto?> FindForMemberAsync(int roomId, int userId, CancellationToken cancellationToken = default)
     {
-        if (await AccountRoles.IsAdministratorAsync(db, userId, cancellationToken)) return null;
+        if (!await AccountRoles.MayPlanAsync(db, userId, cancellationToken)) return null;
         var room = db.Rooms.AsNoTracking().Where(r => r.Id == roomId);
         var joined = await JoinedRooms(room, userId)
             .Select(r => new RoomAccessDto(r.Id, r.Name, r.Stage,
@@ -339,7 +339,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
     public async Task<JoinLinkDto?> GetInvitationPreviewAsync(string code, int userId, CancellationToken token)
     {
         code = code.Trim().ToUpperInvariant();
-        if (code.Length == 0 || await AccountRoles.IsAdministratorAsync(db, userId, token)) return null;
+        if (code.Length == 0 || !await AccountRoles.MayPlanAsync(db, userId, token)) return null;
 
         var email = await db.Users.Where(u => u.Id == userId && u.EmailConfirmed)
             .Select(u => u.Email).SingleOrDefaultAsync(token);
@@ -360,6 +360,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                      && m.Status == "joined"
                      && m.UserId != null && m.UserId != userId
                      && m.User!.Status == "active"
+                     && !db.Partners.Any(partner => partner.OwnerId == m.UserId)
                      && m.Room.RoomMembers.Any(me => me.UserId == userId && me.Status == "joined"))
             .Select(m => new { Id = m.UserId!.Value, m.User!.FullName })
             .Distinct()

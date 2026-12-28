@@ -9,6 +9,7 @@ namespace MasterpieceMVC.Controllers;
 
 /// <summary>The signed-in member's profile. Every action works on the member's own data only.</summary>
 [Authorize]
+[TypeFilter<ParticipantFilter>]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class ProfileController(ProfileService profile, ProfilePageService pages, AlbumService albums) : Controller
 {
@@ -131,7 +132,7 @@ public class ProfileController(ProfileService profile, ProfilePageService pages,
         return Finish(new ProfileResult(result.Status, result.Message), "Shared to the gallery");
     }
 
-    /// <summary>The choice of a finished Gather to show at the top of the profile until the page is closed.</summary>
+    /// <summary>The choice of a finished Gather to keep at the top of the profile.</summary>
     [HttpGet]
     public async Task<IActionResult> Pin(CancellationToken token)
     {
@@ -139,8 +140,12 @@ public class ProfileController(ProfileService profile, ProfilePageService pages,
         if (model is null) return NotFound();
         var photos = (await albums.ListAsync(User.UserId(), null, token)).ToDictionary(album => album.RoomId, album => album.Photos.Length);
         return PartialView("_Pin", model.Gathers.Select(gather =>
-            new PinChoice(gather.RoomId, gather.Name, gather.Date, photos.GetValueOrDefault(gather.RoomId))).ToList());
+            new PinChoice(gather.RoomId, gather.Name, gather.Date, photos.GetValueOrDefault(gather.RoomId), gather.Pinned)).ToList());
     }
+
+    [HttpPost]
+    public async Task<IActionResult> Pin(int id, bool on, CancellationToken token) =>
+        Finish(await profile.PinAsync(User.UserId(), id, on, token), on ? "Pinned to your profile" : "Unpinned");
 
     /// <summary>Back to the profile with a short message. After a problem an open dialog stays open.</summary>
     private IActionResult Finish(ProfileResult result, string? success = null)

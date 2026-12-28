@@ -4498,6 +4498,10 @@ namespace MasterpieceMVC.Data.Migrations
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("joined_at");
 
+                    b.Property<DateTime?>("PinnedAt")
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("pinned_at");
+
                     b.Property<string>("Role")
                         .IsRequired()
                         .ValueGeneratedOnAdd()

@@ -99,13 +99,18 @@ public class RoomsPageService(RoomQueryService rooms, ConversationService conver
         var contacts = isManager ? await rooms.GetContactsAsync(int.Parse(room.Id), userId, token) ?? [] : [];
         var joined = room.Members.Count(member => member.Joined);
         var pending = room.Members.Count - joined;
+        var isEvent = room.Type == "other";
+        // The same limits as RoomService: a top 3 belongs to the group it was found for.
+        var open = room.AdminStatus is null && (isEvent ? room.EventPlan is { Cancelled: false } && room.Stage == "final" : room.Stage is "setup" or "prefs");
+        var canRemove = isManager && room.AdminStatus is null && (isEvent ? room.Stage == "final" : room.Stage is "setup" or "prefs");
 
         return new InviteViewModel
         {
             RoomId = room.Id,
             RoomName = room.Name,
             IsManager = isManager,
-            IsEvent = room.Type == "other",
+            IsEvent = isEvent,
+            CanInvite = isManager && open,
             JoinLink = joinLink,
             Joined = joined,
             Pending = pending,
@@ -122,7 +127,8 @@ public class RoomsPageService(RoomQueryService rooms, ConversationService conver
                 var contact = contacts.FirstOrDefault(contact => contact.Id == member.Id);
                 var name = contact?.Name ?? member.Name;
                 return new InvitedMemberViewModel(name, PageText.Initials(name), Color(contact?.C ?? member.C), member.Host,
-                    member.Id == "me", member.Joined, isManager && !member.Joined ? member.MembershipId : null);
+                    member.Id == "me", member.Joined, isManager && !member.Joined ? member.MembershipId : null,
+                    canRemove && member.Joined ? member.MembershipId : null);
             }).ToList()
         };
     }

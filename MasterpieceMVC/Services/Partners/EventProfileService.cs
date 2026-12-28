@@ -19,7 +19,7 @@ public sealed record EventSectionsDto(IReadOnlyList<EventPackageDto> Packages, I
 {
     public static readonly EventSectionsDto Empty = new([], [], []);
 }
-public sealed record EventOrganizerCard(int Id, string Name, string Area, short? Max, string[] Occasions);
+public sealed record EventOrganizerCard(int Id, string Name, string Area, short? Max, string[] Occasions, string[] Cities);
 public sealed record PublicEventAbout(int Id, string Name, string? Tagline, string? Description, string Email, string Phone,
     string? Whatsapp, string City, string? Area, string? StreetAddress, string? MapLocation, decimal? Latitude, decimal? Longitude);
 public sealed record PublicEventProfile(PublicEventAbout About, EventSectionsDto Sections);
@@ -49,12 +49,23 @@ public sealed class EventProfileService(GatherDbContext db)
         return new(packages, pastEvents, features);
     }
 
-    public async Task<IReadOnlyList<EventOrganizerCard>> DirectoryAsync(CancellationToken token) =>
-        await VisibleOrganizers().OrderBy(row => row.Name).ThenBy(row => row.Id)
-            .Select(row => new EventOrganizerCard(row.Id, row.Name, row.Area ?? row.City.Name, row.MaxGroup,
-                db.PartnerTags.Where(link => link.PartnerId == row.Id && link.Tag.Kind == "occasion")
-                    .OrderBy(link => link.Tag.Name).Select(link => link.Tag.Name).ToArray()))
-            .ToListAsync(token);
+    public async Task<IReadOnlyList<EventOrganizerCard>> DirectoryAsync(CancellationToken token)
+    {
+        var cities = await db.Cities.AsNoTracking().ToDictionaryAsync(row => row.Id, row => row.Name, token);
+        var rows = await VisibleOrganizers().OrderBy(row => row.Name).ThenBy(row => row.Id)
+            .Select(row => new
+            {
+                row.Id, row.Name, row.CityId, row.ServiceCityIdsJson, row.MaxGroup,
+                Occasions = db.PartnerTags.Where(link => link.PartnerId == row.Id && link.Tag.Kind == "occasion").OrderBy(link => link.Tag.Name).Select(link => link.Tag.Name).ToArray()
+            }).ToListAsync(token);
+        // The same cities as in an event request, so the directory never shows an organiser who would not get the request.
+        return rows.Select(row =>
+        {
+            var served = EventCoverage.Cities(row.CityId, row.ServiceCityIdsJson).Where(cities.ContainsKey).Select(id => cities[id]).Order().ToArray();
+            var area = served.Length == 0 ? "No city chosen yet" : served.Length <= 3 ? string.Join(", ", served) : $"{string.Join(", ", served.Take(3))} and {served.Length - 3} more";
+            return new EventOrganizerCard(row.Id, row.Name, area, row.MaxGroup, row.Occasions, served);
+        }).ToList();
+    }
 
     public async Task<PublicEventProfile?> PublicAsync(int partnerId, CancellationToken token)
     {

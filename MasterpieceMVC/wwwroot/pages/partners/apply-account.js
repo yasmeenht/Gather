@@ -95,5 +95,11 @@
         }
     });
 
+    // While new sign-ups are closed, only an existing account can apply.
+    if (box.dataset.signups === 'closed') {
+        useAccount(true);
+        form.querySelectorAll('[data-account-do="new"]').forEach(button => { button.closest('span').hidden = false; button.remove(); });
+    }
+
     window.gatherApplyAccount = { proceed };
 })();

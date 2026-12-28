@@ -149,6 +149,23 @@ public class ProfileService(GatherDbContext db, PhotoService photos)
     }
 
     /// <summary>Turns one switch of the Settings tab on or off.</summary>
+    public const int MostPins = 6;
+
+    public async Task<HashSet<int>> PinnedAsync(int userId, CancellationToken token) =>
+        (await db.RoomMembers.AsNoTracking().Where(row => row.UserId == userId && row.Status == "joined" && row.PinnedAt != null).Select(row => row.RoomId).ToListAsync(token)).ToHashSet();
+
+    /// <summary>Only a finished Gather this person took part in can be pinned.</summary>
+    public async Task<ProfileResult> PinAsync(int userId, int roomId, bool on, CancellationToken token)
+    {
+        var member = await db.RoomMembers.SingleOrDefaultAsync(row => row.RoomId == roomId && row.UserId == userId && row.Status == "joined" && row.Room.Stage == "done", token);
+        if (member is null) return new ProfileResult(StatusCodes.Status404NotFound);
+        if (on && member.PinnedAt is null && await db.RoomMembers.CountAsync(row => row.UserId == userId && row.Status == "joined" && row.PinnedAt != null, token) >= MostPins)
+            return new ProfileResult(StatusCodes.Status400BadRequest, $"You can pin up to {MostPins} Gathers. Unpin one first.");
+        member.PinnedAt = on ? member.PinnedAt ?? DateTime.UtcNow : null;
+        await db.SaveChangesAsync(token);
+        return new ProfileResult(StatusCodes.Status204NoContent);
+    }
+
     public async Task<ProfileResult> SetSettingAsync(int userId, string setting, bool on, CancellationToken ct)
     {
         var user = await db.Users.FindAsync([userId], ct);

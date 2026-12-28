@@ -132,6 +132,9 @@
                     </div>
                 }
                 <partial name="_RsvpCard" model='new RsvpViewModel(room, "room")' />
+                @* A cancelled plan already says at the top what happened and what the host can do. *@
+                @if (Model.Cancelled is null)
+                {
                 <div class="card cob rv vis" style="rotate:1.2deg">
                     <span class="cap">Next action</span>
                     <h3 aria-level="2" style="font-size:2rem;margin:10px 0 8px">@Model.Status.Text</h3>
@@ -140,10 +143,11 @@
                         <a class="btn y blk mt16" href="@Model.Status.Link">@Model.Status.Button @Html.Icon("arrow")</a>
                     }
                 </div>
+                }
                 @if (!Model.IsEvent || room.EventPlan is { Cancelled: false })
                 {
                 <div class="card rv vis">
-                    <div class="row sp"><h3 aria-level="2">Invitations</h3>@if (Model.IsManager) { <a class="link sm" asp-action="Invite">@(room.EventPlan is not null ? "Invite guests" : "Invite more")</a> }</div>
+                    <div class="row sp"><h3 aria-level="2">Invitations</h3>@if (Model.IsManager) { <a class="link sm" asp-action="Invite" asp-route-id="@room.Id">@(room.EventPlan is not null ? "Invite guests" : "Invite more")</a> }</div>
                     <div class="mt16 col" style="gap:4px">
                         @foreach (var member in room.Members.Where(member => member.Id != "me").Take(4))
                         {
@@ -159,7 +163,7 @@
                 }
                 @if (Model.IsManager && !Model.IsEvent)
                 {
-                    <div class="card flat rv vis"><h4 aria-level="3">Room manager</h4><div class="row g8 w mt16"><a class="btn s w" asp-action="Invite">Edit members</a></div></div>
+                    <div class="card flat rv vis"><h4 aria-level="3">Room manager</h4><div class="row g8 w mt16"><a class="btn s w" asp-action="Invite" asp-route-id="@room.Id">Edit members</a></div></div>
                 }
             </div>
         </div></div>

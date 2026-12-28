@@ -42,7 +42,7 @@ public class EventPlanBriefTests
             Partner = new Partner { OwnerId = owner, Name = "Organiser", Area = "First", PartnerType = "events",
                 Application = new PartnerApplication { UserId = owner, PartnerType = "events", Status = "approved" } }
         };
-        var row = Offer(Member);
+        var row = Offer(await SecondPerson.AddUserAsync(s.Db));
         s.Db.Add(row);
         await s.Db.SaveChangesAsync();
         Assert.Null(await service.FactsAsync(s.Room.Id, Member));

@@ -22,10 +22,10 @@ public class ProfileViewModel
     public string GatherName(int roomId) => Gathers.FirstOrDefault(gather => gather.RoomId == roomId)?.Name ?? "Shared gallery";
 }
 
-public record ProfileGather(int RoomId, string Name, DateTime Date, PhotoViewModel Photo);
+public record ProfileGather(int RoomId, string Name, DateTime Date, PhotoViewModel Photo, bool Pinned = false);
 
 /// <summary>One line of the "Pin a Gather" dialog.</summary>
-public record PinChoice(int RoomId, string Name, DateTime Date, int Photos);
+public record PinChoice(int RoomId, string Name, DateTime Date, int Photos, bool Pinned);
 
 /// <summary>The "Saved places" dialog: search results, and which of them are saved already.</summary>
 public record SavedPlacesViewModel(string? Query, IReadOnlyList<ProfilePlace> Places, HashSet<int> Saved);

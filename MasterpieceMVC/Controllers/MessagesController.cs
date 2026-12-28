@@ -10,6 +10,7 @@ namespace MasterpieceMVC.Controllers;
 
 /// <summary>Conversations between a group and a partner.</summary>
 [Authorize]
+[TypeFilter<ParticipantFilter>]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class MessagesController(ConversationService conversations) : Controller
 {

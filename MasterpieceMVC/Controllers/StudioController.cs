@@ -13,7 +13,7 @@ namespace MasterpieceMVC.Controllers;
 /// The Event Studio of one request. The customer and the organiser use the same page; the services decide from the signed-in person which side they are.
 /// </summary>
 [Authorize]
-[TypeFilter<ParticipantFilter>]
+[TypeFilter<NotAdministratorFilter>]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class StudioController(StudioViewService view, StudioService studio, ConversationService conversations) : Controller
 {

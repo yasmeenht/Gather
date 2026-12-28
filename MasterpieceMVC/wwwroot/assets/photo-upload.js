@@ -57,7 +57,6 @@
             find('input[type=file]', row).files = one.files;
             row.dataset.picture = URL.createObjectURL(file);
             find('img', row).src = row.dataset.picture;
-            find('input.in', row).value = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').slice(0, 40);
             find('.cmp', form).append(row);
             const tags = find('[data-tag-row]', form);
             if (tags) find('[data-tag-lists]', form).append(copy(tags));

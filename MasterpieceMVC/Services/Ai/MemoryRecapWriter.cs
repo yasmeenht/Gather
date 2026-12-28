@@ -55,7 +55,7 @@ public sealed partial class MemoryRecapWriter(GatherDbContext db, AiTextClient a
         var firstNames = album.Names.Select(n => (n ?? "").Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault())
             .OfType<string>().Distinct().ToList();
         var captions = album.Photos.Select(c => c?.Trim()).OfType<string>()
-            .Where(c => c.Length is > 0 and <= 60 && !AiResponseValidator.HasPrivateDetails(c)).Distinct().Take(MaxCaptions).ToList();
+            .Where(c => c.Length is > 0 and <= 60 && !IsFileName().IsMatch(c) && !AiResponseValidator.HasPrivateDetails(c)).Distinct().Take(MaxCaptions).ToList();
         return new RecapFacts(albumId, album.Name, album.Plan?.Title ?? album.Name, date, firstNames, album.Photos.Count, captions);
     }
 
@@ -122,5 +122,7 @@ public sealed partial class MemoryRecapWriter(GatherDbContext db, AiTextClient a
     private static string Cut(string value) => value.Length <= StoryLimit ? value : value[..(StoryLimit - 1)] + "…";
 
     [GeneratedRegex(@"\{[a-z]+\}")] private static partial Regex Placeholder();
+    /// <summary>Older photos carry the name of their file as a caption. That is no description.</summary>
+    [GeneratedRegex(@"\.(jpe?g|png|webp|heic|gif)$|^(img|dsc|pxl|screenshot|whatsapp image|photo)[ _-]?\d|^[\d _-]+$", RegexOptions.IgnoreCase)] private static partial Regex IsFileName();
     [GeneratedRegex(@"\d")] private static partial Regex Digit();
 }

@@ -1,3 +1,4 @@
+using MasterpieceMVC.Models.ViewModels.Shared;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MasterpieceMVC.Controllers;
@@ -12,7 +13,7 @@ public class ErrorController : Controller
     {
         if (code is < 400 or > 599) code = StatusCodes.Status404NotFound;
         Response.StatusCode = code;
-        return code == StatusCodes.Status404NotFound ? View("NotFound") : View("Problem", code);
+        return View("Status", ErrorPageViewModel.For(code, User));
     }
 
     [Route("/error")]

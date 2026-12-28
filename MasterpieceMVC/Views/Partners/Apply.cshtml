@@ -17,13 +17,21 @@
 
             <div class="h-step enter" data-step>
                 <div data-you>
-                <div class="hand">hi there</div><h2>First, who are you?</h2>
+                <div class="hand">hi there</div><h2>@(Model.SignedInAs is null ? "First, who are you?" : "Is this still right?")</h2>
+                @if (Model.SignedInAs is not null)
+                {
+                    <p class="h-private" data-signed-in>You are applying with <b>@Model.SignedInAs</b>. When we approve you, this becomes a business account: it opens your partner workspace and no longer plans or joins Gathers. To keep your own plans, <button type="submit" class="link" form="otherAccount">log out</button> and apply with another email.</p>
+                }
+                else if (!Model.SignupsOpen)
+                {
+                    <p class="h-private" role="status"><b>New accounts are closed right now.</b> You can still apply with an account you already have. Log in below.</p>
+                }
                 <label class="field"><span>Your full name</span><input class="in" asp-for="Form.Owner" data-required placeholder="Layla Haddad"><em>Please check this one</em></label>
                 <label class="field"><span>Email</span><input class="in" asp-for="Form.Email" type="text" data-required="email" placeholder='@("you@business.com")'><em>Please check this one</em></label>
                 <label class="field"><span>Phone</span><input class="in" asp-for="Form.Phone" data-required placeholder="07 9000 0000"><em>Please check this one</em></label>
                 @if (Model.NeedsAccount)
                 {
-                    <div class="h-account" data-account="@Url.Content("~/PartnerAccount")">
+                    <div class="h-account" data-signups="@(Model.SignupsOpen ? "open" : "closed")" data-account="@Url.Content("~/PartnerAccount")">
                         <p class="h-private"><span data-for="new">Your application and documents are kept in your own Gather account. Choose a password of 8 characters or more, with a capital letter, a small letter and a number. We’ll email you a code.</span><span data-for="member" hidden>Log in with the email above. Your application and documents are kept in this account.</span></p>
                         <label class="field"><span><span data-for="new">Choose a password</span><span data-for="member" hidden>Your Gather password</span></span><input class="in" id="applyPassword" type="password" autocomplete="new-password" maxlength="100" data-required="password"><em><span data-for="new">Use at least 8 characters, with a capital letter, a small letter and a number</span><span data-for="member" hidden>Enter your password</span></em></label>
                         <p class="h-account-links"><span data-for="new">Already have a Gather account? <button type="button" class="link" data-account-do="member">Log in here</button></span><span data-for="member" hidden>New to Gather? <button type="button" class="link" data-account-do="new">Create an account</button> · <a class="link" asp-controller="Account" asp-action="Forgot" target="_blank" rel="noopener">Forgot password? (opens a new tab)</a></span></p>
@@ -132,6 +140,7 @@
     </div>
 </section>
 <form id="chooseForm" method="get" asp-action="Choose"></form>
+<form id="otherAccount" method="post" asp-controller="Account" asp-action="Logout"></form>
 <template id="ownAnswerDialog">
     <form novalidate><div class="h-modal-head" style="background:var(--tc,#3347FF)"><span class="hand"></span><h2>Add your own option</h2></div>
         <div class="h-modal-body"><label class="field"><span data-own-label></span><input class="in" name="value" required><em>Required</em></label>

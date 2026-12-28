@@ -124,6 +124,11 @@ public class RoomsController(GatherDbContext db, RoomQueryService roomQuery, Roo
         };
 
         var created = await roomService.CreateAsync(room, userId);
+        if (created.Outcome == RoomOutcome.Conflict)
+        {
+            ModelState.AddModelError(nameof(model.Name), created.Message!);
+            return View(model);
+        }
         if (created.Outcome != RoomOutcome.Ok) return Forbid();
 
         // Post/Redirect/Get: F5 on the Invite page won't create a second room.
@@ -368,6 +373,10 @@ public class RoomsController(GatherDbContext db, RoomQueryService roomQuery, Roo
     [HttpPost]
     public async Task<IActionResult> CancelInvite(int id, int memberId) =>
         AfterInvite(id, await roomService.RevokeMemberAsync(id, User.UserId(), memberId, joinedMember: false), "Invitation cancelled.");
+
+    [HttpPost]
+    public async Task<IActionResult> RemoveMember(int id, int memberId) =>
+        AfterInvite(id, await roomService.RevokeMemberAsync(id, User.UserId(), memberId, joinedMember: true), "Removed from this Gather.");
 
     [HttpPost]
     public async Task<IActionResult> ContinueWithoutPending(int id, CancellationToken token) =>

@@ -32,11 +32,17 @@ public class FinalPlanPageService(PlanPageService plans, VotingService voting, R
 
     private async Task AddEventAsync(FinalPlanViewModel model, EventPlanDto plan, CancellationToken token)
     {
+        model.Area = Helpers.GuestPlace.Of(model.Room);
+        model.Decision = plan.Cancelled ? "Cancelled" : model.IsEventGuest ? "You’re invited" : "Confirmed with the organiser";
+        if (model.IsEventGuest)
+        {
+            model.Name = model.Room.Name;
+            model.Photo = await plans.PhotoAsync(model.Room.Type, null, token);
+            return;
+        }
         model.Name = plan.Organizer;
-        model.Area = model.Room.Area;
         model.Price = plan.Total is { } total ? PageText.Number(total) + " JD total" : "";
         model.Photo = await plans.PhotoAsync(model.Room.Type, "partner-" + plan.PartnerId, token);
-        model.Decision = plan.Cancelled ? "Cancelled" : "Confirmed with the organiser";
         model.Reasons = plan.Lines.Select(line => line.Label + (line.Quantity > 1 ? $" × {line.Quantity}" : "") +
             (line.Total is { } price ? $" · {PageText.Number(price)} JD" : "") + (string.IsNullOrEmpty(line.Note) ? "" : " · " + line.Note)).ToList();
     }

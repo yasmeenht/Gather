@@ -79,7 +79,7 @@ public sealed class ReplanService(GatherDbContext db)
         if (plan is null) return null;
         var byOrganiser = plan.Status == RequestStatus.Cancelled;
         // Guests hear that the event is off. The reason was written for the other side of the studio.
-        return await WithNextAsync(new(roomId, "This event was cancelled", byOrganiser ? $"{plan.Partner} cancelled the event." : plan.Manager ? "You cancelled this event." : "The host cancelled the event.",
+        return await WithNextAsync(new(roomId, "This event was cancelled", byOrganiser ? plan.Manager ? $"{plan.Partner} cancelled the event." : "The organiser cancelled the event." : plan.Manager ? "You cancelled this event." : "The host cancelled the event.",
             plan.Manager && byOrganiser ? plan.Reason : null, null, IsEvent: true), userId, plan.Manager && plan.Active, token);
     }
 
@@ -113,9 +113,22 @@ public sealed class ReplanService(GatherDbContext db)
         var start = room.StartDate < today ? today : room.StartDate;
         return new ReplanViewModel
         {
-            RoomId = roomId, Name = room.Name.EndsWith(Again) || room.Name.Length > 100 - Again.Length ? room.Name : room.Name + Again, StartDate = start, EndDate = room.EndDate < start.AddDays(3) ? start.AddDays(7) : room.EndDate,
+            RoomId = roomId, Name = await FreeNameAsync(userId, room.Name), StartDate = start, EndDate = room.EndDate < start.AddDays(3) ? start.AddDays(7) : room.EndDate,
             YoungestAge = room.YoungestAge, GatherType = room.GatherType, People = room.People, Cancelled = cancelled
         };
+    }
+
+    /// <summary>"Dinner" becomes "Dinner · new plan", and the plan after that "Dinner · new plan 2".</summary>
+    private async Task<string> FreeNameAsync(int hostId, string name)
+    {
+        var at = name.LastIndexOf(Again, StringComparison.Ordinal);
+        if (at > 0) name = name[..at];
+        for (var number = 1; ; number++)
+        {
+            var ending = number == 1 ? Again : $"{Again} {number}";
+            var next = name[..Math.Min(name.Length, 100 - ending.Length)].TrimEnd() + ending;
+            if (await RoomService.SameNameAsync(db, hostId, next) is null) return next;
+        }
     }
 
     /// <summary>Starts the new Gather. Clicking twice opens the same one.</summary>
@@ -140,6 +153,7 @@ public sealed class ReplanService(GatherDbContext db)
 
         var name = (input.Name ?? "").Trim();
         if (name.Length is 0 or > 100) return (RoomResult.Invalid("Give your Gather a name of at most 100 characters."), null);
+        if (await RoomService.SameNameAsync(db, userId, name) is not null) return (RoomResult.Invalid(RoomService.NameTaken(name)), null);
 
         var room = new Room
         {
@@ -173,14 +187,26 @@ public sealed class ReplanService(GatherDbContext db)
         return (RoomResult.Ok, room.Id);
     }
 
-    /// <summary>The same answers, not submitted. Free times outside the new dates are left out, so each member looks at them again.</summary>
+    private static List<(DateOnly Day, PreferenceSlot Slot)> MoveDays(List<PreferenceSlot> slots, DateOnly start, DateOnly end)
+    {
+        var kept = slots.Where(slot => slot.AvailableOn >= start && slot.AvailableOn <= end).Select(slot => (Day: slot.AvailableOn, Slot: slot)).ToList();
+        foreach (var slot in slots.Where(slot => slot.AvailableOn < start || slot.AvailableOn > end).OrderBy(slot => slot.AvailableOn))
+        {
+            var day = start.AddDays(((int)slot.AvailableOn.DayOfWeek - (int)start.DayOfWeek + 7) % 7);
+            while (day <= end && kept.Any(other => other.Day == day)) day = day.AddDays(7);
+            if (day <= end) kept.Add((day, slot));
+        }
+        return kept.OrderBy(slot => slot.Day).ToList();
+    }
+
+    /// <summary>The same answers, not submitted, so each member looks at them again. A free day outside the new dates moves to the same weekday inside them.</summary>
     private static Preference Draft(Preference from, DateOnly start, DateOnly end, DateTime now) => new()
     {
         Budget = from.Budget, Area = from.Area, Region = from.Region, OriginLatitude = from.OriginLatitude, OriginLongitude = from.OriginLongitude,
         MaxDistance = from.MaxDistance, DistanceUnit = from.DistanceUnit, Details = from.Details, Limits = from.Limits,
         NeedsStepFree = from.NeedsStepFree, Wishes = from.Wishes, WishChecked = from.WishChecked, WishFocus = from.WishFocus, SubmittedAt = null, UpdatedAt = now,
-        PreferenceSlots = from.PreferenceSlots.Where(slot => slot.AvailableOn >= start && slot.AvailableOn <= end)
-            .Select(slot => new PreferenceSlot { AvailableOn = slot.AvailableOn, FromHour = slot.FromHour, ToHour = slot.ToHour }).ToList(),
+        PreferenceSlots = MoveDays([.. from.PreferenceSlots], start, end)
+            .Select(slot => new PreferenceSlot { AvailableOn = slot.Day, FromHour = slot.Slot.FromHour, ToHour = slot.Slot.ToHour }).ToList(),
         PreferenceChoices = from.PreferenceChoices.Select(choice => new PreferenceChoice { OptionId = choice.OptionId }).ToList(),
         PreferenceWishes = from.PreferenceWishes.Select(wish => new PreferenceWish { TagId = wish.TagId, Wanted = wish.Wanted, FromText = wish.FromText }).ToList()
     };

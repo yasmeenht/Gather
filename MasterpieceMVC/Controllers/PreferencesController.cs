@@ -30,6 +30,7 @@ public class PreferencesController(PlanPageService plans, PreferenceService pref
         model.Step = Math.Clamp(step, 1, 6);
         model.GoingBack = TempData["PreferencesBack"] is true;
         if (TempData["WishRead"] is string read) model.JustRead = Enum.Parse<WishReadingResult>(read);
+        model.Unmatched = TempData["WishUnmatched"] as string[] ?? [];
         if (!model.Locked) return View(model);
 
         // Right after submitting: "You’re in.", with the way to the top 3 for the manager when everybody is done.
@@ -64,6 +65,7 @@ public class PreferencesController(PlanPageService plans, PreferenceService pref
         if (readFirst && result.Outcome == RoomOutcome.Ok)
         {
             TempData["WishRead"] = (await wishes.ReadAsync(id, User.UserId(), token)).ToString();
+            TempData["WishUnmatched"] = wishes.Unmatched.ToArray();
             return Finish(result, RedirectToAction("Index", new { id, step = 5 }));
         }
         if (!model.Submit && step == 0) return Finish(result, RedirectToAction("Details", "Rooms", new { id }));

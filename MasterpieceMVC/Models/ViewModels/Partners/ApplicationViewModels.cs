@@ -15,6 +15,10 @@ public sealed class ApplyViewModel
     public required IReadOnlyList<PartnerCityDto> Cities { get; init; }
     /// <summary>A visitor: the first step also makes or opens an account.</summary>
     public bool NeedsAccount { get; init; }
+    /// <summary>The email of the account that applies, or null for a visitor.</summary>
+    public string? SignedInAs { get; init; }
+    /// <summary>False while administrators closed new sign-ups: a visitor can then only log in.</summary>
+    public bool SignupsOpen { get; init; } = true;
     public IReadOnlyDictionary<string, PartnerProofDto> Proofs { get; init; } = new Dictionary<string, PartnerProofDto>();
 
     public IReadOnlyList<string> Answers(string question) => Form.Choices.GetValueOrDefault(question) ?? [];

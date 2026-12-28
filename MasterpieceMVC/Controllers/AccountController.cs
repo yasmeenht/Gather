@@ -12,7 +12,7 @@ namespace MasterpieceMVC.Controllers;
 
 /// <summary>Sign-in: register, verify, log in and reset a password.</summary>
 public class AccountController(AccountService accounts, SignInManager<ApplicationUser> signIn, MailQuota? quota = null,
-    ILogger<AccountController>? logger = null) : Controller
+    ILogger<AccountController>? logger = null, Services.Admin.SiteSettingsService? settings = null) : Controller
 {
     private const string NoticeKey = "AuthNotice";
 
@@ -87,8 +87,9 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
 
 
     [HttpGet]
-    public IActionResult Register(string? next, string? returnUrl)
+    public async Task<IActionResult> Register(string? next, string? returnUrl)
     {
+        ViewData["SignupsClosed"] = settings is not null && !await settings.SignupsOpenAsync();
         KeepReturnUrl(LocalReturnUrl(next, returnUrl));
         return View(new RegisterViewModel());
     }
@@ -114,6 +115,7 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
 
         KeepReturnUrl(returnUrl);
         model.Password = model.ConfirmPassword = "";
+        ViewData["SignupsClosed"] = settings is not null && !await settings.SignupsOpenAsync();
         return View(model);
     }
 

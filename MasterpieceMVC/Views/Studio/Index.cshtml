@@ -86,7 +86,7 @@
         <partial name="_Seat" model="(s, EventStudio.Organiser)" />
         <div class="cloth" data-table data-keep-scroll="table">
             @if (s.LastNote is not null && s.Phase is StudioPhase.Building or StudioPhase.Agreed && s.LastNote is not null) {<p class="stNote" data-other-note><b>@(s.LastSide == s.Side ? "You" : s.OtherName) wrote:</b> @s.LastNote</p>}
-            <p class="clothEmpty" data-empty hidden="@(s.Lines.Count > 0)">@if (editing) {<b>An empty table.</b><span>Drag something here, or press it once.</span>} else {<b>Nothing here yet.</b><span>@s.OtherName is choosing the first things. You will see them as soon as they are sent.</span>}</p>
+            <p class="clothEmpty" data-empty hidden="@(s.Lines.Count > 0)">@if (editing) {<b>An empty table.</b><span>Drag something here, or press it once.</span>} else if (s.Phase == StudioPhase.Ended || s.Closed is not null) {<b>This table stayed empty.</b><span>@(s.Closed ?? s.EndLabel + ".") You can still read the messages, but nothing can be changed.</span>} else {<b>Nothing here yet.</b><span>@s.OtherName is choosing the first things. You will see them as soon as they are sent.</span>}</p>
             <ul class="toks" data-tokens>@foreach (var line in s.Lines) {<partial name="_Token" model="line" view-data="edit" />}</ul>
             <div class="tookOut" data-removed hidden="@(s.Removed.Count == 0)"><span>Taken out:</span><span data-removed-list>@foreach (var gone in s.Removed) {<s>@gone.Label</s>}</span></div>
             @if (s.Phase == StudioPhase.Confirmed) {<span class="clothStamp" aria-hidden="true">confirmed</span>}

@@ -17,6 +17,9 @@ public class WishService(GatherDbContext db, WishReader reader, AiQuota quota)
 {
     private const string Limit = "wish-reading";
 
+    /// <summary>The parts of the last read text that Gather cannot compare. They are shown once and never saved.</summary>
+    public IReadOnlyList<string> Unmatched { get; private set; } = [];
+
     /// <summary>True when this text was not read yet, so the member has not seen what Gather makes of it.</summary>
     public async Task<bool> IsUnreadAsync(int roomId, int userId, string? text, CancellationToken token)
     {
@@ -44,6 +47,7 @@ public class WishService(GatherDbContext db, WishReader reader, AiQuota quota)
         // Submitted or changed in another tab meanwhile: that newer answer stays as it is.
         if (preference is null || preference.SubmittedAt is not null || preference.Wishes != wish) return WishReadingResult.Unavailable;
 
+        Unmatched = reading?.Unmatched ?? [];
         preference.WishChecked = true;
         if (reading is not null) await StoreAsync(preference, reading, token);
         await db.SaveChangesAsync(token);

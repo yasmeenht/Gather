@@ -39,6 +39,9 @@ public class SiteSettingsService(GatherDbContext db, IMemoryCache cache, JitsiMe
     public static Task<bool> AllowsRegistrationAsync(GatherDbContext db) =>
         db.SiteSettings.AnyAsync(s => s.SettingsId == 1 && s.SignupsOpen && !s.MaintenanceMode);
 
+    /// <summary>What the sign-up pages say before anybody fills them in.</summary>
+    public Task<bool> SignupsOpenAsync() => AllowsRegistrationAsync(db);
+
     public static Task<bool> MaintenanceAsync(GatherDbContext db, CancellationToken ct) =>
         db.SiteSettings.Where(s => s.SettingsId == 1).Select(s => s.MaintenanceMode).SingleAsync(ct);
 

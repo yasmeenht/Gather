@@ -84,14 +84,15 @@ public class SessionTests
     }
 
     [Fact]
-    public async Task AnUnusedSessionNeedsNoReasonAndOnlyOwnSessionsCanBeSuggested()
+    public async Task EverySessionNeedsAReasonAndOnlyOwnSessionsCanBeSuggested()
     {
         using var s = new PlanningScenario();
         var (partner, session, next) = await SessionsAsync(s);
         var service = new SessionService(s.Db);
-        Assert.Equal(RoomOutcome.Invalid, (await service.CancelAsync(partner, session.Id, null, 9999, default)).Outcome);
-        Assert.Equal(RoomResult.NotFound, await service.CancelAsync(new Partner { Id = 9999, PartnerType = "activity" }, session.Id, null, null, default));
-        Assert.Equal(RoomResult.Ok, await service.CancelAsync(partner, session.Id, null, null, default));
+        Assert.Equal(RoomOutcome.Invalid, (await service.CancelAsync(partner, session.Id, "Storm", 9999, default)).Outcome);
+        Assert.Equal(RoomOutcome.Invalid, (await service.CancelAsync(partner, session.Id, "  ", null, default)).Outcome);
+        Assert.Equal(RoomResult.NotFound, await service.CancelAsync(new Partner { Id = 9999, PartnerType = "activity" }, session.Id, "Storm", null, default));
+        Assert.Equal(RoomResult.Ok, await service.CancelAsync(partner, session.Id, "Storm", null, default));
         await s.Db.SaveChangesAsync();
         Assert.Empty(s.Db.Notifications);
         Assert.Equal(RoomResult.Ok, await service.ReopenAsync(partner, session.Id, default));

@@ -20,7 +20,8 @@
         "Pricing" => "",
         _ => null
     };
-    if (User.Identity?.IsAuthenticated != true || inArea) appTab = null;
+    // The tabs lead to the pages of a personal account.
+    if (User.Identity?.IsAuthenticated != true || inArea || User.IsInRole(MasterpieceMVC.Models.AppRoles.Admin) || User.IsBusiness()) appTab = null;
 }
 <!doctype html>
 <html lang="en">

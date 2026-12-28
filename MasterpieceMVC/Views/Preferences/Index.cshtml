@@ -29,6 +29,10 @@
             <span class="chip sm" style="background:#ffffffcc;color:var(--ink)">@Model.RoomName</span>
         </div>
         <div class="pfbody">
+            @if (Model.Earlier is not null)
+            {
+                <p class="pfEarlier" role="note">@Html.Icon("clock")<span>Your answers from “@Model.Earlier” are filled in. @(Model.Step == 1 ? "Free days moved to the same weekdays in the new dates, so please check them." : "Change what is different, then submit.")</span></p>
+            }
             @if (Model.Step == 6)
             {
                 <partial name="_Review" />

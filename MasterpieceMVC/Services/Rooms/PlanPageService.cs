@@ -68,8 +68,8 @@ public class PlanPageService(RoomQueryService rooms, RecommendationService recom
     }
 
     /// <summary>The photo of one partner, or the stock photo of the room type.</summary>
-    public async Task<PhotoViewModel> PhotoAsync(string roomType, string providerId, CancellationToken token) =>
-        Photo(await providers.FindAsync(providerId, token), design.Type(roomType).Ph);
+    public async Task<PhotoViewModel> PhotoAsync(string roomType, string? providerId, CancellationToken token) =>
+        Photo(providerId is null ? null : await providers.FindAsync(providerId, token), design.Type(roomType).Ph);
 
     private PhotoViewModel Photo(ProviderDto? provider, string photoKey)
     {

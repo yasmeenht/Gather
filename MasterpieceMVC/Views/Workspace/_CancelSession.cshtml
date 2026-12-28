@@ -5,9 +5,9 @@
 }
 <form novalidate method="post" asp-action="CancelSession" asp-route-id="@Model.Id" data-swap="#hub"><partial name="_DialogHead" model='(Model.When, "Cancel this session?")' />
     <div class="h-modal-body"><p><b>@Model.Activity</b></p>
-        <p class="mut">@(needsReason ? told : "No one has booked or planned it, so nobody is affected.")</p>
+        <p class="mut">@(needsReason ? told : "No one has booked or planned it, so nobody is told. The reason stays in your records.")</p>
         @if (Model.WalkIns > 0) {<p class="mut">@Model.WalkIns @(Model.WalkIns == 1 ? "seat was" : "seats were") booked by phone or at the door. Gather cannot reach those people, so please call them.</p>}
-        <label class="field"><span>Reason@(needsReason ? "" : " (optional)")</span><textarea class="in" name="reason" rows="3" maxlength="500" required="@needsReason" placeholder="For example: the court is being repaired."></textarea><em>Tell the groups why</em></label>
+        <label class="field"><span>Reason</span><textarea class="in" name="reason" rows="3" maxlength="500" required placeholder="For example: the court is being repaired."></textarea><em>@(needsReason ? "Tell the groups why" : "Write a short reason")</em></label>
         @if (Model.Others.Count > 0)
         {<label class="field"><span>Suggest another session (optional)</span><select class="in" name="replacementId"><option value="">No suggestion</option>@foreach (var other in Model.Others) {<option value="@other.Id">@other.Text</option>}</select></label>}
         <div class="h-actions"><button type="button" class="btn ghost" data-ui="close">Keep it</button><button class="btn">Cancel session</button></div></div></form>

@@ -1,6 +1,7 @@
 using MasterpieceMVC.Helpers;
 using MasterpieceMVC.Models.Dtos.Rooms;
 using MasterpieceMVC.Models.ViewModels.Shared;
+using MasterpieceMVC.Services.Matching;
 
 namespace MasterpieceMVC.Services.Rooms;
 
@@ -37,6 +38,9 @@ public static class PlanWaiting
                 },
                 new StateButton("Manage invitations", PageLinks.Invite(room.Id)));
         }
+        if (joined.Count < RecommendationService.SmallestGroup)
+            return me.Host ? Card(room, "Your group needs one more person", "Gather finds places that suit a whole group. Invite at least one person, and wait until they join and add their preferences.",
+                new StateButton("Invite people", PageLinks.Invite(room.Id)), back) : Card(room, "Your group needs one more person", RecommendationService.TooFewPeople, back);
         if (submitted < joined.Count)
             return Card(room, "Waiting for everyone’s preferences",
                 $"{submitted} of {joined.Count} submitted. Gather finds the top 3 when everyone is done.",

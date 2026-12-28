@@ -63,6 +63,9 @@ public class PhotoModerationLocalDbTests(VotingLocalDbFixture database)
         db.ChangeTracker.Clear();
         Assert.Equal(RoomResult.Ok, await new PreferenceService(db).SaveAsync(room.Id, manager.Id, Answer()));
         db.ChangeTracker.Clear();
+        var alone = await new RecommendationService(db, new CandidateService(db), new RoomQueryService(db, new MailEnvironment("Testing"), new VotingService(db))).GenerateAsync(room.Id, manager.Id, new(Generate: true));
+        Assert.Equal(RecommendationService.TooFewPeople, alone.Fail!.Message);
+        await SecondPerson.JoinAsync(db, room.Id);
         var queries = new RoomQueryService(db, new MailEnvironment("Testing"), new VotingService(db));
         var matches = new RecommendationService(db, new CandidateService(db), queries);
         var result = await matches.GenerateAsync(room.Id, manager.Id, new(Generate: true));

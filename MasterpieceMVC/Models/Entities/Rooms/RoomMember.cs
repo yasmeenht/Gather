@@ -18,6 +18,8 @@ public class RoomMember
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? JoinedAt { get; set; }
     public string? Rsvp { get; set; }
+    /// <summary>When this person pinned the finished Gather to their profile</summary>
+    public DateTime? PinnedAt { get; set; }
 
     public Room Room { get; set; } = null!;
     public ApplicationUser? User { get; set; }

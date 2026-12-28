@@ -8,6 +8,10 @@
        {
            <a class="btn s" href="/start">Admin dashboard</a>
        }
+       else if (User.IsBusiness())
+       {
+           <a class="btn s" asp-controller="Workspace" asp-action="Overview" asp-route-id="">Your workspace</a>
+       }
        else
        {
            <a href="/start" class="lnk nav-dash">Dashboard</a><a class="btn s" asp-controller="Rooms" asp-action="Create" asp-route-id="">+ New Gather</a><a asp-controller="Profile" asp-action="Index" asp-route-id="" style="padding:0;margin-left:10px" aria-label="My profile"><span class="av c0">@User.Initials()</span></a>

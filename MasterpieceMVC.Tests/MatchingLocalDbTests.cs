@@ -104,6 +104,7 @@ public class MatchingLocalDbTests(VotingLocalDbFixture database)
         db.ChangeTracker.Clear();
         Assert.Equal(RoomResult.Ok, await new PreferenceService(db).SaveAsync(room.Id, manager.Id, answer));
         db.ChangeTracker.Clear();
+        await SecondPerson.JoinAsync(db, room.Id);
         var queries = new RoomQueryService(db, new MailEnvironment("Testing"), new VotingService(db));
         var candidates = new CandidateService(db);
         var matches = new RecommendationService(db, candidates, queries);
@@ -111,7 +112,7 @@ public class MatchingLocalDbTests(VotingLocalDbFixture database)
         Assert.Null(first.Fail);
         var item = Assert.Single(first.Payload!.Items);
         Assert.Equal("Fits exactly", item.Name);
-        Assert.Equal(12.50m, item.EstimatedSpend);
+        Assert.Equal(25m, item.EstimatedSpend);   // two people, 12.50 each
         Assert.Equal(new TimeOnly(11, 30), item.SuggestedTime);
         Assert.Equal("Irbid", item.City);
         Assert.Null(await candidates.LockProblemAsync(room.Id, exact.Id, null, item.SessionId, day, new TimeOnly(11, 30), null, default));

@@ -24,7 +24,7 @@
             }
             <h1 class="rv vis mt16" style="--i:1" id="inviteHeading">@(Model.IsManager ? Model.IsEvent ? "Invite your guests" : "Invite your group" : "Who’s coming")</h1>
             <p class="inviteLead rv vis mt16" style="--i:2" id="inviteLead">@(Model.IsManager
-                ? Model.IsEvent ? "Share the link, or add people directly. They see the day, the place and what is planned, but never the price." : "Share a link, or add people directly. Everyone will be asked for their own availability and preferences."
+                ? Model.IsEvent ? "Share the link, or add people directly. They see the date, the time, the place and your name. What you ordered and what it costs stays private." : "Share a link, or add people directly. Everyone will be asked for their own availability and preferences."
                 : "Only the room manager can invite people. Here is everyone in this room so far.")</p>
             <p class="srOnly" id="inviteRoomName">@Model.RoomName</p>
 
@@ -77,6 +77,15 @@
                             <span class="av" style="background:@member.Color" title="@member.Name">@member.Initials</span>
                             <div class="memberIdentity"><b>@member.Name</b>@if (member.IsManager) { <span class="chip sm but">Room manager</span> }@if (member.IsMe) { <span class="sm mut">(you)</span> }</div>
                             <span class="chip sm @(member.Joined ? "mint" : "line")">@(member.Joined ? "Joined" : "Pending")</span>
+                            @if (member.RemoveId is not null)
+                            {
+                                <form class="plainForm" method="post" asp-action="RemoveMember" asp-route-id="@Model.RoomId" data-swap="#app"
+                                      data-confirm="Remove @member.Name?" data-confirm-text="@(Model.IsEvent ? "They can no longer see this event." : "They can no longer see this Gather, and their answers no longer count.") You can invite them again later."
+                                      data-confirm-yes="Remove" data-confirm-keep="Keep">
+                                    <input type="hidden" name="memberId" value="@member.RemoveId">
+                                    <button class="chip sm line" aria-label="Remove @member.Name">Remove</button>
+                                </form>
+                            }
                             @if (member.CancelId is not null)
                             {
                                 <form class="plainForm" method="post" asp-action="CancelInvite" asp-route-id="@Model.RoomId" data-swap="#app"

@@ -1,0 +1,26 @@
+@model ErrorPageViewModel
+@{
+    ViewData["Title"] = $"{Model.Title.TrimEnd('.')} | Gather";
+    ViewData["BodyAttributes"] = "data-page=\"404\"";
+    var number = Model.Code.ToString();
+}
+@section Head {
+    <link rel="stylesheet" href="~/assets/scenes.css" asp-append-version="true"><link rel="stylesheet" href="~/assets/public/public.css" asp-append-version="true">
+    <script src="~/assets/public/public.js" asp-append-version="true" defer></script>
+    <script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
+}
+<main id="app">
+    <div class="nf pxc" data-code="@Model.Code"><span class="n4 a px" data-d="14" aria-hidden="true">@number[0]</span><span class="n4 b px" data-d="-14" aria-hidden="true">@number[1..]</span>
+        @* The message is the main heading, in ink so it stays readable over the big white numbers. *@
+        <div class="wrap nfText" style="position:relative;z-index:4;text-align:left;padding:0 5vw">
+            <div class="hand" style="font-size:clamp(1.6rem,4vw,2.4rem);rotate:-3deg">@Model.Hand</div>
+            <h1 style="margin:12px 0 16px;max-width:15ch;font-size:clamp(2.2rem,6vw,4.6rem)">@Model.Title</h1>
+            <p style="font-size:1.15rem;font-weight:600;margin:0 0 24px;max-width:46ch">@Model.Text</p>
+            @if (Model.Code is >= 500 and not 503)
+            {
+                <p class="sm" style="margin:0 0 24px">If you tell us about it, add this reference: <code>@Context.TraceIdentifier</code></p>
+            }
+            <div class="row g16 w">@if (Model.Code != 503) {<a class="btn k" href="/">Back home</a>}@if (Model.Link is not null) {<a class="btn w" href="@Model.Link">@Model.LinkText</a>}</div>
+        </div>
+    </div>
+</main>

@@ -84,8 +84,18 @@ public sealed class PartnerApplicationService(GatherDbContext db, IWebHostEnviro
         return row is null ? null : ToDto(row);
     }
 
+    /// <summary>A first application starts with what the account already told us. The person can still change it.</summary>
+    public async Task<PartnerApplicationForm> StartAsync(int? userId, string typeId, CancellationToken token)
+    {
+        var me = userId is null ? null : await db.Users.AsNoTracking().Where(user => user.Id == userId)
+            .Select(user => new { user.FullName, user.Email, user.PhoneNumber, user.CityId }).FirstOrDefaultAsync(token);
+        return new PartnerApplicationForm { TypeId = typeId, Owner = me?.FullName ?? "", Email = me?.Email ?? "", Phone = me?.PhoneNumber ?? "", CityId = me?.CityId ?? 0 };
+    }
+
     public async Task<RoomResult> SubmitAsync(int userId, PartnerApplicationForm form, IFormFileCollection files, CancellationToken token)
     {
+        if (await AccountRoles.IsAdministratorAsync(db, userId, token))
+            return new(RoomOutcome.Forbidden, "An administrator account can’t apply. Use a personal account.");
         // Documents and applications always belong to an account with a confirmed email.
         if (!await db.Users.AnyAsync(user => user.Id == userId && user.EmailConfirmed && user.Status == UserStatuses.Active, token))
             return RoomResult.Invalid("Confirm your email before you send an application.");

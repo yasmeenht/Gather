@@ -13,10 +13,10 @@ public sealed record OrganizerProfileViewModel(PublicEventProfile Profile, strin
 /// <summary>The organisers a group can find, narrowed by area, occasion and number of guests.</summary>
 public sealed record OrganizerDirectoryViewModel(IReadOnlyList<EventOrganizerCard> All, string? Area, string? Occasion, int? Size)
 {
-    public IEnumerable<string> Areas => All.Select(card => card.Area).Distinct();
+    public IEnumerable<string> Areas => All.SelectMany(card => card.Cities).Distinct().Order();
     public IEnumerable<string> Occasions => All.SelectMany(card => card.Occasions).Distinct();
     public IReadOnlyList<EventOrganizerCard> Shown => All.Where(card =>
-        (Area is null or "All" || card.Area == Area) && (Occasion is null or "All" || card.Occasions.Contains(Occasion)) &&
+        (Area is null or "All" || card.Cities.Contains(Area)) && (Occasion is null or "All" || card.Occasions.Contains(Occasion)) &&
         (Size is null or <= 0 || card.Max >= Size)).ToList();
 }
 

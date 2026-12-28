@@ -16,3 +16,10 @@
 .replanForm { display: grid; gap: 18px; padding: 28px; } .replanDates { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; } .replanForm p { margin: 0; }
 .ageRow { flex-wrap: wrap; } .ageRow .in { width: 110px; }
 @media (max-width: 720px) { .replanSteps { grid-template-columns: 1fr; gap: 16px; } .replanForm { padding: 20px; } }
+
+/* What a guest of an event sees: when, where and who. */
+.guestFacts { display: grid; gap: 0; margin-bottom: 0; }
+.guestFacts > div { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 14px; padding: 12px 0; border-top: 1px dashed var(--line, #cdd4e6); }
+.guestFacts > div:first-child { border-top: 0; }
+.guestFacts dt { color: var(--mut); font-weight: 600; }
+.guestFacts dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }

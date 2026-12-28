@@ -89,8 +89,8 @@ public sealed class SessionService(GatherDbContext db)
 
         reason = HubService.Clean(reason);
         if (reason?.Length > 500) return RoomResult.Invalid("Use at most 500 characters for the reason.");
-        var affected = session.SeatsBooked > 0 || await RequestsOf(id).AnyAsync(token) || await PlansWith(id).AnyAsync(token);
-        if (affected && reason is null) return RoomResult.Invalid("Tell the groups why you are cancelling.");
+        // Always a reason: a group reads it, and later the partner still knows why. A session nobody used can be deleted instead.
+        if (reason is null) return RoomResult.Invalid("Write why you are cancelling this session.");
 
         ActivitySession? replacement = null;
         if (replacementId.HasValue)

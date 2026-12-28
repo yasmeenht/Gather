@@ -26,6 +26,7 @@ public class ToursLocalDbTests(VotingLocalDbFixture database)
         var room = await RoomAsync(db);
         Assert.Equal(RoomResult.Ok, await new PreferenceService(db).SaveAsync(room.Id, room.CreatedBy, new() { Budget = 60, Submit = true, Slots = [new() { Date = Day, FromHour = 9, ToHour = 18 }] }));
         db.ChangeTracker.Clear();
+        await SecondPerson.JoinAsync(db, room.Id);
         var candidates = new CandidateService(db);
         var queries = new RoomQueryService(db, new PlanningScenario.TestEnvironment(), new VotingService(db));
         var items = (await new RecommendationService(db, candidates, queries).GenerateAsync(room.Id, room.CreatedBy, new(Generate: true))).Payload!.Items;
@@ -36,15 +37,15 @@ public class ToursLocalDbTests(VotingLocalDbFixture database)
         db.ChangeTracker.Clear();
 
         var requests = new RequestService(db);
-        Assert.Equal(RoomResult.Ok, await requests.CreateAsync(room.Id, room.CreatedBy, new(guide.Id, Day, At(10), 1, null, null, null, null), default));
+        Assert.Equal(RoomResult.Ok, await requests.CreateAsync(room.Id, room.CreatedBy, new(guide.Id, Day, At(10), 2, null, null, null, null), default));
         var sent = await db.PartnerRequests.AsNoTracking().SingleAsync(row => row.RoomId == room.Id);
-        Assert.Equal((tour, 47m, (short?)240), (sent.TourId!.Value, sent.UnitPrice!.Value, sent.VisitMinutes));   // 40 for the guide and 7 for the entry
+        Assert.Equal((tour, 27m, (short?)240), (sent.TourId!.Value, sent.UnitPrice!.Value, sent.VisitMinutes));   // half of the 40 for the guide, and 7 for the entry
 
         // A higher price later does not reach a group that already asked.
         await db.TourPackages.Where(row => row.ListingId == tour).ExecuteUpdateAsync(set => set.SetProperty(row => row.GroupPrice, 400m));
         db.ChangeTracker.Clear();
         Assert.Equal(RoomResult.Ok, await requests.MoveAsync(guide.Id, sent.Id, guide.OwnerId, ReservationAction.Confirm, default));
-        Assert.Equal(47m, await db.PartnerRequests.Where(row => row.Id == sent.Id).Select(row => row.UnitPrice).SingleAsync());
+        Assert.Equal(27m, await db.PartnerRequests.Where(row => row.Id == sent.Id).Select(row => row.UnitPrice).SingleAsync());
     }
 
     [Fact]

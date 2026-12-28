@@ -6,7 +6,7 @@ using MasterpieceMVC.Services.Rooms;
 
 namespace MasterpieceMVC.Services.Partners;
 
-/// <summary>The visible partners and places as cards for the homepage and "New to town".</summary>
+/// <summary>The visible partners and places as cards for the homepage.</summary>
 public partial class DiscoveryService(ProviderQueryService providers, DesignCatalog design)
 {
     // The town page asks once for each of its four sections.
@@ -16,28 +16,21 @@ public partial class DiscoveryService(ProviderQueryService providers, DesignCata
 
     public async Task<DiscoveryViewModel> HomeAsync(CancellationToken token) => new()
     {
-        Cards = (await CardsAsync(token)).Select(Card).ToList(),
+        Cards = (await providers.CardsAsync(token)).Select(Card).ToList(),
         Look = design.LocalPhoto("terrace")
     };
 
-    /// <summary>section: Food, Activities, Culture or Meet. An admin may put a place in a section by hand.</summary>
-    public async Task<DiscoveryViewModel> TownAsync(string section, string look, CancellationToken token) => new()
-    {
-        Cards = (await CardsAsync(token)).Where(provider => TownSection(provider) == section).Select(Card).ToList(),
-        Look = design.LocalPhoto(look),
-        OnTownPage = true
-    };
-
-    private static string TownSection(ProviderCardDto provider) => provider.TownSection switch
+    /// <summary>Food, Outdoors, Culture, Activities or Meet. An administrator may put a place in a section by hand.</summary>
+    private static string Section(ProviderCardDto provider) => provider.TownSection switch
     {
         "local_favorites" => "Food",
         "things_to_do" => "Activities",
         "cultural_spots" => "Culture",
         "meeting_places" => "Meet",
-        _ => Category(provider) is "Outdoors" ? "Activities" : Category(provider)
+        _ => Category(provider)
     };
 
-    private static DiscoveryCard Card(ProviderCardDto provider) => new(provider.Id, provider.Name, Category(provider),
+    private static DiscoveryCard Card(ProviderCardDto provider) => new(provider.Id, provider.Name, Section(provider),
         string.IsNullOrEmpty(provider.Area) ? provider.City ?? "" : provider.Area, provider.Price, PageText.ImageUrl(provider.Photo),
         provider.Type == "restaurant" ? "View photos & menu" : "View photos & details",
         provider.Destination ? "tourism" : provider.PlanType ?? provider.Type);

@@ -1,7 +1,9 @@
+using System.Security.Claims;
 using MasterpieceMVC.Models;
 using MasterpieceMVC.Models.ViewModels.Account;
 using MasterpieceMVC.Models.ViewModels.Partners;
 using MasterpieceMVC.Services.Accounts;
+using MasterpieceMVC.Services.Admin;
 using MasterpieceMVC.Services.Partners;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.AspNetCore.Authorization;
@@ -11,7 +13,7 @@ namespace MasterpieceMVC.Controllers;
 
 /// <summary>The partner landing page, the application, the subscription and the public organiser profiles.</summary>
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class PartnersController(PartnerApplicationService applications, SubscriptionService subscriptions,
+public class PartnersController(PartnerApplicationService applications, SubscriptionService subscriptions, SiteSettingsService settings,
     EventProfileService events, ViewCounter views) : Controller
 {
     public const string WorkspaceUrl = "/Workspace";
@@ -38,7 +40,7 @@ public class PartnersController(PartnerApplicationService applications, Subscrip
     // ---------- the application ----------
 
     /// <summary>Open to everyone: a visitor first sees what they can apply for.</summary>
-    [HttpGet]
+    [HttpGet, TypeFilter(typeof(NotAdministratorFilter))]
     public async Task<IActionResult> Choose(CancellationToken token) =>
         await MineAsync(token) is null ? View() : RedirectToAction(nameof(Status));
 
@@ -54,14 +56,14 @@ public class PartnersController(PartnerApplicationService applications, Subscrip
     /// The form. A visitor makes or opens an account in its first step (PartnerAccountController); sending it needs that account.
     /// It is filled in again when an earlier application of the same type was not approved.
     /// </summary>
-    [HttpGet]
+    [HttpGet, TypeFilter(typeof(NotAdministratorFilter))]
     public async Task<IActionResult> Apply(string? type, CancellationToken token)
     {
         if (PartnerTypeCatalog.Find(type) is not { } info) return RedirectToAction(nameof(Choose));
         var earlier = await MineAsync(token);
         if (earlier?.Status is "pending" or "approved") return RedirectToAction(nameof(Status));
 
-        var form = earlier?.TypeId != info.Id ? new PartnerApplicationForm { TypeId = info.Id } : new PartnerApplicationForm
+        var form = earlier?.TypeId != info.Id ? await applications.StartAsync(Me, info.Id, token) : new PartnerApplicationForm
         {
             TypeId = info.Id, Owner = earlier.Owner, Business = earlier.Business, Email = earlier.Email, Phone = earlier.Phone,
             Whatsapp = earlier.Whatsapp, CityId = earlier.CityId, Area = earlier.Area, StreetAddress = earlier.StreetAddress,
@@ -71,7 +73,7 @@ public class PartnersController(PartnerApplicationService applications, Subscrip
         return View(await ApplyModelAsync(info, form, earlier, token));
     }
 
-    [Authorize, HttpPost]
+    [Authorize, HttpPost, TypeFilter(typeof(NotAdministratorFilter))]
     [RequestSizeLimit(3 * 1024 * 1024)]
     public async Task<IActionResult> Apply([Bind(Prefix = "Form")] PartnerApplicationForm form, CancellationToken token)
     {
@@ -147,13 +149,16 @@ public class PartnersController(PartnerApplicationService applications, Subscrip
     public async Task<IActionResult> Organizers(string? area, string? occasion, int? size, CancellationToken token) =>
         PartialView("_Organizers", new OrganizerDirectoryViewModel(await events.DirectoryAsync(token), area, occasion, size));
 
+    private int? Me => User.Identity?.IsAuthenticated == true ? User.UserId() : null;
+
     private async Task<PartnerApplicationDto?> MineAsync(CancellationToken token) =>
         User.Identity?.IsAuthenticated == true ? await applications.MineAsync(User.UserId(), token) : null;
 
     private async Task<ApplyViewModel> ApplyModelAsync(PartnerTypeInfo type, PartnerApplicationForm form, PartnerApplicationDto? earlier,
         CancellationToken token) => new()
     {
-        Type = type, Form = form, NeedsAccount = User.Identity?.IsAuthenticated != true, Cities = await applications.CitiesAsync(token),
+        Type = type, Form = form, NeedsAccount = Me is null, SignedInAs = Me is null ? null : User.FindFirstValue(ClaimTypes.Email) ?? User.Identity!.Name,
+        SignupsOpen = Me is not null || await settings.SignupsOpenAsync(), Cities = await applications.CitiesAsync(token),
         Proofs = earlier?.TypeId == type.Id ? earlier.Proof : new Dictionary<string, PartnerProofDto>()
     };
 }

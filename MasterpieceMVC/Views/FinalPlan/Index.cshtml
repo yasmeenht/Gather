@@ -2,7 +2,8 @@
 @{
     ViewData["Title"] = "Final Plan | Gather";
     var room = Model.Room;
-    var people = room.Members.Select(member => PlanPageService.Avatar(member)).ToList();
+    // A guest sees who invites them, not the whole guest list.
+    var people = room.Members.Where(member => !Model.IsEventGuest || member.Host || member.Id == "me").Select(member => PlanPageService.Avatar(member)).ToList();
 }
 @section Head {
     <partial name="_FinalHead" />
@@ -55,7 +56,7 @@
             <div class="bigticket rv vis z">
                 <div><div class="cap mut">Date</div><div class="v">@room.Date</div></div>
                 <div><div class="cap mut">Time</div><div class="v">@(string.IsNullOrEmpty(room.Time) && Model.IsEvent ? "To be arranged" : room.Time)</div></div>
-                <div><div class="cap mut">@(Model.IsEvent ? "Organised by" : Model.Option?.Tour is null ? "Place" : "Tour")</div><div class="v" style="font-size:1.45rem">@Model.Name</div></div>
+                <div><div class="cap mut">@(Model.IsEventGuest ? "Host" : Model.IsEvent ? "Organised by" : Model.Option?.Tour is null ? "Place" : "Tour")</div><div class="v" style="font-size:1.45rem">@(Model.IsEventGuest ? room.Members.FirstOrDefault(member => member.Host)?.Name ?? "Your host" : Model.Name)</div></div>
                 @if (Model.Price != "") {<div><div class="cap mut">@(Model.IsEvent ? "Agreed price" : Model.Option?.Tour is null ? "Typical spend" : "Full price")</div><div class="v">@Model.Price</div></div>}
             </div>
             @if (Model.Option?.Tour is { } tour)
@@ -76,7 +77,8 @@
             }
             <div class="grid mt32" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:26px;align-items:start">
                 <div class="col" style="gap:26px">
-                    <div class="card rv vis">
+                    @if (Model.IsEventGuest) {<partial name="_EventPlan" model="room" />}
+                    else {<div class="card rv vis">
                         <div class="row sp"><h3 aria-level="2" style="font-size:1.9rem">@(Model.IsEvent ? Model.Cancelled is null ? "What is planned" : "What was planned" : "Why the group landed here")</h3></div>
                         <ul class="why mt16" style="padding:0">
                             @if (Model.IsEvent)
@@ -89,7 +91,7 @@
                             }
                         </ul>
                         <div class="row g8 w mt16">@foreach (var chip in Model.Chips) {<span class="chip sm lil">@chip</span>}</div>
-                    </div>
+                    </div>}
                     @if (!Model.IsEvent)
                     {
                         <div class="card rv vis" style="padding:20px">
@@ -106,7 +108,7 @@
                 </div>
                 <div class="col" style="gap:26px">
                     <div class="card rv vis">
-                        <h3 aria-level="2" style="font-size:1.9rem">@(Model.IsEvent ? "Host and guests" : "Who’s coming")</h3>
+                        <h3 aria-level="2" style="font-size:1.9rem">@(Model.IsEventGuest ? "Your host and you" : Model.IsEvent ? "Host and guests" : "Who’s coming")</h3>
                         <div class="mt16 col" style="gap:2px">
                             @foreach (var person in people)
                             {

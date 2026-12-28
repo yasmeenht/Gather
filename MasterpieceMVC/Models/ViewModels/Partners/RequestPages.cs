@@ -43,6 +43,8 @@ public sealed class RequestPageViewModel
     public required bool HasItems { get; init; }
     public required string? Session { get; init; }
     public required int? SeatsLeft { get; init; }
+    /// <summary>Tour guide: the language the group asked for.</summary>
+    public string? Language { get; init; }
     /// <summary>Restaurant: seats for Gather that stay free during this visit, without this group.</summary>
     public int? RoomLeft { get; init; }
     /// <summary>Restaurant: the average price per person the group saw, and the offer inside it.</summary>
@@ -86,6 +88,6 @@ public sealed class CalendarViewModel
 public sealed record CalendarDay(DateOnly Date, bool InMonth, bool Blocked, string? Note, int Bookings, int People, int Waiting, int Sessions);
 
 /// <summary>A line of the selected day. Kind: booking, waiting or session.</summary>
-public sealed record CalendarEntry(string Kind, TimeOnly? Time, string Title, string Text, int? RequestId);
+public sealed record CalendarEntry(string Kind, TimeOnly? Time, string Title, string Text, int? RequestId, TimeOnly? Until = null);
 
 public sealed record NoticesViewModel(IReadOnlyList<BellNotificationDto> Items, int Unread, int Page, int Pages);

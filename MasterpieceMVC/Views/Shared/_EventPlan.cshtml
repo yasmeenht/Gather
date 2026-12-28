@@ -1,8 +1,23 @@
 @using MasterpieceMVC.Models.Dtos.Rooms
 @model RoomDto
-@* What the customer and the organiser agreed on. Guests get it without prices. *@
+@* What the customer and the organiser agreed on. A guest only reads when, where and who invites them. *@
 @{
     var plan = Model.EventPlan!;
+    var guest = Model.Members.Any(member => member.Id == "me" && member.Guest);
+}
+@if (guest)
+{
+    <div class="card rv vis">
+        <h3>@(plan.Cancelled ? "This was the plan" : "You’re invited")</h3>
+        <dl class="guestFacts mt16">
+            <div><dt>Date</dt><dd>@Model.Date</dd></div>
+            <div><dt>Time</dt><dd>@(string.IsNullOrEmpty(Model.Time) ? "The host will tell you" : Model.Time)</dd></div>
+            <div><dt>Place</dt><dd>@GuestPlace.Of(Model)</dd></div>
+            <div><dt>Host</dt><dd>@(Model.Members.FirstOrDefault(member => member.Host)?.Name ?? "Your host")</dd></div>
+        </dl>
+        @if (!plan.Cancelled && GuestPlace.Map(Model) is { } map) {<a class="btn s w mt16" href="@map" target="_blank" rel="noopener noreferrer">@Html.Icon("map")Open directions</a>}
+    </div>
+    return;
 }
 <div class="card rv vis">
     <h3>@(plan.Cancelled ? "What was planned" : "Confirmed event")</h3>

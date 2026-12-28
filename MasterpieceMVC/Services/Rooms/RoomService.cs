@@ -37,12 +37,23 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
     private const string ClosedMessage = "This room has moved past joining. Ask the manager to start a new Gather.";
     private const string ChangedMessage = "Someone else changed this room. Reload and try again.";
 
-    private static readonly RoomResult AdminRestricted =
-        RoomResult.Forbidden("Administrator accounts cannot participate in Gathers.");
+    private static readonly RoomResult NotPersonal =
+        RoomResult.Forbidden("Gathers are planned with a personal account, not with an administrator or business account.");
 
     public async Task<RoomResult> CreateAsync(Room room, int userId)
     {
-        if (await AccountRoles.IsAdministratorAsync(db, userId)) return AdminRestricted;
+        if (!await AccountRoles.MayPlanAsync(db, userId)) return NotPersonal;
+
+        // One host at a time: a double click, or the same form in two tabs, waits here and then finds the first Gather.
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        await db.Database.SqlQuery<int>($"SELECT id AS [Value] FROM users WITH (UPDLOCK, ROWLOCK) WHERE id = {userId}").ToListAsync();
+        if (await SameNameAsync(userId, room.Name) is { } first)
+        {
+            if (first.CreatedAt < DateTime.UtcNow.AddMinutes(-2) || first.GatherType != room.GatherType || first.StartDate != room.StartDate || first.EndDate != room.EndDate)
+                return RoomResult.Conflict(NameTaken(first.Name));
+            room.Id = first.Id;   // the same form was sent twice: both open the one Gather
+            return RoomResult.Ok;
+        }
 
         room.CreatedBy = userId;
         room.RoomMembers.Add(new RoomMember
@@ -51,8 +62,21 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         });
         db.Rooms.Add(room);
         await db.SaveChangesAsync();
+        await transaction.CommitAsync();
         return RoomResult.Ok;
     }
+
+    /// <summary>The open Gathers of one host have different names, so a list or a notification never shows two that look the same. A finished name is free again.</summary>
+    private Task<Room?> SameNameAsync(int hostId, string name, int except = 0) => SameNameAsync(db, hostId, name, except);
+
+    internal static Task<Room?> SameNameAsync(GatherDbContext db, int hostId, string name, int except = 0)
+    {
+        var wanted = name.Trim().ToLower();
+        return db.Rooms.AsNoTracking().Where(row => row.CreatedBy == hostId && row.Id != except && row.Stage != "done" && row.Name.Trim().ToLower() == wanted)
+            .OrderByDescending(row => row.CreatedAt).ThenByDescending(row => row.Id).FirstOrDefaultAsync();
+    }
+
+    internal static string NameTaken(string name) => $"You already have a Gather called “{name}”. Give this one another name.";
 
     // ---------- joining ----------
 
@@ -67,7 +91,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         if (room is null) return RoomResult.NotFound;
         if (room.Moderation != "active") return RoomResult.Invalid(SuspendedMessage);
 
-        if (await AccountRoles.IsAdministratorAsync(db, userId)) return AdminRestricted;
+        if (!await AccountRoles.MayPlanAsync(db, userId)) return NotPersonal;
         var myEmail = await ConfirmedEmailAsync(userId);
         var row = await db.RoomMembers
             .Where(m => m.RoomId == room.Id
@@ -104,7 +128,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
     {
         await using var transaction = await db.Database.BeginTransactionAsync();
         var room = await RoomLock.TakeAsync(db, roomId);
-        if (await AccountRoles.IsAdministratorAsync(db, userId)) return AdminRestricted;
+        if (!await AccountRoles.MayPlanAsync(db, userId)) return NotPersonal;
         if (room is null) return RoomResult.NotFound;
         var access = await query.FindForMemberAsync(roomId, userId);
         if (access is null) return RoomResult.NotFound;
@@ -242,7 +266,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
 
         var sharesARoom = await db.RoomMembers.AnyAsync(m =>
             m.UserId == targetUserId && m.Status == "joined" && m.RoomId != roomId
-            && m.User!.Status == "active"
+            && m.User!.Status == "active" && !db.Partners.Any(partner => partner.OwnerId == m.UserId)
             && m.Room.RoomMembers.Any(me => me.UserId == userId && me.Status == "joined"));
         if (!sharesARoom) return RoomResult.Invalid("You can only invite people you already share a room with. Use their email instead.");
 
@@ -265,6 +289,8 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
     /// <summary>Cancel a pending invitation (revoke) or take out a joined member (remove). Both end as "revoked".</summary>
     public async Task<RoomResult> RevokeMemberAsync(int roomId, int userId, int memberId, bool joinedMember)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        if (await RoomLock.TakeAsync(db, roomId) is null) return RoomResult.NotFound;
         var (room, fail) = await ManagedRoomAsync(roomId, userId);
         if (fail is not null) return fail;
 
@@ -275,13 +301,22 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         // Removing a voter mid-round would change the electorate and could strand an open vote.
         if (joinedMember && room!.Stage == "vote")
             return RoomResult.Conflict("The voting group is locked until the final plan is set.");
+        if (joinedMember && !await MayRemoveMembersAsync(room!))
+            return RoomResult.Conflict(room!.GatherType == "other" ? "This event is over, so its guest list stays as it is."
+                : "The top 3 was found for this group, so the group stays as it is.");
         if (joinedMember && row.Status != "joined") return RoomResult.Invalid("Only a joined member can be removed.");
         if (!joinedMember && row.Status != "invited") return RoomResult.Invalid("Only a pending invitation can be cancelled.");
 
         row.Status = "revoked";
         db.Entry(room!).Property(r => r.Stage).IsModified = true;
-        return await SaveAsync();
+        var saved = await SaveAsync();
+        if (saved.Outcome == RoomOutcome.Ok) await transaction.CommitAsync();
+        return saved;
     }
+
+    /// <summary>Someone can leave the group until the top 3 was found for it. The guests of an event can change until the event is over.</summary>
+    private async Task<bool> MayRemoveMembersAsync(Room room) => room.GatherType == "other" ? room.Stage == "final"
+        : room.Stage is "setup" or "prefs" or "recs" && !await db.Recommendations.AnyAsync(row => row.RoomId == room.Id);
 
     /// <summary>A new invite link; the old one stops working.</summary>
     public async Task<RoomResult> RotateCodeAsync(int roomId, int userId)
@@ -374,6 +409,8 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
         if (room.GatherType != "other" && request.Note is { Length: > 240 }) return RoomResult.Invalid("The note can be at most 240 characters.");
         var name = request.Name.Trim();
         if (name.Length == 0) return RoomResult.Invalid("Give your Gather a name.");
+        if (!string.Equals(name, room.Name, StringComparison.OrdinalIgnoreCase) && await SameNameAsync(room.CreatedBy, name, roomId) is not null)
+            return RoomResult.Invalid(NameTaken(name));
 
         room.Name = name;
         room.Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
@@ -519,7 +556,7 @@ public class RoomService(GatherDbContext db, RoomQueryService query, IEmailSende
 
     public async Task<RoomResult> RsvpAsync(int roomId, int userId, string response, CancellationToken token)
     {
-        if (await AccountRoles.IsAdministratorAsync(db, userId, token)) return AdminRestricted;
+        if (!await AccountRoles.MayPlanAsync(db, userId, token)) return NotPersonal;
         if (response is not ("going" or "not_going")) return RoomResult.Invalid("Choose Going or Can’t go.");
         var affected = await db.RoomMembers.Where(row => row.RoomId == roomId && row.UserId == userId &&
                 row.Role == "guest" && row.Status == "joined" && row.Room.GatherType == "other" &&

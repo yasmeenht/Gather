@@ -44,6 +44,7 @@ public class RestaurantSeatsLocalDbTests(VotingLocalDbFixture database)
         await db.PartnerRequests.Where(row => row.Id == sitting).ExecuteUpdateAsync(set => set.SetProperty(row => row.Status, RequestStatus.Cancelled));
 
         var queries = new RoomQueryService(db, new PlanningScenario.TestEnvironment(), new VotingService(db));
+        await SecondPerson.JoinAsync(db, room.Id);
         var results = await new RecommendationService(db, candidates, queries).GenerateAsync(room.Id, room.CreatedBy, new(Generate: true));
         var item = Assert.Single(results.Payload!.Items, row => row.ProviderId == "partner-" + partner.Id);
         Assert.Equal(("Lunch for all", 50, false), (item.Offer!.Title, item.Offer.Percent, item.PriceChanged));

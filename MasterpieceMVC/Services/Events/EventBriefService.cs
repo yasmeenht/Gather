@@ -138,7 +138,7 @@ public sealed class EventBriefService(GatherDbContext db, StudioBasket baskets, 
     };
 
     private async Task<bool> IsCustomerAsync(int roomId, int userId, CancellationToken token) =>
-        !await AccountRoles.IsAdministratorAsync(db, userId, token) && await StudioService.IsCustomerAsync(db, roomId, userId, token);
+        await AccountRoles.MayPlanAsync(db, userId, token) && await StudioService.IsCustomerAsync(db, roomId, userId, token);
 }
 
 /// <summary>The cities an organiser works in. Without a choice that is only the home city.</summary>
@@ -170,7 +170,7 @@ public sealed class EventCoverage(GatherDbContext db)
     private IQueryable<Partner> Owned(int partnerId, int userId) =>
         db.Partners.Where(row => row.Id == partnerId && row.OwnerId == userId && row.PartnerType == "events" && !AccountRoles.AdministratorIds(db).Contains(userId));
 
-    private static IReadOnlyList<int> Cities(int home, string? coverage)
+    internal static IReadOnlyList<int> Cities(int home, string? coverage)
     {
         if (coverage is null) return [home];
         try { return JsonSerializer.Deserialize<int[]>(coverage) ?? []; }

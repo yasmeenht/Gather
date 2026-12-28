@@ -18,6 +18,7 @@ public class HomeController(IWebHostEnvironment env) : Controller
     {
         if (User.Identity?.IsAuthenticated != true) return RedirectToAction(nameof(Index));
         if (User.IsInRole(AppRoles.Admin)) return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+        // The dashboard sends a business account on to its workspace.
         return RedirectToAction("Index", "Dashboard");
     }
 
@@ -31,6 +32,7 @@ public class HomeController(IWebHostEnvironment env) : Controller
     [HttpGet]
     public IActionResult Features() => View();
 
+    /// <summary>The "New to town" page is part of the discovery on the homepage now. Old links still arrive there.</summary>
     [HttpGet]
-    public IActionResult Town() => View();
+    public IActionResult Town() => Redirect("/#discover");
 }

@@ -98,6 +98,14 @@ public sealed partial class Visitor(HttpClient http)
 {
     public Task<HttpResponseMessage> GetAsync(string address) => http.GetAsync(address);
 
+    /// <summary>As when somebody types the address or opens it in a new tab.</summary>
+    public Task<HttpResponseMessage> NavigateAsync(string address)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, address);
+        request.Headers.Add("Sec-Fetch-Mode", "navigate");
+        return http.SendAsync(request);
+    }
+
     public async Task<string> ReadAsync(string address)
     {
         var answer = await http.GetAsync(address);

@@ -103,6 +103,7 @@ public class RoomMemberConfiguration : IEntityTypeConfiguration<RoomMember>
         builder.Property(x => x.CreatedAt).HasColumnType("datetime2(0)").HasDefaultValueSql("SYSUTCDATETIME()");
         builder.Property(x => x.JoinedAt).HasColumnType("datetime2(0)");
         builder.Property(x => x.Rsvp).HasMaxLength(10).HasColumnType("nvarchar(10)");
+        builder.Property(x => x.PinnedAt).HasColumnType("datetime2(0)");
 
         builder.HasOne(x => x.Room).WithMany(x => x.RoomMembers).HasForeignKey(x => x.RoomId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_room_members_room_id");
         builder.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_room_members_user_id");

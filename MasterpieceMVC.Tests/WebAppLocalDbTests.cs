@@ -13,7 +13,7 @@ using Microsoft.Extensions.Logging;
 namespace MasterpieceMVC.Tests;
 
 /// <summary>The whole application through HTTP: routes, sign-in, forms, pages and database together.</summary>
-public class WebAppLocalDbTests(WebAppFixture fixture) : IClassFixture<WebAppFixture>
+public partial class WebAppLocalDbTests(WebAppFixture fixture) : IClassFixture<WebAppFixture>
 {
     private const string Lina = "gather.demo.lina@example.test", Rami = "gather.demo.rami@example.test";
     private readonly GatherWebApp app = fixture.App;
@@ -99,7 +99,7 @@ public class WebAppLocalDbTests(WebAppFixture fixture) : IClassFixture<WebAppFix
     // ---------- pages of every role ----------
 
     [Theory]
-    [InlineData(null, "/", "/Home/How", "/Home/Features", "/Home/Town", "/Pricing", "/Partners", "/Account/Login", "/Account/Register", "/Account/Forgot")]
+    [InlineData(null, "/", "/Home/How", "/Home/Features", "/Pricing", "/Partners", "/Account/Login", "/Account/Register", "/Account/Forgot")]
     [InlineData(Lina, "/Dashboard", "/Rooms", "/Rooms/Create", "/Profile", "/Memories/Archive")]
     [InlineData(GatherWebApp.Admin, "/Admin", "/Admin/Users", "/Admin/Rooms", "/Admin/Places", "/Admin/Partners", "/Admin/Reports", "/Admin/Statistics", "/Admin/Settings")]
     [InlineData("restaurant-0@gather.demo", "/Workspace/Overview", "/Workspace/Requests", "/Workspace/Calendar", "/Workspace/Seats", "/Workspace/Menu", "/Workspace/Offers", "/Workspace/Insights", "/Workspace/Profile", "/Workspace/Notices")]
@@ -290,7 +290,7 @@ public class WebAppLocalDbTests(WebAppFixture fixture) : IClassFixture<WebAppFix
     [Fact]
     public async Task ARoomIsCreatedJoinedByLinkAndHiddenFromStrangers()
     {
-        var (lina, rami, stranger) = (await app.SignInAsync(Lina), await app.SignInAsync(Rami), await app.SignInAsync("guide1@gather.demo"));
+        var (lina, rami, stranger) = (await app.SignInAsync(Lina), await app.SignInAsync(Rami), await PersonAsync());
         var name = "Web test " + Guid.NewGuid().ToString("N")[..8];
         var day = DateTime.UtcNow.AddDays(20).ToString("yyyy-MM-dd");
         var made = await lina.SendFormAsync("/Rooms/Create", new() { ["Name"] = name, ["GatherType"] = "restaurant", ["City"] = "Amman", ["StartDate"] = day, ["EndDate"] = day, ["CoverColor"] = "#3347FF" });

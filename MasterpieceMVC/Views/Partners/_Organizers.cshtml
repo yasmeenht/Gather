@@ -1,13 +1,13 @@
 @model OrganizerDirectoryViewModel
 <div class="h-modal-body"><div class="organizer-browser"><span class="chip sm">Group view</span><h2>Find help planning your event</h2><p class="mut">Choose an organizer whose services fit your occasion, then share a brief for a custom quote.</p>
     <form class="browser-filters" method="get" asp-controller="Partners" asp-action="Organizers" data-dialog-filter>
-        <label class="field"><span>Area</span><select class="in" name="area"><option>All</option>@foreach (var area in Model.Areas) {<option selected="@(area == Model.Area)">@area</option>}</select></label>
+        <label class="field"><span>City</span><select class="in" name="area"><option>All</option>@foreach (var area in Model.Areas) {<option selected="@(area == Model.Area)">@area</option>}</select></label>
         <label class="field"><span>Occasion</span><select class="in" name="occasion"><option>All</option>@foreach (var occasion in Model.Occasions) {<option selected="@(occasion == Model.Occasion)">@occasion</option>}</select></label>
         <label class="field"><span>Guests</span><input class="in" type="number" min="0" name="size" value="@(Model.Size > 0 ? Model.Size : null)" placeholder="e.g. 20"></label></form>
-    <p>@Model.Shown.Count organizers match</p>
+    <p>@Model.Shown.Count @(Model.Shown.Count == 1 ? "organizer matches" : "organizers match")</p>
     @foreach (var card in Model.Shown)
     {
-        <article class="organizer-result"><h3>@card.Name </h3><p>@card.Area@(card.Max is null ? "" : $" · Up to {card.Max} guests")</p><p></p><div class="h-tags">@foreach (var occasion in card.Occasions) {<span class="chip sm">@occasion</span>}</div><button class="btn ghost small" data-hub-dialog="@Url.Action("Organizer", "Partners", new { id = card.Id, directory = true })">View portfolio & details</button></article>
+        <article class="organizer-result"><h3>@card.Name </h3><p>Works in @card.Area@(card.Max is null ? "" : $" · Up to {card.Max} guests")</p><p></p><div class="h-tags">@foreach (var occasion in card.Occasions) {<span class="chip sm">@occasion</span>}</div><button class="btn ghost small" data-hub-dialog="@Url.Action("Organizer", "Partners", new { id = card.Id, directory = true })">View portfolio & details</button></article>
     }
-    @if (Model.Shown.Count == 0) {<p>No matches. Try another area, occasion, or guest count.</p>}</div>
+    @if (Model.Shown.Count == 0) {<p>No matches. Try another city, occasion, or guest count.</p>}</div>
     <div class="h-actions"><span></span><button class="btn ghost" data-ui="close">Close</button></div></div>

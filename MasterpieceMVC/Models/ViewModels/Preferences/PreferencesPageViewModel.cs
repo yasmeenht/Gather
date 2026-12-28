@@ -11,6 +11,8 @@ public class PreferencesPageViewModel
     public const int MinBudget = 5, MaxBudget = 60;
 
     public required int RoomId { get; init; }
+    /// <summary>The cancelled Gather these answers were copied from, while they are still a draft.</summary>
+    public string? Earlier { get; set; }
     public required string RoomName { get; init; }
     public required string GatherType { get; init; }
     public required string TypeName { get; init; }
@@ -56,6 +58,8 @@ public class PreferencesPageViewModel
 
     /// <summary>Set right after my text was read, so the page can say what happened.</summary>
     public WishReadingResult? JustRead { get; set; }
+    /// <summary>The member's own words that Gather cannot compare.</summary>
+    public string[] Unmatched { get; set; } = [];
 
     public List<GroupMember> Others { get; init; } = [];
     public GuideListViewModel? Guides { get; set; }

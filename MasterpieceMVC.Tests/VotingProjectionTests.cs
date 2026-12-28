@@ -58,7 +58,9 @@ public class VotingProjectionTests
         Assert.Equal(new[] { 2, 1, 0 }, before!.Counts);
         Assert.IsType<RedirectResult>(await s.Page<VotingController>(Manager).Lock(id, new LockPlanViewModel { RecommendationId = ids[0], Date = Day, Time = new TimeOnly(12, 0) }, default));
         s.Db.ChangeTracker.Clear();
-        Assert.Equal(RoomResult.Ok, await s.Membership.RevokeMemberAsync(id, Manager, member, true));
+        // Nobody is taken out of a decided group any more, but an account can still leave the list in another way.
+        Assert.Equal(RoomOutcome.Conflict, (await s.Membership.RevokeMemberAsync(id, Manager, member, true)).Outcome);
+        await s.Db.RoomMembers.Where(row => row.Id == member).ExecuteUpdateAsync(set => set.SetProperty(row => row.Status, "revoked"));
         s.Db.ChangeTracker.Clear();
         var after = await s.Voting.GetAsync(id, Manager);
         Assert.Equal(before.Counts, after!.Counts);

@@ -25,7 +25,7 @@ public sealed class RequestService(GatherDbContext db)
 
     public async Task<RoomResult> CreateAsync(int roomId, int userId, ReservationInput input, CancellationToken token)
     {
-        if (await AccountRoles.IsAdministratorAsync(db, userId, token)) return RoomResult.NotFound;
+        if (!await AccountRoles.MayPlanAsync(db, userId, token)) return RoomResult.NotFound;
         var room = await db.RoomMembers.AsNoTracking()
             .Where(member => member.RoomId == roomId && member.UserId == userId && member.Status == "joined")
             .Select(member => new { member.Role, member.Room.Stage, member.Room.Moderation, member.Room.GatherType, member.Room.Name })

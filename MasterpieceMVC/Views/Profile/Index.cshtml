@@ -66,8 +66,9 @@
             <div class="hls"><button class="hl1 new" type="button" data-dialog="@Url.Action("Pin")" aria-label="Pin a Gather"><div class="rg2">@Html.Icon("plus")</div>Pin a Gather</button>@for (var i = 0; i < Model.Gathers.Count; i++)
                 {
                     var gather = Model.Gathers[i];
-                    @* The two newest are shown; pinning shows another one. *@
-                    <a class="hl1" data-room="@gather.RoomId" style="@(i < 2 ? null : "display:none")" asp-controller="Memories" asp-action="Gallery" asp-route-id="@gather.RoomId"><div class="rg2"><div class="ph  " style="@gather.Photo.Style"><partial name="_PhotoLayers" model="gather.Photo" /></div></div>@gather.Name</a>
+                    @* The pinned ones, or the two newest while nothing is pinned. *@
+                    if (!gather.Pinned && (i > 1 || Model.Gathers[0].Pinned)) {break;}
+                    <a class="hl1" asp-controller="Memories" asp-action="Gallery" asp-route-id="@gather.RoomId"><div class="rg2"><div class="ph  " style="@gather.Photo.Style"><partial name="_PhotoLayers" model="gather.Photo" /></div></div>@gather.Name</a>
                 }</div>
             <div class="ptabs">
                 <div><button class="ptab on" type="button" data-act="tab" data-tab="posts">@Html.Icon("grid")Photos<small>@posts.Count</small></button><button class="ptab" type="button" data-act="tab" data-tab="tagged">@Html.Icon("tag")Photos of you<small>@Model.Tagged.Count</small></button><button class="ptab" type="button" data-act="tab" data-tab="settings">@Html.Icon("gear")Settings</button></div>

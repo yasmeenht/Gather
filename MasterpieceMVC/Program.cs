@@ -24,7 +24,11 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Every POST, PUT and DELETE needs an antiforgery token.
 builder.Services.AddControllersWithViews(options =>
-    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+{
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+    options.Filters.Add(new MasterpieceMVC.Helpers.DialogNeedsPage());
+    MasterpieceMVC.Helpers.FormMessages.Use(options.ModelBindingMessageProvider);
+});
 
 builder.Services.AddScoped<MailQuota>();
 builder.Services.AddScoped<WeeklyDigest>();
@@ -162,6 +166,7 @@ static Task RedirectOrStatus(RedirectContext<CookieAuthenticationOptions> contex
 }
 
 var app = builder.Build();
+app.UseMiddleware<FinishStartedPages>();
 app.UseGatherHeaders();
 app.UseGatherHealth();
 

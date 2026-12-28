@@ -72,14 +72,17 @@ public class ReplanTests
     }
 
     [Fact]
-    public async Task FreeTimesOutsideTheNewDatesAreNotCopied()
+    public async Task FreeTimesMoveToTheSameWeekdayOrAreLeftOut()
     {
         using var s = new PlanningScenario();
         var replan = await CancelledAsync(s);
         var input = Input();
         (input.StartDate, input.EndDate) = (Day.AddDays(5), Day.AddDays(9));
         var (_, id) = await replan.StartAsync(s.Room.Id, Manager, input, default);
-        Assert.Equal(0, await s.Db.PreferenceSlots.CountAsync(row => row.Preference.Member.RoomId == id));
+        // Five to nine days later there is one day with the same weekday: a week after the old one.
+        var moved = await s.Db.PreferenceSlots.AsNoTracking().Where(row => row.Preference.Member.RoomId == id).ToListAsync();
+        Assert.Equal(3, moved.Count);
+        Assert.All(moved, row => Assert.Equal(Day.AddDays(7), row.AvailableOn));
         Assert.Equal(3, await s.Db.Preferences.CountAsync(row => row.Member.RoomId == id));
     }
 

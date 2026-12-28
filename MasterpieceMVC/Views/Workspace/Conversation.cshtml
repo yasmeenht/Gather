@@ -34,6 +34,7 @@
         <div><dt>Date</dt><dd><a asp-action="Calendar" asp-route-id="" asp-route-day="@request.Date">@PageText.FullDay(Model.Date)</a></dd></div>
         @if (request.Time is not null) {<div><dt>Time</dt><dd>@request.Time</dd></div>}
         <div><dt>@(Model.Events ? "Guests" : "Group")</dt><dd>@request.Size @(request.Size == 1 ? "person" : "people")</dd></div>
+        @if (Model.Language is not null) {<div><dt>Language</dt><dd>@Model.Language</dd></div>}
         @if (request.Budget is { } budget) {<div><dt>Budget</dt><dd>@PageText.Number(budget) JD in total</dd></div>}
         @if (Model.RoomLeft is int room) {<div class="@(room < request.Size ? "short" : null)"><dt>Seats</dt><dd>@room free for Gather<small>@(room < request.Size ? "Not enough for this group." : "Enough for this group.") <a asp-action="Seats" asp-route-id="">See your seats</a></small></dd></div>}
         @if (Model.Price is { } price) {<div><dt>Price they saw</dt><dd>@PageText.Money(price) each<small>@Model.Discount</small></dd></div>}

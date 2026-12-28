@@ -8,8 +8,6 @@ public class DiscoveryViewModel
     public required List<DiscoveryCard> Cards { get; init; }
     public required PhotoViewModel Look { get; init; }
 
-    /// <summary>The cards on "New to town" are wider and show no category.</summary>
-    public bool OnTownPage { get; init; }
 }
 
 /// <summary>Category: Food, Outdoors, Culture, Activities or Meet. PlanType: what "Plan it with friends" starts.</summary>

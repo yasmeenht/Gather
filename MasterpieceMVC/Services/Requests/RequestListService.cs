@@ -80,7 +80,7 @@ public sealed class RequestListService(GatherDbContext db, RequestService reques
             await conversations.OpenAsync(id, partner.OwnerId, token) is not { } conversation) return null;
         var facts = await db.PartnerRequests.AsNoTracking().Where(row => row.Id == id).Select(row => new
         {
-            row.Status, row.RequestedDate, row.RequestedTime, row.GroupSize, row.VisitMinutes, row.UnitPrice, row.DiscountTitle, row.DiscountPercent, Session = row.Session == null ? null : row.Session.Activity.Name,
+            row.Status, row.RequestedDate, row.RequestedTime, row.GroupSize, row.VisitMinutes, row.UnitPrice, row.DiscountTitle, row.DiscountPercent, Session = row.Session == null ? null : row.Session.Activity.Name, Language = row.Language == null ? null : row.Language.Name,
             Left = row.Session == null ? (int?)null : row.Session.Capacity - row.Session.SeatsBooked,
             Studio = row.Studio == null ? null : row.Studio.Turn, HasItems = db.EventFeatures.Any(item => item.PartnerId == row.PartnerId && !item.IsHidden),
             Events = row.Events.OrderBy(line => line.CreatedAt).ThenBy(line => line.Id)
@@ -99,7 +99,7 @@ public sealed class RequestListService(GatherDbContext db, RequestService reques
             CanAnswer = partner.Status == "active" && RequestStatus.IsPending(status), HasItems = facts.HasItems, Turn = facts.Studio,
             Session = facts.Session, SeatsLeft = facts.Left, RoomLeft = room is { } seats ? Math.Max(0, seats) : null,
             Price = facts.UnitPrice, Discount = facts.DiscountPercent is { } percent ? $"With “{facts.DiscountTitle}”, {percent}% off. This group keeps it." : null,
-            Thread = happened.Concat(messages).OrderBy(line => line.At).ToList()
+            Language = facts.Language, Thread = happened.Concat(messages).OrderBy(line => line.At).ToList()
         };
     }
 }

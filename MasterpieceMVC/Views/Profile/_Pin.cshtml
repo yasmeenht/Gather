@@ -1,9 +1,9 @@
 @model List<PinChoice>
 <div class="row sp"><h3>Pin a Gather to your profile</h3><button class="chip" type="button" data-close aria-label="Close">@Html.Icon("x")</button></div>
-<p class="mut mt16">Choose a Shared Gallery archive.</p>
+<p class="mut mt16">The Gathers you pin stay at the top of your profile. You can pin up to six.</p>
 <div class="col mt16" style="gap:12px">
     @foreach (var gather in Model)
     {
-        <button class="contact" type="button" data-act="pin" data-room="@gather.RoomId" data-close><b>@gather.Name</b><span class="sm mut">@PageText.LongDate(gather.Date) · @gather.Photos photos</span></button>
+        <form method="post" asp-action="Pin" asp-route-id="@gather.RoomId"><input type="hidden" name="on" value="@(gather.Pinned ? "false" : "true")"><button class="contact" aria-pressed="@(gather.Pinned ? "true" : "false")"><b>@gather.Name</b><span class="sm mut">@PageText.LongDate(gather.Date) · @gather.Photos @(gather.Photos == 1 ? "photo" : "photos")@(gather.Pinned ? " · Pinned. Tap to unpin." : "")</span></button></form>
     }
 </div>

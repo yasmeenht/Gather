@@ -197,10 +197,16 @@ public class RecommendationService(
         return (await ReadAsync(roomId, set, set.Candidates.Count, cancellationToken), null);
     }
 
+    /// <summary>A Gather is a decision of a group, so one person alone gets no top 3.</summary>
+    public const int SmallestGroup = 2;
+    public const string TooFewPeople = "Gather needs at least two people in the group before it can find the top 3.";
+
     private async Task<string?> WaitingReasonAsync(int roomId, CancellationToken token)
     {
         if (await db.RoomMembers.AnyAsync(m => m.RoomId == roomId && m.Status == "invited" && m.Room.GatherType != "other", token))
             return InvitationWaitingMessage;
+        if (await db.RoomMembers.CountAsync(m => m.RoomId == roomId && m.Status == "joined" && m.Room.GatherType != "other", token) == 1)
+            return TooFewPeople;
         if (await db.RoomMembers.AnyAsync(m => m.RoomId == roomId && m.Status == "joined" && m.Room.GatherType != "other" &&
             (m.Preference == null || m.Preference.SubmittedAt == null), token))
             return WaitingMessage;

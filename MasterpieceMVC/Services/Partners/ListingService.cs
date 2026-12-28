@@ -165,7 +165,9 @@ public sealed class ListingService(GatherDbContext db)
                 PartnerId = partner.Id, Title = offer.Title[..Math.Min(113, offer.Title.Length)] + " (copy)",
                 Description = offer.Description, MenuItemId = offer.MenuItemId, PercentOff = offer.PercentOff,
                 MinGroup = offer.MinGroup, Days = offer.Days, FromTime = offer.FromTime, ToTime = offer.ToTime, TermsChecked = offer.TermsChecked,
-                StartsOn = today, EndsOn = today.AddDays(30)
+                // A copy keeps the period. When that is over, it starts today and lasts as long as before.
+                StartsOn = offer.EndsOn < today ? today : offer.StartsOn,
+                EndsOn = offer.EndsOn < today ? today.AddDays(offer.EndsOn.DayNumber - offer.StartsOn.DayNumber) : offer.EndsOn
             } });
         }
         return RoomResult.Ok;

@@ -61,15 +61,16 @@ public class RoleSeparationTests
     }
 
     [Fact]
-    public async Task PartnerCanStillCreateAGatherAsAnOrdinaryUser()
+    public async Task BusinessAccountCannotPlanOrJoinAGather()
     {
         using var s = new PlanningScenario();
         s.Db.Partners.Add(new Partner { OwnerId = Member, PartnerType = "restaurant" });
         await s.Db.SaveChangesAsync();
         var room = new Room { JoinCode = "JOIN1234", Name = "Dinner", GatherType = "restaurant", StartDate = Day, EndDate = Day };
-        Assert.Equal(RoomOutcome.Ok, (await s.Membership.CreateAsync(room, Member)).Outcome);
-        Assert.Equal(Member, room.CreatedBy);
-        Assert.Equal("manager", Assert.Single(room.RoomMembers).Role);
+        Assert.Equal(RoomOutcome.Forbidden, (await s.Membership.CreateAsync(room, Member)).Outcome);
+        Assert.Equal(RoomOutcome.Forbidden, (await s.Membership.JoinAsync(s.Room.JoinCode, Member)).Outcome);
+        Assert.Empty((await s.Rooms.GetForUserAsync(Member, "Business")).Rooms);
+        Assert.Equal(1, await s.Db.Rooms.CountAsync());
     }
 
     [Fact]

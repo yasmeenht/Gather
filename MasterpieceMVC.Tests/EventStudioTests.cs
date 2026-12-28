@@ -21,7 +21,7 @@ public class EventStudioTests
     public async Task TheCustomerAsksChosenOrganisersAndOnlyFreeOnesCanBeAsked()
     {
         using var t = await Table.LaidAsync(open: false);
-        var paused = await t.PartnerAsync(Manager);
+        var paused = await t.PartnerAsync(await SecondPerson.AddUserAsync(t.Db));
         await t.Db.Partners.Where(row => row.Id == paused).ExecuteUpdateAsync(set => set.SetProperty(row => row.AcceptGroups, false));
         Assert.Equal(RoomOutcome.NotFound, (await t.Briefs.SendAsync(t.Room, Organiser, [t.First], default)).Result.Outcome);
         Assert.Equal(RoomOutcome.Invalid, (await t.Briefs.SendAsync(t.Room, Manager, [], default)).Result.Outcome);
@@ -214,22 +214,28 @@ public class EventStudioTests
         using var t = await Table.LaidAsync();
         await t.Db.RoomMembers.Where(row => row.UserId != Manager).ExecuteDeleteAsync();
         t.Clear();
+        var friend = await SecondPerson.AddUserAsync(t.Db);
         var code = await t.Db.Rooms.Select(row => row.JoinCode).SingleAsync();
-        Assert.NotEqual(RoomOutcome.Ok, (await t.Scenario.Membership.JoinAsync(code, Rival)).Outcome);
+        Assert.NotEqual(RoomOutcome.Ok, (await t.Scenario.Membership.JoinAsync(code, friend)).Outcome);
         t.Clear();
         await t.SendAsync(Organiser, 0, t.Basket(chairs: 10));
         await t.ConfirmAsync(Manager, 1);
-        Assert.Equal(RoomOutcome.Ok, (await t.Scenario.Membership.JoinAsync(code, Rival)).Outcome);
+        // Another organiser runs a business, so that account is never a guest.
+        Assert.Equal(RoomOutcome.Forbidden, (await t.Scenario.Membership.JoinAsync(code, Rival)).Outcome);
         t.Clear();
-        var guest = await t.SeenByAsync(Rival);
+        Assert.Equal(RoomOutcome.Ok, (await t.Scenario.Membership.JoinAsync(code, friend)).Outcome);
+        t.Clear();
+        var guest = await t.SeenByAsync(friend);
         Assert.Null(guest.EventPlan!.Total);
-        Assert.All(guest.EventPlan.Lines, line => Assert.Null(line.Total));
+        Assert.Empty(guest.EventPlan.Lines);
+        Assert.Equal("", guest.EventPlan.Organizer);
+        Assert.Null(guest.EventPlan.RequestId);
         Assert.Equal("", guest.Note);
         Assert.Equal(60m, (await t.SeenByAsync(Manager)).EventPlan!.Total);
 
         using var http = new HttpClient();
         using var cache = new MemoryCache(new MemoryCacheOptions());
-        var brief = await new PlanBriefService(t.Db, t.Scenario.Rooms, new AiTextClient(new AiChatClient(http), Options.Create(new AiOptions())), Links, cache).BriefAsync(t.Room, Rival);
+        var brief = await new PlanBriefService(t.Db, t.Scenario.Rooms, new AiTextClient(new AiChatClient(http), Options.Create(new AiOptions())), Links, cache).BriefAsync(t.Room, friend);
         Assert.DoesNotContain("JD", brief!.Share + string.Join(" ", brief.Lines));
         Assert.Contains("at 6:30 PM", brief.Share);
     }

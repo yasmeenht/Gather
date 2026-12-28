@@ -20,14 +20,15 @@ public class ProfilePageService(ProfileService profiles, RoomQueryService rooms,
         // An administrator never joins rooms, so their profile simply has no Gathers.
         var finished = (await rooms.GetForUserAsync(userId, name, token)).Rooms.OfType<RoomDto>()
             .Where(room => room.Stage == "done" && room.Members.Any(member => member.Id == "me" && member.Joined)).ToList();
+        var pinned = await profiles.PinnedAsync(userId, token);
         return new ProfileViewModel
         {
             Data = data,
             Avatar = Avatar(userId, data.Profile, "xl"),
             Tagged = await profiles.TaggedAsync(userId, token),
             Gathers = finished.Select(room => new ProfileGather(int.Parse(room.Id, CultureInfo.InvariantCulture), room.Name,
-                    FinishedOn(room), DesignPhoto(design.Type(room.Type).Ph, 200)))
-                .OrderByDescending(gather => gather.Date.Date).ToList(),
+                    FinishedOn(room), DesignPhoto(design.Type(room.Type).Ph, 200), pinned.Contains(int.Parse(room.Id, CultureInfo.InvariantCulture))))
+                .OrderByDescending(gather => gather.Pinned).ThenByDescending(gather => gather.Date.Date).ToList(),
             Friends = finished.SelectMany(room => room.Members).Where(member => member.Joined && member.Id != "me")
                 .Select(member => member.Id).Distinct().Count(),
             PlacePhotos = data.SavedPlaces.ToDictionary(place => place.Id, place => DesignPhoto(place.K, 300))

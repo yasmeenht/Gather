@@ -28,17 +28,18 @@ public sealed class PartnerCalendarService(GatherDbContext db)
         var requests = (await db.PartnerRequests.AsNoTracking().Where(row => row.PartnerId == partner.Id && RequestStatus.Live.Contains(row.Status) &&
                 row.RequestedDate >= start && row.RequestedDate <= end)
             .Select(row => new { row.Id, row.Status, Date = row.RequestedDate, Time = row.RequestedTime, Room = row.Room.Name, row.GroupSize,
+                Minutes = row.VisitMinutes ?? (row.Tour != null ? row.Tour.DurationMinutes : row.Session != null ? row.Session.Activity.DurationMinutes : row.GuidePlace != null && row.GuidePlace.DurationHours != null ? (int)(row.GuidePlace.DurationHours * 60) : (int?)null),
                 Detail = row.Session != null ? row.Session.Activity.Name : row.Tour != null ? row.Tour.Name : row.GuidePlace != null ? row.GuidePlace.Place.Name : null })
             .ToListAsync(token)).Where(row => !RequestExpiry.IsOver(row.Status, row.Date, row.Time, now)).ToList();
         var sessions = partner.PartnerType != "activity" ? [] : await db.ActivitySessions.AsNoTracking()
             .Where(row => row.Activity.Listing.PartnerId == partner.Id && row.Status == "open" && row.SessionDate >= start && row.SessionDate <= end)
-            .Select(row => new { row.SessionDate, row.StartTime, row.Activity.Name, row.Capacity, row.SeatsBooked }).ToListAsync(token);
+            .Select(row => new { row.SessionDate, row.StartTime, row.Activity.Name, row.Capacity, row.SeatsBooked, Minutes = (int)row.Activity.DurationMinutes }).ToListAsync(token);
         if (partner.PartnerType == "guide")
         {
             var dates = await db.TourDepartures.AsNoTracking().Where(row => row.Tour.PartnerId == partner.Id && row.Status == "open" && row.StartsOn >= start && row.StartsOn <= end)
-                .Select(row => new { row.Id, row.StartsOn, row.StartTime, row.Tour.Name, row.Seats, row.OtherSeats }).ToListAsync(token);
+                .Select(row => new { row.Id, row.StartsOn, row.StartTime, row.Tour.Name, row.Seats, row.OtherSeats, Minutes = (int)row.Tour.DurationMinutes }).ToListAsync(token);
             var taken = await Tours.GuideDiary.TakenAsync(db, [.. dates.Select(row => row.Id)], token);
-            sessions.AddRange(dates.Select(row => new { SessionDate = row.StartsOn, row.StartTime, row.Name, Capacity = row.Seats, SeatsBooked = (short)(row.OtherSeats + taken.GetValueOrDefault(row.Id)) }));
+            sessions.AddRange(dates.Select(row => new { SessionDate = row.StartsOn, row.StartTime, row.Name, Capacity = row.Seats, SeatsBooked = (short)(row.OtherSeats + taken.GetValueOrDefault(row.Id)), row.Minutes }));
         }
         var closed = await db.PartnerClosedDays.AsNoTracking().Where(row => row.PartnerId == partner.Id && row.ClosedOn >= start && row.ClosedOn <= end)
             .ToDictionaryAsync(row => row.ClosedOn, row => row.Note, token);
@@ -51,9 +52,9 @@ public sealed class PartnerCalendarService(GatherDbContext db)
                 booked.Sum(row => row.GroupSize), requests.Count(row => row.Date == date && row.Status != RequestStatus.Confirmed), sessions.Count(row => row.SessionDate == date)));
         }
         var entries = sessions.Where(row => row.SessionDate == day)
-            .Select(row => new CalendarEntry("session", row.StartTime, row.Name, $"{row.SeatsBooked} of {row.Capacity} seats booked", null))
+            .Select(row => new CalendarEntry("session", row.StartTime, row.Name, $"{row.SeatsBooked} of {row.Capacity} seats booked", null, Until(row.StartTime, row.Minutes)))
             .Concat(requests.Where(row => row.Date == day).Select(row => new CalendarEntry(row.Status == RequestStatus.Confirmed ? "booking" : "waiting",
-                row.Time, row.Room, $"{row.GroupSize} people" + (row.Detail is null ? "" : " · " + row.Detail), row.Id)))
+                row.Time, row.Room, $"{row.GroupSize} people" + (row.Detail is null ? "" : " · " + row.Detail), row.Id, Until(row.Time, row.Minutes))))
             .OrderBy(row => row.Time).ThenBy(row => row.Kind).ToList();
         string? seats = null;
         if (partner.PartnerType == "restaurant" && day >= today)
@@ -70,6 +71,8 @@ public sealed class PartnerCalendarService(GatherDbContext db)
             ReadOnly = partner.Status != "active", HasSessions = partner.PartnerType is "activity" or "guide", Tours = partner.PartnerType == "guide"
         };
     }
+
+    private static TimeOnly? Until(TimeOnly? start, int? minutes) => minutes is > 0 and < 1440 ? start?.AddMinutes(minutes.Value) : null;
 
     /// <summary>Stops new bookings on these days. What is already confirmed stays, and the answer says so.</summary>
     public async Task<(RoomResult Result, string Done)> BlockAsync(int partnerId, DateOnly from, DateOnly? until, string? note, CancellationToken token)

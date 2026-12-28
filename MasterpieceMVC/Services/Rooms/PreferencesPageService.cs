@@ -6,7 +6,7 @@ using MasterpieceMVC.Services.Partners;
 namespace MasterpieceMVC.Services.Rooms;
 
 /// <summary>Fills the preferences page. Reading and saving the answers stays in PreferenceService.</summary>
-public class PreferencesPageService(PreferenceService preferences, DesignCatalog design, ProviderDetailsService providers)
+public class PreferencesPageService(PreferenceService preferences, ReplanService replan, DesignCatalog design, ProviderDetailsService providers)
 {
     private static readonly MapArea[] AmmanAreas =
     [
@@ -44,6 +44,8 @@ public class PreferencesPageService(PreferenceService preferences, DesignCatalog
             Others = room.Members.Where(member => member.Joined && member.Id != "me")
                 .Select(member => new GroupMember(member.Name, member.Name.Length > 0 ? member.Name[..1] : "?", member.Prefs)).ToList()
         };
+
+        if (!model.Locked && mine is not null) model.Earlier = (await replan.ReplacedAsync(roomId, userId, token))?.Name;
 
         // A trip starts at the room's region.
         if (model.IsTrip) model.Area = room.Region switch { "north" => "North Jordan", "central" => "Central Jordan", "south" => "South Jordan", _ => "" };

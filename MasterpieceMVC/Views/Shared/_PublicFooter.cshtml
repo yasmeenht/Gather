@@ -4,6 +4,6 @@
     <div>
     <div class="brand" style="font-size:30px"><span class="mark"><i></i><i></i><i></i></span>Gather</div>
     <p style="max-width:32ch;opacity:.7;margin-top:12px">Good places are better together. Made for people who’d rather show up than scroll.</p></div>
-   <div class="row g24 w"><a href="/">Home</a><a asp-controller="Home" asp-action="Town" asp-route-id="">New to town</a><a asp-controller="Pricing" asp-action="Index" asp-route-id="">Pricing</a>@if (User.Identity?.IsAuthenticated == true) { <a href="/start">Dashboard</a> } else { <a asp-controller="Account" asp-action="Login" asp-route-id="">Log in</a> }<a asp-controller="Partners" asp-action="Login">For providers</a></div></div>
+   <div class="row g24 w"><a href="/">Home</a><a asp-controller="Pricing" asp-action="Index" asp-route-id="">Pricing</a>@if (User.Identity?.IsAuthenticated == true) { <a href="/start">Dashboard</a> } else { <a asp-controller="Account" asp-action="Login" asp-route-id="">Log in</a> }<a asp-controller="Partners" asp-action="Login">For providers</a></div></div>
    <div class="wm">gather</div>
     <p class="xs" style="opacity:.5;margin-top:20px">© 2026 Gather · a graduation project · Amman, Jordan</p></div></footer>

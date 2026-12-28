@@ -6,12 +6,11 @@
     const findAll = (selector, root = document) => [...root.querySelectorAll(selector)];
 
     // What is open on the page. It survives a saved change, because the server draws the page again.
-    const state = { tab: 'posts', pinned: [] };
+    const state = { tab: 'posts' };
 
     function show() {
         findAll('.ptab').forEach(button => button.classList.toggle('on', button.dataset.tab === state.tab));
         findAll('[data-tab-panel]').forEach(panel => { panel.hidden = panel.dataset.tabPanel !== state.tab; });
-        findAll('a.hl1').forEach(gather => { if (state.pinned.includes(gather.dataset.room)) gather.style.display = ''; });
     }
 
     const addFiles = files => gatherPhotos.open(find('#pprof').dataset.addPhotos, files);
@@ -24,7 +23,6 @@
         },
         add() { gatherPhotos.choose(addFiles); },
         picture() { find('#pictureForm input[type=file]').click(); },
-        pin(button) { state.pinned.push(button.dataset.room); show(); gatherToast('Highlight selected'); },
         share() { gatherLightbox.close(); }
     };
     document.addEventListener('click', event => {
