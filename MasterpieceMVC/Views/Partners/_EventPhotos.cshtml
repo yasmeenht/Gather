@@ -2,6 +2,6 @@
 <div class="h-gallery">@foreach (var photo in Model.Photos)
     {<figure class="h-snap"><partial name="~/Views/Partners/_Art.cshtml" model="PhotoTileViewModel.For(photo.Url, photo.Kind, photo.Palette)" />
         <figcaption><span class="hand">@photo.Caption</span>@if (Model.Editing) {<div class="h-mini">
-            <button data-hub-dialog="@Url.Action("EventPhoto", "Workspace", new { id = photo.Id, owner = Model.Owner, ownerId = Model.OwnerId })">Edit</button>
+            <button data-hub-dialog="@Url.Action("EventPhoto", "Workspace", new { id = photo.Id, owner = Model.Owner, ownerId = Model.OwnerId })">Edit photo</button>
             <form class="plainForm" method="post" asp-controller="Workspace" asp-action="RemoveEventPhoto" asp-route-id="@photo.Id" asp-route-owner="@Model.Owner" asp-route-ownerId="@Model.OwnerId" data-swap="#hub" data-confirm="Remove this photo?" data-confirm-text="The photo will be removed from this entry." data-confirm-yes="Remove photo"><button>Remove</button></form></div>}
         </figcaption></figure>}</div>

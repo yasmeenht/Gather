@@ -29,6 +29,8 @@ public sealed class EventOverviewViewModel
     public decimal Budget { get; init; }
     public int Guests { get; init; }
     public bool Confirmed { get; init; }
+    /// <summary>The event was confirmed once, and then one side cancelled it.</summary>
+    public bool Cancelled => Confirmed && Studios.Count > 0 && Studios.All(row => row.Status != RequestStatus.Confirmed) && Studios.Any(row => row.Status is RequestStatus.Cancelled or RequestStatus.Withdrawn);
     public bool CanPlan { get; init; }
     public int MaxOpen { get; init; }
     public IReadOnlyList<EventOrganiserChoice> Organisers { get; init; } = [];

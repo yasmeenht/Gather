@@ -43,3 +43,9 @@
 .dashboardArchiveGallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.dashboardArchiveGallery>:nth-child(3){display:none}.dashboardArchiveGallery h3{font-size:1rem}
 }
 .dashboardWelcomeActions[hidden]{display:none}
+
+/* A member who applied as a partner sees where the application stands. */
+.dashboardApplication{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:24px;padding:16px 22px;border-radius:20px;background:var(--mint-l);color:var(--ink);text-decoration:none}
+.dashboardApplication b{display:block}
+.dashboardApplication.refused{background:var(--but-l)}
+.dashboardApplication .ic{width:20px;height:20px;flex:none}

@@ -148,3 +148,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
         .setup-progress{ gap: 12px; }
     }
 .h-modal-body p.mut{margin:4px 0 16px}
+
+/* Setup: air between the headings and their fields, and rooftop times only for a restaurant with a rooftop. */
+.setup-content .h-panel > h2 { margin-bottom: 18px; }
+.setup-content .setup-hours-heading { margin-top: 30px; }
+.setup-content .setup-languages h3 { margin: 26px 0 6px; }
+.setup-content .setup-languages p { margin-bottom: 14px; }
+.listing-preferences fieldset legend { float: left; width: 100%; margin-bottom: 10px; padding: 0; }
+.listing-preferences fieldset legend + * { clear: both; }
+.h-ws:not(:has(input[value="Rooftop"]:checked)) .noRooftop :is(.workspace-rooftop, .workspace-hours-help) { display: none; }

@@ -23,7 +23,7 @@
     <partial name="_Toast" />
     <div class="page wrap evPage">
         <a class="link sm" href="@PageLinks.Room(m.RoomId.ToString())">@Html.Icon("back") @m.RoomName</a>
-        <header class="evHead"><h1>@(m.Confirmed ? "Your event is set" : open.Count > 0 ? "Your Event Studios" : first ? "Who should organise it?" : "Your organisers")</h1>
+        <header class="evHead"><h1>@(m.Cancelled ? "This event was cancelled" : m.Confirmed ? "Your event is set" : open.Count > 0 ? "Your Event Studios" : first ? "Who should organise it?" : "Your organisers")</h1>
             <p>@m.Occasion on @PageText.LongDay(m.Date)@(m.Time is { } at ? " at " + PartnerText.Clock(at) : "")@(m.City is null ? "" : ", " + m.City)@(string.IsNullOrEmpty(m.Area) ? "" : " · " + m.Area). @m.Guests guests, @PageText.Number(m.Budget) JD.</p></header>
 
         @if (open.Count > 0)
@@ -106,9 +106,10 @@
 
         @if (m.Ended.Any())
         {
-            <details class="evEnded"><summary>Ended (@m.Ended.Count())</summary><ul>@foreach (var card in m.Ended)
+            <details class="evEnded" open="@m.Cancelled"><summary>Ended (@m.Ended.Count())</summary><ul>@foreach (var card in m.Ended)
                 {<li><b>@(card.Turn is null ? card.Organiser : "")@if (card.Turn is not null) {<a asp-controller="Studio" asp-action="Index" asp-route-id="@card.RequestId">@card.Organiser</a>}</b> <span>@RequestStatus.Label(card.Status)@(card.Reason is null ? "" : ": " + card.Reason)</span></li>}</ul></details>
         }
-        @if (m.Confirmed) {<div class="row g8 w mt24"><a class="btn" asp-controller="Rooms" asp-action="Invite" asp-route-id="@m.RoomId">Invite your guests</a><a class="btn ghost" href="@PageLinks.FinalPlan(m.RoomId.ToString())">See the event page</a></div>}
+        @if (m.Cancelled) {<div class="mt24"><a class="btn" href="@PageLinks.FinalPlan(m.RoomId.ToString())">See what happened next @Html.Icon("arrow")</a></div>}
+        else if (m.Confirmed) {<div class="row g8 w mt24"><a class="btn" asp-controller="Rooms" asp-action="Invite" asp-route-id="@m.RoomId">Invite your guests</a><a class="btn ghost" href="@PageLinks.FinalPlan(m.RoomId.ToString())">See the event page</a></div>}
     </div>
 </main>

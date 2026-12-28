@@ -40,7 +40,11 @@ public partial class WorkspaceController
     {
         if (await ModelAsync(token) is not { } model) return NotFound();
         var menu = model.Listings.Menu;
-        if (menu.Categories.Count == 0) return PartialView("_Category", new WorkspaceMenuCategory(0, ""));
+        if (menu.Categories.Count == 0)
+        {
+            ViewData["Hint"] = "Dishes are listed under categories. Add your first category, then add the dish.";
+            return PartialView("_Category", new WorkspaceMenuCategory(0, ""));
+        }
         var item = menu.Items.FirstOrDefault(row => row.Id == id);
         return id.HasValue && item is null ? NotFound() : PartialView("_MenuItem", new MenuItemDialog(item, menu.Categories));
     }

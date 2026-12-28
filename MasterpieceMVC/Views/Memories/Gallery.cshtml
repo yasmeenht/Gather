@@ -27,7 +27,7 @@
                     <h1 class="rv vis" id="gtitle" style="--i:1;font-size:clamp(3rem,8vw,7rem);max-width:12ch">@album.Name</h1>
                     <div class="row g16 w mt16 rv vis" style="--i:2"><span class="chip">@Html.Icon("cal")@album.Date</span><span class="chip">@Html.Icon("pin")@album.Place</span></div>
                 </div>
-                <div class="col rv vis" style="--i:3;align-items:flex-end;gap:14px"><partial name="_AvatarStack" model="Model.People" /><div class="row g8 w" style="justify-content:flex-end"><button class="btn w" type="button" data-act="share">@Html.Icon("link")Share</button><button class="btn" type="button" data-act="add">@Html.Icon("upload")Add photos</button></div></div>
+                <div class="col rv vis" style="--i:3;align-items:flex-end;gap:14px"><partial name="_AvatarStack" model="Model.People" /><div class="row g8 w" style="justify-content:flex-end"><button class="btn w" type="button" data-act="share">@Html.Icon("link")Share</button><button class="btn gOwn" type="button" data-act="add">@Html.Icon("upload")Add photos</button></div></div>
             </div>
             <section class="card mt24 recapCard" id="recapCard" data-address="@Url.Action("Recap", new { id = album.Id })" hidden aria-live="polite"></section>
             <div class="filters mt32 rv vis" style="--i:4"><span class="cap" style="opacity:.6;margin-right:6px">Filter</span><button class="chip on" type="button" data-act="filter" data-person="">Everyone</button>@foreach (var person in Model.People)
@@ -62,7 +62,7 @@
                 <partial name="_PhotoPanel" model="photo" />
             }
         </div>
-        <button class="btn y s gpvx" type="button" data-act="mode" data-mode="edit">@Html.Icon("gear")Back to customizing</button>
+        <button class="gpvx" type="button" data-act="mode" data-mode="edit">@Html.Icon("x")Exit preview</button>
 
         @* Dragging a photo fills this form and sends it. *@
         <form id="movePhotoForm" hidden method="post" asp-action="MovePhoto" asp-route-id="@album.Id" asp-route-room="@album.RoomId" data-swap="#app" data-motion="flip"><input name="photoId"><input name="position"></form>

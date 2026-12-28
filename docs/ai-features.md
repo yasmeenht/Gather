@@ -22,7 +22,6 @@ How the numbers work: [recommendation-scoring.md](recommendation-scoring.md).
 
 - **Candidate search** (`CandidateService`, SQL): city, strict budget with required fees, opening hours or real sessions on days everyone is free, and straight-line distance when a member shares a starting point (`Geography`).
 - **Scores and order** (`GroupScorer`, `OptionRanking`): one value per member, 70% average and 30% the least satisfied member: [recommendation-scoring.md](recommendation-scoring.md).
-- **Fairness note** (`FairnessService`): one neutral sentence for the manager before the vote. It depends only on how many options were saved, so it says nothing about anybody. The measurement behind it stays in the database.
 - **Conflict finding** (`ConflictFinder`): is there a shared time, and are there enough options. It never says whose answer, or which kind of answer, is in the way.
 - **Vote counting and ties** (`VoteTally`); anonymous ballots (`VotingService`).
 - **Final plan facts, share link, calendar (.ics)** (`PlanBriefService`, `FinalPlanService`).

@@ -285,3 +285,9 @@ html:has(.portal) { scrollbar-gutter: auto; }
 .ruleForm { max-width: 720px; } .ruleForm label { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 20px 0; border-top: 1px solid #e4e8f3; } .ruleForm label > span:first-child { display: grid; gap: 3px; } .ruleForm small { color: var(--mut); font-size: 14px; } .ruleForm .in { width: 120px; } .ruleUnit { display: flex; align-items: center; gap: 10px; flex: none; } .ruleForm .ruleText { display: grid; gap: 12px; } .ruleForm .ruleText .in { width: 100%; } .ruleForm .btn { margin-top: 12px; }
 @media (max-width: 600px) { .catPrice { grid-template-columns: 1fr; gap: 0; } .ruleForm label { flex-wrap: wrap; gap: 10px; } }
 .rqHint { margin: 22px 0 0; padding: 14px 18px; border-radius: 16px; background: var(--soft); font-size: 15px; }
+
+/* Past events: two beside each other, each with its photos in one row. */
+.pastEvents { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap: 20px; align-items: start; }
+.pastEvents .h-gallery { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; margin: 14px 0; }
+.pastEvents .h-snap .hand { font-size: 18px; }
+.pastEvents time { color: var(--mut); font-size: 14px; white-space: nowrap; }

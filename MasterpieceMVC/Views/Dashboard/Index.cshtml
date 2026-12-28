@@ -43,6 +43,12 @@
                 </div>
             </section>
 
+            @if (Model.Application is { } application)
+            {
+                var refused = application == "rejected";
+                <a class="dashboardApplication @(refused ? "refused" : "")" asp-controller="Partners" asp-action="Status"><span><b>@(refused ? "Your partner application needs a change" : "Your partner application is in review")</b> @(refused ? "The Gather team left you a note. Edit it and send it again." : "We will email you when there is a decision.")</span>@Html.Icon("arrow")</a>
+            }
+
             <!-- YOUR TURN -->
             @if (Model.YourTurn.Count > 0 || !Model.HasRooms)
             {

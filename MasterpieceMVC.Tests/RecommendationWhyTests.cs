@@ -79,7 +79,7 @@ public class RecommendationWhyTests
         Assert.Null(item.Match);
         Assert.Null(item.Explain);
         Assert.DoesNotContain(item.Why, reason => reason.Contains("Lina") || reason.Contains("neighbourhood") || reason.Contains("budget"));
-        Assert.All(item.Why, reason => Assert.Contains("when saved", reason));
+        Assert.All(item.Why, reason => Assert.Contains("Everyone was free", reason));
         Assert.Empty(item.Scores);
         Assert.Empty(item.Dist);
     }

@@ -4,9 +4,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MasterpieceMVC.Services.Matching;
 
-/// <summary>Manager guidance without publishing private fit scores or identifying an outlier.</summary>
-public sealed record FairnessDto(string Sentence, string Source);
-
 /// <summary>
 /// Q4: how well each option fits each member, by four plain checks: free at that time, within their own budget,
 /// one of their interests, their setting. Deterministic; the numbers never come from AI.
@@ -57,25 +54,5 @@ public static class FairnessCalculator
         if (option.Date is not DateOnly day) return false;
         return option.Start is TimeOnly start &&
             SharedAvailability.Covers([slots], day, start, option.DurationMinutes);
-    }
-}
-
-/// <summary>Keep the saved numerical analysis internal. Public guidance depends only on the visible shortlist size.</summary>
-public sealed class FairnessService(GatherDbContext db, RoomQueryService rooms)
-{
-    public async Task<(CompromiseService.Access Access, FairnessDto? Result)> ForManagerAsync(int roomId, int userId, CancellationToken token = default)
-    {
-        var room = await rooms.FindForMemberAsync(roomId, userId, cancellationToken: token);
-        if (room is null || room.MyStatus != "joined" || room.IsGuest) return (CompromiseService.Access.NotFound, null);
-        if (!room.IsManager) return (CompromiseService.Access.Forbidden, null);
-
-        var count = await db.Recommendations.CountAsync(r => r.RoomId == roomId && r.RequestId == null, token);
-        var result = count switch
-        {
-            0 => new FairnessDto("", "none"),
-            1 => new FairnessDto("One option was saved. Check that everyone is comfortable with it before voting.", "template"),
-            _ => new FairnessDto("Compare the options together and give everyone a chance to raise a concern before voting.", "template")
-        };
-        return (CompromiseService.Access.Ok, result);
     }
 }

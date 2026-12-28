@@ -22,7 +22,7 @@
     <div class="row g8 w mt24">
         @if (Model.Status == "pending")
         {
-            <button class="btn s ghost" type="button" data-dialog="@Url.Action("Approve", new { Model.Id })">Approve</button>
+            <button class="btn s" type="button" data-dialog="@Url.Action("Approve", new { Model.Id })">Approve</button>
             <button class="btn s ghost" type="button" data-dialog="@Url.Action("Reject", new { Model.Id })">Reject</button>
         }
     </div></div>

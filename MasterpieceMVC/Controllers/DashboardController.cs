@@ -1,6 +1,7 @@
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models;
 using MasterpieceMVC.Services.Accounts;
+using MasterpieceMVC.Services.Partners;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +10,7 @@ namespace MasterpieceMVC.Controllers;
 
 /// <summary>The member dashboard.</summary>
 [Authorize]
-public class DashboardController(DashboardService dashboard, ProfileService profiles, GatherDbContext db) : Controller
+public class DashboardController(DashboardService dashboard, ProfileService profiles, PartnerApplicationService applications, GatherDbContext db) : Controller
 {
     [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
@@ -22,6 +23,8 @@ public class DashboardController(DashboardService dashboard, ProfileService prof
 
         // The name comes from the database, so a changed name shows without signing in again.
         var profile = await profiles.NavbarAsync(User.UserId(), token);
-        return View(await dashboard.GetAsync(User.UserId(), profile?.Name ?? User.FullName(), token));
+        var model = await dashboard.GetAsync(User.UserId(), profile?.Name ?? User.FullName(), token);
+        model.Application = await applications.OpenStatusAsync(User.UserId(), token);
+        return View(model);
     }
 }

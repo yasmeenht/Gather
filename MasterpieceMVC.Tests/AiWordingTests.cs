@@ -73,12 +73,12 @@ public class AiWordingTests
     }
 
     [Fact]
-    public void ComprimiseAndFairnessHaveTheirOwnHourlyLimits()
+    public void EveryFeatureAndEveryPersonHasAnOwnHourlyLimit()
     {
         var quota = new AiQuota(new MemoryCache(new MemoryCacheOptions()));
-        for (var i = 0; i < AiQuota.FairnessPerHour; i++) Assert.True(quota.TryTake(1, "fairness", AiQuota.FairnessPerHour));
-        Assert.False(quota.TryTake(1, "fairness", AiQuota.FairnessPerHour));
-        Assert.True(quota.TryTake(1, "compromise", AiQuota.CompromisePerHour));   // separate feature, separate count
-        Assert.True(quota.TryTake(2, "fairness", AiQuota.FairnessPerHour));       // separate user
+        for (var i = 0; i < AiQuota.CompromisePerHour; i++) Assert.True(quota.TryTake(1, "compromise", AiQuota.CompromisePerHour));
+        Assert.False(quota.TryTake(1, "compromise", AiQuota.CompromisePerHour));
+        Assert.True(quota.TryTake(1, "other", AiQuota.CompromisePerHour));   // separate feature, separate count
+        Assert.True(quota.TryTake(2, "compromise", AiQuota.CompromisePerHour));       // separate user
     }
 }

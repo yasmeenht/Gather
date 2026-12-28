@@ -5,8 +5,8 @@
         <p class="setup-review-tagline">@Model.Partner.Tagline</p></div><span class="chip but">Draft listing</span></header>
         <p class="mut">@Model.Partner.Description</p>
         <dl class="setup-review-facts"><div><dt>Address</dt><dd>@Model.Address</dd></div>
-            <div><dt>Gallery</dt><dd>@Model.Gallery.Count photos</dd></div><div><dt>Listings</dt><dd>@Model.Listings.Count listings</dd></div></dl>
+            <div><dt>Gallery</dt><dd>@Model.Gallery.Count photos</dd></div><div><dt>Listings</dt><dd>@Model.Listings.Count @(Model.Listings.Count == 1 ? "listing" : "listings")</dd></div></dl>
     </section>
     <section class="h-panel setup-publish-summary"><h2>Publishing checklist</h2>
-        @if (missing.Count > 0) {<ul>@foreach (var item in missing) {<li><strong>@item.Label</strong><span>@item.Hint</span></li>}</ul>} else {<p>Everything required is ready. You can publish from your profile preview.</p>}</section>
+        @if (missing.Count > 0) {<ul>@foreach (var item in missing) {<li><strong>@item.Label</strong><span>@item.Hint</span></li>}</ul>} else {<p>Your listing is complete. @(Model.Subscribed ? "You can publish it from your profile preview." : "To go live, start a subscription and then publish from your profile preview.")</p>}</section>
 </div>

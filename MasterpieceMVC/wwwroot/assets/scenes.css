@@ -701,5 +701,10 @@ a.disc * { text-decoration: none; }
 .chips2 { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip.pk { background: var(--fog); cursor: pointer; }
 .chip.pk.on { background: var(--cob); color: #fff; }
-.gpvx { position: fixed; left: 50%; bottom: 66px; translate: -50% 0; z-index: 130; display: none; }
+.gpvx { position: fixed; right: 20px; top: 20px; z-index: 210; display: none; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 99px; background: var(--ink); color: #fff; font: 700 14px var(--body); box-shadow: var(--sh2); }
+.gpvx svg { width: 15px; height: 15px; }
+.gpvx:focus-visible { outline: 3px solid var(--but); outline-offset: 3px; }
+/* Preview shows the album alone, as a friend sees it: no menus, tools or upload buttons. */
+.gpage.pv :is(.gtop, .gOwn, .filters, .gempty) { display: none; }
+body:has(.gpage.pv) :is(#dashboardNavbar, .appTabBar) { display: none; }
 .gpage.pv .gpvx { display: inline-flex; }

@@ -88,7 +88,7 @@ The points are saved in the database, but **the planning pages never show them a
 private answers, so in a small group it could reveal them. The page shows instead:
 
 - the order (1st, 2nd, 3rd match);
-- what C# saved about the match (`why`): a shared time was available for the full visit, and whether the price has changed since;
+- what C# saved about the match (`why`): everyone was free for the full visit, and whether the price has changed since;
 - facts everybody may know: the price, the day and time, the area and the price order of the options;
 - a side-by-side table of these facts;
 - what each place states about itself (style, effort or walking, atmosphere, setting, step-free access), or "Not stated". These rows are the same

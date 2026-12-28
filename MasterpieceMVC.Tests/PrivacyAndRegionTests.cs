@@ -105,7 +105,7 @@ public class PrivacyAndRegionTests
             Assert.Null(row.Match);
             Assert.Null(row.Explain);
             Assert.Empty(row.Scores);
-            Assert.Contains(row.Why, reason => reason.Contains("shared time"));
+            Assert.Contains(row.Why, reason => reason.Contains("Everyone was free"));
             Assert.DoesNotContain(row.Why, reason => reason.Contains("North Jordan") || reason.Contains("17.83"));
         });
         await s.Recommendations.GenerateAsync(s.Room.Id, Manager, generate);

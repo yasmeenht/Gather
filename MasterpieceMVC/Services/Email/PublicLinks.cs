@@ -25,6 +25,8 @@ public sealed class PublicLinks
         QueryHelpers.AddQueryString(new Uri(Origin, "/Account/Reset").AbsoluteUri,
             new Dictionary<string, string?> { ["email"] = email, ["token"] = token });
 
+    public string Application() => new Uri(Origin, "/Partners/Status").AbsoluteUri;
+
     public string Invitation(int roomId) =>
         new Uri(Origin, $"/pages/room/room.html?room={roomId}").AbsoluteUri;
 }

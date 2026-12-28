@@ -85,15 +85,6 @@ public class RecommendationsController(PlanPageService plans, RecommendationsPag
             : RedirectToAction(nameof(Index), new { id }));
     }
 
-    /// <summary>A note about fairness, only for the manager. It is loaded after the page, because the AI may word it.</summary>
-    [HttpGet]
-    public async Task<IActionResult> Fairness(int id, [FromServices] FairnessService fairness, CancellationToken token)
-    {
-        if (!quota.TryTake(User.UserId(), "fairness", AiQuota.FairnessPerHour)) return StatusCode(StatusCodes.Status429TooManyRequests);
-        var (access, result) = await fairness.ForManagerAsync(id, User.UserId(), token);
-        return Panel(access, "_Fairness", string.IsNullOrEmpty(result?.Sentence) ? null : result);
-    }
-
     /// <summary>Ways to get unstuck, only for the manager. Loaded after the page, because the AI may order them.</summary>
     [HttpGet]
     public async Task<IActionResult> Compromise(int id, [FromServices] CompromiseService compromise, CancellationToken token)

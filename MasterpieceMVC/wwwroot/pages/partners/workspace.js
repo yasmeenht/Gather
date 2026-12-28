@@ -4,6 +4,7 @@
     'use strict';
     const hub = window.gatherHub;
     let saving = null;     // the running save of a data-autosave form
+    const refused = new Set();     // autosave forms whose last save the server refused
     let panel = 0;         // the open panel of the profile
 
     // ---------- save a changed field at once (forms with data-autosave) ----------
@@ -14,7 +15,9 @@
         if (response.status === 401) { location.reload(); return; }
         if (!response.ok) { hub.toast('That didn’t go through. Refresh the page and try again.'); return; }
         // The server only sends a message when it refused the change.
-        hub.showPageToast(new DOMParser().parseFromString(await response.text(), 'text/html'));
+        const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+        refused[page.querySelector('[data-page-toast]')?.textContent.trim() ? 'add' : 'delete'](form.id);
+        hub.showPageToast(page);
     }
 
     document.addEventListener('change', event => {
@@ -25,6 +28,21 @@
             .finally(() => { if (saving === mine) saving = null; });
         saving = mine;
     });
+
+    // "Continue" in the setup draws the next step from saved values, so it first makes sure that nothing on this page is unsaved.
+    function unsaved() {
+        const forms = [...document.querySelectorAll('form[data-autosave]')];
+        const invalid = forms.find(form => !form.checkValidity());
+        if (invalid) { invalid.reportValidity(); return true; }
+        if (!forms.some(form => refused.has(form.id))) return false;
+        hub.toast('One of your changes was not accepted. Correct it to continue.');
+        return true;
+    }
+    document.addEventListener('submit', event => {
+        if (saving || !event.target.matches('.setup-footer') || event.submitter?.value === 'back' || !unsaved()) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    }, true);
 
     // Another form or link waits until the last field is saved.
     document.addEventListener('submit', event => {
@@ -74,9 +92,12 @@
         const source = from === 'first' ? days[0] : open.find(day => times(day)[0] && times(day)[1]);
         if (!source) { hub.toast('Choose opening and closing times for one day first.'); return; }
         const values = times(source);
-        for (const day of open) day.querySelectorAll('input[type="time"]').forEach((field, index) => { field.value = values[index]; });
+        // One open day in a week that is still empty: the partner means every day.
+        const everyDay = from !== 'first' && open.length === 1;
+        if (everyDay) days.forEach(day => { day.querySelector('[data-day-open]').checked = true; showDay(day); });
+        for (const day of everyDay ? days : open) day.querySelectorAll('input[type="time"]').forEach((field, index) => { field.value = values[index]; });
         document.querySelector('.h-hour input').dispatchEvent(new Event('change', { bubbles: true }));
-        if (from === 'first') hub.toast('Hours copied.');
+        hub.toast(everyDay ? 'Hours copied to every day. Untick the days you are closed.' : 'Hours copied.');
     }
 
     document.addEventListener('change', event => {
@@ -108,6 +129,7 @@
 
     // After a save the page part is new: open the same panel and keep the typed search.
     document.addEventListener('gather:updated', () => {
+        refused.clear();
         document.querySelector('.h-ws-main')?.classList.remove('enter');
         showPanel(panel, false);
         const field = document.querySelector('[data-menu-find]');

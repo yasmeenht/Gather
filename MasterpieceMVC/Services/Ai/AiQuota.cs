@@ -11,7 +11,7 @@ namespace MasterpieceMVC.Services.Ai;
 public sealed class AiQuota(IMemoryCache cache)
 {
     public const int PlanSentencePerHour = 10, WishReadingPerHour = 30, ListingDraftPerHour = 10;
-    public const int CompromisePerHour = 20, FairnessPerHour = 30;
+    public const int CompromisePerHour = 20;
     // Guard only the short cache update. No permanent per-user locks or network calls here.
     private static readonly object Gate = new();
 
