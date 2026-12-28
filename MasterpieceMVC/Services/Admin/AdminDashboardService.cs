@@ -39,7 +39,7 @@ public class AdminDashboardService(GatherDbContext db)
         var planCounts = await SubscriptionStats.ActivePerPlan(db.PartnerSubscriptions.AsNoTracking(), PartnerVisibility.AmmanToday()).ToListAsync(ct);
         var recent = await db.Rooms.AsNoTracking().OrderByDescending(r => r.CreatedAt).ThenBy(r => r.Id).Take(5)
             .Select(r => new AdminRecentRoom(r.Name, r.Moderation == "active" ? "Active" : "Suspended", r.GatherType, r.Stage,
-                r.RoomMembers.Where(m => m.Role == "manager").Select(m => m.User.FullName).FirstOrDefault() ?? "", r.CreatedAt)).ToListAsync(ct);
+                r.RoomMembers.Where(m => m.Role == "manager").Select(m => m.User!.FullName).FirstOrDefault() ?? "", r.CreatedAt)).ToListAsync(ct);
         return new(users, rooms, waiting.Reports, waiting.Applications, waiting.Subscriptions, SubscriptionStats.WithAllPlans(planCounts), recent)
         {
             Weeks = await WeeksAsync(ct),

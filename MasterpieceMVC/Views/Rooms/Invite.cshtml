@@ -20,15 +20,17 @@
         <div id="invitePage">
             @if (Model.IsManager)
             {
-                <span class="chip ink rv vis" id="inviteCreatedChip"><span class="dot live" style="color:var(--mint)"></span>@(Model.IsEvent ? "Event confirmed" : "Room created")</span>
+                <span class="chip ink rv vis" id="inviteCreatedChip"><span class="dot live" style="color:var(--mint)"></span>@(Model.IsEvent ? "Event confirmed" : Model.CanInvite ? "Room created" : "The group is complete")</span>
             }
-            <h1 class="rv vis mt16" style="--i:1" id="inviteHeading">@(Model.IsManager ? Model.IsEvent ? "Invite your guests" : "Invite your group" : "Who’s coming")</h1>
-            <p class="inviteLead rv vis mt16" style="--i:2" id="inviteLead">@(Model.IsManager
+            <h1 class="rv vis mt16" style="--i:1" id="inviteHeading">@(Model.IsManager && Model.CanInvite ? Model.IsEvent ? "Invite your guests" : "Invite your group" : "Who’s coming")</h1>
+            <p class="inviteLead rv vis mt16" style="--i:2" id="inviteLead">@(Model.IsManager && !Model.CanInvite
+                ? Model.IsEvent ? "This event takes no more invitations." : "The top 3 belongs to the people who answered, so nobody new can join this Gather now."
+                : Model.IsManager
                 ? Model.IsEvent ? "Share the link, or add people directly. They see the date, the time, the place and your name. What you ordered and what it costs stays private." : "Share a link, or add people directly. Everyone will be asked for their own availability and preferences."
                 : "Only the room manager can invite people. Here is everyone in this room so far.")</p>
             <p class="srOnly" id="inviteRoomName">@Model.RoomName</p>
 
-            @if (Model.IsManager)
+            @if (Model.IsManager && Model.CanInvite)
             {
                 <section class="card ink mt32 rv vis" style="--i:3" aria-label="Invite link" id="inviteLinkSection">
                     <div class="inviteLinkRow">
@@ -113,7 +115,7 @@
             </section>
 
             <div class="row sp w mt32">
-                @if (Model.IsManager)
+                @if (Model.IsManager && Model.CanInvite)
                 {
                     <a class="btn w" id="inviteSkip" asp-action="Details" asp-route-id="@Model.RoomId">Skip for now</a>
                 }

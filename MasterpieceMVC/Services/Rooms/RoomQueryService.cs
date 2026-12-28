@@ -46,7 +46,8 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
                     .OrderBy(m => m.Id)
                     .Select(m => new MemberRow(m.Id, m.UserId, m.User != null ? m.User.FullName : null, m.User != null ? m.User.AvatarUrl : null, m.Email, m.Role, m.Status, m.Rsvp,
                         m.Preference != null && m.Preference.SubmittedAt != null))
-                    .ToList()))
+                    .ToList(),
+                r.RoomMembers.Count(m => m.Role == "guest" && m.Status == "declined")))
             .ToListAsync(cancellationToken);
 
         // Shared summary for the combine page. Exact budgets and personal areas are private.
@@ -191,7 +192,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
             var guests = room.Members.Where(row => row.Role == "guest").ToList();
             var rsvp = eventPlan is not null && me.Role == "manager"
                 ? new EventRsvpCountsDto(guests.Count(row => row.Rsvp == "going"),
-                    guests.Count(row => row.Rsvp == "not_going"), guests.Count(row => row.Rsvp == null))
+                    guests.Count(row => row.Rsvp == "not_going") + room.DeclinedGuests, guests.Count(row => row.Rsvp == null))
                 : null;
             var decidedBy = eventPlan is not null ? "manager" : plan is null ? null :
                 (await voting.GetAsync(room.Id, userId, cancellationToken))?.ManagerPicks == true ? "manager" : "vote";
@@ -391,7 +392,7 @@ public class RoomQueryService(GatherDbContext db, IWebHostEnvironment env, Votin
     private sealed record RoomRow(
         int Id, string Name, string GatherType, string? City, string? Region, string? Area, string? Note,
         string CoverColor, string Stage, string Moderation, DateOnly StartDate, DateOnly EndDate,
-        DateTime CreatedAt, DateTime? CompletedAt, DateTime? MeetingAt, string? MeetingLink, byte[] RowVersion, string? JoinCode, List<MemberRow> Members);
+        DateTime CreatedAt, DateTime? CompletedAt, DateTime? MeetingAt, string? MeetingLink, byte[] RowVersion, string? JoinCode, List<MemberRow> Members, int DeclinedGuests);
 
     private sealed record MemberRow(int MemberId, int? UserId, string? FullName, string? Avatar, string? Email, string Role, string Status, string? Rsvp, bool Submitted);
 

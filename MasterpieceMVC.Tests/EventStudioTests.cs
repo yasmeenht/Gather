@@ -232,6 +232,9 @@ public class EventStudioTests
         Assert.Null(guest.EventPlan.RequestId);
         Assert.Equal("", guest.Note);
         Assert.Equal(60m, (await t.SeenByAsync(Manager)).EventPlan!.Total);
+        await t.Db.RoomMembers.Where(row => row.UserId == friend).ExecuteUpdateAsync(set => set.SetProperty(row => row.Status, "declined"));
+        Assert.Equal(new EventRsvpCountsDto(0, 1, 0), (await t.SeenByAsync(Manager)).RsvpCounts);     // refusing the invitation counts as “can’t go”
+        await t.Db.RoomMembers.Where(row => row.UserId == friend).ExecuteUpdateAsync(set => set.SetProperty(row => row.Status, "joined"));
 
         using var http = new HttpClient();
         using var cache = new MemoryCache(new MemoryCacheOptions());
