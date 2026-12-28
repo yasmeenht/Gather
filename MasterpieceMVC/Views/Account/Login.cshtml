@@ -1,87 +1,28 @@
 @model MasterpieceMVC.Models.ViewModels.Account.LoginViewModel
 @{
+    Layout = "_PassLayout";
     ViewData["Title"] = "Log in | Gather";
     ViewData["BodyAttributes"] = "data-page=\"login\"";
+    ViewData["StubLabel"] = "Admit";
+    ViewData["StubText"] = "you and your friends";
 }
-
 @section Head {
-    <link rel="stylesheet" href="~/assets/scenes.css" asp-append-version="true"><link rel="stylesheet" href="~/assets/auth/auth-reference.css" asp-append-version="true">
-    <link rel="stylesheet" href="~/assets/auth/auth.css" asp-append-version="true">
-    <link rel="stylesheet" href="~/assets/providers.css" asp-append-version="true">
-
-    <script src="~/assets/public/public.js" asp-append-version="true" defer></script>
-    <script src="~/assets/auth/auth.js" asp-append-version="true" defer></script>
-    <script src="~/assets/crew/crew.js" asp-append-version="true" defer></script>
-    <script src="~/assets/auth/auth-crew.js" asp-append-version="true" defer></script>
     <script src="~/pages/login/login.js" asp-append-version="true" defer></script>
-    <script src="~/assets/plan-messages.js" asp-append-version="true" defer></script>
 }
 
-<main id="app" aria-labelledby="authHeading">
-    <div class="page flush">
-        <div class="auth">
-
-            @* ===== Left side: illustration ===== *@
-            <div class="vis pxc has-crew">
-                <a class="brand" asp-controller="Home" asp-action="Index" style="position:absolute;left:36px;top:30px;color:#fff;font-size:26px"><span class="mark"><i></i><i></i><i></i></span>Gather</a>
-
-                <div class="vis-copy" style="position:relative;z-index:5;margin-top:0px">
-                    <div class="hand" style="font-size:2rem;color:var(--but)">Good people. Brighter plans.</div>
-                    <h2 style="margin-top:12px;max-width:13ch">Three friends, three wishes, one Friday night.</h2>
-                    <p style="margin-top:14px;max-width:38ch;opacity:.85">Everyone adds when they’re free and what they want. Gather works out the rest.</p>
-                </div>
-
-                <div class="crew crew-trio" id="gm" aria-hidden="true"></div>
-            </div>
-
-            @* ===== Right side: the form ===== *@
-            <div class="form">
-                <div class="box">
-                    <a class="brand" asp-controller="Home" asp-action="Index"><span class="mark"><i></i><i></i><i></i></span>Gather</a>
-
-                    <nav class="provider-signin-tabs" aria-label="Account type">
-                        <a asp-controller="Account" asp-action="Login" aria-current="page">Personal</a>
-                        <a asp-controller="Partners" asp-action="Login">For providers</a>
-                    </nav>
-
-                    <h2 id="authHeading" aria-level="1">Welcome back</h2>
-                    <p class="mut">Log in to see what your groups are planning.</p>
-
-                    @* ----- Login form ----- *@
-                    <form data-form="login" class="mt24" id="loginForm" method="post" asp-action="Login">
-                        <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]">   
-                        @* Email *@
-                        <label class="field">
-                            <span>Email</span>
-                            <input class="in" type="email" required="" id="loginEmail" autocomplete="email" asp-for="Email">
-                        </label>
-
-                        @* Password *@
-                        <label class="field">
-                            <span>Password</span>
-                            <div class="pw">
-                                <input class="in" type="password" autocomplete="current-password" required="" id="loginPassword" minlength="8" asp-for="Password">
-                                <button type="button" class="pwt" data-act="pwt" aria-label="Show password" aria-pressed="false">
-                                    <svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                                </button>
-                            </div>
-                        </label>
-
-                        @* Remember me + forgot link *@
-                        <div class="row sp" style="margin-bottom:22px">
-                            <label class="row g8 sm"><input type="checkbox" asp-for="RememberMe"> Keep me logged in</label>
-                            <a class="link sm" asp-controller="Account" asp-action="Forgot">Forgot password?</a>
-                        </div>
-
-                        @* Submit + error message *@
-                        <button class="btn blk l">Log in</button>
-                        <partial name="_AuthFormError" />
-                    </form>
-
-                    <p class="center mt24 sm">New here? <a class="link" asp-controller="Account" asp-action="Register" asp-route-next="@ViewData["Next"]" asp-route-returnUrl="@ViewData["LinkReturnUrl"]">Create an account</a></p>
-                </div>
-            </div>
-
-        </div>
+@* One form for every account. After the sign-in the server decides where the account belongs. *@
+<h1 id="authHeading">Welcome back.</h1>
+<form data-form="login" id="loginForm" method="post" asp-action="Login">
+    <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]">
+    <label class="field"><span>Email</span>
+        <input class="in" type="email" id="loginEmail" autocomplete="username" required data-fills asp-for="Email"></label>
+    <div class="field"><label for="loginPassword">Password</label>
+        <div class="pw"><input class="in" type="password" id="loginPassword" autocomplete="current-password" required minlength="8" data-fills asp-for="Password"><partial name="_ShowPassword" /></div></div>
+    <div class="passRow">
+        <label class="passCheck"><input type="checkbox" asp-for="RememberMe"> Remember me</label>
+        <a class="link" asp-action="Forgot">Forgot password?</a>
     </div>
-</main>
+    <button class="btn blk">Sign in</button>
+    <partial name="_AuthFormError" />
+</form>
+<p class="passAlt">New here? <a class="link" asp-action="Register" asp-route-next="@ViewData["Next"]" asp-route-returnUrl="@ViewData["LinkReturnUrl"]">Create an account</a></p>

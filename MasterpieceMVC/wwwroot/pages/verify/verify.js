@@ -17,6 +17,7 @@
         codeInputs[nextIndex].focus();
         codeInputs[nextIndex].select();
         window.GatherAuth.clearFormError();
+        window.GatherAuth.drawPass();
     }
 
     function handleCodeInput(event) {
@@ -52,17 +53,23 @@
         codeInputs[nextIndex].select();
     }
 
-    function verifyEmail(event) {
-        if (isSubmitting) { event.preventDefault(); return; }
+    async function verifyEmail(event) {
+        event.preventDefault();
+        if (isSubmitting) return;
         const enteredCode = codeInputs.map(input => input.value).join('');
         if (enteredCode.length !== codeInputs.length) {
-            event.preventDefault();
             window.GatherAuth.showFormError('Enter all six digits of the verification code.');
             codeInputs.find(input => !input.value).focus();
             return;
         }
         isSubmitting = true;
-        verificationForm.querySelector('[type="submit"]').disabled = true;
+        // The code confirms the account and signs in, so the pass tears here as well.
+        if (await window.GatherAuth.enter(verificationForm)) return;
+        isSubmitting = false;
+        for (const input of codeInputs) input.value = '';
+        document.querySelector('#verifyPassword').value = '';
+        codeInputs[0].focus();
+        window.GatherAuth.drawPass();
     }
 
     for (const input of codeInputs) {

@@ -37,7 +37,7 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
 
         if (!ModelState.IsValid)
         {
-            return LoginView(model, returnUrl);
+            return View(model);
         }
 
         var user = await signIn.UserManager.FindByEmailAsync(model.Email);
@@ -46,7 +46,7 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
         {
             ModelState.AddModelError("", genericError);
             model.Password = "";
-            return LoginView(model, returnUrl);
+            return View(model);
         }
 
         var result = await signIn.PasswordSignInAsync(user.UserName!, model.Password, model.RememberMe, lockoutOnFailure: true);
@@ -58,10 +58,13 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
             if (await signIn.UserManager.IsInRoleAsync(user, AppRoles.Admin))
             {
                 return returnUrl is not null && IsAdminPage(returnUrl)
-                    ? LocalRedirect(returnUrl)
-                    : RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+                    ? Enter(returnUrl)
+                    : Enter(Url.Action("Index", "Dashboard", new { area = "Admin" })!);
             }
 
+            // One form for everyone: a business works in its workspace, a personal account has no workspace.
+            var business = (await signIn.CreateUserPrincipalAsync(user)).IsBusiness();
+            if (business ? returnUrl == CreateRoomUrl : returnUrl == PartnersController.WorkspaceUrl) returnUrl = null;
             return AfterSignIn(returnUrl);
         }
         else if (result.IsLockedOut)
@@ -75,20 +78,14 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
         }
 
         model.Password = "";
-        return LoginView(model, returnUrl);
+        return View(model);
     }
 
-    private IActionResult LoginView(LoginViewModel model, string? returnUrl) =>
-        returnUrl == PartnersController.WorkspaceUrl ? View("~/Views/Partners/Login.cshtml", model) : View("Login", model);
-
-
-
-
-
-
     [HttpGet]
-    public async Task<IActionResult> Register(string? next, string? returnUrl)
+    public async Task<IActionResult> Register(string? next, string? returnUrl, string? type = null)
     {
+        // First the choice between a personal account and a provider application; type=personal opens the form.
+        ViewData["Choosing"] = type != "personal";
         ViewData["SignupsClosed"] = settings is not null && !await settings.SignupsOpenAsync();
         KeepReturnUrl(LocalReturnUrl(next, returnUrl));
         return View(new RegisterViewModel());
@@ -223,7 +220,11 @@ public class AccountController(AccountService accounts, SignInManager<Applicatio
     }
 
     private IActionResult AfterSignIn(string? returnUrl) =>
-        returnUrl is null ? RedirectToAction("Index", "Dashboard") : LocalRedirect(returnUrl);
+        Enter(returnUrl ?? Url.Action("Index", "Dashboard")!);
+
+    /// <summary>The sign-in is confirmed. auth.js asks for the address, so it can tear the pass before it opens the page.</summary>
+    private IActionResult Enter(string url) =>
+        Request.Headers.ContainsKey("X-Gather-Pass") ? Json(new { next = url }) : LocalRedirect(url);
 
     private static bool IsAdminPage(string url) =>
         url.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase) || url.StartsWith("/pages/admin/");

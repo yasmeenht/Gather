@@ -1,0 +1,129 @@
+/* The sign-in pages: one Gather pass on lilac. The three circles of the logo drift together while the form is
+   filled in, and the stub tears off along its holes once the server has confirmed a sign-in. */
+html, body { background: var(--lil); }
+.passPage { min-height: 100vh; min-height: 100svh; display: grid; grid-template-rows: auto 1fr; padding: 28px clamp(16px, 4vw, 56px) 48px; overflow: clip; }
+.passBrand { justify-self: start; margin: 0; font-size: 26px; text-decoration: none; }
+.passBrand .mark { isolation: isolate; }
+.passPage [hidden] { display: none; }
+
+.pass { --hole: 5px; --notch: 17px; align-self: center; justify-self: center; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 390px); width: min(1040px, 100%); min-height: min(620px, 74vh); filter: drop-shadow(0 26px 40px #3b2f8a38); view-transition-name: pass; }
+.passMain, .passStub { min-width: 0; mask-composite: intersect; }
+.passMain { display: grid; align-items: center; padding: 48px clamp(28px, 6vw, 84px); background: #fff; border-radius: 30px 0 0 30px; mask-image: radial-gradient(circle var(--hole) at 100% 50%, #0000 94%, #000), radial-gradient(circle var(--notch) at 100% 0, #0000 97%, #000), radial-gradient(circle var(--notch) at 100% 100%, #0000 97%, #000); mask-size: 100% 20px, 100% 100%, 100% 100%; mask-position: 0 50%; }
+.passStub { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; padding: 40px 38px; background: var(--ink); color: #fff; border-radius: 0 30px 30px 0; transform-origin: 0 100%; mask-image: radial-gradient(circle var(--hole) at 0 50%, #0000 94%, #000), radial-gradient(circle var(--notch) at 0 0, #0000 97%, #000), radial-gradient(circle var(--notch) at 0 100%, #0000 97%, #000); mask-size: 100% 20px, 100% 100%, 100% 100%; mask-position: 0 50%; }
+
+/* The logo's circles. --near goes from 0 (apart) to 1 (the logo). */
+.circles { --size: 150px; position: relative; flex: 1; min-height: 250px; isolation: isolate; }
+.circles i { --near: 0; position: absolute; left: 50%; top: 50%; width: var(--size); height: var(--size); margin: calc(var(--size) / -2); border-radius: 50%; mix-blend-mode: screen; transform: translate(calc(var(--x) * (1 - var(--near)) + var(--hx)), calc(var(--y) * (1 - var(--near)) + var(--hy))); transition: transform .8s var(--ease); }
+.circles i:nth-child(1) { background: var(--cob); --x: -78px; --y: -74px; --hx: calc(var(--size) * -.26); --hy: calc(var(--size) * -.17); }
+.circles i:nth-child(2) { background: var(--coral); --x: 92px; --y: -34px; --hx: calc(var(--size) * .26); --hy: calc(var(--size) * -.12); }
+.circles i:nth-child(3) { background: var(--but); --x: -26px; --y: 78px; --hx: 0px; --hy: calc(var(--size) * .3); }
+.circles svg { position: absolute; left: 50%; top: 50%; width: 58px; margin: -29px; fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+
+.passFor small { display: block; font-size: 15px; color: var(--lil); }
+.passFor b { display: block; margin-top: 6px; font: 800 clamp(1.7rem, 2.6vw, 2.3rem)/1.02 var(--disp); letter-spacing: -.035em; overflow-wrap: anywhere; text-wrap: balance; }
+.passCode { height: 30px; opacity: .55; background: repeating-linear-gradient(90deg, #fff 0 2px, #0000 2px 5px, #fff 5px 9px, #0000 9px 12px, #fff 12px 13px, #0000 13px 18px, #fff 18px 21px, #0000 21px 23px); }
+
+/* The form */
+.passBody { width: 100%; max-width: 440px; margin-inline: auto; }
+.passPage h1 { font-size: clamp(2.1rem, 3.6vw, 3.1rem); line-height: 1; text-wrap: balance; }
+.passPage h1:focus { outline: none; }
+.passLead { margin-top: 12px; color: var(--mut); overflow-wrap: anywhere; }
+.passBody form:not([hidden]), .passBody h1 + .btn, .passLead + .btn { margin-top: 28px; }
+.passPage .field { margin-bottom: 18px; }
+.passPage .field > label { font-weight: 700; font-size: 14px; }
+.passPage .in, .otp input { background: var(--fog); border: 2px solid transparent; border-radius: 14px; }
+.passPage .in { padding: 13px 16px; }
+.passPage .in:hover, .otp input:hover { background: var(--fog2); }
+.passPage .in:focus, .otp input:focus { background: #fff; border-color: var(--cob); box-shadow: 0 0 0 4px #3347ff1f; }
+.passPage .blk { width: 100%; }
+.passPage .btn:disabled { cursor: wait; }
+.passPair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.passRow { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 16px; margin: 2px 0 24px; font-size: 14px; }
+.passCheck { display: flex; align-items: center; gap: 9px; }
+.passCheck input { width: 18px; height: 18px; accent-color: var(--cob); }
+.passAlt { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 7px; margin-top: 28px; font-size: 14px; }
+.passAlt .link + .link { margin-left: 15px; }
+.passHint { margin: -4px 0 20px; font-size: 13px; color: var(--mut); }
+.passHelp { margin-top: 22px; font-size: 14px; }
+.passHelp summary { width: fit-content; margin-inline: auto; cursor: pointer; font-weight: 700; }
+.passHelp ul { margin-top: 10px; padding-inline-start: 18px; color: var(--mut); }
+.passHelp li + li { margin-top: 6px; }
+.passHelp + .passAlt { margin-top: 12px; }
+.pw { position: relative; }
+.pw .in { padding-right: 52px; }
+.pw .in::-ms-reveal { display: none; }
+.pwt { position: absolute; right: 6px; top: 50%; translate: 0 -50%; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--mut); }
+.pwt:hover { color: var(--ink); }
+.pwt[aria-pressed="true"] { color: var(--cob); }
+.otp { display: flex; gap: 8px; margin-bottom: 22px; }
+.otp input { width: 100%; min-width: 0; height: 60px; padding: 0; text-align: center; font: 800 26px var(--disp); outline: none; transition: .2s; }
+.authFormError { margin-top: 16px; color: var(--coral-t); font-size: 14px; font-weight: 600; }
+
+/* The kind of account */
+.choice { align-self: center; justify-self: center; width: min(900px, 100%); text-align: center; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; margin-top: 40px; }
+.choicePass { --notch: 13px; --cut: 200px; display: grid; grid-template-rows: var(--cut) 1fr; text-align: left; text-decoration: none; border-radius: 26px; overflow: hidden; background: #fff; mask-image: radial-gradient(circle var(--notch) at 0 var(--cut), #0000 97%, #000), radial-gradient(circle var(--notch) at 100% var(--cut), #0000 97%, #000); mask-composite: intersect; transition: translate .35s var(--ease); }
+.choicePass:hover, .choicePass:focus-visible { translate: 0 -6px; }
+.choicePass:focus-visible { outline-offset: -5px; }
+.choiceArt { display: grid; place-items: center; overflow: hidden; border-bottom: 2px dashed var(--lil); }
+.mine .choiceArt { background: var(--ink); border-color: #ffffff59; }
+.business .choiceArt { background: var(--but); border-color: #0e163059; }
+.business svg:not(.ic) { width: 210px; }
+.choiceArt .circles { --size: 76px; width: 100%; min-height: 0; height: 100%; }
+.choiceArt .circles i { scale: .999; }
+.choiceArt .circles i:nth-child(1) { --x: -44px; --y: -14px; }
+.choiceArt .circles i:nth-child(2) { --x: 48px; --y: -10px; }
+.choiceArt .circles i:nth-child(3) { --x: -8px; --y: 18px; }
+.mine:hover .circles i, .mine:focus-visible .circles i { --near: 1; }
+.choiceText { display: flex; flex-direction: column; gap: 10px; padding: 26px 30px 28px; }
+.choiceText b { font: 800 1.7rem/1.05 var(--disp); letter-spacing: -.03em; }
+.choiceText > span { color: var(--mut); }
+.choiceText em { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 12px; font-style: normal; font-weight: 700; color: var(--cob); }
+.choiceText em .ic { transition: translate .3s var(--ease); }
+.choicePass:hover em .ic { translate: 5px 0; }
+.choosing .choicePass.mine { view-transition-name: pass; }
+.choosing .pass { view-transition-name: none; }
+::view-transition-group(pass) { animation-duration: .5s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+
+/* Confirmed by the server: the circles become the logo, a check is drawn, the stub tears off. */
+.admitted .circles i { --near: 1; transition-duration: .32s; }
+.admitted .circles svg { opacity: 1; animation: passCheck .26s .14s ease-out forwards; }
+.admitted .passStub { animation: passTear .62s .3s cubic-bezier(.5, 0, .3, 1) forwards; }
+.admitted .passMain { animation: passStay .5s .4s ease-out forwards; }
+@keyframes passCheck { to { stroke-dashoffset: 0; } }
+@keyframes passTear { 45% { transform: rotate(5deg); } to { transform: translate(46px, 14px) rotate(9deg); } }
+@keyframes passStay { to { transform: translateX(-14px) rotate(-.6deg); } }
+
+@media (max-width: 860px) {
+    .passPage { padding: 20px 16px 32px; }
+    .pass { grid-template-columns: minmax(0, 1fr); width: min(520px, 100%); min-height: 0; align-self: start; margin-top: 22px; }
+    .passStub { order: -1; flex-direction: row; align-items: center; justify-content: flex-start; gap: 18px; min-height: 132px; padding: 18px 26px; border-radius: 26px 26px 0 0; transform-origin: 0 100%; mask-image: radial-gradient(circle var(--hole) at 50% 100%, #0000 94%, #000), radial-gradient(circle var(--notch) at 0 100%, #0000 97%, #000), radial-gradient(circle var(--notch) at 100% 100%, #0000 97%, #000); mask-size: 20px 100%, 100% 100%, 100% 100%; mask-position: 50% 0; }
+    .passMain { padding: 34px 26px 32px; border-radius: 0 0 26px 26px; mask-image: radial-gradient(circle var(--hole) at 50% 0, #0000 94%, #000), radial-gradient(circle var(--notch) at 0 0, #0000 97%, #000), radial-gradient(circle var(--notch) at 100% 0, #0000 97%, #000); mask-size: 20px 100%, 100% 100%, 100% 100%; mask-position: 50% 0; }
+    .passStub .circles { --size: 50px; flex: none; width: 116px; min-height: 96px; }
+    .passStub .circles i:nth-child(1) { --x: -18px; --y: -10px; }
+    .passStub .circles i:nth-child(2) { --x: 18px; --y: -8px; }
+    .passStub .circles i:nth-child(3) { --x: -4px; --y: 10px; }
+    .passStub .circles svg { width: 26px; margin: -13px; }
+    .passFor { min-width: 0; }
+    .passFor b { margin-top: 3px; font-size: 1.35rem; }
+    .passCode { display: none; }
+    .choice { align-self: start; margin-top: 26px; }
+    .choices { gap: 16px; margin-top: 26px; }
+    @keyframes passTear { 45% { transform: rotate(-2.5deg); } to { transform: translate(6px, -26px) rotate(-5deg); } }
+    @keyframes passStay { to { transform: translateY(8px); } }
+}
+@media (max-width: 640px) {
+    .choices { grid-template-columns: 1fr; }
+    .choicePass { --cut: 128px; }
+    .choiceText { padding: 20px 24px 22px; }
+    .business svg:not(.ic) { width: 150px; }
+    .choiceArt .circles { --size: 54px; }
+    .choiceText b { font-size: 1.45rem; }
+}
+@media (max-width: 460px) { .passPair { grid-template-columns: 1fr; } .otp { gap: 6px; } .otp input { height: 52px; } }
+@media (prefers-reduced-motion: reduce) {
+    .circles i, .choicePass, .choiceText em .ic { transition: none; }
+    .admitted .passStub, .admitted .passMain { animation: none; }
+    .admitted .circles svg { animation: none; stroke-dashoffset: 0; }
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

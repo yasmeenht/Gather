@@ -32,9 +32,9 @@ public class PartnersController(PartnerApplicationService applications, Subscrip
     [HttpGet]
     public IActionResult Login()
     {
-        if (User.Identity?.IsAuthenticated == true) return LocalRedirect(WorkspaceUrl);
-        ViewData["ReturnUrl"] = WorkspaceUrl;
-        return View(new LoginViewModel());
+        // Everyone signs in on the same page; the account decides what opens next.
+        return User.Identity?.IsAuthenticated == true ? LocalRedirect(WorkspaceUrl)
+            : RedirectToAction("Login", "Account", new { returnUrl = WorkspaceUrl });
     }
 
     // ---------- the application ----------

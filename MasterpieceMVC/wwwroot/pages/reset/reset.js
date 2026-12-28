@@ -3,7 +3,7 @@
     'use strict';
 
     const passwordForm = document.querySelector('#resetPasswordForm');
-    const successHeading = document.querySelector('#resetSuccessHeading');
+    const successHeading = document.querySelector('[data-reset-done]');
     if (successHeading) {
         successHeading.focus();
         window.GatherPublic.showToast('Password updated.');

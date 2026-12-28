@@ -243,3 +243,12 @@
 
 /* The application and the first setup step: air between a heading and its first field. */
 #hub .h-step h2, #hub .h-panel.setup-profile > h2 { margin-bottom: 18px; }
+
+/* The first step of an application continues the passes of the sign-in pages: lilac, and a stub that holds the button. */
+.h-choose { background: var(--lil); }
+.h-choose-head p { color: var(--ink2); }
+.h-choose .h-type { --stub: 82px; padding: 28px 22px 20px; border: 0; border-radius: 24px; box-shadow: none; mask-image: radial-gradient(circle 11px at 0 calc(100% - var(--stub)), #0000 96%, #000), radial-gradient(circle 11px at 100% calc(100% - var(--stub)), #0000 96%, #000); mask-composite: intersect; }
+.h-choose .h-type::before { inset: auto 18px var(--stub); height: 0; background: none; border-top: 2px dashed var(--lil); }
+.h-choose .h-type ul { padding-bottom: 38px; }
+.h-choose .h-type .btn { padding: 11px 8px; border-radius: 99px; }
+.h-choose .h-type:focus-visible { outline: 3px solid var(--cob); outline-offset: -5px; }

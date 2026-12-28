@@ -1,0 +1,23 @@
+@* The frame of every sign-in page: one Gather pass. The form is the main part, the stub beside it tears off
+   after the server confirms a sign-in (auth.js). A page sets ViewData["StubLabel"] and ViewData["StubText"]. *@
+@{
+    Layout = "_Layout";
+}
+@section Head {
+    <link rel="stylesheet" href="~/assets/auth/pass.css" asp-append-version="true">
+    <script src="~/assets/public/public.js" asp-append-version="true" defer></script>
+    <script src="~/assets/auth/auth.js" asp-append-version="true" defer></script>
+    @await RenderSectionAsync("Head", required: false)
+}
+<main id="app" class="passPage" aria-labelledby="authHeading">
+    <a class="brand passBrand" asp-controller="Home" asp-action="Index"><span class="mark"><i></i><i></i><i></i></span>Gather</a>
+    @await RenderSectionAsync("Choice", required: false)
+    <div class="pass" id="pass" hidden="@(ViewData["PassHidden"] is true)">
+        <div class="passMain"><div class="passBody">@RenderBody()</div></div>
+        <div class="passStub" aria-hidden="true">
+            <div class="circles"><i></i><i></i><i></i><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/></svg></div>
+            <p class="passFor"><small>@ViewData["StubLabel"]</small><b data-pass-holder>@ViewData["StubText"]</b></p>
+            <span class="passCode"></span>
+        </div>
+    </div>
+</main>
