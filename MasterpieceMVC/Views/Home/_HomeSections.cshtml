@@ -1,9 +1,8 @@
-@inject MasterpieceMVC.Services.Partners.DiscoveryService Discovery
  <div class="ticker">
     <div class="tr"><span>Dinner on a terrace</span><span>Sunrise hikes</span><span>Bowling night</span><span>Escape rooms</span><span>Old-city walks</span><span>Museum afternoons</span><span>Desert camps</span><span>Board-game cafés</span><span>Castle days</span><span>Picnics</span><span>Dead Sea floats</span><span>Late-night knafeh</span><span>Dinner on a terrace</span><span>Sunrise hikes</span><span>Bowling night</span><span>Escape rooms</span><span>Old-city walks</span><span>Museum afternoons</span><span>Desert camps</span><span>Board-game cafés</span><span>Castle days</span><span>Picnics</span><span>Dead Sea floats</span><span>Late-night knafeh</span></div></div>
 
  <section class="how" id="how">
-    <div class="wide">
+    <div class="wide"><div class="howPin">
   <div class="cap rv" style="color:var(--cob-d)">How Gather works</div>
   <h2 class="rv" style="--i:1;margin-top:14px">From “we should go somewhere” to <span style="color:var(--cob);white-space:nowrap">“see you at 8”.</span></h2>
   <div class="route" id="route"><svg class="way" aria-hidden="true"><path class="wayAll" /><path class="wayDone" /></svg>
@@ -15,7 +14,7 @@
     <div class="step"><span class="n">5</span><partial name="_StepArt" model='"vote"' /><h4 aria-level="3">Vote</h4><p>Top 3 places. One vote each, results sealed.</p></div>
     <div class="step"><span class="n">6</span><partial name="_StepArt" model='"go"' /><h4 aria-level="3">Go</h4><p>Plan locked. Date, place, map, done.</p></div>
   </div></div>
- </div></section>
+ </div></div></section>
  <section class="sec feat feature-showcase" id="features" aria-labelledby="feature-title">
     <div class="wide">
       <h2 id="feature-title">Make plans together.</h2>
@@ -33,7 +32,7 @@
  <section class="sec white" id="discover">
     <div class="discStick">
      <div class="wide discTop"><h2>Find your next adventure.</h2><p>Restaurants, cafés, activities, destinations and events across Jordan.</p></div>
-     <div class="discRail" id="drail"><div class="discTrack"><partial name="_PlaceCards" model="await Discovery.HomeAsync(Context.RequestAborted)" /></div></div>
+     <div class="discRail" id="drail"><div class="discTrack"><partial name="_Discover" /></div></div>
      <div class="wide discLine" aria-hidden="true"><i></i></div>
     </div>
  </section>

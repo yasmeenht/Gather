@@ -28,13 +28,30 @@
     function start() { if (!frame) frame = requestAnimationFrame(step); }
     addEventListener('scroll', start, { passive: true });
 
-    // ---------- How it works: the line fills with the scroll and wakes each step it reaches ----------
+    // ---------- How it works: the section stays while the scroll fills the line and wakes each step it reaches ----------
     function connectRoute() {
         const route = document.getElementById('route');
         if (!route) return;
         const steps = [...route.querySelectorAll('.step')];
         const [all, done] = route.querySelectorAll('.way path');
+        const block = route.closest('.howPin');
         let length = 0, marks = [], upright = false;
+        let held = null, room = null, from = 0, top = 0, travel = 0; // held stays in view; room is its parent, made taller by the travel
+
+        // Holds the heading and the steps, or only the steps where both do not fit. If not even they fit, nothing is held.
+        function pin() {
+            const view = document.documentElement.clientHeight, menu = 78;
+            if (held) { held.style.position = held.style.top = room.style.height = ''; }
+            held = calm.matches ? null : [block, route].find(item => item.offsetHeight + menu + 8 <= view) || null;
+            if (!held) return;
+            room = held.parentElement;
+            travel = Math.min(900, Math.max(620, view * .95));
+            top = Math.round(menu + (view - menu - held.offsetHeight) / 2);
+            from = held.getBoundingClientRect().top - room.getBoundingClientRect().top;
+            room.style.height = room.offsetHeight + travel + 'px';
+            held.style.position = 'sticky';
+            held.style.top = top + 'px';
+        }
 
         function lay() {
             upright = getComputedStyle(route).getPropertyValue('--upright').trim() === '1';
@@ -63,10 +80,13 @@
             marks[0] = .004;
             marks[marks.length - 1] = .996;
             done.style.strokeDasharray = length + ' ' + length;
+            pin();
             const item = followers.find(entry => entry.draw === draw);
             if (item) { item.now = null; start(); }
         }
         function read() {
+            // The last bit of the travel is a rest on the finished line, before the page moves on.
+            if (held) return clamp((top - from - room.getBoundingClientRect().top) / (travel * .9));
             const box = route.getBoundingClientRect();
             return upright ? clamp((innerHeight * .62 - box.top - 40) / (box.height - 100)) : clamp((innerHeight * .74 - box.top) / (innerHeight * .52));
         }
@@ -78,6 +98,13 @@
         lay();
         follow(read, draw);
         new ResizeObserver(lay).observe(route);
+        let size = innerWidth + 'x' + document.documentElement.clientHeight;
+        addEventListener('resize', () => {
+            const now = innerWidth + 'x' + document.documentElement.clientHeight;
+            if (now !== size) { size = now; lay(); }
+        });
+        calm.addEventListener('change', lay);
+        document.fonts?.ready.then(lay);
     }
 
     // ---------- Features: the cards travel on a circle ----------
@@ -86,7 +113,7 @@
         if (!orbit) return;
         const cards = [...orbit.querySelectorAll('.orbit-card')];
         const pause = document.querySelector('[data-feature-toggle]');
-        const MOVE = 820, STAY = 3100;
+        const MOVE = 480, STAY = 1350;
         let rotation = 0, glide = 0, paused = false, inView = false, restUntil = 0, drag = null;
 
         function draw(turn) {
@@ -122,7 +149,7 @@
             if (paused || drag || isCalm() || !inView || document.hidden || performance.now() < restUntil) return;
             if (orbit.matches(':hover') && matchMedia('(hover: hover)').matches || orbit.contains(document.activeElement)) return;
             moveTo(Math.round(rotation) + 1);
-        }, 200);
+        }, 40);
         pause.addEventListener('click', () => {
             paused = !paused;
             pause.classList.toggle('paused', paused);
