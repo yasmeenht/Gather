@@ -1,17 +1,21 @@
-/* The dashboard is drawn by Views/Dashboard/Index.cshtml. This file only reveals the cards when they scroll into view. */
+/* The dashboard is drawn by Views/Dashboard/Index.cshtml. A long list starts with its first rows; a button shows the others in place. */
 (() => {
     'use strict';
-    const cards = document.querySelectorAll('.dashboardReveal');
-    const show = card => card.classList.add('visible', 'vis');
-
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
-        cards.forEach(show);
-        return;
+    for (const list of document.querySelectorAll('[data-shown]')) {
+        const rest = [...list.children].slice(Number(list.dataset.shown));
+        // A button that would reveal one or two rows is not worth a press.
+        if (rest.length < 3) continue;
+        rest.forEach(row => { row.hidden = true; });
+        const more = document.createElement('button');
+        more.type = 'button';
+        more.className = 'dashMore';
+        more.textContent = `Show ${rest.length} more`;
+        more.setAttribute('aria-controls', list.id);
+        more.addEventListener('click', () => {
+            rest.forEach(row => { row.hidden = false; });
+            more.remove();
+            rest[0].focus({ preventScroll: true });
+        });
+        list.after(more);
     }
-    const observer = new IntersectionObserver(entries => entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        show(entry.target);
-        observer.unobserve(entry.target);
-    }), { threshold: .1 });
-    cards.forEach(card => observer.observe(card));
 })();

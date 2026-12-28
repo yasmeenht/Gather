@@ -1,11 +1,12 @@
 @model DashboardViewModel
 @{
     ViewData["Title"] = "Dashboard | Gather";
-    string[] tilts = ["-3", "2", "-1.5", "3", "-2"];
+    var en = System.Globalization.CultureInfo.InvariantCulture;
     var waiting = Model.YourTurn.Count;
     var summary = !Model.HasRooms ? "Your first plan starts with one room."
         : waiting == 0 ? "You’re all caught up."
         : waiting == 1 ? "1 room needs something from you." : $"{waiting} rooms need something from you.";
+    bool active = waiting + Model.InProgress.Count > 0, side = Model.Upcoming.Count + Model.Completed.Count > 0;
     var firstRoom = new EmptyStateViewModel
     {
         Note = "your first plan starts here",
@@ -27,21 +28,10 @@
     <main class="page dashboardPage">
         <div class="wide dashboardContainer">
 
-            <!-- GREETING SECTION -->
-            <section class="hello dashboardWelcome">
-                <div class="dashboardWelcomeText">
-                    <p class="hand dashboardHandwriting">@Model.Weekday @Model.PartOfDay</p>
-                    <h1 class="dashboardGreeting">Good @Model.PartOfDay, @Model.FirstName.</h1>
-                    <p class="dashboardWelcomeDescription">@summary</p>
-                </div>
-
-                @* One "start" button on an empty dashboard: the card's own (the navbar keeps its small one). *@
-                <div class="row g16 w dashboardWelcomeActions" hidden="@(!Model.HasRooms)">
-                    <a asp-controller="Rooms" asp-action="Create" class="btn l dashboardNewGatherButton">
-                        <span>+</span>New Gather
-                    </a>
-                </div>
-            </section>
+            <header class="dashHello">
+                <h1>Good @Model.PartOfDay, @Model.FirstName.</h1>
+                <p>@summary</p>
+            </header>
 
             @if (Model.Application is { } application)
             {
@@ -49,98 +39,88 @@
                 <a class="dashboardApplication @(refused ? "refused" : "")" asp-controller="Partners" asp-action="Status"><span><b>@(refused ? "Your partner application needs a change" : "Your partner application is in review")</b> @(refused ? "The Gather team left you a note. Edit it and send it again." : "We will email you when there is a decision.")</span>@Html.Icon("arrow")</a>
             }
 
-            <!-- YOUR TURN -->
-            @if (Model.YourTurn.Count > 0 || !Model.HasRooms)
+            @if (!Model.HasRooms)
             {
-                <section class="dashboardSection" id="dashboardYourTurnSection">
-                    <div class="dashboardSectionHeader">
-                        <h2>Your turn</h2>
-                        @if (Model.HasRooms)
-                        {
-                            @if (waiting > DashboardViewModel.CardsPerSection) {<a asp-controller="Rooms" asp-action="Index" asp-route-filter="need" class="link dashboardTextLink">See all @waiting</a>}
-                            else {<span class="chip but dashboardWaitingBadge">@waiting waiting</span>}
-                        }
-                    </div>
-                    <div class="grid g3 mt16 dashboardRoomGrid" id="dashboardYourTurn">
-                        @if (!Model.HasRooms)
-                        {
-                            <partial name="_EmptyState" model="firstRoom" />
-                        }
-                        @for (var i = 0; i < Math.Min(waiting, DashboardViewModel.CardsPerSection); i++)
-                        {
-                            <partial name="_RoomCard" model="Model.YourTurn[i]" view-data='new ViewDataDictionary(ViewData) { ["Index"] = i }' />
-                        }
-                    </div>
-                </section>
+                <partial name="_EmptyState" model="firstRoom" />
             }
 
-            <!-- COMING UP -->
-            @if (Model.Upcoming is { } plan)
-            {
-                <section class="dashboardSection" id="dashboardComingUpSection">
-                    <div class="dashboardSectionHeader">
-                        <h2>Coming up</h2>
-                        <a asp-controller="Rooms" asp-action="Index" class="link dashboardTextLink">All rooms</a>
-                    </div>
-                    <article class="ticketcard dashboardUpcomingPlan rv z dashboardReveal dashboardRevealZoom">
-                        <div class="info dashboardUpcomingDetails">
-                            <span class="chip mint dashboardLockedBadge">✓ Final plan locked</span>
-                            <p class="bigdate mt24 dashboardUpcomingDate" id="upcomingDate">@plan.Date</p>
-                            <h3 class="dashboardUpcomingTitle" id="upcomingTitle">@plan.Name</h3>
-                            <p class="dashboardUpcomingLocation" id="upcomingLocation">@plan.Location</p>
-                            <div class="row sp mt24 w dashboardUpcomingBottom">
-                                <div class="row g8 dashboardUpcomingMembers">
-                                    <div class="dashboardAvatarStack" id="upcomingAvatars"><partial name="_MemberPictures" model="plan.Members" /></div>
-                                    <span id="upcomingMembersText">@plan.Members.Count going · @plan.Time</span>
+            @* Wide screens: active rooms on the left, the schedule on the right. Phones: your turn, coming up, in progress, completed. *@
+            <div class="dashColumns @(active && side ? "two" : "")">
+                @if (active)
+                {
+                    <div class="dashMain">
+                        @if (waiting > 0)
+                        {
+                            <section class="dashTurn" aria-labelledby="turnHeading">
+                                <div class="dashHead"><h2 id="turnHeading">Your turn <span class="dashCount">@waiting</span></h2><a asp-controller="Rooms" asp-action="Index" class="link">All rooms</a></div>
+                                <div class="dashCards">
+                                    @foreach (var room in Model.YourTurn)
+                                    {
+                                        <a class="roomCard tone-@room.Status.Style" href="@room.Status.Link">
+                                            <span class="roomIcon"><partial name="_TypeIcon" model="room.Type" /></span>
+                                            <span class="roomText"><b>@room.Name</b><small>@room.Description</small></span>
+                                            <span class="roomFoot"><span class="roomStatus">@room.Status.Text.Replace(" · ", "\u00a0· ")</span><span class="roomAction">@room.Status.Button</span></span>
+                                        </a>
+                                    }
                                 </div>
-                                <a href="@plan.Link" class="btn dashboardOpenPlanButton" id="dashboardOpenPlan">Open plan →</a>
-                            </div>
-                        </div>
-                        <div class="dashboardUpcomingImage">
-                            <img id="upcomingPlanImage" src="~/assets/img/sunset.jpg" alt="@plan.Name">
-                        </div>
-                    </article>
-                </section>
-            }
-
-            <!-- RECENTLY COMPLETED -->
-            @if (Model.Completed.Count > 0)
-            {
-                <section class="dashboardSection" id="dashboardRecentSection">
-                    <div class="dashboardSectionHeader">
-                        <h2>Recently completed</h2>
-                        <a asp-controller="Memories" asp-action="Archive" class="link dashboardTextLink">Open archive</a>
-                    </div>
-                    <div class="mt16 dashboardArchiveGallery" id="dashboardRecentArchive">
-                        @for (var i = 0; i < Model.Completed.Count; i++)
+                            </section>
+                        }
+                        @if (Model.InProgress.Count > 0)
                         {
-                            var room = Model.Completed[i];
-                            <a class="pol-card rv dashboardArchiveCard dashboardReveal" href="@room.Link" style="--r:@(tilts[i % tilts.Length])deg;--animationIndex:@i">
-                                <img src="@room.Image" alt="@room.Name" data-photo="/assets/img/sunset.jpg">
-                                <h3>@room.Name</h3>
-                                <p>@room.Date · @room.Photos @(room.Photos == 1 ? "photo" : "photos")</p>
-                            </a>
+                            <section class="dashProgress" aria-labelledby="progressHeading">
+                                <div class="dashHead"><h2 id="progressHeading">In progress <span class="dashCount quiet">@Model.InProgress.Count</span></h2>@if (waiting == 0) {<a asp-controller="Rooms" asp-action="Index" class="link">All rooms</a>}</div>
+                                <div class="dashRows" id="progressRows" data-shown="@DashboardViewModel.InProgressShown">
+                                    @foreach (var room in Model.InProgress)
+                                    {
+                                        <a class="roomRow" href="@room.Status.Link" title="@room.Status.Button">
+                                            <span class="roomIcon"><partial name="_TypeIcon" model="room.Type" /></span>
+                                            <span class="roomText"><b>@room.Name</b><small>@room.Status.Text</small></span>
+                                            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+                                        </a>
+                                    }
+                                </div>
+                            </section>
                         }
                     </div>
-                </section>
-            }
-
-            <!-- IN PROGRESS -->
-            @if (Model.InProgress.Count > 0)
-            {
-                <section class="dashboardSection" id="dashboardInProgressSection">
-                    <div class="dashboardSectionHeader">
-                        <h2>In progress</h2>
-                        @if (Model.InProgress.Count > DashboardViewModel.CardsPerSection) {<a asp-controller="Rooms" asp-action="Index" class="link dashboardTextLink">See all @Model.InProgress.Count</a>}
-                    </div>
-                    <div class="grid g3 mt16 dashboardRoomGrid" id="dashboardInProgress">
-                        @for (var i = 0; i < Math.Min(Model.InProgress.Count, DashboardViewModel.CardsPerSection); i++)
+                }
+                @if (side)
+                {
+                    <div class="dashSide">
+                        @if (Model.Upcoming.Count > 0)
                         {
-                            <partial name="_RoomCard" model="Model.InProgress[i]" view-data='new ViewDataDictionary(ViewData) { ["Index"] = i + 2 }' />
+                            <section class="dashUpcoming" aria-labelledby="upcomingHeading">
+                                <div class="dashHead"><h2 id="upcomingHeading">Coming up</h2></div>
+                                <div class="agenda" id="agenda" data-shown="@DashboardViewModel.UpcomingShown">
+                                    @foreach (var plan in Model.Upcoming)
+                                    {
+                                        <a class="agendaPlan" href="@plan.Link">
+                                            <span class="agendaDay">@if (plan.Day is { } day) {<small>@day.ToString("ddd", en)</small><b>@day.Day</b><small>@day.ToString("MMM", en)</small>} else {<small>Date</small><b>?</b><small>open</small>}</span>
+                                            <span class="agendaText">
+                                                @if (plan.When != "") {<em>@plan.When</em>}
+                                                <b>@plan.Name</b>
+                                                <small>@plan.Time · @plan.Location</small>
+                                                <span class="agendaPeople"><partial name="_MemberPictures" model="plan.Members" /><small>@plan.Members.Count going</small></span>
+                                            </span>
+                                        </a>
+                                    }
+                                </div>
+                            </section>
+                        }
+                        @if (Model.Completed.Count > 0)
+                        {
+                            <section class="dashDone" aria-labelledby="doneHeading">
+                                <div class="dashHead"><h2 id="doneHeading">Recently completed</h2><a asp-controller="Memories" asp-action="Archive" class="link">Archive</a></div>
+                                <div class="doneList">
+                                    @foreach (var room in Model.Completed)
+                                    {
+                                        <a class="doneRow" href="@room.Link"><img src="@room.Image" alt="" loading="lazy" data-photo="/assets/img/sunset.jpg"><span class="roomText"><b>@room.Name</b><small>@room.Date · @room.Photos @(room.Photos == 1 ? "photo" : "photos")</small></span></a>
+                                    }
+                                </div>
+                            </section>
                         }
                     </div>
-                </section>
-            }
+                }
+            </div>
 
         </div>
     </main>

@@ -1,51 +1,85 @@
-/* Reference dashboard components use the shared original design system. */
-.dashboardPage{background:linear-gradient(180deg,var(--lil) 0,var(--fog) 520px)}
-.dashboardHandwriting{font-size:2rem;color:var(--cob-d)}
-.dashboardGreeting{font-size:clamp(2.6rem,6vw,5.4rem);margin-top:6px}
-.dashboardWelcomeDescription{font-size:1.2rem;margin-top:16px}
-.dashboardSection{margin-top:48px}
-.dashboardSectionHeader{display:flex;align-items:center;justify-content:space-between;gap:16px}
-.dashboardSectionHeader h2{font-size:2.4rem}
-.dashboardUpcomingPlan{margin-top:16px}
-.dashboardUpcomingTitle{font-size:2.2rem;margin:14px 0 6px}
-.dashboardUpcomingLocation{color:var(--mut)}
-.dashboardUpcomingMembers>span{font-size:14px;font-weight:700}
-.dashboardUpcomingImage{min-height:300px;position:relative;background:linear-gradient(135deg,var(--lil),var(--cob))}
-.dashboardUpcomingImage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.dashboardUpcomingSticker{position:absolute;right:18px;top:18px;background:var(--coral);color:white;rotate:-6deg;padding:12px 20px;border-radius:12px;font:700 24px var(--hand)}
-.dashboardUpcomingSticker[hidden]{display:none}
-.dashboardRoomStatus{display:inline-flex;gap:7px;align-items:center}
-.dashboardRoomGrid a{text-decoration:none}
-.dashboardStatusDot{width:7px;height:7px;border-radius:50%;background:var(--mint-d)}
-.dashboardRoomDescription{font-size:14px;opacity:.75}
-.dashboardRoomBottom{margin-top:22px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.dashboardAvatarStack{display:inline-flex}
-.dashboardMemberAvatar{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font:800 11px var(--disp);border:2px solid white;flex:none;margin-left:-9px}
+/* The dashboard: what waits for you as small cards, the other active rooms as rows, the schedule beside them. */
+[data-shown]>[hidden]{display:none}
+.dashboardPage{background:linear-gradient(180deg,var(--lil) 0,var(--fog) 360px);padding-top:116px;padding-bottom:72px}
+.dashHello{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px}
+.dashHello h1{font-size:clamp(2rem,3.6vw,3.1rem);line-height:1.02}
+.dashHello p{color:var(--ink2)}
+.dashColumns{display:flex;flex-direction:column;gap:36px;margin-top:32px}
+.dashMain,.dashSide{display:contents}
+.dashTurn{order:1}.dashUpcoming{order:2}.dashProgress{order:3}.dashDone{order:4}
+.dashHead{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:28px;margin-bottom:14px}
+.dashHead h2{display:flex;align-items:center;gap:10px;font-size:1.45rem;line-height:1.1}
+.dashHead .link{font-size:14px}
+.dashCount{min-width:26px;padding:5px 8px;border-radius:99px;background:var(--but);font:700 13px/1.2 var(--body);letter-spacing:0;text-align:center}
+.dashCount.quiet{background:#fff}
+
+/* Every room has the same card, whatever its place in the list. */
+.dashCards,.dashRows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:14px}
+.roomCard,.roomRow,.agendaPlan,.doneRow{color:inherit;text-decoration:none}
+.roomCard,.roomRow{background:#fff;box-shadow:0 1px 2px #0e16300f,0 8px 22px #0e16300d;transition:translate .25s var(--ease),box-shadow .25s}
+.roomCard:hover,.roomRow:hover{translate:0 -3px;box-shadow:0 2px 4px #0e163012,0 14px 30px #0e16301c}
+.roomCard{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto 1fr;gap:16px 13px;padding:18px;border-radius:22px}
+.roomIcon{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--but);font-size:20px}
+.roomCard.tone-b .roomIcon{background:var(--lil)}
+.roomCard.tone-c .roomIcon{background:var(--mint)}
+.roomIcon .ic{width:22px;height:22px;stroke-width:1.8;vertical-align:0}
+.roomText{display:grid;align-content:center;gap:3px;min-width:0}
+.roomText b{font:800 1.08rem/1.2 var(--disp);letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.roomText small{color:var(--mut);font-size:13px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.roomCard .roomText small{white-space:normal}
+.roomFoot{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;align-self:end}
+.roomStatus{font-size:13px;font-weight:600;line-height:1.3;text-wrap:balance}
+.roomAction{flex:none;padding:9px 14px;border-radius:99px;background:var(--ink);color:#fff;font-size:13px;font-weight:700;line-height:1.2;transition:background .2s}
+.roomCard:hover .roomAction{background:var(--cob)}
+.dashRows{gap:10px 14px}
+.roomRow{display:grid;grid-template-columns:38px minmax(0,1fr) 16px;align-items:center;gap:12px;padding:11px 14px 11px 11px;border-radius:18px}
+.roomRow .roomIcon{width:38px;height:38px;border-radius:12px;background:var(--fog)}
+.roomRow .roomIcon .ic{width:19px;height:19px}
+.roomRow .roomText b{font-size:1rem}
+.roomRow>.ic{width:16px;height:16px;color:var(--mut)}
+.dashMore{display:block;margin:14px auto 0;padding:10px 18px;border-radius:99px;background:#fff;font-size:14px;font-weight:700}
+.dashMore:hover{background:var(--fog2)}
+
+/* Coming up: one schedule, a day beside every plan. The next plan is the dark one. */
+.agenda{display:grid;overflow:hidden;border-radius:24px;background:#fff;box-shadow:0 1px 2px #0e16300f,0 8px 22px #0e16300d}
+.agendaPlan{display:grid;grid-template-columns:54px minmax(0,1fr);gap:16px;padding:16px 18px;transition:background .2s}
+.agendaPlan+.agendaPlan{border-top:1px solid var(--fog2)}
+.agendaPlan:hover{background:var(--fog)}
+.agendaDay{display:grid;align-content:center;justify-items:center;height:68px;border-radius:15px;background:var(--lil-l)}
+.agendaDay small{font-size:12px;font-weight:600;line-height:1.2}
+.agendaDay b{font:800 1.45rem/1 var(--disp);letter-spacing:-.03em}
+.agendaText{display:grid;align-content:center;gap:3px;min-width:0}
+.agendaText>b{font:800 1.05rem/1.2 var(--disp);letter-spacing:-.02em;overflow-wrap:anywhere}
+.agendaText small{font-size:13px;color:var(--mut)}
+.agendaText em{font-style:normal;font-size:13px;font-weight:700;color:var(--cob)}
+.agendaPeople{display:none;align-items:center;margin-top:8px}
+.agendaPeople small{margin-left:9px}
+.agendaPlan:first-child{background:var(--ink);color:#fff;padding-block:20px}
+.agendaPlan:first-child:hover{background:var(--ink2)}
+.agendaPlan:first-child .agendaDay{background:var(--but);color:var(--ink)}
+.agendaPlan:first-child small{color:#c5cbe0}
+.agendaPlan:first-child .agendaDay small{color:inherit}
+.agendaPlan:first-child em{color:var(--but)}
+.agendaPlan:first-child .agendaPeople{display:flex}
+.dashboardMemberAvatar{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--lil-l);color:var(--ink);font:800 10px var(--disp);border:2px solid var(--ink);flex:none;margin-left:-8px}
 .dashboardMemberAvatar:first-child{margin-left:0}
-.dashboardArchiveCard img{width:100%;aspect-ratio:1/.85;object-fit:cover;border-radius:3px}
-.dashboardArchiveCard h3{font-size:1.1rem;display:block;margin:12px 4px 2px}
-.dashboardArchiveCard p{font-size:14px;color:var(--mut);margin:0 4px}
-@media(max-width:560px){.dashboardSectionHeader{flex-wrap:wrap}.dashboardUpcomingBottom{gap:24px}.dashboardRoomBottom{flex-wrap:wrap}}
-/* Compact cards of one size: the first one is the most urgent. */
-.dashboardRoomGrid .turn{min-height:204px;padding:22px 24px;border-radius:26px}
-.dashboardRoomGrid .dashboardRoomTitle{font-size:1.55rem;line-height:1.12;margin:12px 0 6px;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.dashboardRoomGrid .big-ic{width:112px;height:112px}
-.dashboardRoomGrid .dashboardRoomBottom{margin-top:16px}
-.dashboardArchiveGallery{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}
-.dashboardArchiveGallery .pol-card{width:auto}
-.dashboardArchiveGallery h3{overflow-wrap:anywhere}
-@media(max-width:1000px){.dashboardArchiveGallery{grid-template-columns:repeat(3,minmax(0,1fr))}.dashboardArchiveGallery>:nth-child(n+4){display:none}}
-@media(max-width:560px){
-.dashboardSection{margin-top:36px}.dashboardSectionHeader h2{font-size:1.9rem}
-.dashboardRoomGrid{gap:14px}.dashboardRoomGrid .turn{min-height:0;padding:18px 20px;border-radius:22px}
-.dashboardRoomGrid .dashboardRoomTitle{font-size:1.35rem;margin:10px 0 4px}.dashboardRoomGrid .big-ic{width:88px;height:88px}
-.dashboardWelcomeDescription{font-size:1.05rem;margin-top:10px}.dashboardWelcomeActions .btn.l{padding:13px 22px;font-size:1rem}
-.dashboardArchiveGallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.dashboardArchiveGallery>:nth-child(3){display:none}.dashboardArchiveGallery h3{font-size:1rem}
-}
-.dashboardWelcomeActions[hidden]{display:none}
+
+.doneList{display:grid;gap:4px}
+.doneRow{display:grid;grid-template-columns:48px minmax(0,1fr);gap:13px;align-items:center;padding:7px;border-radius:17px;transition:background .2s}
+.doneRow:hover{background:#fff}
+.doneRow img{width:48px;height:48px;border-radius:12px;object-fit:cover}
+.doneRow b{font-size:1rem}
 
 /* A member who applied as a partner sees where the application stands. */
-.dashboardApplication{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:24px;padding:16px 22px;border-radius:20px;background:var(--mint-l);color:var(--ink);text-decoration:none}
+.dashboardApplication{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:24px;padding:14px 20px;border-radius:18px;background:var(--mint-l);color:var(--ink);text-decoration:none}
 .dashboardApplication b{display:block}
 .dashboardApplication.refused{background:var(--but-l)}
 .dashboardApplication .ic{width:20px;height:20px;flex:none}
+
+@media(min-width:1040px){
+.dashColumns.two{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:36px;align-items:start}
+.two .dashMain,.two .dashSide{display:grid;gap:36px;min-width:0}
+}
+@media(max-width:860px){.dashboardPage{padding-top:100px;padding-bottom:28px}.dashColumns{gap:30px;margin-top:24px}}
+@media(max-width:560px){.dashCards{gap:10px}.dashRows{gap:8px}.roomCard{gap:13px;padding:15px;border-radius:20px}.dashHead{margin-bottom:11px}}
+@media(prefers-reduced-motion:reduce){.roomCard,.roomRow{transition:none}.roomCard:hover,.roomRow:hover{translate:none}}

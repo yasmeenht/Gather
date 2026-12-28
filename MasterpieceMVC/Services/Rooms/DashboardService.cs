@@ -21,10 +21,10 @@ public class DashboardService(RoomQueryService rooms, AlbumService albums, Desig
         var yourTurn = all.Where(room => RoomStatus.For(room).NeedsYou).ToList();
         var joined = all.Except(yourTurn).OfType<RoomDto>().ToList();
         var today = DateOnly.FromDateTime(now);
-        var upcoming = NextPlan(joined, today);
+        var upcoming = UpcomingPlans(joined, today);
         var completed = joined.Where(room => room.Stage == "done")
             .OrderByDescending(room => room.PlannedDate ?? (room.Type == "other" ? room.StartDate : DateOnly.FromDateTime(ToAmman(room.CompletedAt)))).Take(DashboardViewModel.CompletedShown).ToList();
-        var inProgress = joined.Where(room => room != upcoming && room.Stage != "done")
+        var inProgress = joined.Where(room => !upcoming.Contains(room) && room.Stage != "done")
             .OrderBy(room => HasPassed(room, today)).ThenBy(room => room.Stage == "final" ? 0 : 1).ThenBy(room => room.PlannedDate ?? room.EndDate).ToList();
 
         return new DashboardViewModel
@@ -36,7 +36,7 @@ public class DashboardService(RoomQueryService rooms, AlbumService albums, Desig
             HasRooms = all.Count > 0,
             YourTurn = yourTurn.Select(Card).ToList(),
             InProgress = inProgress.Select(Card).ToList(),
-            Upcoming = upcoming is null ? null : Upcoming(upcoming),
+            Upcoming = upcoming.Select(room => Upcoming(room, today)).ToList(),
             Completed = await CompletedAsync(completed, userId, token)
         };
     }
@@ -55,7 +55,7 @@ public class DashboardService(RoomQueryService rooms, AlbumService albums, Desig
         var area = room?.Area ?? invitation?.Area;
         if (!string.IsNullOrEmpty(area)) parts.Add(area);
         parts.Add(members.Count == 1 ? "1 member" : $"{members.Count} members");
-        if (hostedByYou) parts.Add("Hosted by you");
+        if (hostedByYou) parts.Add("You host");
 
         return new RoomCardViewModel
         {
@@ -67,19 +67,24 @@ public class DashboardService(RoomQueryService rooms, AlbumService albums, Desig
         };
     }
 
-    /// <summary>The soonest locked plan from today on; plans without a date go last. A plan whose day has passed is not coming up any more.</summary>
-    internal static RoomDto? NextPlan(IEnumerable<RoomDto> rooms, DateOnly today) =>
-        rooms.Where(room => room.Stage == "final" && !HasPassed(room, today)).OrderBy(room => room.PlannedDate ?? DateOnly.MaxValue).ThenBy(room => TimeOnly.TryParse(room.Time, CultureInfo.InvariantCulture, out var clock) ? clock : TimeOnly.MaxValue).FirstOrDefault();
+    /// <summary>The soonest locked plan from today on.</summary>
+    internal static RoomDto? NextPlan(IEnumerable<RoomDto> rooms, DateOnly today) => UpcomingPlans(rooms, today).FirstOrDefault();
+
+    /// <summary>Every locked plan from today on, soonest first; plans without a date go last. A plan whose day has passed or that was cancelled is not coming up any more.</summary>
+    private static List<RoomDto> UpcomingPlans(IEnumerable<RoomDto> rooms, DateOnly today) =>
+        rooms.Where(room => room.Stage == "final" && room.EventPlan is not { Cancelled: true } && !HasPassed(room, today)).OrderBy(room => room.PlannedDate ?? DateOnly.MaxValue).ThenBy(room => TimeOnly.TryParse(room.Time, CultureInfo.InvariantCulture, out var clock) ? clock : TimeOnly.MaxValue).ToList();
 
     private static bool HasPassed(RoomDto room, DateOnly today) => room.Stage == "final" && (room.PlannedDate ?? room.EndDate) < today;
 
-    private UpcomingPlanViewModel Upcoming(RoomDto room)
+    private UpcomingPlanViewModel Upcoming(RoomDto room, DateOnly today)
     {
         var place = room.Area != "" ? room.Area : room.City;
         return new UpcomingPlanViewModel
         {
             Name = room.Name,
+            Day = room.PlannedDate,
             Date = room.Date,
+            When = room.PlannedDate is not { } day ? "" : (day.DayNumber - today.DayNumber) switch { 0 => "Today", 1 => "Tomorrow", < 7 and var left => $"In {left} days", _ => "" },
             Time = room.Time == "" ? "Time to be confirmed" : room.Time,
             Location = place == "" ? design.Type(room.Type).Short : $"{design.Type(room.Type).Short} · {place}",
             Link = PageLinks.FinalPlan(room.Id),

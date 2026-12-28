@@ -11,11 +11,11 @@ public class DashboardViewModel
     public string PartOfDay { get; set; } = "";
     public string Weekday { get; set; } = "";
 
-    /// <summary>A section shows this many rooms. The rest is one click away on the Rooms page.</summary>
-    public const int CardsPerSection = 6, CompletedShown = 5;
+    /// <summary>In progress starts with this many rooms; a button on the page shows the others. Rooms that wait for the member are never cut.</summary>
+    public const int InProgressShown = 12, UpcomingShown = 4, CompletedShown = 3;
 
     public List<RoomCardViewModel> YourTurn { get; set; } = [];
-    public UpcomingPlanViewModel? Upcoming { get; set; }
+    public List<UpcomingPlanViewModel> Upcoming { get; set; } = [];
     public List<CompletedRoomViewModel> Completed { get; set; } = [];
     public List<RoomCardViewModel> InProgress { get; set; } = [];
 
@@ -28,7 +28,7 @@ public class RoomCardViewModel
 {
     public string Name { get; set; } = "";
     public string Type { get; set; } = "";
-    /// <summary>"Restaurant / Food · Weibdeh · 4 members · Hosted by you"</summary>
+    /// <summary>"Restaurant / Food · Weibdeh · 4 members · You host"</summary>
     public string Description { get; set; } = "";
     public RoomStatus Status { get; set; } = null!;
     public List<MemberPictureViewModel> Members { get; set; } = [];
@@ -37,7 +37,10 @@ public class RoomCardViewModel
 public class UpcomingPlanViewModel
 {
     public string Name { get; set; } = "";
+    public DateOnly? Day { get; set; }
     public string Date { get; set; } = "";
+    /// <summary>"Today", "Tomorrow" or "In 3 days"; empty when it is further away.</summary>
+    public string When { get; set; } = "";
     public string Time { get; set; } = "";
     public string Location { get; set; } = "";
     public string Link { get; set; } = "";
