@@ -1,0 +1,9 @@
+@model RoomCardViewModel
+@* The colour says what kind of plan it is. "Quiet" cards are the rooms that wait for somebody else. *@
+<a class="roomCard type-@Model.Type @(ViewData["Quiet"] is true ? "quiet" : "")" href="@Model.Status.Link">
+    <span class="roomMark"><partial name="_TypeIcon" model="Model.Type" /></span>
+    <span class="roomStatus">@Model.Status.Text</span>
+    <b class="roomName">@Model.Name</b>
+    <small class="roomAbout">@Model.Description</small>
+    <span class="roomFoot"><span class="roomPeople"><partial name="_MemberPictures" model="Model.Members" /></span><span class="roomAction">@Model.Status.Button →</span></span>
+</a>

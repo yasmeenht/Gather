@@ -56,11 +56,7 @@
                                 <div class="dashCards">
                                     @foreach (var room in Model.YourTurn)
                                     {
-                                        <a class="roomCard tone-@room.Status.Style" href="@room.Status.Link">
-                                            <span class="roomIcon"><partial name="_TypeIcon" model="room.Type" /></span>
-                                            <span class="roomText"><b>@room.Name</b><small>@room.Description</small></span>
-                                            <span class="roomFoot"><span class="roomStatus">@room.Status.Text.Replace(" · ", "\u00a0· ")</span><span class="roomAction">@room.Status.Button</span></span>
-                                        </a>
+                                        <partial name="_RoomCard" model="room" />
                                     }
                                 </div>
                             </section>
@@ -69,14 +65,10 @@
                         {
                             <section class="dashProgress" aria-labelledby="progressHeading">
                                 <div class="dashHead"><h2 id="progressHeading">In progress <span class="dashCount quiet">@Model.InProgress.Count</span></h2>@if (waiting == 0) {<a asp-controller="Rooms" asp-action="Index" class="link">All rooms</a>}</div>
-                                <div class="dashRows" id="progressRows" data-shown="@DashboardViewModel.InProgressShown">
+                                <div class="dashCards" id="progressRows" data-shown="@DashboardViewModel.InProgressShown">
                                     @foreach (var room in Model.InProgress)
                                     {
-                                        <a class="roomRow" href="@room.Status.Link" title="@room.Status.Button">
-                                            <span class="roomIcon"><partial name="_TypeIcon" model="room.Type" /></span>
-                                            <span class="roomText"><b>@room.Name</b><small>@room.Status.Text</small></span>
-                                            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
-                                        </a>
+                                        <partial name="_RoomCard" model="room" view-data='new ViewDataDictionary(ViewData) { ["Quiet"] = true }' />
                                     }
                                 </div>
                             </section>
@@ -113,7 +105,7 @@
                                 <div class="doneList">
                                     @foreach (var room in Model.Completed)
                                     {
-                                        <a class="doneRow" href="@room.Link"><img src="@room.Image" alt="" loading="lazy" data-photo="/assets/img/sunset.jpg"><span class="roomText"><b>@room.Name</b><small>@room.Date · @room.Photos @(room.Photos == 1 ? "photo" : "photos")</small></span></a>
+                                        <a class="doneCard" href="@room.Link"><img src="@room.Image" alt="" loading="lazy" data-photo="/assets/img/sunset.jpg"><span class="roomText"><b>@room.Name</b><small>@room.Date · @room.Photos @(room.Photos == 1 ? "photo" : "photos")</small></span></a>
                                     }
                                 </div>
                             </section>

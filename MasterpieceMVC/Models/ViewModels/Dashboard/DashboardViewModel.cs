@@ -12,7 +12,7 @@ public class DashboardViewModel
     public string Weekday { get; set; } = "";
 
     /// <summary>In progress starts with this many rooms; a button on the page shows the others. Rooms that wait for the member are never cut.</summary>
-    public const int InProgressShown = 12, UpcomingShown = 4, CompletedShown = 3;
+    public const int InProgressShown = 6, UpcomingShown = 4, CompletedShown = 4;
 
     public List<RoomCardViewModel> YourTurn { get; set; } = [];
     public List<UpcomingPlanViewModel> Upcoming { get; set; } = [];

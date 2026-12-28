@@ -13,30 +13,34 @@
 .dashCount{min-width:26px;padding:5px 8px;border-radius:99px;background:var(--but);font:700 13px/1.2 var(--body);letter-spacing:0;text-align:center}
 .dashCount.quiet{background:#fff}
 
-/* Every room has the same card, whatever its place in the list. */
-.dashCards,.dashRows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:14px}
-.roomCard,.roomRow,.agendaPlan,.doneRow{color:inherit;text-decoration:none}
-.roomCard,.roomRow{background:#fff;box-shadow:0 1px 2px #0e16300f,0 8px 22px #0e16300d;transition:translate .25s var(--ease),box-shadow .25s}
-.roomCard:hover,.roomRow:hover{translate:0 -3px;box-shadow:0 2px 4px #0e163012,0 14px 30px #0e16301c}
-.roomCard{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto 1fr;gap:16px 13px;padding:18px;border-radius:22px}
-.roomIcon{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--but);font-size:20px}
-.roomCard.tone-b .roomIcon{background:var(--lil)}
-.roomCard.tone-c .roomIcon{background:var(--mint)}
-.roomIcon .ic{width:22px;height:22px;stroke-width:1.8;vertical-align:0}
-.roomText{display:grid;align-content:center;gap:3px;min-width:0}
-.roomText b{font:800 1.08rem/1.2 var(--disp);letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.roomText small{color:var(--mut);font-size:13px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.roomCard .roomText small{white-space:normal}
-.roomFoot{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;align-self:end}
-.roomStatus{font-size:13px;font-weight:600;line-height:1.3;text-wrap:balance}
-.roomAction{flex:none;padding:9px 14px;border-radius:99px;background:var(--ink);color:#fff;font-size:13px;font-weight:700;line-height:1.2;transition:background .2s}
-.roomCard:hover .roomAction{background:var(--cob)}
-.dashRows{gap:10px 14px}
-.roomRow{display:grid;grid-template-columns:38px minmax(0,1fr) 16px;align-items:center;gap:12px;padding:11px 14px 11px 11px;border-radius:18px}
-.roomRow .roomIcon{width:38px;height:38px;border-radius:12px;background:var(--fog)}
-.roomRow .roomIcon .ic{width:19px;height:19px}
-.roomRow .roomText b{font-size:1rem}
-.roomRow>.ic{width:16px;height:16px;color:var(--mut)}
+/* Room cards: one colour for each kind of plan, bright when the room waits for you and pale when it waits for others. */
+.dashCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:16px}
+.roomCard,.agendaPlan,.doneCard{color:inherit;text-decoration:none}
+.roomCard{--tone:var(--but);--pale:#FFF6D6;--deep:#C99A0C;position:relative;display:flex;flex-direction:column;align-items:flex-start;min-height:192px;padding:20px 20px 19px;overflow:hidden;border-radius:26px;background:var(--tone);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--deep) 26%,transparent),0 10px 24px color-mix(in srgb,var(--deep) 16%,transparent);transition:translate .3s var(--ease),rotate .3s var(--ease),box-shadow .3s}
+.roomCard.type-activity{--tone:#97E6C6;--pale:#E4F7EF;--deep:#2C9A73}
+.roomCard.type-tourism{--tone:var(--lil);--pale:#EFEDFF;--deep:#7467E0}
+.roomCard.type-other{--tone:#FFC7B8;--pale:#FFEDE7;--deep:#DE5A3E}
+.roomCard:hover{translate:0 -5px;rotate:-.6deg;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--deep) 34%,transparent),0 20px 36px color-mix(in srgb,var(--deep) 26%,transparent)}
+.roomMark{position:absolute;right:-10px;top:-8px;color:var(--deep);opacity:.3}
+.roomMark .ic{display:block;width:104px;height:104px;stroke-width:1.2}
+.roomStatus{position:relative;max-width:100%;padding:7px 12px;border-radius:15px;background:var(--ink);color:#fff;font-size:12px;font-weight:600;line-height:1.3}
+.roomStatus::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:var(--tone);vertical-align:1px}
+.roomName{position:relative;display:-webkit-box;margin-top:13px;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;font:800 1.42rem/1.12 var(--disp);letter-spacing:-.03em;overflow-wrap:anywhere}
+.roomAbout{position:relative;margin-top:5px;color:#38415f;font-size:13px;line-height:1.35}
+.roomFoot{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin-top:auto;padding-top:16px}
+.roomPeople{display:inline-flex}
+.roomPeople .dashboardMemberAvatar{border-color:#fff}
+.roomAction{flex:none;margin-left:auto;padding:10px 15px;border-radius:99px;background:var(--ink);box-shadow:0 4px 0 #000;color:#fff;font-size:13px;font-weight:700;line-height:1.2}
+.roomCard.quiet{min-height:166px;padding:17px 18px;border-radius:22px;background:var(--pale);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--deep) 24%,transparent)}
+.roomCard.quiet:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--deep) 40%,transparent),0 14px 28px color-mix(in srgb,var(--deep) 18%,transparent)}
+.quiet .roomMark{opacity:.2}
+.quiet .roomMark .ic{width:84px;height:84px}
+.quiet .roomStatus{padding:5px 10px;background:#fff;color:var(--ink)}
+.quiet .roomStatus::before{background:var(--deep)}
+.quiet .roomName{margin-top:10px;font-size:1.2rem}
+.quiet .roomFoot{padding-top:12px}
+.quiet .roomAction{padding:8px 13px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--ink);color:var(--ink)}
+.quiet:hover .roomAction{background:var(--ink);color:#fff}
 .dashMore{display:block;margin:14px auto 0;padding:10px 18px;border-radius:99px;background:#fff;font-size:14px;font-weight:700}
 .dashMore:hover{background:var(--fog2)}
 
@@ -64,11 +68,15 @@
 .dashboardMemberAvatar{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--lil-l);color:var(--ink);font:800 10px var(--disp);border:2px solid var(--ink);flex:none;margin-left:-8px}
 .dashboardMemberAvatar:first-child{margin-left:0}
 
-.doneList{display:grid;gap:4px}
-.doneRow{display:grid;grid-template-columns:48px minmax(0,1fr);gap:13px;align-items:center;padding:7px;border-radius:17px;transition:background .2s}
-.doneRow:hover{background:#fff}
-.doneRow img{width:48px;height:48px;border-radius:12px;object-fit:cover}
-.doneRow b{font-size:1rem}
+/* Recently completed: prints from the album. */
+.doneList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px;padding:4px}
+.doneCard{padding:9px 9px 13px;border-radius:5px;background:#fffdf8;box-shadow:0 0 0 1px #0e16300d,0 10px 22px #0e163021;rotate:-2deg;transition:rotate .3s var(--ease),translate .3s var(--ease)}
+.doneCard:nth-child(2){rotate:1.6deg}.doneCard:nth-child(3){rotate:1.2deg}.doneCard:nth-child(4){rotate:-1.4deg}
+.doneCard:hover{rotate:0deg;translate:0 -4px}
+.doneCard img{display:block;width:100%;aspect-ratio:1/.82;border-radius:2px;object-fit:cover}
+.doneCard .roomText{display:grid;gap:3px;margin:11px 3px 0}
+.doneCard b{font:800 1rem/1.15 var(--disp);letter-spacing:-.02em;overflow-wrap:anywhere}
+.doneCard small{color:var(--mut);font-size:12.5px;line-height:1.35}
 
 /* A member who applied as a partner sees where the application stands. */
 .dashboardApplication{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:24px;padding:14px 20px;border-radius:18px;background:var(--mint-l);color:var(--ink);text-decoration:none}
@@ -81,5 +89,6 @@
 .two .dashMain,.two .dashSide{display:grid;gap:36px;min-width:0}
 }
 @media(max-width:860px){.dashboardPage{padding-top:100px;padding-bottom:28px}.dashColumns{gap:30px;margin-top:24px}}
-@media(max-width:560px){.dashCards{gap:10px}.dashRows{gap:8px}.roomCard{gap:13px;padding:15px;border-radius:20px}.dashHead{margin-bottom:11px}}
-@media(prefers-reduced-motion:reduce){.roomCard,.roomRow{transition:none}.roomCard:hover,.roomRow:hover{translate:none}}
+@media(min-width:561px) and (max-width:1039px){.doneList{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:560px){.dashCards{gap:12px}.roomCard{min-height:0;padding:17px 18px}.dashHead{margin-bottom:11px}}
+@media(prefers-reduced-motion:reduce){.roomCard,.doneCard{transition:none}.roomCard:hover{translate:none;rotate:none}}
