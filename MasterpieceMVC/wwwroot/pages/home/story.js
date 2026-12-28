@@ -63,9 +63,9 @@
     // moves: [progress, how far the page is scrolled].
     const shots = {
         dates: { in: [.375, .4] }, budget: { in: [.44, .462] }, answers: { in: [.49, .512] },
-        top3: { in: [.555, .578], light: true, moves: [[.585, 45], [.605, 385], [.645, 385], [.665, 1150], [.678, 1150], [.698, 1990]] },
+        top3: { in: [.555, .578], light: true, moves: [[.585, 45], [.605, 385], [.645, 385], [.665, 1138], [.678, 1138], [.698, 1812]] },
         open: { in: [.71, .732], moves: [[.735, 45], [.75, 268]] }, half: { in: [.758, .767], fade: true, moves: [[0, 268]] },
-        done: { in: [.783, .793], fade: true, moves: [[0, 268]] }, final: { in: [.838, .862], light: true, moves: [[.866, 40], [.92, 262]] }
+        done: { in: [.783, .793], fade: true, moves: [[0, 268]] }, final: { in: [.838, .862], light: true, moves: [[.866, 40], [.92, 318]] }
     };
     const shotList = Object.entries(shots).map(([name, shot]) => {
         const element = story.querySelector('[data-shot="' + name + '"]');
