@@ -20,6 +20,8 @@ public class DashboardViewModel
     public List<RoomCardViewModel> InProgress { get; set; } = [];
 
     public bool HasRooms { get; set; }
+    /// <summary>"pending" or "rejected" when this member applied as a partner.</summary>
+    public string? Application { get; set; }
 }
 
 public class RoomCardViewModel

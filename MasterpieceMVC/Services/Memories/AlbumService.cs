@@ -35,10 +35,10 @@ public class AlbumService(GatherDbContext db, PhotoService storage, SiteSettings
         var rows = await albums.OrderByDescending(a => a.Room.CompletedAt).ThenByDescending(a => a.Id).AsSplitQuery()
             .Select(a => new
             {
-                a.Id, a.RoomId, a.Title, a.Room.GatherType, a.Room.Area, a.Room.Name, a.Room.CompletedAt, a.CreatedAt,
+                a.Id, a.RoomId, a.Title, a.Room.GatherType, a.Room.Area, a.Room.Name, a.Room.CompletedAt, a.CreatedAt, a.Room.StartDate,
                 a.StickyNote, a.Theme, a.Layout, a.Background, a.Accent, a.Texture, a.Frame, a.ShowTape, a.ShowPins,
                 a.ShowDoodles, a.ShowExtras, a.Room.Moderation,
-                Plan = a.Room.Recommendations.Where(p => p.IsFinal).OrderBy(p => p.Id).Select(p => new { p.Title, p.Area }).FirstOrDefault(),
+                Plan = a.Room.Recommendations.Where(p => p.IsFinal).OrderBy(p => p.Id).Select(p => new { p.Title, p.Area, p.PlannedDate }).FirstOrDefault(),
                 Members = a.Room.RoomMembers.Where(m => m.Status == "joined" && m.UserId != null).OrderBy(m => m.Id)
                     .Select(m => m.UserId!.Value).ToArray(),
                 Photos = a.Photos.Where(p => p.RemovedAt == null).OrderBy(p => p.SortOrder).ThenBy(p => p.Id)
@@ -53,17 +53,19 @@ public class AlbumService(GatherDbContext db, PhotoService storage, SiteSettings
             }).ToListAsync(ct);
         return rows.Select(a =>
         {
-            var date = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(a.CompletedAt ?? a.CreatedAt, DateTimeKind.Utc), Amman);
+            // The day it happened, not the day somebody pressed "completed".
+            var date = a.Plan?.PlannedDate ?? (a.GatherType == "other" ? a.StartDate
+                : DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(a.CompletedAt ?? a.CreatedAt, DateTimeKind.Utc), Amman)));
             var photos = a.Photos.Select(p => new GalleryPhotoRow(p.Id, $"/media/photos/{p.Id}", p.Caption, p.Location,
                 p.Tags.Select(t => t.FullName).ToArray(), p.AspectRatio is > 1.2m ? "ls" : p.AspectRatio is < .9m ? "p" : "t",
                 p.AspectRatio, p.Likes, p.Liked, p.Mine, p.Size, p.Look, p.Rotation, p.SortOrder, p.Tags.Select(t => t.UserId).ToArray())).ToArray();
             var cover = a.GatherType switch { "restaurant" => "terrace", "tourism" => "castle", "activity" => "hike1", _ => "friends1" };
-            return new GalleryAlbumRow(a.Id, a.RoomId, a.Title, a.GatherType, a.Plan?.Title ?? a.Name, a.Plan?.Area ?? a.Area ?? "",
+            return (Day: date, Album: new GalleryAlbumRow(a.Id, a.RoomId, a.Title, a.GatherType, a.Plan?.Title ?? a.Name, a.Plan?.Area ?? a.Area ?? "",
                 date.ToString("d MMM yyyy", En), date.ToString("MMM yyyy", En), cover,
                 a.Members.Select(m => m == userId ? "me" : $"u{m}").ToArray(), a.StickyNote, photos,
                 new(a.Theme, a.Layout, a.Background, a.Accent, a.Texture, a.Frame,
-                    new(a.ShowTape, a.ShowPins, a.ShowDoodles, a.ShowExtras)), a.Moderation != "active");
-        }).ToArray();
+                    new(a.ShowTape, a.ShowPins, a.ShowDoodles, a.ShowExtras)), a.Moderation != "active"));
+        }).OrderByDescending(row => row.Day).Select(row => row.Album).ToArray();
     }
 
     public Task<GalleryResult> UploadAsync(int userId, int albumId, AlbumUpload input, CancellationToken ct) =>

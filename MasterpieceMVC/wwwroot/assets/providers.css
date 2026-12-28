@@ -188,3 +188,30 @@ body:has(.provider-dialog[open]){overscroll-behavior:none}
 @media (max-width: 720px) { .tourCard > header, .tourCardBody { grid-template-columns: minmax(0, 1fr); } .tourCardPhoto { min-height: 0; height: 190px; } .tourCard > header > div:last-child, .tourCardBody { padding: 20px; } .tourCard > footer { padding: 16px 20px; } }
 .bigticket + .tourCard { margin-top: 28px; }
 .event-when { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-top: 16px; } .event-when .field { margin: 0 !important; }
+
+/* Top 3: the badge never covers the text, and long names keep their words whole. */
+.rec1 .rin { padding-top: 92px; box-sizing: border-box; }
+.planContent .rec1 h2 { overflow-wrap: break-word; }
+.rec1 { min-height: 520px; border-radius: 34px; }
+.recsGo { padding: 32px 36px; }
+.recsGone { padding: 28px 32px; }
+.recsGone h2 { font-size: 1.7rem; }
+.recsGone p { margin: 8px 0 18px; }
+@media (max-width: 600px) {
+    .rec1 { min-height: 0; border-radius: 28px; }
+    .rec1 .rin { padding: 84px 18px 18px; gap: 14px; }
+    .rec1 .why { padding: 14px 16px !important; }
+    .rec1 > .chip { left: 16px !important; top: 18px !important; }
+    .rec2 > div:first-child, .rec2 .ph { min-height: 190px !important; }
+    .rec2 { margin-top: 0 !important; }
+    .recsGo, .recsGone { padding: 24px 20px; }
+    .planContent .mapbox { min-height: 280px !important; }
+    /* The comparison: the fact stands above its values, so nothing hides behind a sideways scroll. */
+    .optionTable { min-width: 0; table-layout: fixed; font-size: 13px; }
+    .optionTable tbody tr { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--fog2); }
+    .optionTable thead tr { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 10px; }
+    .optionTable thead td { display: none; }
+    .optionTable th, .optionTable td { padding: 2px 0; border: 0; overflow-wrap: anywhere; }
+    .optionTable tbody th { grid-column: 1 / -1; grid-row: 1; width: auto; font-size: 12px; }
+    .optionTable tbody td { grid-row: 2; }
+}

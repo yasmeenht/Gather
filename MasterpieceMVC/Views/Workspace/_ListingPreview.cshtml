@@ -18,11 +18,11 @@
     else if (Model.Type.Id == "restaurant")
     {
         <h3>Menu</h3>@foreach (var item in Model.VisibleDishes)
-        {<div class="public-line"><partial name="_MenuThumb" model="item" /><span>@item.Name@(item.SoldOut ? " · Unavailable" : "")</span><b>Ask for price</b></div>}
+        {<div class="public-line"><partial name="_MenuThumb" model="item" /><span>@item.Name@(item.SoldOut ? " · Unavailable" : "")</span><b>@PageText.Money(item.Price)</b></div>}
     }
     else
     {
         <h3>Activities</h3>@foreach (var item in Model.ActiveActivities)
-        {<div class="public-line"><div><b>@item.Name</b><p>@item.Description</p><small>@VisitModes.Text(item.Mode) · @item.Duration minutes · @item.MinGroup–@item.MaxGroup people</small></div><b>Ask for price</b></div>}
+        {<div class="public-line"><div><b>@item.Name</b><p>@item.Description</p><small>@VisitModes.Text(item.Mode) · @item.Duration minutes · @item.MinGroup–@item.MaxGroup people</small></div><b>@PageText.Money(item.Price) per person</b></div>}
     }</div></article>
 @if (!guide) {<button type="button" class="btn ghost" disabled="@Model.ReadOnly" data-hub-dialog="@Url.Action("ExtraTags")">Edit additional tags</button>}

@@ -36,23 +36,4 @@ public class FairnessTests
         var (_, mixed) = FairnessCalculator.Measure(group, [Option(10, false, "Grill"), Option(4, true, "Sushi")]);
         Assert.False(mixed);
     }
-
-    [Fact]
-    public async Task OnlyTheManager_NoNamesInTheAnswer()
-    {
-        using var s = new PlanningScenario(pending: true);
-        await s.SubmitAsync(Manager, Member);
-        await s.Membership.ContinueWithoutPendingAsync(s.Room.Id, Manager, default);
-        await s.Recommendations.GenerateAsync(s.Room.Id, Manager, new GenerateRecommendationsRequest(Generate: true));
-        var service = new FairnessService(s.Db, s.Rooms);
-
-        Assert.Equal(CompromiseService.Access.Forbidden, (await service.ForManagerAsync(s.Room.Id, Member)).Access);
-        Assert.Equal(CompromiseService.Access.NotFound, (await service.ForManagerAsync(s.Room.Id, 999)).Access);
-        var (_, result) = await service.ForManagerAsync(s.Room.Id, Manager);
-        Assert.NotEmpty(result!.Sentence);
-        using var json = System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(result));
-        Assert.Equal(new[] { "Sentence", "Source" }, json.RootElement.EnumerateObject().Select(p => p.Name));
-        Assert.Equal("template", result.Source);
-        Assert.DoesNotContain("Member", result.Sentence);
-    }
 }

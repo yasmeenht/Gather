@@ -30,19 +30,14 @@ public class MatchingRulesTests
     }
 
     [Fact]
-    public async Task SavedFairnessSurvivesCatalogueChanges()
+    public async Task SavedScoresSurviveCatalogueChanges()
     {
         using var s = new PlanningScenario();
         await s.SubmitAsync(Manager, Member, Third);
         await s.Recommendations.GenerateAsync(s.Room.Id, Manager, new(Generate: true));
-        var service = new FairnessService(s.Db, s.Rooms);   // Fairness wording is template-only
-        var before = await service.ForManagerAsync(s.Room.Id, Manager);
-        Assert.NotEmpty(before.Result!.Sentence);
         var snapshots = await s.Db.Recommendations.Select(row => row.RuleScores).ToListAsync();
         foreach (var place in s.Db.Places) place.PriceFrom = 99;
         await s.Db.SaveChangesAsync();
-        var after = await service.ForManagerAsync(s.Room.Id, Manager);
-        Assert.Equal(before.Result, after.Result);
         Assert.Equal(snapshots, await s.Db.Recommendations.Select(row => row.RuleScores).ToListAsync());
     }
 

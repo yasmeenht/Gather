@@ -102,17 +102,20 @@
             <button type="button" role="tab" id="tabPast" aria-controls="panelPast" aria-selected="false">Versions @if (s.Versions.Count > 0) {<em>@s.Versions.Count</em>}</button>
         </div>
         <div class="sidePanel" id="panelBill" role="tabpanel" aria-labelledby="tabBill">
+            <div class="billScroll" tabindex="0" role="region" aria-label="Everything on the table" data-keep-scroll="bill">
             <div class="paper">
                 <p class="paperTop"><span data-which="@(s.Version > 0 ? "Version " + s.Version : null)">@(editing && s.DraftAt is not null || s.Version == 0 ? "Not sent yet" : "Version " + s.Version)</span><span data-kept></span></p>
                 <ul class="bill" data-bill-lines>@foreach (var line in s.Lines) {<partial name="_Bill" model="line" />}</ul>
-                <dl class="sum"><div class="sumTotal"><dt>Total</dt><dd><span data-total>@PageText.Number(s.Total)</span> JD</dd></div>
-                    <div><dt>For each guest</dt><dd><span data-each>@PageText.Number(Math.Round(s.Total / Math.Max(1, s.Guests), 2))</span> JD</dd></div></dl>
-                <div class="budget @(s.Over > 0 ? "over" : null)" data-budget><div class="budgetBar" aria-hidden="true"><i style="width:@(full)%"></i></div>
-                    <p><b data-left>@PageText.Number(s.Over > 0 ? s.Over : s.Budget - s.Total)</b> JD <span data-left-text>@(s.Over > 0 ? "above the budget" : "left")</span><small>Budget @PageText.Number(s.Budget) JD</small></p></div>
             </div>
             <ul class="stops" data-problems role="alert">@foreach (var problem in s.Problems) {<li>@problem</li>}</ul>
             @if (s.Minimum is { } minimum && s.Closed is null) {<p class="sideSmall">Smallest order: @PageText.Number(minimum) JD</p>}
             @if (s.Phase is StudioPhase.Agreed && s.ValidUntil is { } until) {<p class="sideSmall actSame">@(s.Expired ? "The prices ran out on " : "Prices hold until ")@PageText.DayAndTime(until).</p>}
+            </div>
+            <div class="billFoot">
+                <dl class="sum"><div class="sumTotal"><dt>Total</dt><dd><span data-total>@PageText.Number(s.Total)</span> JD</dd></div>
+                    <div><dt>For each guest</dt><dd><span data-each>@PageText.Number(Math.Round(s.Total / Math.Max(1, s.Guests), 2))</span> JD</dd></div></dl>
+                <div class="budget @(s.Over > 0 ? "over" : null)" data-budget><div class="budgetBar" aria-hidden="true"><i style="width:@(full)%"></i></div>
+                    <p><b data-left>@PageText.Number(s.Over > 0 ? s.Over : s.Budget - s.Total)</b> JD <span data-left-text>@(s.Over > 0 ? "above the budget" : "left")</span><small>Budget @PageText.Number(s.Budget) JD</small></p></div>
             <div class="acts">
                 @if (editing)
                 {
@@ -149,6 +152,7 @@
                     <p class="sideWait">@(s.OtherStarted ? s.OtherName + " is changing the table now." : s.Phase == StudioPhase.Agreed ? "You both agree. " + s.OtherName + " can confirm the event." : s.OtherName + " has the turn.") This page updates by itself.</p>
                     @if (s.CanTakeBack) {<form method="post" asp-action="TakeBack" asp-route-id="@s.RequestId" data-swap="#studio"><input type="hidden" name="version" value="@s.Version"><button class="btn w blk">Take it back and change it</button></form>}
                 }
+            </div>
             </div>
         </div>
         <div class="sidePanel" id="panelTalk" role="tabpanel" aria-labelledby="tabTalk" hidden>

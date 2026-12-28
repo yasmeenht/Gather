@@ -116,7 +116,6 @@ builder.Services.AddSingleton<AiQuota>();
 builder.Services.AddScoped<PlanSentenceReader>();
 builder.Services.AddScoped<MemoryRecapWriter>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Memories.MemoriesPageService>();
-builder.Services.AddScoped<FairnessService>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Admin.ReportTriage>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Partners.DescribeSearch>();
 builder.Services.AddScoped<MasterpieceMVC.Services.Admin.AiHealthService>();

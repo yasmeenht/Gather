@@ -23,7 +23,7 @@ public class DashboardService(RoomQueryService rooms, AlbumService albums, Desig
         var today = DateOnly.FromDateTime(now);
         var upcoming = NextPlan(joined, today);
         var completed = joined.Where(room => room.Stage == "done")
-            .OrderByDescending(room => room.CompletedAt).Take(DashboardViewModel.CompletedShown).ToList();
+            .OrderByDescending(room => room.PlannedDate ?? (room.Type == "other" ? room.StartDate : DateOnly.FromDateTime(ToAmman(room.CompletedAt)))).Take(DashboardViewModel.CompletedShown).ToList();
         var inProgress = joined.Where(room => room != upcoming && room.Stage != "done")
             .OrderBy(room => HasPassed(room, today)).ThenBy(room => room.Stage == "final" ? 0 : 1).ThenBy(room => room.PlannedDate ?? room.EndDate).ToList();
 
@@ -95,7 +95,7 @@ public class DashboardService(RoomQueryService rooms, AlbumService albums, Desig
         return completed.Select(room => new CompletedRoomViewModel
         {
             Name = room.Name,
-            Date = PageText.LongDate(ToAmman(room.CompletedAt)),
+            Date = PageText.LongDate(room.PlannedDate?.ToDateTime(TimeOnly.MinValue) ?? (room.Type == "other" ? room.StartDate.ToDateTime(TimeOnly.MinValue) : ToAmman(room.CompletedAt))),
             Image = room.Type switch
             {
                 "activity" => "https://images.unsplash.com/photo-1545056453-f0359c3df6db?w=500",

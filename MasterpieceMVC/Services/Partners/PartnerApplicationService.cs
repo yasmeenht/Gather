@@ -1,5 +1,7 @@
 using MasterpieceMVC.Services.Accounts;
+using MasterpieceMVC.Services.Email;
 using System.ComponentModel.DataAnnotations;
+using System.Net;
 using System.Text.Json;
 using MasterpieceMVC.Data;
 using MasterpieceMVC.Models;
@@ -38,7 +40,8 @@ public sealed record PartnerApplicationDto(
 
 public sealed record PartnerProofDownload(string Path, string Name, string ContentType);
 
-public sealed class PartnerApplicationService(GatherDbContext db, IWebHostEnvironment environment, ILogger<PartnerApplicationService> logger)
+public sealed class PartnerApplicationService(GatherDbContext db, IWebHostEnvironment environment, ILogger<PartnerApplicationService> logger,
+    IEmailSender? email = null, PublicLinks? links = null)
 {
     private static readonly Dictionary<string, string[]> RequiredFiles = new()
     {
@@ -308,7 +311,32 @@ public sealed class PartnerApplicationService(GatherDbContext db, IWebHostEnviro
         }
         await db.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
+        await MailDecisionAsync(application, approve, reason);
         return RoomResult.Ok;
+    }
+
+    /// <summary>The decision is already saved. A mail that cannot be sent never undoes it.</summary>
+    private async Task MailDecisionAsync(PartnerApplication application, bool approved, string? reason)
+    {
+        if (email is null || links is null) return;
+        var business = WebUtility.HtmlEncode(application.BusinessName);
+        var link = $"<p><a href=\"{links.Application()}\">{links.Application()}</a></p>";
+        try
+        {
+            await email.SendAsync(application.Email, approved ? "Your Gather partner application was approved" : "Your Gather partner application needs a change",
+                approved
+                    ? $"<p>Hi,</p><p><b>{business}</b> is approved. Open your workspace to set up your listing.</p>{link}"
+                    : $"<p>Hi,</p><p>We could not approve <b>{business}</b> yet. The team left you this note:</p><p>{WebUtility.HtmlEncode(reason)}</p><p>You can edit your application and send it again.</p>{link}");
+        }
+        catch (Exception error) { logger.LogWarning(error, "The decision mail of application {Id} was not sent.", application.Id); }
+    }
+
+    /// <summary>The open or refused application of a member, for the dashboard. An approved owner works in the workspace.</summary>
+    public async Task<string?> OpenStatusAsync(int userId, CancellationToken token)
+    {
+        var status = await db.PartnerApplications.Where(row => row.UserId == userId).OrderByDescending(row => row.Id)
+            .Select(row => row.Status).FirstOrDefaultAsync(token);
+        return status == "approved" ? null : status;
     }
 
     private async Task<PartnerApplication?> LockApplicationAsync(int id, CancellationToken token) =>

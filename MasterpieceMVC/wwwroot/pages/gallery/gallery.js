@@ -176,7 +176,7 @@
             if (state.preview) {
                 state.photo = null;
                 scrollTo({ top: 0, behavior: 'smooth' });
-                gatherToast('Previewing — this is how friends see it');
+                find('.gpvx')?.focus({ preventScroll: true });
             }
             show();
         },

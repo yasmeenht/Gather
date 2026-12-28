@@ -317,7 +317,7 @@ public class RecommendationService(
                 rule?.SuggestedDate ?? r.SessionDate, rule?.SuggestedTime ?? r.StartTime,
                 rule?.DurationMinutes ?? r.Duration, tour is not null ? tour.Places.Select(p => p.City).FirstOrDefault() : r.City, currentIds?.Contains(r.Id),
                 currentIds != null && !currentIds.Contains(r.Id)
-                    ? "This option no longer meets the group’s availability or eligibility requirements." : null,
+                    ? "It is no longer open, free or offered at the time your group chose." : null,
                 currentPrice, priceChanged, r.ActivityCategory is not null
                     ? OptionFacts.StatedByActivity(WishCatalogue.ActivityWords(r.Tags, r.ListingTags, r.ActivityCategory), r.MinAge ?? 0)
                     : tour is not null ? OptionFacts.StatedByTour(tour)
@@ -354,8 +354,8 @@ public class RecommendationService(
         {
             var minutes = Duration(saved.DurationMinutes.Value);
             reasons.Add(fixedSession
-                ? $"The full {minutes} session fit the group’s shared availability when saved."
-                : $"A shared time was available for the full {minutes} visit when saved.");
+                ? $"Everyone was free for the full {minutes} session."
+                : $"Everyone was free for the full {minutes} visit.");
         }
 
         if (priceChanged)

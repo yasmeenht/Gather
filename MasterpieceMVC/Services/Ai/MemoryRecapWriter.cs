@@ -44,14 +44,14 @@ public sealed partial class MemoryRecapWriter(GatherDbContext db, AiTextClient a
             {
                 a.Room.Name,
                 Plan = a.Room.Recommendations.Where(r => r.IsFinal).Select(r => new { r.Title, r.PlannedDate }).FirstOrDefault(),
-                a.Room.CompletedAt, a.Room.StartDate,
+                a.Room.CompletedAt, a.Room.StartDate, a.Room.GatherType,
                 Names = a.Room.RoomMembers.Where(m => m.Status == "joined" && m.User != null).OrderBy(m => m.Id).Select(m => m.User!.FullName).ToList(),
                 Photos = a.Photos.Where(p => p.RemovedAt == null).OrderBy(p => p.SortOrder).ThenBy(p => p.Id).Select(p => p.Caption).ToList()
             })
             .FirstOrDefaultAsync(token);
         if (album is null) return null;
 
-        var date = album.Plan?.PlannedDate ?? (album.CompletedAt is { } done ? DateOnly.FromDateTime(done) : album.StartDate);
+        var date = album.Plan?.PlannedDate ?? (album.GatherType != "other" && album.CompletedAt is { } done ? DateOnly.FromDateTime(done) : album.StartDate);
         var firstNames = album.Names.Select(n => (n ?? "").Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault())
             .OfType<string>().Distinct().ToList();
         var captions = album.Photos.Select(c => c?.Trim()).OfType<string>()

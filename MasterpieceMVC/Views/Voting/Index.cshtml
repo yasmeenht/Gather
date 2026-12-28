@@ -44,7 +44,7 @@
         {
             <div class="card but mt32 rv vis recoveryCard" role="status">
                 <div>
-                    <h3 aria-level="2">@string.Join(" and ", Model.Lost.Select(lost => lost.Option.Name)) can no longer be booked</h3>
+                    <h3 aria-level="2">@(Model.Lost.Count == 1 ? Model.Lost[0].Option.Name : string.Join(", ", Model.Lost.SkipLast(1).Select(lost => lost.Option.Name)) + " and " + Model.Lost[^1].Option.Name) can no longer be booked</h3>
                     @if (!Model.CanRestart)
                     {
                         <p class="sm">None of the saved options is available any more. If everyone agrees to change the plan, start a new Gather.</p>
@@ -71,7 +71,7 @@
                 <div class="row g16"><span style="font-size:44px">⚖️</span><div><h3 aria-level="2">It’s a tie!</h3>
                     @if (Model.ManagerPicks && Model.IsManager)
                     {
-                        <p class="sm">@leaderNames each have @Model.Leaders[0].Votes votes, and both match your group equally well. You choose.</p>
+                        <p class="sm">@leaderNames each have @Model.Leaders[0].Votes @(Model.Leaders[0].Votes == 1 ? "vote" : "votes"), and both match your group equally well. You choose.</p>
                     }
                     else if (Model.ManagerPicks)
                     {
@@ -79,7 +79,7 @@
                     }
                     else
                     {
-                        <p class="sm">@leaderNames each have @Model.Leaders[0].Votes votes. @(Model.IsManager ? "Run a quick revote between them." : "The manager will start a quick revote between them.")</p>
+                        <p class="sm">@leaderNames each have @Model.Leaders[0].Votes @(Model.Leaders[0].Votes == 1 ? "vote" : "votes"). @(Model.IsManager ? "Run a quick revote between them." : "The manager will start a quick revote between them.")</p>
                     }
                 </div></div>
                 @if (Model.ManagerPicks && Model.IsManager)
@@ -113,7 +113,7 @@
         {
             <div class="card cob mt32 rv vis" style="display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap">
                 <div class="row g16"><span class="stamp" style="color:var(--but);font-size:1rem">winner</span><div>
-                    <h3 aria-level="2">@winner.Option.Name won with @winner.Votes of @Model.Total votes</h3>
+                    <h3 aria-level="2">@winner.Option.Name won with @winner.Votes of @Model.Total @(Model.Total == 1 ? "vote" : "votes")</h3>
                     @if (Model.WonByMatch)
                     {
                         <p class="sm">The votes were tied twice. @winner.Option.Name matches your group better than @string.Join(" and ", Model.Leaders.Where(leader => leader != winner).Select(leader => leader.Option.Name)).</p>

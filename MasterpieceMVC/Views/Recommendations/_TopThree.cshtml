@@ -8,11 +8,11 @@
     };
 }
 <div class="page" style="background:linear-gradient(180deg,var(--cob) 0,var(--cob) 430px,var(--fog) 430px)"><div class="wide recs-wrap">
-    <div class="row sp w g24" style="color:#fff;align-items:flex-end"><div><a class="chip" href="@PageLinks.Room(Model.RoomId)" style="background:#ffffff26;color:#fff">@Html.Icon("back")@Model.RoomName</a><h1 class="rv vis mt24" style="font-size:clamp(3rem,7vw,6.4rem)">Your top @Model.Options.Count.</h1><p class="rv vis mt16" style="--i:1;font-size:1.2rem;max-width:46ch;opacity:.9">Matched against your group’s dates, available places, budget and preferences.</p></div>
+    <div class="row sp w g24" style="color:#fff;align-items:flex-end"><div><a class="chip" href="@PageLinks.Room(Model.RoomId)" style="background:#ffffff26;color:#fff">@Html.Icon("back")@Model.RoomName</a><h1 class="rv vis mt24" style="font-size:clamp(2.6rem,5.4vw,4.8rem)">Your top @Model.Options.Count.</h1><p class="rv vis mt16" style="--i:1;font-size:1.2rem;max-width:46ch;opacity:.9">Matched against your group’s dates, available places, budget and preferences.</p></div>
         <div class="row g8 w rv vis" style="--i:2">@foreach (var chip in Model.Summary) {<span class="chip sm" style="background:#ffffff26;color:#fff">@chip</span>}</div></div>
 
     <article class="rec1 mt32 rv vis z"><span class="chip ov" style="left:26px;top:26px;z-index:6;background:var(--but);color:var(--ink)">★ Best match for your group</span><partial name="_OptionPhoto" model="best" />
-        <div class="rin"><div><span class="cap" style="opacity:.8">@best.Category</span><h2 style="font-size:clamp(2.6rem,5.6vw,5rem);margin:12px 0 16px">@best.Name</h2><partial name="_OptionNotes" model="best" />
+        <div class="rin"><div><span class="cap" style="opacity:.8">@best.Category</span><h2 style="font-size:clamp(2.1rem,4.6vw,4rem);margin:12px 0 16px">@best.Name</h2><partial name="_OptionNotes" model="best" />
             <div class="statrow">@foreach (var fact in facts.Where(fact => !string.IsNullOrEmpty(fact.Text))) {<span class="st">@Html.Icon(fact.Icon)@fact.Text</span>}</div>
             <div class="row g8 w mt16">@foreach (var tag in best.Tags) {<span class="chip sm" style="background:#ffffff26;color:#fff">@tag</span>}</div></div>
             <div><ul class="why" style="padding:0"><partial name="_Reasons" model="best.Reasons" /></ul></div></div>
@@ -41,16 +41,18 @@
     </div>
 
     <partial name="_WhyThese" model="Model.Why" />
-    @if (Model.IsManager)
+    @if (Model.Options.All(option => option.Unavailable))
     {
-        <div data-load="@Url.Action("Fairness", new { id = Model.RoomId })" hidden></div>
+        <div class="card but mt48 recsGone" role="status"><h2>These places can no longer be booked for your dates</h2><p>@(Model.IsManager ? "Start a new Gather with new dates." : "The host can start a new Gather with new dates.")</p>@if (Model.IsManager) {<a class="btn k" asp-controller="Rooms" asp-action="Create" asp-route-id="">Start a new Gather @Html.Icon("arrow")</a>}</div>
     }
-
-    <div class="card ink mt48 rv vis" style="padding:36px"><div class="row sp w g24"><div><h2 style="font-size:2.4rem">@(Model.Options.Count == 3 ? "Happy with these three?" : "Happy with the shortlist?")</h2><p class="mt8" style="opacity:.8">@(Model.IsManager ? "Send them to the group. Everyone gets one vote, results stay sealed until the last one lands." : "The host will open voting once they’re happy with the shortlist.")</p></div>
+    else
+    {
+    <div class="card ink mt48 rv vis recsGo"><div class="row sp w g24"><div><h2 style="font-size:clamp(1.7rem,3vw,2.4rem)">@(Model.Options.Count == 3 ? "Happy with these three?" : "Happy with the shortlist?")</h2><p class="mt8" style="opacity:.8">@(Model.IsManager ? "Send them to the group. Everyone gets one vote, results stay sealed until the last one lands." : "The host will open voting once they’re happy with the shortlist.")</p></div>
         <div class="row g16 w">
             @if (Model.IsManager)
             {
                 <form class="plainForm" method="post" asp-action="StartVoting" asp-route-id="@Model.RoomId" data-swap="#app"><button class="btn y l" disabled="@Model.VotingHasStarted">Start voting @Html.Icon("arrow")</button></form>
             }
         </div></div></div>
+    }
 </div></div>
