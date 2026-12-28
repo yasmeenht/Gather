@@ -32,8 +32,7 @@ public partial class DiscoveryService(ProviderQueryService providers, DesignCata
 
     private static DiscoveryCard Card(ProviderCardDto provider) => new(provider.Id, provider.Name, Section(provider),
         string.IsNullOrEmpty(provider.Area) ? provider.City ?? "" : provider.Area, provider.Price, PageText.ImageUrl(provider.Photo),
-        provider.Type == "restaurant" ? "View photos & menu" : "View photos & details",
-        provider.Destination ? "tourism" : provider.PlanType ?? provider.Type);
+        provider.Type == "restaurant" ? "View photos & menu" : "View photos & details");
 
     private static string Category(ProviderCardDto provider)
     {

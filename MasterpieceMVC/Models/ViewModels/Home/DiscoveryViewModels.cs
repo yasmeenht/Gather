@@ -7,8 +7,7 @@ public class DiscoveryViewModel
 {
     public required List<DiscoveryCard> Cards { get; init; }
     public required PhotoViewModel Look { get; init; }
-
 }
 
-/// <summary>Category: Food, Outdoors, Culture, Activities or Meet. PlanType: what "Plan it with friends" starts.</summary>
-public record DiscoveryCard(string Id, string Name, string Category, string Location, string? Price, string? PhotoUrl, string DetailsLabel, string PlanType);
+/// <summary>Category: Food, Outdoors, Culture, Activities or Meet.</summary>
+public record DiscoveryCard(string Id, string Name, string Category, string Location, string? Price, string? PhotoUrl, string DetailsLabel);

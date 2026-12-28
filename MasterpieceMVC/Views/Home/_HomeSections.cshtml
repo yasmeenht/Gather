@@ -69,16 +69,16 @@
     <div>
     <div class="cap" style="color:var(--cob)">Place & activity discovery</div>
     <h2 class="mt16">Not just restaurants.</h2></div>
-  <div class="filters" id="dfil"><button class="chip on" style="background:var(--fog)" data-act="disc" data-f="All">All</button><button class="chip " style="background:var(--fog)" data-act="disc" data-f="Food">Food</button><button class="chip " style="background:var(--fog)" data-act="disc" data-f="Outdoors">Outdoors</button><button class="chip " style="background:var(--fog)" data-act="disc" data-f="Culture">Culture</button><button class="chip " style="background:var(--fog)" data-act="disc" data-f="Activities">Activities</button><button class="chip " style="background:var(--fog)" data-act="disc" data-f="Meet">Guides &amp; events</button></div></div>
-  <div class="hscroll mt24" id="drail"><partial name="_PlaceCards" model="await Discovery.HomeAsync(Context.RequestAborted)" /></div></div></section>
+  <div class="filters" id="dfil"><button class="chip on" style="background:var(--fog)" data-act="disc" data-f="All">All</button><button class="chip " style="background:var(--fog)" data-act="disc" data-f="Food">Food</button><button class="chip " style="background:var(--fog)" data-act="disc" data-f="Outdoors">Outdoors</button><button class="chip " style="background:var(--fog)" data-act="disc" data-f="Culture">Culture</button><button class="chip " style="background:var(--fog)" data-act="disc" data-f="Activities">Activities</button><button class="chip " style="background:var(--fog)" data-act="disc" data-f="Meet">Guides &amp; events</button></div><div class="railMoves"><button type="button" data-rail-move="-1" aria-label="Previous places" aria-controls="drail">←</button><button type="button" data-rail-move="1" aria-label="More places" aria-controls="drail">→</button></div></div>
+  <div class="hscroll" id="drail"><partial name="_PlaceCards" model="await Discovery.HomeAsync(Context.RequestAborted)" /></div></div></section>
  <section class="sec mint" id="pricing-t">
     <div class="wide">
-    <div class="grid" style="grid-template-columns:1fr 1fr;gap:50px;align-items:center">
+    <div class="freeBlock">
   <div>
     <div class="cap">Free for groups</div>
     <h2 class="mt16">Every Gather is on us.</h2>
-    <p class="mt16" style="font-size:1.15rem;max-width:36ch">Plan as many outings as you like, completely free. The places that want to host you pay to be here.</p>
-    <div class="row g16 mt24 w"><a class="btn k l" asp-controller="Rooms" asp-action="Create">Start free</a><a class="btn o l" asp-controller="Pricing" asp-action="Index">See pricing</a></div></div>
+    <p class="mt16 freeText">Plan as many outings as you like, completely free. The places that want to host you pay to be here.</p>
+    <div class="row g16 mt24 w freeActions"><a class="btn k l" asp-controller="Rooms" asp-action="Create">Start free</a><a class="btn o l" asp-controller="Pricing" asp-action="Index">See pricing</a></div></div>
   <div class="rv z" style="display:grid;justify-items:center">
     <div class="tix" style="rotate:-4deg">
     <div class="l"><span class="cap mut">Gather · group pass</span>

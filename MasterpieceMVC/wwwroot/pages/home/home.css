@@ -1,0 +1,79 @@
+/* Only the homepage (and its How and Features copies): Discover, free for groups, and phone sizes. */
+
+/* Discover. The rail moves sideways only: a vertical overflow of a few pixels used to catch the mouse wheel. */
+#drail { overflow-y: hidden; overscroll-behavior-x: contain; padding-top: 18px; margin-top: 14px; }
+.discPrice { flex: none; white-space: nowrap; }
+.disc .row { align-items: flex-start; }
+.railMoves { display: flex; gap: 10px; }
+#discover .filters { margin-left: auto; }
+.railMoves button { width: 45px; height: 45px; border: 1px solid #a596c7; border-radius: 50%; background: #fff; color: var(--ink); font-size: 1.35rem; cursor: pointer; }
+.railMoves button:hover { background: #ffe388; }
+.railMoves button:disabled { opacity: .35; cursor: default; background: #fff; }
+.railMoves button:focus-visible { outline: 3px solid var(--cob); outline-offset: 3px; }
+
+/* Free for groups: text and pass side by side, one under the other when the pass would not fit. */
+.freeBlock { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 50px; align-items: center; }
+.freeText { font-size: 1.15rem; max-width: 36ch; }
+.freeBlock .tix .l { min-width: 0; }
+.freeBlock .tix .r { flex: none; }
+.freeBlock .notch { background: var(--mint); }
+
+@media (max-width: 900px) {
+    #discover .filters { margin-left: 0; }
+    .freeBlock { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+    .freeBlock > .rv { justify-items: start!important; }
+    .freeBlock .tix { rotate: -2deg!important; }
+}
+
+@media (max-width: 560px) {
+    .sec { padding: 64px 0; }
+    .how { padding: 76px 0 72px; }
+    .btn.l { padding: 14px 22px; font-size: 16px; }
+
+    .hero.story .wide h1 { font-size: clamp(2.5rem, 11.6vw, 3rem); }
+    .hero.story .hand { font-size: 1.3rem!important; margin-bottom: 18px!important; }
+    .hero.story .lead { font-size: 1rem; line-height: 1.45; }
+    .hero .ctas { gap: 8px; }
+    .hero .ctas .btn { padding-inline: 15px; font-size: 15px; gap: 6px; }
+    .hero .note { margin-top: 22px; font-size: 13px; }
+
+    /* Six steps in pairs instead of one long column. */
+    .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; }
+    .step { padding: 14px 12px 16px; border-radius: 20px; }
+    .step .n { left: 12px; padding: 4px 10px; }
+    .step .ph { height: 78px; margin-bottom: 10px; }
+    .step .ic { width: 22px; height: 22px; }
+    .step h4 { font-size: 1.05rem; }
+    .step p { font-size: 13px; }
+
+    #dfil .chip { padding: 8px 12px; min-height: 40px; }
+    /* Fingers swipe the cards. */
+    .railMoves { display: none; }
+    #discover .filters { margin-left: 0; }
+    .disc { width: 236px; border-radius: 22px; }
+    .disc .ph { height: 156px; }
+    .disc .bd { padding: 13px 15px 16px; }
+
+    .freeBlock { gap: 30px; }
+    .freeText { font-size: 1.02rem; }
+    .freeActions { gap: 12px; }
+    .freeBlock .tix { border-radius: 22px; }
+    .freeBlock .tix .l { padding: 18px 16px; }
+    .freeBlock .tix h3 { font-size: 1.7rem!important; }
+    .freeBlock .tix .r { width: 84px; padding: 10px; }
+    .freeBlock .tix .r .d { font-size: 2.6rem!important; }
+    .freeBlock .tix .notch { left: calc(100% - 97px); }
+    .freeBlock .tix .chip { padding: 5px 10px; font-size: 12px; }
+}
+
+@media (max-width: 360px) {
+    .nav .bar { gap: 2px; padding-left: 10px; }
+    .nav .brand { margin-right: 0; font-size: 19px; }
+    .nav a, .nav .lnk { padding-inline: 9px; }
+    .nav .btn.s { padding-inline: 12px; font-size: 13px; }
+    .hero .ctas .btn { padding: 12px 11px; font-size: 14px; }
+    .hero .ctas .btn .ic { display: none; }
+    .hero .ctas .btn.o { background: var(--cob); }
+}
+/* On a short phone the story phone rises over this line. */
+@media (max-width: 560px) and (max-height: 700px) { .hero .note { display: none; } }

@@ -96,12 +96,46 @@
             card.hidden = category !== 'All' && card.dataset.category !== category;
             card.classList.add('vis');
         }
-        discoveryRail.querySelector('[data-no-places]').hidden = cards.some(card => !card.hidden);
+        const empty = discoveryRail.querySelector('[data-no-places]');
+        if (empty) empty.hidden = cards.some(card => !card.hidden);
+        discoveryRail.scrollLeft = 0;
+        updateRailButtons();
         for (const filterButton of document.querySelectorAll('#dfil .chip')) {
             const isSelected = filterButton === button;
             filterButton.classList.toggle('on', isSelected);
             filterButton.setAttribute('aria-pressed', String(isSelected));
         }
+    }
+
+    function updateRailButtons() {
+        const end = discoveryRail.scrollWidth - discoveryRail.clientWidth;
+        for (const button of document.querySelectorAll('[data-rail-move]')) {
+            const back = button.dataset.railMove === '-1';
+            button.disabled = back ? discoveryRail.scrollLeft < 8 : discoveryRail.scrollLeft > end - 8;
+        }
+    }
+
+    function connectRail() {
+        if (!discoveryRail) return;
+        // A slightly diagonal trackpad gesture would move the cards and hold the page still.
+        // Mostly vertical means the visitor wants to continue down the page.
+        discoveryRail.addEventListener('wheel', event => {
+            if (event.ctrlKey || event.shiftKey || !event.deltaX || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+            if (!event.cancelable) return;
+            event.preventDefault();
+            const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1;
+            window.scrollBy({ top: event.deltaY * unit, behavior: 'instant' });
+        }, { passive: false });
+        for (const button of document.querySelectorAll('[data-rail-move]')) {
+            button.addEventListener('click', () => {
+                const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+                const step = Math.max(240, discoveryRail.clientWidth * .8);
+                discoveryRail.scrollBy({ left: Number(button.dataset.railMove) * step, behavior: calm ? 'instant' : 'smooth' });
+            });
+        }
+        discoveryRail.addEventListener('scroll', updateRailButtons, { passive: true });
+        window.addEventListener('resize', updateRailButtons);
+        updateRailButtons();
     }
 
     function handleHomeClick(event) {
@@ -135,6 +169,7 @@
             button.setAttribute('aria-pressed', String(button.classList.contains('on')));
         }
         document.addEventListener('click', handleHomeClick);
+        connectRail();
     }
 
     connectDiscovery();
