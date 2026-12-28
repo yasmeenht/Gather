@@ -9,5 +9,5 @@ public class DiscoveryViewModel
     public required PhotoViewModel Look { get; init; }
 }
 
-/// <summary>Category: what it is in a word or two, for example Restaurant, Hiking trail or Destination.</summary>
-public record DiscoveryCard(string Id, string Name, string Category, string Location, string? Price, string? PhotoUrl, string DetailsLabel);
+/// <summary>Category: what it is in a word or two, for example Restaurant, Hiking trail or Destination. Focus: the part of the photo that stays in view.</summary>
+public record DiscoveryCard(string Id, string Name, string Category, string Location, string? Price, string? PhotoUrl, string DetailsLabel, bool Wide, string Focus);

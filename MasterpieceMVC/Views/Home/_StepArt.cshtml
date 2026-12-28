@@ -1,0 +1,40 @@
+@model string
+@* The small drawings of "How it works", in Gather's own colours. *@
+<svg class="stepArt" viewBox="0 0 132 96" aria-hidden="true">
+@switch (Model)
+{
+    case "create":
+        <rect x="14" y="14" width="96" height="70" rx="14" fill="#e6e9ff" /><path d="M14 28a14 14 0 0 1 14-14h68a14 14 0 0 1 14 14v8H14z" fill="#3347ff" />
+        <path d="M28 52h44" stroke="#0e1630" stroke-width="6" stroke-linecap="round" /><path d="M82 45v14" stroke="#3347ff" stroke-width="3" stroke-linecap="round" />
+        <path d="M28 69h24" stroke="#aeb8ff" stroke-width="6" stroke-linecap="round" />
+        <circle cx="106" cy="74" r="18" fill="#ffe17a" stroke="#fff" stroke-width="4" /><path d="M106 66v16M98 74h16" stroke="#0e1630" stroke-width="3.6" stroke-linecap="round" />
+        break;
+    case "invite":
+        <path d="M34 34C48 60 84 60 98 34M66 54v14" fill="none" stroke="#aeb8ff" stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round" />
+        <g stroke="#fff" stroke-width="4"><circle cx="30" cy="27" r="18" fill="#c9c2ff" /><circle cx="66" cy="22" r="18" fill="#ffb9a8" /><circle cx="102" cy="27" r="18" fill="#8ce7c0" /></g>
+        <g fill="#0e1630"><circle cx="30" cy="23" r="5" /><path d="M20 37a10 8 0 0 1 20 0z" /><circle cx="66" cy="18" r="5" /><path d="M56 32a10 8 0 0 1 20 0z" /><circle cx="102" cy="23" r="5" /><path d="M92 37a10 8 0 0 1 20 0z" /></g>
+        <rect x="30" y="60" width="72" height="28" rx="14" fill="#3347ff" /><path d="M62 70h-5a4 4 0 0 0 0 8h5M70 70h5a4 4 0 0 1 0 8h-5M61 74h10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" />
+        break;
+    case "prefer":
+        <g stroke-width="7" stroke-linecap="round"><path d="M46 20h72M46 48h72M46 76h72" stroke="#e6e9ff" /><path d="M46 20h48M46 48h22M46 76h58" stroke="#3347ff" /></g>
+        <g fill="#fff" stroke="#3347ff" stroke-width="5"><circle cx="94" cy="20" r="8" /><circle cx="68" cy="48" r="8" /><circle cx="104" cy="76" r="8" /></g>
+        <rect x="11" y="9" width="22" height="22" rx="5" fill="#c9c2ff" /><path d="M11 17v-3a5 5 0 0 1 5-5h12a5 5 0 0 1 5 5v3z" fill="#0e1630" /><circle cx="26" cy="24" r="3" fill="#3347ff" />
+        <circle cx="22" cy="48" r="11" fill="#ffe17a" /><path d="M22 42v12M25.500 45c-5-3-9 2-3.500 3s3 6-3.500 3" fill="none" stroke="#0e1630" stroke-width="2" stroke-linecap="round" />
+        <path d="M22 87c-16-9-12-22-4.500-20 2.500.6 4 2.600 4.500 4 .5-1.400 2-3.400 4.500-4C34 65 38 78 22 87z" fill="#ff6a4d" />
+        break;
+    case "match":
+        <g style="mix-blend-mode:multiply"><circle cx="50" cy="35" r="29" fill="#aeb8ff" /><circle cx="82" cy="35" r="29" fill="#ffc3b4" style="mix-blend-mode:multiply" /><circle cx="66" cy="62" r="29" fill="#ffe17a" style="mix-blend-mode:multiply" /></g>
+        <circle cx="66" cy="45" r="13" fill="#0e1630" /><path d="M60 45.500l4.500 4.500 8-9" fill="none" stroke="#fff" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round" />
+        break;
+    case "vote":
+        <rect x="44" y="6" width="44" height="50" rx="7" fill="#ffe17a" /><path d="M56 26l7 7 13-15" fill="none" stroke="#0e1630" stroke-width="4.600" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M26 46h80l8 18H18z" fill="#aeb8ff" /><path d="M38 53h56" stroke="#0e1630" stroke-width="5" stroke-linecap="round" /><path d="M46 40h40v11H46z" fill="#ffe17a" />
+        <path d="M18 64h96v16a10 10 0 0 1-10 10H28a10 10 0 0 1-10-10z" fill="#3347ff" /><g fill="#fff"><circle cx="54" cy="77" r="3.400" /><circle cx="66" cy="77" r="3.400" /><circle cx="78" cy="77" r="3.400" /></g>
+        break;
+    case "go":
+        <path d="M14 34l34-10v56L14 90z" fill="#8ce7c0" /><path d="M48 24l36 10v56L48 80z" fill="#c4f3de" /><path d="M84 34l34-10v56L84 90z" fill="#8ce7c0" />
+        <path d="M26 76c14-2 12-18 26-18s14 12 32 6" fill="none" stroke="#0e1630" stroke-width="3.400" stroke-dasharray="1 7.500" stroke-linecap="round" />
+        <circle cx="26" cy="76" r="5" fill="#0e1630" /><path d="M88 64S68 46 68 28a20 20 0 0 1 40 0c0 18-20 36-20 36z" fill="#ff6a4d" stroke="#fff" stroke-width="4" /><circle cx="88" cy="28" r="7.500" fill="#fff" />
+        break;
+}
+</svg>

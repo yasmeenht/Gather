@@ -15,10 +15,10 @@ public class DiscoveryServiceTests
         var chosen = DiscoveryService.Choose(
         [
             Place("Another café", "restaurant", "a.jpg"), Place("Same photo", "restaurant", "a.jpg"), Place("No photo", "restaurant", null),
-            Place("Jerash Ruins", "activity", "j.jpg", true), Place("Sufra Terrace", "restaurant", "s.jpg")
+            Place("Jerash Ruins", "activity", "j.jpg", true), Place("Wadi Rum Camp", "restaurant", "s.jpg")
         ]);
 
-        Assert.Equal(["Sufra Terrace", "Jerash Ruins", "Another café"], chosen.Select(card => card.Name));
+        Assert.Equal(["Wadi Rum Camp", "Jerash Ruins", "Another café"], chosen.Select(card => card.Name));
     }
 
     [Fact]

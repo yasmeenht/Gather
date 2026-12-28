@@ -1,18 +1,18 @@
 @model DiscoveryViewModel
 @foreach (var card in Model.Cards)
 {
-    <div class="disc">
+    <div class="disc@(card.Wide ? " wide" : "")">
         <div class="ph" style="@Model.Look.Style" role="button" tabindex="0" data-provider-open="@Url.Action("Details", "Providers", new { id = card.Id })" data-provider-label="@card.DetailsLabel" aria-label="@card.DetailsLabel: @card.Name">
             <div class="art">@Html.Drawing(Model.Look.Scene)</div>
-            <span class="chip sm but ov" style="left:14px;top:14px">@card.Category</span>
             @if (card.PhotoUrl is not null)
             {
-                <img alt="@card.Name" loading="lazy" src="@card.PhotoUrl">
+                <img alt="@card.Name" loading="lazy" src="@card.PhotoUrl" style="object-position:@card.Focus">
             }
         </div>
-        <div class="bd">
+        <div class="discText">
+            <span class="discKind">@card.Category</span>
             <h4 aria-level="3">@card.Name</h4>
-            <span class="sm mut where">@Html.Icon("pin") @card.Location</span><b class="sm price">@card.Price</b>
+            <p><span>@card.Location</span><b>@card.Price</b></p>
         </div>
     </div>
 }
