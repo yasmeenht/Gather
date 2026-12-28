@@ -102,7 +102,10 @@
                                 <a class="btn" href="@Model.DirectionsLink" target="_blank" rel="noopener noreferrer">@Html.Icon("map")Open directions</a>
                                 <div id="placeReservation" class="plainForm" data-fresh>@if (Model.Reservation is not null) {<partial name="_Reservation" model="Model.Reservation" />}</div>
                             </div>
-                            <p class="xs mut mt16" style="padding:0 8px">Send your plan to the provider. They confirm availability before your reservation is agreed. No payment is taken.</p>
+                            @if (Model.Reservation is { Request: null })
+                            {
+                                <p class="xs mut mt16" style="padding:0 8px">Send your plan to the provider. They confirm availability before your reservation is agreed. No payment is taken.</p>
+                            }
                         </div>
                     }
                 </div>
@@ -125,10 +128,17 @@
                     {
                         <div class="card cob rv vis" style="rotate:1.2deg">
                             <h3 aria-level="2" style="font-size:1.8rem">After it happens</h3>
-                            <p class="sm mt8" style="opacity:.85">Mark the plan complete and it moves to your archive, ready for everyone’s photos.</p>
-                            <form class="plainForm" method="post" asp-action="Complete" asp-route-id="@room.Id" data-swap="#app">
-                                <button class="btn y blk mt24" data-act="complete" disabled="@(Model.IsDone || !Model.IsManager)">@if (Model.IsDone) {<text>Completed ✓</text>} else {<text>Mark as completed @Html.Icon("check")</text>}</button>
-                            </form>
+                            <p class="sm mt8" style="opacity:.85">@(Model.IsManager || Model.IsDone ? "Mark the plan complete and it moves to your archive, ready for everyone’s photos." : "The host marks the plan complete. Then it moves to your archive, ready for everyone’s photos.")</p>
+                            @if (!Model.IsDone && Model.DayAhead is { } ahead)
+                            {
+                                <p class="sm mt16"><b>@(Model.IsManager ? "You can do this from" : "Possible from") @PageText.FullDay(ahead).</b></p>
+                            }
+                            else if (Model.IsManager || Model.IsDone)
+                            {
+                                <form class="plainForm" method="post" asp-action="Complete" asp-route-id="@room.Id" data-swap="#app">
+                                    <button class="btn y blk mt24" data-act="complete" disabled="@Model.IsDone">@if (Model.IsDone) {<text>Completed ✓</text>} else {<text>Mark as completed @Html.Icon("check")</text>}</button>
+                                </form>
+                            }
                         </div>
                     }
                 </div>

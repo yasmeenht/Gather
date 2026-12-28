@@ -12,6 +12,8 @@ public class FinalPlanViewModel
     public bool IsEventGuest { get; set; }
     public bool IsEvent => Room.EventPlan is not null;
     public bool IsDone => Room.Stage == "done";
+    /// <summary>The planned day while it is still ahead: until then the plan cannot be completed.</summary>
+    public DateOnly? DayAhead => (IsEvent ? Room.StartDate : Room.PlannedDate) is { } day && day > MasterpieceMVC.Services.Partners.PartnerVisibility.AmmanToday() ? day : null;
 
     public string Name { get; set; } = "";
     public string Area { get; set; } = "";

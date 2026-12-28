@@ -14,14 +14,22 @@ namespace MasterpieceMVC.Services.Partners;
 /// </summary>
 public sealed class SessionService(GatherDbContext db)
 {
+    private const string InThePast = "This time has already passed. Choose a later one.";
+
     public async Task<RoomResult> SaveAsync(Partner partner, int? id, HubSessionInput input, CancellationToken token)
     {
         if (partner.PartnerType != "activity") return RoomResult.NotFound;
         if (!await ListingService.Current(db, partner).AnyAsync(row => row.Id == input.ActivityId && row.Kind == "activity", token))
             return RoomResult.NotFound;
-        if (input.Date < PartnerVisibility.AmmanToday() || input.Date > DateOnly.MaxValue.AddDays(-49))
+        if (input.Date < PartnerVisibility.AmmanToday() || input.Date > DateOnly.MaxValue.AddDays(-182))
             return RoomResult.Invalid("Choose a valid session date on or after today.");
         if (id.HasValue) return await ChangeAsync(partner, id.Value, input, token);
+        if (input.Date.ToDateTime(input.Time) <= PartnerVisibility.AmmanNow()) return RoomResult.Invalid(InThePast);
+
+        var dates = Enumerable.Range(0, input.Repeat).Select(week => input.Date.AddDays(week * 7)).ToList();
+        var taken = await db.ActivitySessions.Where(row => row.ActivityId == input.ActivityId && row.Status == "open" &&
+            row.StartTime == input.Time && dates.Contains(row.SessionDate)).Select(row => (DateOnly?)row.SessionDate).MinAsync(token);
+        if (taken is { } day) return RoomResult.Conflict($"This activity already has a session on {PageText.ShortDay(day)} at {PartnerText.Clock(input.Time)}. Change its seats instead.");
 
         for (var week = 0; week < input.Repeat; week++)
             db.ActivitySessions.Add(new ActivitySession
@@ -45,6 +53,7 @@ public sealed class SessionService(GatherDbContext db)
         if (otherActivity && await db.PartnerRequests.AnyAsync(row => row.SessionId == id, token))
             return RoomResult.Conflict("Groups asked for this session, so it cannot become another activity.");
 
+        if (otherTime && input.Date.ToDateTime(input.Time) <= PartnerVisibility.AmmanNow()) return RoomResult.Invalid(InThePast);
         if (otherTime)
         {
             var reason = $"{session.Activity.Name} moved from {When(session)} to {PageText.ShortDay(input.Date)} · {PartnerText.Clock(input.Time)}.";
@@ -74,7 +83,8 @@ public sealed class SessionService(GatherDbContext db)
                 row.SessionDate >= PartnerVisibility.AmmanToday() && row.SeatsBooked < row.Capacity)
             .OrderByDescending(row => row.ActivityId == session.ActivityId).ThenBy(row => row.SessionDate).ThenBy(row => row.StartTime)
             .Select(row => new { row.Id, row.Activity.Name, row.SessionDate, row.StartTime, Left = row.Capacity - row.SeatsBooked }).Take(40).ToListAsync(token);
-        return new(id, session.Activity.Name, When(session), groups, walkIns, others.Select(row => new SessionChoice(row.Id,
+        var now = PartnerVisibility.AmmanNow();
+        return new(id, session.Activity.Name, When(session), groups, walkIns, others.Where(row => row.SessionDate.ToDateTime(row.StartTime) > now).Select(row => new SessionChoice(row.Id,
             $"{row.Name} · {PageText.ShortDay(row.SessionDate)} · {PartnerText.Clock(row.StartTime)} · {row.Left} left")).ToList());
     }
 

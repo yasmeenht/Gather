@@ -39,7 +39,7 @@
                     <partial name="_GalleryPhoto" model="photo" />
                     if (photo.Index == 1)
                     {
-                        <div class="gx sticky @(noteColors[album.Id.ToString().Length % 4])" style="--r:-4deg;--n:1"><span class="tape" style="left:calc(50% - 39px);top:-12px"></span><span class="sn">“@album.Note”</span></div>
+                        <div class="gx sticky @(noteColors[album.Id.ToString().Length % 4])" style="--r:-4deg;--n:1" hidden="@string.IsNullOrWhiteSpace(album.Note)"><span class="tape" style="left:calc(50% - 39px);top:-12px"></span><span class="sn">“@album.Note”</span></div>
                     }
                     if (photo.Index == 3)
                     {

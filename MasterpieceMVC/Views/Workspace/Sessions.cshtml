@@ -1,11 +1,10 @@
 @model WorkspaceViewModel
 @{
-    var today = Model.Today;
     var activities = Model.Listings.Activities;
     var sessions = Model.Listings.Sessions.Where(row => Model.ActivityId is null || row.ActivityId == Model.ActivityId).ToList();
     bool Matches(WorkspaceSession row, string filter) => filter switch
     {
-        "all" => true, "past" => row.Date < today, "cancelled" => row.Cancelled, _ => row.Status == "open" && row.Date >= today
+        "all" => true, "past" => row.Started, "cancelled" => row.Cancelled, _ => row.Status == "open" && !row.Started
     };
     var shown = sessions.Where(row => Matches(row, Model.Show)).ToList();
 }
@@ -17,7 +16,7 @@
     {<button class="h-pick-chip @(Model.Show == name ? "on" : "")" name="show" value="@name">@(char.ToUpperInvariant(name[0]) + name[1..]) (@sessions.Count(row => Matches(row, name)))</button>}</div><label class="h-inline-select"><span class="sr">Filter by activity</span><select class="in" id="sessionActivity" name="activityId" data-send-on-change aria-label="Filter by activity"><option value="">All activities</option>@foreach (var item in activities) {<option value="@item.Id" selected="@(item.Id == Model.ActivityId)">@item.Name</option>}</select></label></form>
 <div class="h-rows">@foreach (var row in shown)
     {
-        var past = row.Date < today;
+        var past = row.Started;
         var off = row.Cancelled;
         <article class="h-sess @(off || past ? "off" : "")"><div class="h-sess-when"><b>@PageText.ShortDay(row.Date)</b><span>@PartnerText.Clock(row.Time)</span></div>
             <div class="h-sess-main"><b>@(activities.FirstOrDefault(item => item.Id == row.ActivityId)?.Name ?? "Removed activity")</b><small>@row.Booked of @row.Capacity booked · @row.Left remaining</small><div class="h-meter" role="img" aria-label="@row.Booked of @row.Capacity booked"><i style="width:@(row.Capacity > 0 ? PageText.Number(Math.Min(100m, row.Booked * 100m / row.Capacity)) : "0")%"></i></div></div>

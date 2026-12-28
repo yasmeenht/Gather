@@ -529,7 +529,11 @@ a.disc * { text-decoration: none; }
 .fr-print .gcap, .fr-bare .gcap, .L-collage .gcap { position: absolute; left: var(--pad,0); right: var(--pad,0); bottom: var(--pad,0); padding: 30px 12px 10px; background: linear-gradient(transparent,#0e1630d0); color: #fff; opacity: 0; transition: opacity .3s; z-index: 3; }
 .fr-print { --pad: 7px; }
 .fr-bare, .L-collage { --pad: 0px; }
-.gi:hover .gcap { opacity: 1; }
+.gi:hover .gcap, .gi:focus-visible .gcap { opacity: 1; }
+@media (hover: none) { .gi .gcap:not(:empty) { opacity: 1; } }
+.gx[hidden] { display: none; }
+/* The tool bar lies at the bottom of the album, so messages appear above it. */
+.gpage:not(.pv) ~ .toast, .toast:has(~ .gpage:not(.pv)) { bottom: 150px; }
 .gi .gxp { position: absolute; right: 8px; top: 8px; z-index: 6; width: 34px; height: 34px; border-radius: 50%; background: #fff; color: var(--ink); display: grid; place-items: center; box-shadow: 0 4px 12px #0e163040; opacity: 0; scale: .7; transition: .3s var(--spring); }
 .gi:hover .gxp { opacity: 1; scale: 1; }
 .gpage.pv .gxp { display: none; }
@@ -617,6 +621,7 @@ a.disc * { text-decoration: none; }
     .glays { grid-template-columns: repeat(2,1fr); }
     .gdock button span { display: none; }
     .gdock .hint { font-size: 1.3rem; }
+    .gdec svg:nth-child(1), .gdec svg:nth-child(3) { display: none; }
     .gins { grid-template-columns: 1fr; }
 }
 .lb { position: fixed; inset: 0; z-index: 260; display: grid; place-items: center; animation: fade .3s; color: #fff; overflow: hidden; }

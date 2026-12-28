@@ -1,11 +1,40 @@
 using System.Text.RegularExpressions;
+using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 
 namespace MasterpieceMVC.Helpers;
 
 /// <summary>What a person reads when a form field has no usable value. The standard sentences ("The value '' is invalid.") help nobody.</summary>
-public static partial class FormMessages
+public sealed partial class FormMessages : IValidationMetadataProvider
 {
+    /// <summary>A rule without its own sentence gets one that says what to do ("The field Capacity must be between 1 and 32767." does not).</summary>
+    public void CreateValidationMetadata(ValidationMetadataProviderContext context)
+    {
+        var name = Name(context.Key.Name);
+        foreach (var rule in context.ValidationMetadata.ValidatorMetadata.OfType<ValidationAttribute>()
+                     .Where(rule => rule.ErrorMessage is null && rule.ErrorMessageResourceName is null))
+        {
+            var sentence = rule switch
+            {
+                RequiredAttribute => $"{name} is missing.",
+                EmailAddressAttribute => "Enter a valid email address.",
+                StringLengthAttribute { MinimumLength: > 0 } => $"{name} needs {{2}} to {{1}} characters.",
+                StringLengthAttribute => $"{name} can have at most {{1}} characters.",
+                RangeAttribute range when IsOpenEnded(range.Maximum) => $"{name} must be {{1}} or more.",
+                RangeAttribute => $"{name} must be from {{1}} to {{2}}.",
+                RegularExpressionAttribute => $"Choose a valid {name.ToLowerInvariant()}.",
+                _ => null
+            };
+            // Setting even an empty message would remove the standard one, so rules of other kinds stay untouched.
+            if (sentence is not null) rule.ErrorMessage = sentence;
+        }
+    }
+
+    // The largest value a column can hold is no limit a person should read about.
+    private static bool IsOpenEnded(object maximum) =>
+        decimal.TryParse(Convert.ToString(maximum, CultureInfo.InvariantCulture), CultureInfo.InvariantCulture, out var value) && value >= short.MaxValue;
+
     public static void Use(DefaultModelBindingMessageProvider messages)
     {
         messages.SetValueMustNotBeNullAccessor(value => string.IsNullOrEmpty(value) ? "Fill in every required field." : $"“{Short(value)}” does not work here.");

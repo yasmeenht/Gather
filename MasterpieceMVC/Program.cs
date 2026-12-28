@@ -28,6 +28,7 @@ builder.Services.AddControllersWithViews(options =>
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
     options.Filters.Add(new MasterpieceMVC.Helpers.DialogNeedsPage());
     MasterpieceMVC.Helpers.FormMessages.Use(options.ModelBindingMessageProvider);
+    options.ModelMetadataDetailsProviders.Add(new MasterpieceMVC.Helpers.FormMessages());
 });
 
 builder.Services.AddScoped<MailQuota>();

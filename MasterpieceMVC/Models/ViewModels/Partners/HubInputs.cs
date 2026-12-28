@@ -45,7 +45,7 @@ public sealed record HubActivityInput(
     [MaxLength(30)] string[]? Tags, [MaxLength(40)] string[]? Traits = null);
 
 public sealed record HubSessionInput([Range(1, int.MaxValue)] int ActivityId, DateOnly Date, TimeOnly Time,
-    [Range(1, short.MaxValue)] short Capacity, int Repeat = 1);
+    [Range(1, short.MaxValue)] short Capacity, [Range(1, 26, ErrorMessage = "Repeat a session for at most 26 weeks.")] int Repeat = 1);
 
 public sealed record HubBookingInput([Required, StringLength(100)] string Name, [Range(1, short.MaxValue)] short Seats);
 

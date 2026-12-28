@@ -51,7 +51,7 @@ public class PlacesController(AdminPlaceService places) : AdminControllerBase
         if (problem is null)
         {
             var result = await places.SaveAsync(id, User.UserId(), input, token);
-            if (result.StatusCode != 400) return Finish(result, "Place updated");
+            if (result.StatusCode != 400) return Finish(result, id is null ? "Place added" : "Place updated");
             problem = result.Message;
         }
         TempData["Toast"] = problem;

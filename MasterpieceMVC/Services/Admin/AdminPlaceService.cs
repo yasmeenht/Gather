@@ -70,6 +70,8 @@ public class AdminPlaceService(GatherDbContext db)
         if (place is null) return new(404);
         if (input.PriceFrom == 0 && input.ConfirmFreeEntry != true && (id is null || place.PriceFrom != 0))
             return new(400, "Confirm that entry is free before saving a zero price.");
+        if (id is null && await db.Places.AnyAsync(p => p.Name == input.Name.Trim() && p.Kind == input.Kind && p.CityId == input.CityId, ct))
+            return new(400, "This place is already in the list. Open it to change it.");
         if (id is null)
         {
             var review = await db.SiteSettings.Where(s => s.SettingsId == 1).Select(s => s.ReviewNewPlaces).SingleAsync(ct);

@@ -94,7 +94,7 @@
     /* ---------- typing shows at once; leaving the field saves ---------- */
     const live = {
         title: input => { find('#gtitle').textContent = input.value || 'Untitled'; },
-        note: input => findAll('.gx .sn').forEach(note => { note.textContent = '“' + input.value + '”'; }),
+        note: input => findAll('.gx .sn').forEach(note => { note.textContent = '“' + input.value + '”'; note.parentElement.hidden = !input.value.trim(); }),
         caption: input => { find(`.gi[data-id="${state.photo}"] .gcap`).textContent = input.value; },
         tilt: input => {
             find(`.gi[data-id="${state.photo}"]`).style.setProperty('--r', input.value + 'deg');

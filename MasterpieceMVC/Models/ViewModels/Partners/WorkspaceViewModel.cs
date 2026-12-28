@@ -20,6 +20,8 @@ public sealed record WorkspaceSession(int Id, int ActivityId, DateOnly Date, Tim
 {
     public int Left => Math.Max(0, Capacity - Booked);
     public bool Cancelled => Status == "cancelled";
+    /// <summary>A session that has begun belongs to the past: it can no longer be cancelled or booked.</summary>
+    public bool Started => Date.ToDateTime(Time) <= MasterpieceMVC.Services.Partners.PartnerVisibility.AmmanNow();
     public string When => $"{PageText.ShortDay(Date)} · {PartnerText.Clock(Time)}";
 }
 public sealed record WorkspaceOffer(int Id, string Title, string Description, byte Percent, int? MenuItemId, DateOnly Start, DateOnly End,
@@ -101,7 +103,7 @@ public sealed class WorkspaceViewModel
     public bool Subscribed => Subscription.Status == "active";
     public IReadOnlyList<WorkspaceMenuItem> VisibleDishes => Listings.Menu.Items.Where(item => !item.Moderation.Hidden).ToList();
     public IReadOnlyList<WorkspaceActivity> ActiveActivities => Listings.Activities.Where(item => item.Status == "active" && !item.Moderation.Hidden).ToList();
-    public IReadOnlyList<WorkspaceSession> UpcomingSessions => Listings.Sessions.Where(item => item.Status == "open" && item.Date >= Today).ToList();
+    public IReadOnlyList<WorkspaceSession> UpcomingSessions => Listings.Sessions.Where(item => item.Status == "open" && !item.Started).ToList();
 
     public int ActiveTours => Listings.Tours.Count(item => !item.Paused && !item.Moderation.Hidden);
 
