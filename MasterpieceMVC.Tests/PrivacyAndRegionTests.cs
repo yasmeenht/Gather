@@ -54,6 +54,7 @@ public class PrivacyAndRegionTests
         Assert.Equal(initial, await s.Db.Places.CountAsync());
         Assert.Equal(204, (await service.SaveAsync(null, Manager, input with { ConfirmFreeEntry = true }, default)).StatusCode);
         Assert.Equal("Free entry", await s.Db.Places.Where(p => p.Name == "Free site").Select(p => p.PriceLabel).SingleAsync());
+        Assert.Contains("already in the list", (await service.SaveAsync(null, Manager, input with { ConfirmFreeEntry = true }, default)).Message);
     }
 
     [Fact]

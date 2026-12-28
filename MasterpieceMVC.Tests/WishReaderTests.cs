@@ -75,6 +75,24 @@ public class WishReaderTests
         }
     }
 
+    [Fact]
+    public async Task AWishWithoutAnAttributeIsNamedOnlyInTheMembersOwnWords()
+    {
+        using var http = new HttpClient(new Fixed("""{"want":["Quiet"],"avoid":["Lively"],"matters":[],"unmatched":["no loud music","a DJ until late"]}"""));
+        var options = Options.Create(new AiOptions { Enabled = true, Groq = new GroqOptions { Endpoint = "https://groq.example.test/v1", Models = ["one"], ApiKey = "test-key" } });
+        var reading = await new WishReader(new AiChatClient(http), options).ReadAsync("somewhere quiet, no loud music", "restaurant", default);
+        Assert.Equal(["no loud music"], reading!.Unmatched);      // the DJ is not in the text, so it is dropped
+    }
+
+    private sealed class Fixed(string reply) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(JsonSerializer.Serialize(new { choices = new[] { new { message = new { content = reply } } } }))
+            });
+    }
+
     private sealed class WishHandler : HttpMessageHandler
     {
         public List<string> Models { get; } = [];

@@ -57,7 +57,7 @@ public class PlanPageService(RoomQueryService rooms, RecommendationService recom
             Tour = item.Tour,
             Photo = item.Tour?.Photo is { } picture ? Photo(null, photoKey) with { Url = picture } : Photo(provider, photoKey),
             Reasons = OptionFacts.Reasons(room.City, item, all),
-            Session = item.Session is null ? null : $"{PageText.ShortDay(item.Session.Date)} · {item.Session.Time}",
+            Session = item.Session is null ? null : $"{PageText.ShortDay(item.Session.Date)} · {PageText.AmericanTime(item.Session.Time)}",
             NewPrice = item.PriceChanged ? PageText.Money(item.CurrentPricePerPerson) : null,
             Unavailable = item.Available == false,
             UnavailableReason = item.UnavailableReason,

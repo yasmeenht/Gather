@@ -243,3 +243,16 @@
 
 /* The application and the first setup step: air between a heading and its first field. */
 #hub .h-step h2, #hub .h-panel.setup-profile > h2 { margin-bottom: 18px; }
+
+/* The landing page needs its own air: the shared reset removes every heading margin. */
+#hub .partner-hero h1 { margin: 14px 0 20px; }
+.partner-hero-visual .h-badge { max-width: calc(100% - 28px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; padding: 7px 11px; }
+.partner-landing-nav a, .partner-landing-nav button { white-space: nowrap; }
+@media (max-width: 760px) {
+    .partner-hero-visual { height: 370px; }
+    .partner-hero-visual .h-live { top: 4%; }
+}
+@media (max-width: 480px) {
+    .partner-nav-links { display: none; }
+    .partner-landing-nav .h-brand { font-size: 1rem; }
+}

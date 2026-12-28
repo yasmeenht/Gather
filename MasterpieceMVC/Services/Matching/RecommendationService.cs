@@ -282,9 +282,9 @@ public class RecommendationService(
             var kind = r.PartnerType == "restaurant" ? "Restaurant" : r.PartnerType == "activity" ? "Activity" : tour is not null ? "Guided tour" : room.SelfGuidedAt is not null ? "Without a guide" : "Destination";
             var hours = r.SessionId != null && (rule?.SuggestedDate ?? r.SessionDate) is { } date &&
                 (rule?.SuggestedTime ?? r.StartTime) is { } time
-                ? $"{Day(date)} · {time.ToString("HH:mm", CultureInfo.InvariantCulture)}" + ((rule?.DurationMinutes ?? r.Duration) is { } d ? $" ({Duration(d)})" : "")
+                ? $"{Day(date)} · {ClockTime(time)}" + ((rule?.DurationMinutes ?? r.Duration) is { } d ? $" ({Duration(d)})" : "")
                 : r.SessionId is null && rule?.SuggestedDate is { } matched
-                    ? $"{Day(matched)}" + (rule.SuggestedTime is { } at ? $" · {at.ToString("HH:mm", CultureInfo.InvariantCulture)}" : "") + (r.DepartureId is null ? " · everyone is free" : " · fixed date")
+                    ? $"{Day(matched)}" + (rule.SuggestedTime is { } at ? $" · {ClockTime(at)}" : "") + (r.DepartureId is null ? " · everyone is free" : " · fixed date")
                     : window;
             var currentPrice = r.PartnerType == "restaurant" && rule is { SuggestedDate: { } mealDate, SuggestedTime: { } mealTime }
                 ? (await RestaurantPrice.CurrentAsync(db, r.PartnerId!.Value, mealDate, mealTime, groupSize, cancellationToken))?.PerPerson
@@ -392,6 +392,9 @@ public class RecommendationService(
     }
 
     private static string Day(DateOnly date) => date.ToString("ddd d MMM", CultureInfo.InvariantCulture);
+
+    /// <summary>The same way of writing a time as on the final plan: "6:30 PM".</summary>
+    private static string ClockTime(TimeOnly time) => time.ToString("h:mm tt", CultureInfo.InvariantCulture);
 
     private static string Duration(int minutes) =>
         minutes % 60 == 0 ? $"{minutes / 60} h" : minutes < 60 ? $"{minutes} min" : $"{minutes / 60} h {minutes % 60} min";

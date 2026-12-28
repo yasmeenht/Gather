@@ -60,6 +60,10 @@
                 @if (room.EventPlan is not null)
                 {
                     <partial name="_EventPlan" model="room" />
+                    @if (Model.IsManager)
+                    {
+                        <partial name="_RsvpCard" model='new RsvpViewModel(room, "room")' />
+                    }
                 }
                 @if (!Model.IsEvent)
                 {
@@ -131,7 +135,10 @@
                         }
                     </div>
                 }
-                <partial name="_RsvpCard" model='new RsvpViewModel(room, "room")' />
+                @if (room.EventPlan is null || !Model.IsManager)
+                {
+                    <partial name="_RsvpCard" model='new RsvpViewModel(room, "room")' />
+                }
                 @* A cancelled plan already says at the top what happened and what the host can do. *@
                 @if (Model.Cancelled is null)
                 {
