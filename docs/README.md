@@ -28,6 +28,7 @@ Dated evidence. They describe the project on the day they were written.
 | Report | What it covers |
 |---|---|
 | [mvc-conversion.md](reports/mvc-conversion.md) | From an internal JSON API to traditional MVC, and the comparison with the version before |
+| [final-qa-2026-12-28.md](reports/final-qa-2026-12-28.md) | The last QA round: every reported and every new problem, its cause, its fix and the checks |
 | [final-regression.md](reports/final-regression.md) | The complete application after the improvement batches |
 | [browser-regression.md](reports/browser-regression.md) | Browser checks of all business cycles before that conversion |
 | [security-audit.md](reports/security-audit.md) | The early security review that led to today's rules |

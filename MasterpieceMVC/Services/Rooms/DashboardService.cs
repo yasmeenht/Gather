@@ -18,7 +18,8 @@ public class DashboardService(RoomQueryService rooms, AlbumService albums, Desig
         var now = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Amman);
 
         // Each room goes into exactly one section, in this order: your turn, coming up, completed, in progress.
-        var yourTurn = all.Where(room => RoomStatus.For(room).NeedsYou).ToList();
+        // An invitation comes first: somebody waits for the answer, and it must not hide behind older rooms.
+        var yourTurn = all.Where(room => RoomStatus.For(room).NeedsYou).OrderBy(room => room is PendingRoomDto ? 0 : 1).ToList();
         var joined = all.Except(yourTurn).OfType<RoomDto>().ToList();
         var today = DateOnly.FromDateTime(now);
         var upcoming = NextPlan(joined, today);

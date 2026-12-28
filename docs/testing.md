@@ -7,7 +7,7 @@ dotnet test MasterpieceMVC.Tests/MasterpieceMVC.Tests.csproj --filter "FullyQual
 ```
 
 - Uses SQLite in memory: no database to prepare, a few seconds to run.
-- Latest result: **617 passed, 2 skipped, 0 failed** (27 Dec 2026), and 65 of 65 `LocalDb` tests (26 Dec 2026). The skipped tests call the real AI and need `GATHER_LIVE_AI=1`.
+- Latest result: **622 passed, 2 skipped, 0 failed**, and 72 of 72 `LocalDb` tests (28 Dec 2026). The skipped tests call the real AI and need `GATHER_LIVE_AI=1`.
 - **Always keep the filter.** Tests with `LocalDb` in their name create and delete databases on a real SQL Server.
 - If Visual Studio is running the app and the build says a file is locked, add `-p:OutDir=<another folder>/`.
 
@@ -27,6 +27,7 @@ dotnet test MasterpieceMVC.Tests/MasterpieceMVC.Tests.csproj --filter "FullyQual
 | `DirectoryTests` | The public partner list reads only what a page shows |
 | `InsightsTests` | Own numbers only, hidden steps, no percentage from a few rows, unknown days |
 | `PhotoPrivacyTests` | Uploaded photos lose place, phone and comments, and broken files cause no fault |
+| `FinalQaTests`, `WebAppQaLocalDbTests` | What the last QA round found, see [final QA](reports/final-qa-2026-12-28.md) |
 | `WebAppLocalDbTests`, `ProductionLocalDbTests` | The **whole application** through HTTP: who may open which page, forms without a token, sign-up, rooms, health, HTTPS, maintenance, a missing database |
 | `RestaurantSeatsTests`, `RestaurantSeatsLocalDbTests` | Seats, offers, and two confirmations at the same moment |
 

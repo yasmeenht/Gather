@@ -96,6 +96,8 @@ calls a place allergy-safe; explanations describe the option, not a member; at m
 | 36 | One account per partner | | postponed |
 | 37 | A confirmed reservation could not be cancelled with a reason | 1 | fixed |
 
+The final QA round of 28 December (24 reported defects, 14 new ones) has its own record: [reports/final-qa-2026-12-28.md](reports/final-qa-2026-12-28.md).
+
 ## Handover notes
 
 - Batch 1: change a request only with `PartnerRequest.MoveTo` (status and history together). `RequestStatus` holds the names and lists. The

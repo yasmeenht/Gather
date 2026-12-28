@@ -436,7 +436,8 @@
         c('invited_by', 'INT', 'fk null', { note: 'Null when they opened the join link' }),
         createdAt(),
         c('joined_at', 'DATETIME2(0)', 'null'),
-        c('rsvp', 'NVARCHAR(10)', 'null', { enum: ['going', 'not_going'] })
+        c('rsvp', 'NVARCHAR(10)', 'null', { enum: ['going', 'not_going'] }),
+        c('pinned_at', 'DATETIME2(0)', 'null', { note: 'When the member pinned this finished Gather on their profile' })
       ],
       uniques: [['id', 'room_id']],
       filtered: [

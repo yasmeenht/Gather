@@ -17,7 +17,7 @@ Gather uses the ordinary MVC route: `/{controller}/{action}/{id}`. A `GET` actio
 | `Dashboard` | `Index` | – | – |
 | `Rooms` | `Index`, `Create`, `Details`, `Join`, `Invite`, `Meeting`, `Call` | `Create`, `Describe` (fills the form from one sentence), `PlanAgain` (a cancelled plan), `Join`, `Accept`, `Decline`, `Rsvp`, `Remind`, `Invite`, `CancelInvite`, `ContinueWithoutPending`, `Meeting`, `CancelMeeting` | The invited person answers; the manager does the rest |
 | `Preferences` | `Index` (six steps), `Combine`, `Wish` | `Save` (a draft, or the final answers) | Each member, only their own |
-| `Recommendations` | `Index`, `Fairness`, `Compromise` | `Find` (works once per room), `ContinueWithoutPending`, `StartVoting`, `WithoutGuide` and `WithGuide` (trips) | Manager |
+| `Recommendations` | `Index`, `Compromise` | `Find` (works once per room), `ContinueWithoutPending`, `StartVoting`, `WithoutGuide` and `WithGuide` (trips) | Manager |
 | `Voting` | `Index`, `Lock` | `Cast`, `Revote`, `Restart`, `Lock` | Members vote; the manager does the rest |
 | `FinalPlan` | `Index`, `Brief`, `Calendar` (file), `Reserve`, `Withdraw` | `Complete`, `Reserve`, `Withdraw` | Manager |
 | `EventOffers` | `Index` (the brief and the organisers who answered) | `Ask` organisers, `Open` or `Close` a studio | The customer |

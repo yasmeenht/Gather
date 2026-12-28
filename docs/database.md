@@ -1,6 +1,6 @@
 # Database
 
-66 tables in SQL Server, created by 20 EF Core migrations (`MasterpieceMVC/Data/Migrations`, one per change). Table rules
+66 tables in SQL Server, created by 21 EF Core migrations (`MasterpieceMVC/Data/Migrations`, one per change). Table rules
 are in `Data/Configurations`, one file per area. Names in the database use `snake_case`; C# uses `PascalCase`.
 
 You do not need to learn every table. Learn the **room chain** first; the rest hangs off it.
@@ -63,6 +63,8 @@ rooms ── albums ─< photos ─< photo_tags, photo_likes
 
 Added on 23 Dec 2026 (one migration): `users.weekly_digest_opt_in` (off by default) and `users.last_digest_week`, the last week a member got the summary.
 Video calls need no new column: `rooms.meeting_link` holds a secret room key, never the call's real address.
+
+Added on 28 Dec 2026 (one migration): `room_members.pinned_at`, when a member pinned a finished Gather on their profile. Empty means not pinned.
 
 ## Kept but not used
 

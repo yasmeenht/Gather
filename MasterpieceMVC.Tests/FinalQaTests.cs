@@ -6,6 +6,7 @@ using MasterpieceMVC.Models.ViewModels.Partners;
 using MasterpieceMVC.Services.Partners;
 using MasterpieceMVC.Services.Rooms;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static MasterpieceMVC.Tests.PlanningScenario;
 
@@ -82,5 +83,24 @@ public class FinalQaTests
         Assert.True(At(now.AddMinutes(-5)).Started);
         Assert.False(At(now.AddMinutes(5)).Started);
         static WorkspaceSession At(DateTime time) => new(1, 1, DateOnly.FromDateTime(time), TimeOnly.FromDateTime(time), 8, 0, "open");
+    }
+
+    [Fact]
+    public async Task AnInvitationComesBeforeOlderRooms()
+    {
+        using var s = new PlanningScenario();
+        // Twenty rooms of the member's own already wait for them; then somebody invites them.
+        for (var i = 0; i < 20; i++)
+        {
+            var own = new Room { Name = $"Own {i}", GatherType = "restaurant", JoinCode = $"OWNROOM{i:00}", CreatedBy = Member, StartDate = Day, EndDate = Day };
+            own.RoomMembers.Add(new RoomMember { UserId = Member, Role = "manager", Status = "joined" });
+            s.Db.Rooms.Add(own);
+        }
+        await s.Db.SaveChangesAsync();
+        await s.Db.RoomMembers.Where(row => row.RoomId == s.Room.Id && row.UserId == Member).ExecuteUpdateAsync(set => set.SetProperty(row => row.Status, "invited"));
+        s.Db.ChangeTracker.Clear();
+
+        var page = new RoomsPageService(s.Rooms, null!, new DesignCatalog(new TestEnvironment()), null!);
+        Assert.Equal(s.Room.Name, (await page.ListAsync(Member, "Member", null, default)).Rooms[0].Name);
     }
 }

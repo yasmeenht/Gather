@@ -110,11 +110,10 @@ saved result. After that the top 3
 never changes for this room. If a saved option later stops fitting (price, availability, closed), it stays in the list marked
 "No longer available" and cannot win or be locked; the manager can restart the vote with the others.
 
-## Fairness note (manager only)
+## Fairness numbers stay private
 
 For each of the three options C# keeps the average and the lowest satisfaction of the members. The result is
-saved but **never sent to the page**, because it includes private budgets. Before the vote the manager reads one neutral sentence instead, such as
-"Compare the options together and give everyone a chance to raise a concern before voting". No name, no AI.
+saved but **never sent to the page**, because it includes private budgets. The general sentence that the manager read before the vote was removed on 28 December 2026: it said nothing about the group.
 
 ## Check it yourself
 

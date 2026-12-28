@@ -16,7 +16,8 @@ public class RoomsPageService(RoomQueryService rooms, ConversationService conver
 
     public async Task<RoomsListViewModel> ListAsync(int userId, string name, string? filter, CancellationToken token, int show = RoomsPerPage)
     {
-        var all = (await rooms.GetForUserAsync(userId, name, token)).Rooms;
+        // Invitations first, on the first page: somebody waits for the answer.
+        List<RoomListItem> all = [.. (await rooms.GetForUserAsync(userId, name, token)).Rooms.OrderBy(room => room is PendingRoomDto ? 0 : 1)];
         var groups = new Dictionary<string, List<RoomListItem>>
         {
             ["all"] = [.. all],

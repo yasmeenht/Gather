@@ -89,7 +89,7 @@ invented data is online for evaluators.
 | Part | Used |
 |---|---|
 | Web | ASP.NET Core MVC, Razor views, forms with server validation, and plain JavaScript for movement and dialogs |
-| Data | SQL Server, Entity Framework Core 10 (code first): 66 tables, 20 migrations |
+| Data | SQL Server, Entity Framework Core 10 (code first): 66 tables, 21 migrations |
 | Live updates | SignalR, only to say that an Event Studio changed |
 | Accounts | ASP.NET Core Identity with email verification |
 | AI (optional) | Groq API with a main and a backup model |
@@ -204,8 +204,8 @@ All names are in [secrets.example.json](docs/secrets.example.json), and the deta
 dotnet test MasterpieceMVC.Tests/MasterpieceMVC.Tests.csproj --filter "FullyQualifiedName!~LocalDb"
 ```
 
-Latest result of the present version, 27 December 2026: **617 passed, 0 failed, 2 skipped**. The 65 tests on SQL Server, which also run the
-whole application, passed on 26 December. The skipped tests call the real AI. The filter leaves out tests that need SQL Server LocalDB.
+Latest result of the present version, 28 December 2026: **622 passed, 0 failed, 2 skipped**. The 72 tests on SQL Server, which also run the
+whole application, passed on the same day. What the last round found and fixed: [final QA](docs/reports/final-qa-2026-12-28.md). The skipped tests call the real AI. The filter leaves out tests that need SQL Server LocalDB.
 GitHub repeats the tests after every push to the branch of the present version. More: [testing](docs/testing.md).
 
 ## Security and privacy
