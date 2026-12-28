@@ -1,3 +1,4 @@
+using System.Globalization;
 using MasterpieceMVC.Helpers;
 using MasterpieceMVC.Models.Dtos.Rooms;
 using MasterpieceMVC.Models.ViewModels.Dashboard;
@@ -22,8 +23,9 @@ public class DashboardService(RoomQueryService rooms, AlbumService albums, Desig
         var today = DateOnly.FromDateTime(now);
         var upcoming = NextPlan(joined, today);
         var completed = joined.Where(room => room.Stage == "done")
-            .OrderByDescending(room => ToAmman(room.CompletedAt).Date).ToList();
-        var inProgress = joined.Where(room => room != upcoming && room.Stage != "done").OrderBy(room => HasPassed(room, today)).ToList();
+            .OrderByDescending(room => room.CompletedAt).Take(DashboardViewModel.CompletedShown).ToList();
+        var inProgress = joined.Where(room => room != upcoming && room.Stage != "done")
+            .OrderBy(room => HasPassed(room, today)).ThenBy(room => room.Stage == "final" ? 0 : 1).ThenBy(room => room.PlannedDate ?? room.EndDate).ToList();
 
         return new DashboardViewModel
         {
@@ -67,7 +69,7 @@ public class DashboardService(RoomQueryService rooms, AlbumService albums, Desig
 
     /// <summary>The soonest locked plan from today on; plans without a date go last. A plan whose day has passed is not coming up any more.</summary>
     internal static RoomDto? NextPlan(IEnumerable<RoomDto> rooms, DateOnly today) =>
-        rooms.Where(room => room.Stage == "final" && !HasPassed(room, today)).OrderBy(room => room.PlannedDate ?? DateOnly.MaxValue).FirstOrDefault();
+        rooms.Where(room => room.Stage == "final" && !HasPassed(room, today)).OrderBy(room => room.PlannedDate ?? DateOnly.MaxValue).ThenBy(room => TimeOnly.TryParse(room.Time, CultureInfo.InvariantCulture, out var clock) ? clock : TimeOnly.MaxValue).FirstOrDefault();
 
     private static bool HasPassed(RoomDto room, DateOnly today) => room.Stage == "final" && (room.PlannedDate ?? room.EndDate) < today;
 

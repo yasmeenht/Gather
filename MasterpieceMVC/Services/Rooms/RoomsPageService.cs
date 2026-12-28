@@ -12,21 +12,28 @@ public class RoomsPageService(RoomQueryService rooms, ConversationService conver
 {
     private static readonly string[] InviteColors = ["#FFE17A", "#8CE7C0", "#C9C2FF", "#FFB8A6", "#A9D4FF", "#F7C6E8"];
 
-    public async Task<RoomsListViewModel> ListAsync(int userId, string name, string? filter, CancellationToken token)
+    public const int RoomsPerPage = 12;
+
+    public async Task<RoomsListViewModel> ListAsync(int userId, string name, string? filter, CancellationToken token, int show = RoomsPerPage)
     {
         var all = (await rooms.GetForUserAsync(userId, name, token)).Rooms;
-        var shown = filter switch
+        var groups = new Dictionary<string, List<RoomListItem>>
         {
-            "need" => all.Where(room => RoomStatus.For(room).NeedsYou),
-            "plan" => all.Where(room => Stage(room) is "setup" or "prefs" or "recs" or "vote"),
-            "final" => all.Where(room => Stage(room) == "final"),
-            _ => all
+            ["all"] = [.. all],
+            ["need"] = [.. all.Where(room => RoomStatus.For(room).NeedsYou)],
+            ["plan"] = [.. all.Where(room => Stage(room) is "setup" or "prefs")],
+            ["vote"] = [.. all.Where(room => Stage(room) is "recs" or "vote")],
+            ["final"] = [.. all.Where(room => Stage(room) == "final")]
         };
+        var chosen = filter is not null && groups.ContainsKey(filter) ? filter : "all";
+        var shown = Math.Clamp(show, RoomsPerPage, 600);
         return new RoomsListViewModel
         {
-            Filter = filter is "need" or "plan" or "final" ? filter : "all",
+            Filter = chosen,
+            Counts = groups.ToDictionary(group => group.Key, group => group.Value.Count),
+            ShowNext = groups[chosen].Count > shown ? shown + RoomsPerPage : null,
             HasRooms = all.Count > 0,
-            Rooms = shown.Select(Tile).ToList()
+            Rooms = groups[chosen].Take(shown).Select(Tile).ToList()
         };
     }
 
@@ -46,7 +53,7 @@ public class RoomsPageService(RoomQueryService rooms, ConversationService conver
         {
             Room = room,
             Type = type,
-            Photo = design.Photo(type.Ph, 1600),
+            Photo = Cover(room.Cover, type),
             Status = RoomStatus.For(room),
             Me = me,
             Host = room.Members.FirstOrDefault(member => member.Host) ?? room.Members[0],
@@ -150,11 +157,19 @@ public class RoomsPageService(RoomQueryService rooms, ConversationService conver
             Area = room?.Area ?? invitation?.Area ?? "",
             Window = (room?.Window ?? invitation!.Window).Split(',')[0],
             Type = type,
-            Photo = design.Photo(type.Ph, 700),
+            Photo = Cover(room?.Cover, type),
             Status = RoomStatus.For(item),
             Progress = room is null ? null : RoomStageInfo.All.First(stage => stage.Key == room.Stage).Progress,
             Members = members.ToList()
         };
+    }
+
+    /// <summary>The colour the host picked, with the drawing of this kind of plan. No photo of a place nobody chose.</summary>
+    private PhotoViewModel Cover(string? color, GatherTypeInfo type)
+    {
+        var look = design.Look(type.Ph);
+        var from = color is { Length: 7 } && color[0] == '#' && color[1..].All(char.IsAsciiHexDigit) ? color : type.Color;
+        return new PhotoViewModel("", look.Scene, from, $"color-mix(in srgb, {from} 62%, #0d1433)");
     }
 
     // An invitation counts as a room that is being set up.

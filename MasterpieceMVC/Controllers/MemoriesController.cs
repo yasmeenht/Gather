@@ -17,8 +17,8 @@ public class MemoriesController(SiteSettingsService settings, AlbumService album
     private const long UploadLimit = 200 * 1024 * 1024;
 
     [HttpGet]
-    public async Task<IActionResult> Archive(string? type, CancellationToken token) =>
-        View(await pages.ArchiveAsync(User.UserId(), User.FullName(), type, token));
+    public async Task<IActionResult> Archive(string? type, CancellationToken token, int show = MemoriesPageService.ArchivePage) =>
+        View(await pages.ArchiveAsync(User.UserId(), User.FullName(), type, token, show));
 
     /// <summary>The gallery of a room. Without a room it opens the newest one; old links may name an album instead.</summary>
     [HttpGet]

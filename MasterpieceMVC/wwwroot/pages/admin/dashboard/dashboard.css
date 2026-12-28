@@ -1,2 +1,34 @@
 /* dashboard uses the shared Gather admin components. */
 .adm main { min-width: 0; }
+.kpiLink { display: block; color: inherit; text-decoration: none; border-radius: 18px; transition: translate .25s; }
+.kpiLink .kpi { height: 100%; box-sizing: border-box; }
+.kpiLink:hover { translate: 0 -3px; }
+.kpiLink:focus-visible { outline: 3px solid #65459b; outline-offset: 3px; }
+.kpiLink:nth-child(2) .kpi::before { background: #79c9a9; }
+.kpiLink:nth-child(3) .kpi::before { background: #e6bc6d; }
+.kpiLink:nth-child(4) .kpi::before { background: #e99b88; }
+
+/* New Gathers each week. */
+.weekBars { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); height: 190px; margin-top: 26px; border-bottom: 1px solid #d9d2e8; background: repeating-linear-gradient(to top, transparent 0 46.5px, #efebf6 46.5px 47.5px); }
+.weekBar { position: relative; display: flex; align-items: flex-end; justify-content: center; outline: none; }
+.weekBar i { width: min(26px, 68%); min-height: 2px; border-radius: 4px 4px 0 0; background: #65459b; transition: background .15s; }
+.weekBar:is(:hover, :focus-visible) i { background: #3347ff; }
+.weekTip { position: absolute; z-index: 5; bottom: calc(100% - 34px); left: 50%; translate: -50% 0; display: none; padding: 9px 13px; border-radius: 12px; background: #18213e; color: #fff; font-size: 12px; line-height: 1.5; white-space: nowrap; pointer-events: none; }
+.weekTip b { display: block; font-size: 13px; }
+.weekBar:is(:hover, :focus-visible) .weekTip { display: block; }
+.weekBar:nth-child(-n+3) .weekTip { left: 0; translate: 0 0; }
+.weekBar:nth-child(n+10) .weekTip { left: auto; right: 0; translate: 0 0; }
+.weekAxis { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; color: #5f6784; font-size: 12px; }
+
+/* Gathers per stage: one colour, the length is the number. */
+.stageBars { display: grid; gap: 16px; margin: 24px 0 4px; }
+.stageBars > div { display: grid; grid-template-columns: 136px minmax(0, 1fr); align-items: center; gap: 14px; font-size: 13px; }
+.stageBars dd { display: flex; align-items: center; gap: 10px; margin: 0; }
+.stageBars dd i { height: 14px; min-width: 2px; max-width: calc(100% - 46px); border-radius: 0 4px 4px 0; background: #65459b; }
+.stageBars dd b { font-size: 14px; }
+.kindName { display: flex; align-items: center; gap: 10px; }
+.kindName svg { width: 18px; height: 18px; color: #65459b; }
+.newest span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.newest b { display: block; font-weight: 650; }
+.newest small { color: #5f6784; font-size: 12px; }
+@media (max-width: 760px) { .stageBars > div { grid-template-columns: 116px minmax(0, 1fr); } .weekBars { height: 150px; } }

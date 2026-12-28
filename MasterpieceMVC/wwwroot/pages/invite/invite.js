@@ -1,7 +1,8 @@
 /* Invite page: filter the contacts while typing, and copy the invite link. Inviting itself is a normal form. */
 (() => {
     'use strict';
-    let typed = '';
+    const few = 8;
+    let typed = '', all = false;
 
     // The room exists now, so the draft of the create form is no longer needed.
     window.GatherPreviewState?.removeItem('gather.create.draft.v2');
@@ -15,7 +16,15 @@
     function filterContacts() {
         const rows = [...document.querySelectorAll('.contact')];
         const search = typed.trim().toLowerCase();
-        rows.forEach(row => { row.style.display = row.dataset.name.includes(search) ? '' : 'none'; });
+        let shown = 0;
+        // A long list starts short. Typing searches all of it.
+        rows.forEach(row => {
+            const found = row.dataset.name.includes(search) && (search || all || shown < few);
+            if (found) shown++;
+            row.style.display = found ? '' : 'none';
+        });
+        const more = document.querySelector('#inviteAll');
+        if (more) more.hidden = all || search !== '' || rows.length <= few;
         const nothing = document.querySelector('#inviteNoMatch');
         if (nothing) nothing.hidden = rows.some(row => row.style.display !== 'none');
     }
@@ -27,7 +36,10 @@
         filterContacts();
     });
 
+    filterContacts();
+
     document.addEventListener('click', async event => {
+        if (event.target.closest('#inviteAll')) { all = true; filterContacts(); return; }
         if (!event.target.closest('#inviteCopy')) return;
         const input = document.querySelector('#inviteLink');
         try {

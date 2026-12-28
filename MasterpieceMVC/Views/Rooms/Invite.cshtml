@@ -60,6 +60,7 @@
                                 <button class="btn s @(free ? "k" : "m")" form="inviteForm" name="userId" value="@contact.UserId" disabled="@(!free)" aria-label="@contact.State @contact.Name">@if (!free) { @Html.Icon("check") }@contact.State</button>
                             </div>
                         }
+                        @if (Model.Contacts.Count > 8) {<button class="btn s w" type="button" id="inviteAll" hidden>Show all @Model.Contacts.Count contacts</button>}
                         <p class="mut" id="inviteNoMatch" hidden="@(Model.Contacts.Count > 0)">No matching contacts. Enter an email to add a pending invitation.</p>
                     </div>
                 </section>

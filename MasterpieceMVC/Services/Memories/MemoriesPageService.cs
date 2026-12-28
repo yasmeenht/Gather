@@ -10,18 +10,20 @@ namespace MasterpieceMVC.Services.Memories;
 /// <summary>Fills the ViewModels of the Archive and Gallery pages from the album and room services.</summary>
 public class MemoriesPageService(AlbumService albums, RoomQueryService rooms, ProfileService profiles, DesignCatalog design)
 {
+    public const int ArchivePage = 8;
+
     private static readonly Dictionary<string, string> TypeLabels = new()
     {
-        ["restaurant"] = "Food", ["activity"] = "Activity", ["tourism"] = "Trip", ["other"] = "Other"
+        ["restaurant"] = "Food", ["activity"] = "Activity", ["tourism"] = "Trip", ["other"] = "Event"
     };
 
-    public async Task<ArchiveViewModel> ArchiveAsync(int userId, string name, string? filter, CancellationToken token)
+    public async Task<ArchiveViewModel> ArchiveAsync(int userId, string name, string? filter, CancellationToken token, int show = ArchivePage)
     {
         var all = await albums.ListAsync(userId, null, token);
         var people = await PeopleAsync(userId, name, token);
         var model = new ArchiveViewModel
         {
-            Filter = filter is "restaurant" or "activity" or "tourism" ? filter : "all",
+            Filter = filter is "restaurant" or "activity" or "tourism" or "other" ? filter : "all",
             Gathers = all.Count,
             Memories = all.Sum(album => album.Photos.Length),
             Friends = all.SelectMany(album => album.Members).Where(id => id != "me").Distinct().Count(),
@@ -30,7 +32,11 @@ public class MemoriesPageService(AlbumService albums, RoomQueryService rooms, Pr
         };
 
         string? lastMonth = null;
-        foreach (var album in all.Where(album => model.Filter == "all" || album.Type == model.Filter))
+        var found = all.Where(album => model.Filter == "all" || album.Type == model.Filter).ToList();
+        show = Math.Clamp(show, ArchivePage, 600);
+        model.Found = found.Count;
+        model.ShowNext = found.Count > show ? show + ArchivePage : null;
+        foreach (var album in found.Take(show))
         {
             var date = album.Date.Split(' '); // "12 Dec 2026"
             model.Items.Add(new ArchiveItemViewModel

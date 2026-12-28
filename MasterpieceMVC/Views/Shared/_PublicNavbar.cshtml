@@ -1,6 +1,6 @@
 <div class="nav">
     <div class="bar"><a class="brand" asp-controller="Home" asp-action="Index" asp-route-id=""><span class="mark"><i></i><i></i><i></i></span>Gather</a>
-   <div class="nav-links"><a asp-controller="Home" asp-action="Index" asp-route-id="" asp-fragment="how" data-scroll="how">How it works</a><a asp-controller="Home" asp-action="Index" asp-route-id="" asp-fragment="features" data-scroll="features">Features</a><a asp-controller="Home" asp-action="Index" asp-route-id="" asp-fragment="discover" data-scroll="discover">Discover</a><a asp-controller="Home" asp-action="Town" asp-route-id="" class="">New to town</a><a asp-controller="Pricing" asp-action="Index" asp-route-id="" class="">Pricing</a></div>
+   <div class="nav-links"><a asp-controller="Home" asp-action="Index" asp-route-id="" asp-fragment="how" data-scroll="how">How it works</a><a asp-controller="Home" asp-action="Index" asp-route-id="" asp-fragment="features" data-scroll="features">Features</a><a asp-controller="Home" asp-action="Index" asp-route-id="" asp-fragment="discover" data-scroll="discover">Discover</a><a asp-controller="Pricing" asp-action="Index" asp-route-id="" class="">Pricing</a></div>
    <span style="width:12px"></span>@if (User.Identity?.IsAuthenticated == true)
    {
        @* Signed in: the story stays, with the app links instead of Log in / Start. /start sends admins to their own dashboard. *@

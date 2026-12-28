@@ -51,7 +51,8 @@
                         <h2>Your turn</h2>
                         @if (Model.HasRooms)
                         {
-                            <span class="chip but dashboardWaitingBadge">@Model.YourTurn.Count waiting</span>
+                            @if (waiting > DashboardViewModel.CardsPerSection) {<a asp-controller="Rooms" asp-action="Index" asp-route-filter="need" class="link dashboardTextLink">See all @waiting</a>}
+                            else {<span class="chip but dashboardWaitingBadge">@waiting waiting</span>}
                         }
                     </div>
                     <div class="grid g3 mt16 dashboardRoomGrid" id="dashboardYourTurn">
@@ -59,10 +60,9 @@
                         {
                             <partial name="_EmptyState" model="firstRoom" />
                         }
-                        @for (var i = 0; i < Model.YourTurn.Count; i++)
+                        @for (var i = 0; i < Math.Min(waiting, DashboardViewModel.CardsPerSection); i++)
                         {
-                            @* The most urgent room is one large "do this now" card. *@
-                            <partial name="_RoomCard" model="Model.YourTurn[i]" view-data='new ViewDataDictionary(ViewData) { ["Index"] = i, ["Hero"] = i == 0 }' />
+                            <partial name="_RoomCard" model="Model.YourTurn[i]" view-data='new ViewDataDictionary(ViewData) { ["Index"] = i }' />
                         }
                     </div>
                 </section>
@@ -105,7 +105,7 @@
                         <h2>Recently completed</h2>
                         <a asp-controller="Memories" asp-action="Archive" class="link dashboardTextLink">Open archive</a>
                     </div>
-                    <div class="tl-row mt8 dashboardArchiveGallery" id="dashboardRecentArchive">
+                    <div class="mt16 dashboardArchiveGallery" id="dashboardRecentArchive">
                         @for (var i = 0; i < Model.Completed.Count; i++)
                         {
                             var room = Model.Completed[i];
@@ -125,11 +125,12 @@
                 <section class="dashboardSection" id="dashboardInProgressSection">
                     <div class="dashboardSectionHeader">
                         <h2>In progress</h2>
+                        @if (Model.InProgress.Count > DashboardViewModel.CardsPerSection) {<a asp-controller="Rooms" asp-action="Index" class="link dashboardTextLink">See all @Model.InProgress.Count</a>}
                     </div>
                     <div class="grid g3 mt16 dashboardRoomGrid" id="dashboardInProgress">
-                        @for (var i = 0; i < Model.InProgress.Count; i++)
+                        @for (var i = 0; i < Math.Min(Model.InProgress.Count, DashboardViewModel.CardsPerSection); i++)
                         {
-                            <partial name="_RoomCard" model="Model.InProgress[i]" view-data='new ViewDataDictionary(ViewData) { ["Index"] = i + 2, ["Hero"] = false }' />
+                            <partial name="_RoomCard" model="Model.InProgress[i]" view-data='new ViewDataDictionary(ViewData) { ["Index"] = i + 2 }' />
                         }
                     </div>
                 </section>

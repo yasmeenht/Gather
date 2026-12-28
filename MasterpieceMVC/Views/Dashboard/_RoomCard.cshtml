@@ -1,11 +1,10 @@
 @model RoomCardViewModel
 @{
     var index = (int)ViewData["Index"]!;
-    var hero = (bool)ViewData["Hero"]!;
     string[] letters = ["a", "b", "c", "d"];
     string[] tilts = ["-1.2", "1", "-0.8", "1.2"];
 }
-<a class="turn @letters[index % 4] rv dashboardRoomCard dashboardReveal@(hero ? " dashboardHeroCard" : "")" href="@Model.Status.Link"
+<a class="turn @letters[index % 4] rv dashboardRoomCard dashboardReveal" href="@Model.Status.Link"
    style="--animationIndex:@index;--i:@index;--hr:@(tilts[index % 4])deg">
     <svg aria-hidden="true" class="ic big-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
         @switch (Model.Type)
@@ -25,10 +24,6 @@
         }
     </svg>
     <div>
-        @if (hero)
-        {
-            <span class="dashboardHeroNote">do this now</span>
-        }
         <span class="chip sm ink dashboardRoomStatus"><span class="dashboardStatusDot"></span>@Model.Status.Text</span>
         <h3 class="dashboardRoomTitle">@Model.Name</h3>
         <p class="dashboardRoomDescription">@Model.Description</p>

@@ -26,10 +26,20 @@
 .dashboardArchiveCard h3{font-size:1.1rem;display:block;margin:12px 4px 2px}
 .dashboardArchiveCard p{font-size:14px;color:var(--mut);margin:0 4px}
 @media(max-width:560px){.dashboardSectionHeader{flex-wrap:wrap}.dashboardUpcomingBottom{gap:24px}.dashboardRoomBottom{flex-wrap:wrap}}
-/* C12: one large card for the most urgent room; the rest stay compact. */
-.dashboardRoomGrid .dashboardHeroCard{grid-column:1/-1;padding:clamp(28px,4vw,44px)}
-.dashboardHeroCard .dashboardRoomTitle{font-size:clamp(2rem,4.4vw,3.2rem);margin:12px 0 8px}
-.dashboardHeroCard .dashboardRoomDescription{font-size:1.05rem}
-.dashboardHeroCard .dashboardRoomAction{font-size:1rem;padding:14px 22px}
-.dashboardHeroNote{display:block;font:600 1.7rem/1 var(--hand);rotate:-2deg;transform-origin:left;margin-bottom:10px}
+/* Compact cards of one size: the first one is the most urgent. */
+.dashboardRoomGrid .turn{min-height:204px;padding:22px 24px;border-radius:26px}
+.dashboardRoomGrid .dashboardRoomTitle{font-size:1.55rem;line-height:1.12;margin:12px 0 6px;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.dashboardRoomGrid .big-ic{width:112px;height:112px}
+.dashboardRoomGrid .dashboardRoomBottom{margin-top:16px}
+.dashboardArchiveGallery{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}
+.dashboardArchiveGallery .pol-card{width:auto}
+.dashboardArchiveGallery h3{overflow-wrap:anywhere}
+@media(max-width:1000px){.dashboardArchiveGallery{grid-template-columns:repeat(3,minmax(0,1fr))}.dashboardArchiveGallery>:nth-child(n+4){display:none}}
+@media(max-width:560px){
+.dashboardSection{margin-top:36px}.dashboardSectionHeader h2{font-size:1.9rem}
+.dashboardRoomGrid{gap:14px}.dashboardRoomGrid .turn{min-height:0;padding:18px 20px;border-radius:22px}
+.dashboardRoomGrid .dashboardRoomTitle{font-size:1.35rem;margin:10px 0 4px}.dashboardRoomGrid .big-ic{width:88px;height:88px}
+.dashboardWelcomeDescription{font-size:1.05rem;margin-top:10px}.dashboardWelcomeActions .btn.l{padding:13px 22px;font-size:1rem}
+.dashboardArchiveGallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.dashboardArchiveGallery>:nth-child(3){display:none}.dashboardArchiveGallery h3{font-size:1rem}
+}
 .dashboardWelcomeActions[hidden]{display:none}

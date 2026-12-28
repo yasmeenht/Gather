@@ -1,7 +1,7 @@
 /* Only the list of rooms. The shared rules are in gather.css. */
 .ph { position: relative; overflow: hidden; background: linear-gradient(135deg,var(--g1,#8aa0ff),var(--g2,var(--cob))); isolation: isolate; }
 .px { will-change: transform; transform: translate3d(calc(var(--mx,0)*var(--d,10)*1px),calc(var(--my,0)*var(--d,10)*1px + var(--sy,0)*var(--s,0)*1px),0); }
-.roomsGrid { grid-template-columns: repeat(auto-fill,minmax(min(360px,100%),1fr))!important; }
+.roomsGrid { grid-template-columns: repeat(auto-fill,minmax(min(300px,100%),1fr))!important; }
 .roomStatus { min-width: 0; overflow-wrap: anywhere; }
 .roomFooter { gap: 12px; flex-wrap: wrap; }
 .skipLink { position: fixed; top: -100px; left: 16px; z-index: 400; background: white; padding: 12px 20px; border-radius: 16px; }
@@ -27,3 +27,13 @@
 }
 .roomTitleLink { text-decoration: none; }
 .roomTitleLink:hover, .roomTitleLink:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+.filterCount { margin-inline-start: 4px; opacity: .65; font-weight: 600; }
+.roomsGrid article { align-self: start; }
+.roomsGrid h3 { overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+    .roomsGrid .ph.zoom { height: 112px !important; }
+    .filters { flex-wrap: nowrap !important; overflow-x: auto; margin-inline: -14px; padding: 4px 14px; scrollbar-width: none; }
+    .filters .chip { flex: none; }
+    #app .btn.l { padding: 13px 22px; font-size: 1rem; }
+}
+.roomName { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.15; }

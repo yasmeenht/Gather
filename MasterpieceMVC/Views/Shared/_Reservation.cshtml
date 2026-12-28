@@ -4,4 +4,4 @@
 {
     <button class="btn" type="button" data-provider-open="@Url.Action("Reserve", "FinalPlan", new { id = Model.RoomId, partnerId = Model.PartnerId })" data-dialog-class="provider-request-dialog">Reserve →</button>
 }
-<div class="provider-reservation-state" role="status" hidden="@(Model.Request is null)"><partial name="_ReservationStatus" /></div>
+<div class="provider-reservation-state @(Model.Request?.Status is "cancelled" or "declined" or "expired" ? "off" : "")" role="status" hidden="@(Model.Request is null)"><partial name="_ReservationStatus" /></div>

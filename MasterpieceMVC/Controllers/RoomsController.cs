@@ -25,8 +25,8 @@ public class RoomsController(GatherDbContext db, RoomQueryService roomQuery, Roo
     // ---------- list ----------
 
     [HttpGet]
-    public async Task<IActionResult> Index(string? filter, CancellationToken token) =>
-        View(await page.ListAsync(User.UserId(), User.FullName(), filter, token));
+    public async Task<IActionResult> Index(string? filter, CancellationToken token, int show = RoomsPageService.RoomsPerPage) =>
+        View(await page.ListAsync(User.UserId(), User.FullName(), filter, token, show));
 
     // ---------- create ----------
 

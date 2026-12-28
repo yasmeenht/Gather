@@ -43,10 +43,10 @@
         <div class="grid mt32 messageLayout">
             <aside class="card" style="padding:18px">
                 <h3 aria-level="2">Inbox</h3>
-                <form class="col mt24" style="gap:10px" method="get" asp-action="Index" asp-route-id="@Model.RoomId" data-swap="#app">
+                <form class="inboxList" method="get" asp-action="Index" asp-route-id="@Model.RoomId" data-swap="#app">
                     @foreach (var thread in Model.Threads)
                     {
-                        <button class="btn s @(thread.Id == current.Id ? "" : "w")" style="text-align:left;justify-content:flex-start;white-space:normal" name="request" value="@thread.Id">@thread.Name<br><small>@thread.Room</small></button>
+                        <button name="request" value="@thread.Id" aria-current="@(thread.Id == current.Id ? "true" : null)">@thread.Name<small>@thread.Room</small></button>
                     }
                 </form>
             </aside>

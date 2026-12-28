@@ -10,7 +10,6 @@
     <partial name="_Kpi" model='new Kpi("Live on Gather", Model.Live, "published by providers")' />
     <partial name="_Kpi" model='new Kpi("Subscriptions waiting", Model.SubscriptionsWaiting, "to activate")' />
 </div>
-<a class="admin-partner-return" asp-area="" asp-controller="Partners" asp-action="Index">← Partner application and setup</a>
 <form class="admin-tabs" aria-label="Partner sections" method="get" asp-action="Index" data-swap="#app">
     @foreach (var tab in PartnersPage.Tabs)
     {

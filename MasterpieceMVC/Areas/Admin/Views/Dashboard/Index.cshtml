@@ -1,22 +1,49 @@
 @model AdminDashboardData
 @{
     ViewData["Heading"] = "Dashboard";
-    ViewData["Subtitle"] = "Current activity and items that need attention.";
+    ViewData["Subtitle"] = "What waits for you, and how Gather is doing.";
+    (string Key, string Label)[] stages = [("setup", "Setting up"), ("prefs", "Collecting answers"), ("recs", "Top 3 ready"), ("vote", "Voting"), ("final", "Plan locked")];
+    (string Key, string Label, string Icon)[] types = [("restaurant", "Restaurants", "food"), ("activity", "Activity places", "run"), ("guide", "Tour guides", "map"), ("events", "Event organisers", "spark")];
+    var active = stages.Sum(stage => Model.RoomsByStage.GetValueOrDefault(stage.Key));
+    var fullest = Math.Max(1, stages.Max(stage => Model.RoomsByStage.GetValueOrDefault(stage.Key)));
+    var busiest = Math.Max(1, Model.Weeks.Max(week => week.Rooms));
+    var waiting = Model.PendingApplications + Model.OpenReports + Model.PendingSubscriptions;
+    string StageName(string key) => key == "done" ? "Completed" : stages.FirstOrDefault(stage => stage.Key == key).Label ?? key;
+    string TypeName(string key) => key switch { "restaurant" => "Restaurant", "activity" => "Activity", "tourism" => "Trip", _ => "Event" };
 }
 @section Head {
     <link rel="stylesheet" href="~/pages/admin/dashboard/dashboard.css" asp-append-version="true">
 }
 <div class="grid g4 admin-metrics">
-    <partial name="_Kpi" model='new Kpi("Registered users", Model.UsersByStatus.Values.Sum(), "accounts")' />
-    <partial name="_Kpi" model='new Kpi("Planning rooms", Model.RoomsByStage.Where(stage => stage.Key != "done").Sum(stage => stage.Value), "in progress")' />
-    <partial name="_Kpi" model='new Kpi("Pending subscriptions", Model.PendingSubscriptions, "awaiting activation")' />
-    <partial name="_Kpi" model='new Kpi("Open reports", Model.OpenReports, "awaiting review")' />
+    <a class="kpiLink" asp-controller="Users" asp-action="Index"><partial name="_Kpi" model='new Kpi("People", Model.UsersByStatus.Values.Sum(), $"{Model.Weeks[^1].Users} new in the last 7 days")' /></a>
+    <a class="kpiLink" asp-controller="Rooms" asp-action="Index"><partial name="_Kpi" model='new Kpi("Gathers in progress", active, $"{Model.Weeks[^1].Rooms} new in the last 7 days")' /></a>
+    <a class="kpiLink" asp-controller="Statistics" asp-action="Index"><partial name="_Kpi" model='new Kpi("Gathers completed", Model.RoomsByStage.GetValueOrDefault("done"), "since Gather started")' /></a>
+    <a class="kpiLink" asp-controller="Partners" asp-action="Index" asp-route-tab="directory"><partial name="_Kpi" model='new Kpi("Partners live", Model.Partners.Sum(row => row.Live), "visible to groups today")' /></a>
 </div>
 <div class="admin-overview-grid mt24">
-    <section class="card"><div class="row sp"><h2>Needs attention</h2><span class="chip but">Review queue</span></div><a class="admin-queue-link" asp-controller="Partners" asp-action="Index"><span>@Html.Icon("users")Partner applications</span><b>@Model.PendingApplications</b>@Html.Icon("arrow")</a><a class="admin-queue-link" asp-controller="Reports" asp-action="Index"><span>@Html.Icon("flag")Open reports</span><b>@Model.OpenReports</b>@Html.Icon("arrow")</a><a class="admin-queue-link" asp-controller="Partners" asp-action="Index" asp-route-tab="subscriptions"><span>@Html.Icon("wallet")Subscriptions to activate</span><b>@Model.PendingSubscriptions</b>@Html.Icon("arrow")</a></section>
-    <section class="card admin-overview-note"><span class="admin-eyebrow">ONE CONNECTED WORKSPACE</span><h2>A clearer view of Gather.</h2><p>Review partner approvals, subscriptions and reports from the admin workspace.</p><a class="btn s" asp-controller="Statistics" asp-action="Index">View statistics @Html.Icon("arrow")</a></section>
+    <section class="card"><div class="row sp"><h2>New Gathers each week</h2><span class="sm mut">Last 12 weeks</span></div>
+        <div class="weekBars" role="img" aria-label="New Gathers each week: @string.Join(", ", Model.Weeks.Select(week => $"week of {PageText.ShortDay(week.From)}, {week.Rooms}"))">
+            @foreach (var week in Model.Weeks)
+            {
+                <div class="weekBar" tabindex="0"><i style="height:@(week.Rooms * 100 / busiest)%"></i><span class="weekTip"><b>@week.Rooms new @(week.Rooms == 1 ? "Gather" : "Gathers")</b>@week.Users new @(week.Users == 1 ? "person" : "people")<br>@PageText.ShortDay(week.From) – @PageText.ShortDay(week.From.AddDays(6))</span></div>
+            }
+        </div>
+        <div class="weekAxis"><span>@PageText.ShortDay(Model.Weeks[0].From)</span><span>Most in one week: @busiest</span><span>Today</span></div></section>
+    <section class="card"><div class="row sp"><h2>Needs attention</h2><span class="chip @(waiting == 0 ? "mint" : "but")">@(waiting == 0 ? "All done" : $"{waiting} waiting")</span></div><a class="admin-queue-link" asp-controller="Partners" asp-action="Index"><span>@Html.Icon("users")Partner applications</span><b>@Model.PendingApplications</b>@Html.Icon("arrow")</a><a class="admin-queue-link" asp-controller="Reports" asp-action="Index"><span>@Html.Icon("flag")Open reports</span><b>@Model.OpenReports</b>@Html.Icon("arrow")</a><a class="admin-queue-link" asp-controller="Partners" asp-action="Index" asp-route-tab="subscriptions"><span>@Html.Icon("wallet")Subscriptions to activate</span><b>@Model.PendingSubscriptions</b>@Html.Icon("arrow")</a></section>
 </div>
-<section class="card mt24"><div class="row sp"><h2>Recent rooms</h2><a class="link sm" asp-controller="Rooms" asp-action="Index">Manage rooms →</a></div><div class="admin-recent-list">
-    @foreach (var room in Model.RecentRooms) {<div><span>@room.Name</span><span class="chip sm @(room.Status == "Active" ? "mint" : "coral")">@room.Status</span></div>}
+<div class="admin-overview-grid mt24">
+    <section class="card"><h2>Where Gathers are now</h2><dl class="stageBars">
+        @foreach (var stage in stages)
+        {
+            var count = Model.RoomsByStage.GetValueOrDefault(stage.Key);
+            <div><dt>@stage.Label</dt><dd><i style="width:@(count * 100 / fullest)%"></i><b>@count</b></dd></div>
+        }
+    </dl></section>
+    <section class="card"><h2>Partners live by kind</h2><div class="admin-recent-list">
+        @foreach (var type in types) {<div><span class="kindName">@Html.Icon(type.Icon)@type.Label</span><b>@(Model.Partners.FirstOrDefault(row => row.Type == type.Key)?.Live ?? 0)</b></div>}
+    </div></section>
+</div>
+<section class="card mt24"><div class="row sp"><h2>Newest Gathers</h2><a class="link sm" asp-controller="Rooms" asp-action="Index">Manage rooms →</a></div><div class="admin-recent-list newest">
+    @foreach (var room in Model.RecentRooms) {<div><span><b>@room.Name</b><small>@TypeName(room.Type)@(room.Host == "" ? "" : " · " + room.Host) · @PageText.DayAndTime(room.CreatedAt)</small></span><span class="chip sm @(room.Status == "Active" ? "lil" : "coral")">@(room.Status == "Active" ? StageName(room.Stage) : room.Status)</span></div>}
     @if (Model.RecentRooms.Count == 0) {<p class="mut">No rooms yet.</p>}
 </div></section>

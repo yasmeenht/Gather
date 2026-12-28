@@ -6,12 +6,15 @@ namespace MasterpieceMVC.Models.ViewModels.Memories;
 /// <summary>The Archive page: every finished Gather of the signed-in person.</summary>
 public class ArchiveViewModel
 {
-    /// <summary>"all", "restaurant", "activity" or "tourism".</summary>
+    /// <summary>"all", "restaurant", "activity", "tourism" or "other".</summary>
     public string Filter { get; set; } = "all";
     public int Gathers { get; set; }
     public int Memories { get; set; }
     public int Friends { get; set; }
     public List<ArchiveItemViewModel> Items { get; set; } = [];
+    /// <summary>How many Gathers the filter holds, and the number after one more "Show more".</summary>
+    public int Found { get; set; }
+    public int? ShowNext { get; set; }
 
     public PhotoViewModel FrontPhoto { get; set; } = null!;
     public PhotoViewModel BackPhoto { get; set; } = null!;

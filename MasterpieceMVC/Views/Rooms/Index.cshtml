@@ -1,7 +1,7 @@
 @model RoomsListViewModel
 @{
     ViewData["Title"] = "Rooms | Gather";
-    (string Key, string Text)[] filters = [("all", "All"), ("need", "Needs you"), ("plan", "Planning"), ("final", "Locked in")];
+    (string Key, string Text)[] filters = [("all", "All"), ("need", "Needs you"), ("plan", "Collecting answers"), ("vote", "Top 3 and voting"), ("final", "Locked in")];
     var empty = Model.HasRooms
         ? new EmptyStateViewModel { Compact = true, Stickers = [("mint", "calendar")], Title = "Nothing here right now", Text = "No room matches this filter. Try “All”." }
         : new EmptyStateViewModel
@@ -30,7 +30,7 @@
     <partial name="_Toast" />
     <div class="page"><div class="wide">
         <div class="row sp w g24" style="align-items:flex-end">
-            <div><div class="cap" style="color:var(--cob)">Your rooms</div><h1 class="mt16" style="font-size:clamp(3rem,7vw,6rem)">Rooms</h1></div>
+            <div><div class="cap" style="color:var(--cob)">Your rooms</div><h1 class="mt16" style="font-size:clamp(2.6rem,5vw,4.4rem)">Rooms</h1></div>
             <a class="btn l" asp-action="Create">@Html.Icon("plus")Create a Gather</a>
         </div>
         @if (Model.HasRooms)
@@ -38,11 +38,11 @@
             <form class="filters mt32" method="get" asp-action="Index" data-swap="#app">
                 @foreach (var (key, text) in filters)
                 {
-                    <button class="chip @(Model.Filter == key ? "on" : "")" id="filter-@key" name="filter" value="@(key == "all" ? "" : key)" aria-pressed="@(Model.Filter == key ? "true" : "false")">@text</button>
+                    <button class="chip @(Model.Filter == key ? "on" : "")" id="filter-@key" name="filter" value="@(key == "all" ? "" : key)" aria-pressed="@(Model.Filter == key ? "true" : "false")">@text <span class="filterCount">@Model.Counts[key]</span></button>
                 }
             </form>
         }
-        <div class="grid mt24 roomsGrid" style="grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:26px">
+        <div class="grid mt24 roomsGrid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px">
             @for (var i = 0; i < Model.Rooms.Count; i++)
             {
                 <partial name="_RoomTile" model="Model.Rooms[i]" view-data='new ViewDataDictionary(ViewData) { ["Index"] = i }' />
@@ -52,5 +52,12 @@
                 <partial name="_EmptyState" model="empty" />
             }
         </div>
+        @if (Model.ShowNext is { } next)
+        {
+            <form class="plainForm showMore" method="get" asp-action="Index" data-swap="#app">
+                @if (Model.Filter != "all") {<input type="hidden" name="filter" value="@Model.Filter">}
+                <button class="btn w" name="show" value="@next">Show more</button><span class="sm mut">@Model.Rooms.Count of @Model.Counts[Model.Filter]</span>
+            </form>
+        }
     </div></div>
 </main>

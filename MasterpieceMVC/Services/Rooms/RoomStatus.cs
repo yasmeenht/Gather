@@ -1,5 +1,6 @@
 using MasterpieceMVC.Helpers;
 using MasterpieceMVC.Models.Dtos.Rooms;
+using MasterpieceMVC.Services.Partners;
 
 namespace MasterpieceMVC.Services.Rooms;
 
@@ -29,8 +30,9 @@ public record RoomStatus(string Text, string Button, string Link, string Style =
 
         if (room.Stage is "setup" or "prefs" or "recs")
         {
-            if (room.Stage == "setup" && me.Host && pending == 0)
-                return new("Set up your Gather", "Invite members", PageLinks.Invite(room.Id), NeedsYou: true);
+            // A plan needs a second person. Until somebody joins, inviting is the only step that helps.
+            if (me.Host && joined.Count == 1 && pending == 0)
+                return new(me.Prefs ? "Your group needs one more person" : "Set up your Gather", "Invite members", PageLinks.Invite(room.Id), NeedsYou: true);
             if (!me.Prefs)
                 return new($"Add your preferences · {submitted} of {joined.Count} submitted", "Add preferences",
                     PageLinks.Preferences(room.Id), NeedsYou: true);
@@ -53,7 +55,8 @@ public record RoomStatus(string Text, string Button, string Link, string Style =
         }
 
         if (room.Stage == "vote") return ForVoting(room, me, joined);
-        if (room.Stage == "final") return new("Final plan ready", "View plan", PageLinks.FinalPlan(room.Id), "c");
+        if (room.Stage == "final")
+            return new((room.PlannedDate ?? room.EndDate) < PartnerVisibility.AmmanToday() ? "The day has passed" : "Final plan ready", "View plan", PageLinks.FinalPlan(room.Id), "c");
         return new("Completed", "View memories", PageLinks.Archive, "c");
     }
 

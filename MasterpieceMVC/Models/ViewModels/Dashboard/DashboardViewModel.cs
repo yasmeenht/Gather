@@ -11,6 +11,9 @@ public class DashboardViewModel
     public string PartOfDay { get; set; } = "";
     public string Weekday { get; set; } = "";
 
+    /// <summary>A section shows this many rooms. The rest is one click away on the Rooms page.</summary>
+    public const int CardsPerSection = 6, CompletedShown = 5;
+
     public List<RoomCardViewModel> YourTurn { get; set; } = [];
     public UpcomingPlanViewModel? Upcoming { get; set; }
     public List<CompletedRoomViewModel> Completed { get; set; } = [];

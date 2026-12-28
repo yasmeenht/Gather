@@ -3,7 +3,7 @@
     ViewData["Title"] = "Archive | Gather";
     string[] tilts = ["-1.5", "1.2", "-0.8", "1.6", "-1.2"];
     string[] stripTilts = ["-6", "4", "-3", "6"];
-    (string Key, string Name)[] filters = [("all", "All"), ("restaurant", "Food"), ("activity", "Activities"), ("tourism", "Trips")];
+    (string Key, string Name)[] filters = [("all", "All"), ("restaurant", "Food"), ("activity", "Activities"), ("tourism", "Trips"), ("other", "Events")];
     var emptyFilter = new EmptyStateViewModel
     {
         Compact = true,
@@ -41,7 +41,7 @@
             <form class="filters mt48" method="get" asp-action="Archive" data-swap="#app">
                 @foreach (var (key, name) in filters)
                 {
-                    <button class="chip @(Model.Filter == key ? "on" : "")" name="type" value="@key">@name</button>
+                    <button class="chip @(Model.Filter == key ? "on" : "")" name="type" value="@key" aria-pressed="@(Model.Filter == key ? "true" : "false")">@name</button>
                 }
             </form>
             @if (Model.Items.Count == 0)
@@ -65,26 +65,33 @@
                             <a class="cardx rv vis @(right ? "l" : "r")" style="--r:@(tilts[i % 5])deg" asp-action="Gallery" asp-route-id="@album.RoomId">
                                 @if (album.Photos.Length > 0)
                                 {
-                                    <div class="ph zoom"><img class="ok" src="@album.Photos[0].Url" alt="@(album.Photos[0].Cap ?? "")" loading="lazy"><span class="chip sm ov" style="left:14px;top:14px;background:var(--but)">@Html.Icon("pin")@album.Location</span></div>
+                                    <div class="ph zoom"><img class="ok" src="@album.Photos[0].Url" alt="@(album.Photos[0].Cap ?? "")" loading="lazy">@if (album.Location != "") {<span class="chip sm ov" style="left:14px;top:14px;background:var(--but)">@Html.Icon("pin")@album.Location</span>}</div>
                                 }
                                 else
                                 {
-                                    <div class="ph zoom " style="@item.DrawnCover.Style"><partial name="_PhotoLayers" model="item.DrawnCover" /><span class="chip sm ov" style="left:14px;top:14px;background:var(--but)">@Html.Icon("pin")@album.Location</span></div>
+                                    <div class="ph zoom " style="@item.DrawnCover.Style"><partial name="_PhotoLayers" model="item.DrawnCover" />@if (album.Location != "") {<span class="chip sm ov" style="left:14px;top:14px;background:var(--but)">@Html.Icon("pin")@album.Location</span>}</div>
                                 }
                                 <div class="bd">
                                     <h3 aria-level="2" style="font-size:1.8rem">@album.Name</h3>
-                                    <p class="sm mut mt8">@album.Place</p>
+                                    @if (album.Place != album.Name) {<p class="sm mut mt8">@album.Place</p>}
                                     @if (!string.IsNullOrEmpty(album.Note))
                                     {
                                         <p class="hand mt8" style="font-size:1.5rem;color:var(--cob-d)">“@album.Note”</p>
                                     }
                                     <div class="row sp mt16"><div class="memstrip">@for (var p = 0; p < Math.Min(album.Photos.Length, 4); p++)
-                                        {<div class="m" style="--r:@(stripTilts[p])deg"><div class="ph "><img class="ok" src="@album.Photos[p].Url" alt="@(album.Photos[p].Cap ?? "")" loading="lazy"></div></div>}</div><span class="btn s">@Html.Icon("camera")@album.Photos.Length @(album.Photos.Length == 1 ? "memory" : "memories") @Html.Icon("arrow")</span></div>
+                                        {<div class="m" style="--r:@(stripTilts[p])deg"><div class="ph "><img class="ok" src="@album.Photos[p].Url" alt="@(album.Photos[p].Cap ?? "")" loading="lazy"></div></div>}</div><span class="btn s">@Html.Icon("camera")@(album.Photos.Length == 0 ? "Add the first photo" : album.Photos.Length == 1 ? "1 memory" : $"{album.Photos.Length} memories") @Html.Icon("arrow")</span></div>
                                 </div>
                             </a>
                         </div>
                     }
                 </div>
+                @if (Model.ShowNext is { } next)
+                {
+                    <form class="plainForm showMore" method="get" asp-action="Archive" data-swap="#app">
+                        <input type="hidden" name="type" value="@Model.Filter">
+                        <button class="btn w" name="show" value="@next">Show older Gathers</button><span class="sm mut">@Model.Items.Count of @Model.Found</span>
+                    </form>
+                }
             }
         </div>
     </div>

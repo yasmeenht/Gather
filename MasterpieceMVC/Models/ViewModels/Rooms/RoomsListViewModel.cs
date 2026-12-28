@@ -8,6 +8,10 @@ public class RoomsListViewModel
 {
     public string Filter { get; set; } = "all";
     public bool HasRooms { get; set; }
+    /// <summary>How many rooms each filter holds.</summary>
+    public Dictionary<string, int> Counts { get; set; } = [];
+    /// <summary>The number of rooms after one more "Show more". Null when everything is on the page.</summary>
+    public int? ShowNext { get; set; }
     public List<RoomTileViewModel> Rooms { get; set; } = [];
 }
 
